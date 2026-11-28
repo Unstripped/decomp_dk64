@@ -169,10 +169,10 @@ void actorUpdateLockOnCursor(void) {
         c->lockZ = gBehaviourTargetActor->z;
         gBehaviourWorkState->timer = 0x14;
     }
-    gCurrentActor->soundSlots[0]++;
-    if (c->beepInterval < gCurrentActor->soundSlots[0]) {
+    gCurrentActor->beepFrames++;
+    if (c->beepInterval < gCurrentActor->beepFrames) {
         sfxPlayOnFreeSlot(0x15B, 0x7FFF, 63.0f, 1.0f, 0, 0x80);
-        gCurrentActor->soundSlots[0] = 0;
+        gCurrentActor->beepFrames = 0;
         if (c->beepInterval > 2.0f) {
             c->beepInterval -= 0.18;
         }

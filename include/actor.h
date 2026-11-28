@@ -405,7 +405,11 @@ typedef struct Actor {
     /* 0x068 */ u16 flags2;
     /* 0x06A */ u16 contactFlags;
     /* 0x06C */ u16 prevContactFlags;
-    /* 0x06E */ s16 soundSlots[2];
+    union {
+        /* 0x06E */ s16 soundSlots[2];
+        /* 0x06E */ s16 beepFrames;    // lock-on cursor: frames since its last beep, which plays once this passes the
+                                       // beepInterval of the cursor (BC3B0.c actorUpdateLockOnCursor)
+    };
     union {
         /* 0x072 */ s16 soundTimer;       // sound frame timer: counts up while sound 0x131 plays (its pitch, 7130.c), down holding 0x130 (race/36B0.c)
         /* 0x072 */ s16 soundAnimId; // anim id slot 0's script sound is bound to, stopped when the anim changes (19A00.c, 7130.c)
