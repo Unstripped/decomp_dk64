@@ -1352,7 +1352,7 @@ void playerStateDamageCheck3(void) {
 }
 
 extern f32 gKongSwimStrokeSpeeds[], gKongQueuedDamageLaunchSpeedY[], gKongSwimTurnSpeeds[], gKongDeathLaunchSpeedY[];
-extern s16 D_807530D0[], gKongMinecartHitInvulnFrames[], gKongTakeHitInvulnFrames[], gKongNormalSwimEnterDepths[];
+extern s16 gKongEnemyAttackHitInvulnFrames[], gKongMinecartHitInvulnFrames[], gKongTakeHitInvulnFrames[], gKongNormalSwimEnterDepths[];
 extern f32 gKongSwimPaddleSpeeds[], gKongDamageAccelY[], gKongDamageLaunchSpeedY[], gKongSwimSpeeds[], gKongSwimEnterDepths[];
 
 void playerTakeDamage(s16 damage) {
@@ -1532,7 +1532,7 @@ void playerTakeDamage(s16 damage) {
                         playerSetRecentAttacker(actorResolveKillCreditOwner(gPlayerSlots[gCurrentPlayerIndex].queuedActor),
                                       gActivePlayerState);
                     }
-                    gActivePlayerState->surfaceTimer = D_807530D0[gCurrentCharacterIndex];
+                    gActivePlayerState->surfaceTimer = gKongEnemyAttackHitInvulnFrames[gCurrentCharacterIndex];
                     gActivePlayerActor->speedXZ = gKongSwimPaddleSpeeds[gCurrentCharacterIndex];
                     gActivePlayerActor->accelY = gKongDamageAccelY[gCurrentCharacterIndex];
                     break;

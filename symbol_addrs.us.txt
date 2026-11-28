@@ -4813,6 +4813,7 @@ gKongQueuedDamageLaunchSpeedY = 0x80753040;
 gKongDeathLaunchSpeedY = 0x80753078;
 gKongSwimStrokeMaxSpeeds = 0x80753094;
 gKongDamageInvulnFrames = 0x807530B0;
+gKongEnemyAttackHitInvulnFrames = 0x807530D0;
 gKongMinecartHitInvulnFrames = 0x807530E0;
 gKongDamageAccelY = 0x8075310C;
 gKongDamageLaunchSpeedY = 0x80753128;

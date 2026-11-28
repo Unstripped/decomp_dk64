@@ -159,7 +159,7 @@ MenuMapLoadout gMenuCheatLoadouts[8] = {
 };
 MenuMapCharacter gMenuCheatMapCharacters[4] = { { 0xBF, 6 }, { 0xB8, 7 }, { 2, 0 }, { 9, 0 } };
 s8 sMenuCheatOptionCounts[5] = { 0xE, 4, 8, 1, 7 };
-s8 D_80033990[5] = { 2, 6, 10, 15, 20 };
+s8 sMenuCheatFairiesRequired[5] = { 2, 6, 10, 15, 20 };
 s16 sMenuCheatOptionMasks[5] = { 0 };
 s16 sMenuCheatRowMask = -1;
 s8 gMenuHighScoreGame = 0;
@@ -2093,7 +2093,7 @@ Gfx *menuDrawCheats(Actor *actor, Gfx *dl) {
         140.0f,
         sMenuCheatRowMask
     );
-    _sprintf(strBuf, "%d", D_80033990[row]);
+    _sprintf(strBuf, "%d", sMenuCheatFairiesRequired[row]);
     dl = textDrawStringVtx(dl, 3, 0x2A8, y + 0xC8, strBuf, 1);
     sMenuZPromptOffsetY = 0x3E8;
     menuComputeElementPosition(state, 160.0f, 160.0f, &posX, &posY, 1, 0, 1.5f);

@@ -179,6 +179,7 @@ gMenuCheatWarps = 0x80033900;
 gMenuCheatLoadouts = 0x80033938;
 gMenuCheatMapCharacters = 0x80033978;
 sMenuCheatOptionCounts = 0x80033988;
+sMenuCheatFairiesRequired = 0x80033990;
 sMenuCheatOptionMasks = 0x80033998;
 sMenuCheatRowMask = 0x800339A4;
 gMenuHighScoreGame = 0x800339A8;
