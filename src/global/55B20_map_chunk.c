@@ -284,11 +284,29 @@ void mapChunksInitFromMapData(MapFileHeader *data) {
     }
 }
 
+typedef struct MapTriangle {
+    /* 0x00 */ s16 x0;
+    /* 0x02 */ s16 x1;
+    /* 0x04 */ s16 x2;
+    /* 0x06 */ s16 y0;
+    /* 0x08 */ s16 y1;
+    /* 0x0A */ s16 y2;
+    /* 0x0C */ s16 z0;
+    /* 0x0E */ s16 z1;
+    /* 0x10 */ s16 z2;
+} MapTriangle;
+
+typedef struct MapVertex {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+} MapVertex;
+
 typedef struct MapZone {
-    /* 0x00 */ u8 *verts;
+    /* 0x00 */ MapVertex *verts;
     /* 0x04 */ s16 vertCount;
     /* 0x06 */ u8 pad6[0x2];
-    /* 0x08 */ u8 *tris;
+    /* 0x08 */ MapTriangle *tris;
     /* 0x0C */ s16 triCount;
     /* 0x0E */ s16 height;
     /* 0x10 */ s16 minY;
@@ -309,10 +327,7 @@ void mapFaceBuildTriangleFan(s32 faceId) {
     s32 triCount;
     s32 next;
     s32 cur;
-    s32 out;
-    s32 curOff;
-    u8 *vtx;
-    s32 nextOff;
+    MapVertex *vtx;
 
     face = gMapZones[faceId];
     if (face->tris != NULL) {
@@ -323,27 +338,22 @@ void mapFaceBuildTriangleFan(s32 faceId) {
         triCount = 0;
     }
     if (triCount != 0) {
-        face->tris = heapAlloc(triCount * 0x12);
+        face->tris = heapAlloc(triCount * sizeof(MapTriangle));
         face->triCount = triCount;
         if (face->vertCount >= 3) {
             cur = 1;
             next = 2;
-            out = 0x24;
-            nextOff = 0xC;
             do {
-                curOff = cur * 6;
+                face->tris[next - 2].x0 = face->verts[0].x;
+                face->tris[next - 2].y0 = face->verts[0].y;
+                face->tris[next - 2].z0 = face->verts[0].z;
+                face->tris[next - 2].x1 = face->verts[cur].x;
+                face->tris[next - 2].y1 = face->verts[cur].y;
+                face->tris[next - 2].z1 = face->verts[cur].z;
+                face->tris[next - 2].x2 = face->verts[next].x;
+                face->tris[next - 2].y2 = face->verts[next].y;
+                face->tris[next - 2].z2 = face->verts[next].z;
                 cur = next;
-                *(s16 *)(face->tris + out - 0x24) = *(s16 *)(face->verts);
-                *(s16 *)(face->tris + out - 0x1E) = *(s16 *)(face->verts + 2);
-                *(s16 *)(face->tris + out - 0x18) = *(s16 *)(face->verts + 4);
-                *(s16 *)(face->tris + out - 0x22) = *(s16 *)(face->verts + curOff);
-                *(s16 *)(face->tris + out - 0x1C) = *(s16 *)(face->verts + curOff + 2);
-                *(s16 *)(face->tris + out - 0x16) = *(s16 *)(face->verts + curOff + 4);
-                *(s16 *)(face->tris + out - 0x20) = *(s16 *)(face->verts + nextOff);
-                *(s16 *)(face->tris + out - 0x1A) = *(s16 *)(face->verts + nextOff + 2);
-                *(s16 *)(face->tris + out - 0x14) = *(s16 *)(face->verts + nextOff + 4);
-                out += 0x12;
-                nextOff += 6;
                 next++;
             } while (next < face->vertCount);
         }
@@ -353,14 +363,14 @@ void mapFaceBuildTriangleFan(s32 faceId) {
     if (face->vertCount > 0) {
         vtx = face->verts;
         do {
-            if (face->maxY < *(s16 *)(vtx + 2)) {
-                face->maxY = *(s16 *)(vtx + 2);
+            if (face->maxY < vtx->y) {
+                face->maxY = vtx->y;
             }
-            if (*(s16 *)(vtx + 2) < face->minY) {
-                face->minY = *(s16 *)(vtx + 2);
+            if (vtx->y < face->minY) {
+                face->minY = vtx->y;
             }
             next++;
-            vtx += 6;
+            vtx++;
         } while (next < face->vertCount);
     }
 }
@@ -1358,21 +1368,6 @@ void mapScreenRectBuildFrustum(s32 left, s32 top, s32 right, s32 bottom, f32 x, 
     frustumOrientPolyNormals(x, y, z, planes, out[0]);
 }
 
-typedef struct MapTriangle {
-    /* 0x00 */ s16 x0;
-    /* 0x02 */ s16 x1;
-    /* 0x04 */ s16 x2;
-    /* 0x06 */ s16 y0;
-    /* 0x08 */ s16 y1;
-    /* 0x0A */ s16 y2;
-    /* 0x0C */ s16 z0;
-    /* 0x0E */ s16 z1;
-    /* 0x10 */ s16 z2;
-} MapTriangle;
-
-
-
-
 void mapTriggerCollectZonesAtPoint(f32 x, f32 y, f32 z) {
     s32 pad[10];
     MapZone **p;
@@ -1391,7 +1386,7 @@ void mapTriggerCollectZonesAtPoint(f32 x, f32 y, f32 z) {
         if (*p != NULL) {
             zone = *p;
             if (zone->minY <= y && y <= zone->maxY + zone->height) {
-                tri = (MapTriangle *)zone->tris;
+                tri = zone->tris;
                 for (j = 0; j < zone->triCount; j++, tri++) {
                     if (mapTriangleBoundsContainPoint(tri, x, z) != 0 && mapTriangleContainsPoint(tri, x, z) != 0) {
                         h = mapTriangleHeightAtPoint(tri, x, z);
@@ -2487,9 +2482,9 @@ void mapNodeAssetParse(u8 *data) {
         gMapZones[idx]->maxY = -0x8000;
         gMapZones[idx]->tris = NULL;
         gMapZones[idx]->vertCount = *p++;
-        gMapZones[idx]->verts = heapAlloc(gMapZones[idx]->vertCount * 6);
-        memcpy(gMapZones[idx]->verts, p, gMapZones[idx]->vertCount * 6);
-        p += gMapZones[idx]->vertCount * 6 / sizeof(s16);
+        gMapZones[idx]->verts = heapAlloc(gMapZones[idx]->vertCount * sizeof(MapVertex));
+        memcpy(gMapZones[idx]->verts, p, gMapZones[idx]->vertCount * sizeof(MapVertex));
+        p += gMapZones[idx]->vertCount * sizeof(MapVertex) / sizeof(s16);
         gMapZones[idx]->height = *p++;
         gMapZones[idx]->exitCount = *p++;
         memcpy(gMapZones[idx]->exitCells, p, sizeof(gMapZones[idx]->exitCells));
