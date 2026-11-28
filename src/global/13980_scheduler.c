@@ -101,7 +101,7 @@ OSMesgQueue *schedGetCmdQueue(SchedStruct *sc) {
 
 extern u8 gFaultScreenEnabled;
 extern OSThread gMainThread;
-extern u32 gFramebuffers[];
+extern u16 *gFramebuffers[];
 
 
 void schedMain(void *arg) {
@@ -122,7 +122,7 @@ void schedMain(void *arg) {
             }
             if (gMainLoopWatchdog <= 0) {
                 fbIdx = ++gWatchdogFaultFrames[0];
-                osViSwapBuffer((void *)gFramebuffers[(fbIdx >> 5) & 1]);
+                osViSwapBuffer(gFramebuffers[(fbIdx >> 5) & 1]);
                 osViBlack(0);
                 gWatchdogFaultFrames[0]++;
                 if (gMainLoopWatchdog < -159 && gMainLoopWatchdog >= -256) {
@@ -229,7 +229,7 @@ void schedHandleRetrace(SchedStruct *sc) {
             }
             sViModeDelay++;
         }
-        osViSwapBuffer((void *)gFramebuffers[0]);
+        osViSwapBuffer(gFramebuffers[0]);
     }
     if (gSchedPendingSwapTask != NULL) {
         if (gScreenRenderFlags & 2) {

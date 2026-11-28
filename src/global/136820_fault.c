@@ -6,14 +6,14 @@
 #include "proto/global/201B0_camera.h"
 
 
-extern s32 gFaultFramebuffer;
+extern u16 *gFaultFramebuffer;
 extern s32 gFaultCharScale;
 extern u16 gFaultFgColor;
 extern u16 gFaultBgColor;
 extern s32 gFaultCursorX;
 extern s32 gFaultCursorY;
 
-void faultFontInit(s32 framebuffer, s32 x, s32 y) {
+void faultFontInit(u16 *framebuffer, s32 x, s32 y) {
     gFaultFramebuffer = framebuffer;
     gFaultCharScale = 2;
     gFaultFgColor = 0xFFFF;
@@ -47,7 +47,7 @@ void faultDrawGlyph(u8 c) {
     s32 j;
 
     glyph = sFaultFontGlyphs + (c - '!') * 6;
-    dst = (gFaultCursorX + 3) * gHiResScale * 4 + (u16 *)gFaultFramebuffer + gScreenWidth * (gFaultCursorY + 3) * gHiResScale * 6;
+    dst = gFaultFramebuffer + (gFaultCursorX + 3) * gHiResScale * 4 + gScreenWidth * (gFaultCursorY + 3) * gHiResScale * 6;
     for (row = 0; row != 6; row++, glyph++) {
         for (i = 0; i < gHiResScale * gFaultCharScale; i++) {
             for (bit = 3; bit >= 0; bit--) {
@@ -245,7 +245,7 @@ void faultUnwindStack(OSThread *thread) {
 
 extern OSMesgQueue sFaultMesgQueue;
 
-extern s32 gFramebuffers[];
+extern u16 *gFramebuffers[];
 
 void faultThreadMain(void *arg) {
     OSMesg msg;

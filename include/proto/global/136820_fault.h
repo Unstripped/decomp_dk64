@@ -3,7 +3,7 @@
 #define PROTO_GLOBAL_136820_FAULT_H
 #include "common.h"
 #ifndef PROTO_SKIP_faultFontInit
-void faultFontInit(s32, s32, s32);
+void faultFontInit(u16 *, s32, s32);
 #endif
 #ifndef PROTO_SKIP_faultFontSetColorMode
 void faultFontSetColorMode(s32);

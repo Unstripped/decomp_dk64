@@ -20,7 +20,7 @@ void schedInitGfxUcodes(void) {
 extern s8 gMainThreadHalted;
 extern u8 gGfxBufferIndex;
 extern TaskNode gGfxTaskNodes[][2];
-extern void *gFramebuffers[];
+extern u16 *gFramebuffers[];
 extern u64 gGfxTaskDramStack[];
 extern u64 gGfxTaskYieldData[];
 extern SchedClient gGfxSchedClient;
