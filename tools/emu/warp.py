@@ -44,6 +44,9 @@ ADDR_FRAME_COUNTER = "0x80767CC4"
 ADDR_VI_COUNTER = "0x80014FEC"
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_SETTLE = 4.5
+# Wall-clock limit for one `docker exec gdb-multiarch` call (attach, read, detach). On a loaded
+# Docker Desktop host a single call takes 6-12 s, so the old 5 s limit made every read return None.
+GDB_CALL_TIMEOUT = 30.0
 def load_maps_tsv():
     """Load name -> id mapping from maps.tsv if available."""
     name_to_id = {}
@@ -89,7 +92,7 @@ def read_u32(session, addr_str, retries=1):
     ]
     for attempt in range(retries + 1):
         try:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=5)
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=GDB_CALL_TIMEOUT)
             if res.returncode == 0:
                 for line in res.stdout.splitlines():
                     line = line.strip()
@@ -143,7 +146,7 @@ def detect_current_overlay(session):
         ]
         for attempt in range(2):
             try:
-                res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=5)
+                res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=GDB_CALL_TIMEOUT)
                 bytes_list = []
                 for line in res.stdout.splitlines():
                     if ": " in line:
@@ -191,6 +194,14 @@ def warp(session, target_map, target_exit=0, timeout=DEFAULT_TIMEOUT, settle=DEF
         return {"status": "error", "error": f"Session '{session}' is not running"}
 
     initial_map = read_u32(session, ADDR_CURRENT_MAP)
+    if initial_map is None:
+        return {
+            "status": "error",
+            "error": f"Could not read the map register {ADDR_CURRENT_MAP} (gdb read failed or timed out after {GDB_CALL_TIMEOUT:.0f} s per attempt)",
+            "initial_map": None,
+            "target_map": target_map,
+            "loaded_map": None,
+        }
 
     # 1. Execute in-container GDB warp script (with retry on transient gdb errors)
     cmd = [
@@ -205,7 +216,7 @@ def warp(session, target_map, target_exit=0, timeout=DEFAULT_TIMEOUT, settle=DEF
     last_err = ""
     for attempt in range(2):
         try:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=max(timeout, GDB_CALL_TIMEOUT))
             if res.returncode == 0:
                 for line in res.stdout.splitlines():
                     if line.startswith("WARP_RESULT:"):

@@ -25,6 +25,8 @@ LIBRARY_DIR = REPO_ROOT / "emu" / "states" / "library"
 
 ARES_COMMIT = "6b65e1beacf8b2af66aaee72541ab154382b7e6a"
 CURRENT_MAP_ADDR = 0x8076A0A8
+# Wall-clock limit for one `docker exec gdb-multiarch` call; one call takes 6-12 s on a loaded Docker Desktop host.
+GDB_CALL_TIMEOUT = 30.0
 OVERLAY_BASE_ADDR = 0x80024000
 OVERLAY_PROBE_SIZE = 512
 
@@ -98,7 +100,7 @@ def query_session_map(session: str) -> Optional[int]:
             ],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=GDB_CALL_TIMEOUT,
         )
         for line in res.stdout.splitlines():
             line = line.strip()
@@ -131,7 +133,7 @@ def query_session_overlay(session: str) -> Optional[str]:
             ],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=GDB_CALL_TIMEOUT,
         )
         bytes_list = []
         for line in res.stdout.splitlines():
