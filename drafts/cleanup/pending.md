@@ -1,4 +1,4 @@
-# Cleanup pending (unresolved items only; checked against the tree at the 2026-11-27 close)
+# Cleanup pending (unresolved items only; checked against the tree at the 2026-11-28 close)
 
 Open functions come from `uv run tools/quality.py rank` / `rank --polish` (SKILL §2) or `status --file <f>`. This file keeps what
 `rank` cannot show: the `TypesOwner` queue (`.omp/skills/cleanup-unit/types-stream.md`: oldest first, skipping HELD/PARKED items), director rulings, held
@@ -20,36 +20,29 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
 - Landed 2026-11-25 (continue unit, TypesOwner batch_21): C effectCreateAt{ModelNode,ActorBone,Position} take `EffectGridAsset *`
   (ce7829eb); A `effectSetCallback(EffectCallback)` with the cast dropped, 70 11BC10 callbacks + menuSparkleParticleUpdate +
   hudPauseMenuIconUpdate take `u8 *isDone`, 7CA80 `EffectCallback pulseCallback` (aaff5a58; re-review ReviewTypes21).
-- Actor.soundSlots[0] (0x6E) is a frame counter in BC3B0 (beep timing, BC3B0.c:172): the shared field name may be too narrow.
-- 55B20 file-local MapZone (55B20.c:350): `tris` as `MapTriangle *` would remove 23 casts; a natural rewrite does not match yet.
-- 36880 views on `ModelSlot.unk20` (model.h:109 `void *`, ModelKindObj users): blocked on the model.h H1/H2 regeneration (clashes
-  with file-local ModelSlot typedefs); actorBoneChainSwingUpdate near-miss hint in the Rev20A report.
-- 8F4B0 CutsceneActorState / WeatherActorState merge (same layout, 8F4B0.c:203/485): needs proof that actorCutsceneDispatchEvents
-  runs on actor type 0xC (PolishGlobal8F4B0Names 237b3f89).
+- Landed 2026-11-28 (continue unit, Polish28 bundles; history in sessions.md): A 13980/136820/14CF0 framebuffer types (8cdfe3b2),
+  B 8F4B0 WeatherActorState (ad22b1e0), E 55B20 MapVertex/MapTriangle (1c953b1f), D Actor.beepFrames union member (d723fd49).
 - REOPENED (user 2026-11-24, FAKE queue never terminal): B5EC0 72fa9a actorTrackBoneTowardTarget proto-steer: TERMINAL (director RQ3 2026-11-20): FAKE kept; owner prototype (u8, s32)
   rejected (a1 = sel by residence only: B5EC0.o `move a1,a0` 0x9c0, jal 0x9d8; owner +0x8 `andi a1,a0,0xff`; 37 callers by
   residence). Re-measured 2026-11-20 (Cleanfunc_806B13B4b, 900d6b5c): EXHAUSTED.
 - effectSetSpeed(s32) receives an actor pointer (race/1770.c:330 `(s32)gCurrentActor`) and an index (boss/0): owner type review.
   HELD 2026-11-25 (batch_21 B): 156 call sites, 137 numeric (79 literals, 58 expressions incl. float sums the s32 prototype
   converts), 19 pointers; a pointer type raises W712 on the ints. 0x35C is a union {speed, target, data, pair}; keep s32.
-- 36880 TexImageCmdSpan as a Gfx[] view (2026-11-14b; batch_19 D, no change): the span reads naturally as `Gfx` (texAddr 0x04 =
-  span[0].words.w1 of the G_SETTIMG, tileSizeW0 0x30 = span[6].words.w0 of the G_SETTILESIZE), but retiring it is not local:
-  dlFindTextureCommands is non-static (its proto names `struct TexImageCmdSpan **` twice: PROTO_SKIP stand-in + gen + stage), the
-  TexAnimCmdSet fields change type, three functions change (the 2072-2095 compares, the 2907-2917 stores) and one store is an ORIG
-  line (2910 `dst = &...->tileSizeW0`, key changes). Plan: one callee-prototype part with views fixed + review for the 3; measure first.
-- 13980 `extern u32 gFramebuffers[]` -> `u16 *gFramebuffers[]` (Polishglobal13980Rereview 3c2f89d7): blocked on 136820's
-  `faultFontInit(s32, s32, s32)` prototype.
+- 36880 TexImageCmdSpan as a Gfx[] view: measured 2026-11-28 (Polish28, .scratch/Polish28/C/report.md): Gfx view fdiff 0, casts
+  10->10, 0 warnings with `unsigned int *dst`, but stales 4 FAKE rungs (modelSlotFreeAssetTextures, modelSlotResolveAssetTextures) +
+  41 reviews for 0 debt: held, schedule only with fresh work on those two functions.
 - 478F0 reads `D_807505AE[5]` (now `sPauseKongTables.unlockFlag[5]`) when sHubItemsCycle is 20, past the 5-entry table: original
   behaviour (TypesOwner14); keep, note only.
-- jetpac 0x8002BA80 Gfx split: the `jetpacInitPending` splat label (jetpac/0.c:404) spans a gSPEndDisplayList.
 - HeapBlock allocated-block tag (HOLD, director; .scratch/CleanheapRegisterSurvivor/header-request.md): byte 0x0B is the low byte
   of `next` while free and the tag while allocated (0 normal, 1 locked, 2 survives an overlay load). Every access is a byte view
   (`((u8 *)p)[0xB]` in heapInitGeneralPool, heapInitBlockPool, heapReleasePool, heapFree, heapFreeDeferred,
   heapRegister/UnregisterSurvivor; `ptr[-5]` in heapLockBlock/heapUnlockBlock). An anonymous union adds cfe W838 + W649 per
   declaration; a named one rewrites all 28 `->next` in 15050.c. Only as a file-wide polish/types pass.
-- REOPENED (user 2026-11-24, FAKE queue never terminal): 7130 D_80770DD9 (undefined_syms.us.txt:341) stays while 7130.c:853 stores through it (FAKE linker alias of D_80770DD8[1]).
 
 ## Closed or held by ruling (reopen only with the new evidence named)
+- 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
+  (include/model.h:120 is the only definition, `void *renderObj` model.h:129). renderObj holds a kind-1 or kind-2 render object
+  (36880.c:438), so the casts to its views are the sanctioned form for a polymorphic member (AGENTS.md shared globals): closed, no change.
 - Callee-declaration ORIGs confirmed with no shared route (Polish26Protos 2026-11-26, probes .scratch/Polish26Protos/owner/): boss/0
   actorMoveWithinZone (owner (u8, f32, f32, s32, f32) fails 12E800 itself + B1F60/BA790/BDEE0), F0D0/2C910 csModelStateSetFirstByte
   ((s16,u8) vs (s32,s16): owners (s16,s32)/(s32,s32)/(s32,s16) each fail 42630, F0D0 or 2C910), 42630 effectSetDepth (s8 owner fails
@@ -131,8 +124,6 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   7CA80 actorAllocate's `ALIGN8_U16` `(u16)` stays FAKE (director: reachable headerSize <= 0x188, the cast never changes the value).
 - FCCD0 slotQueueDrawLabel f22aa7: the text[4] route is closed by R11 (coins F9450.c:621 item 0xB7 and the slot 9 sum are uncapped);
   a fix needs another free frame word for the int-width selector (dossier).
-- Polish proposals (2026-11-18c reports): 136820 gFaultFramebuffer s32 -> u16 * with faultFontInit's first parameter (after the
-  13980/136820 gFramebuffers[] s32/u32 unification).
 
 ## Held names
 Continue unit 1 (2026-11-20/21, names windows 4b47df82..741670df, union carves e14a06d4) landed ~1,360 names, including every
@@ -143,10 +134,10 @@ global/function proposals (gArcadeEntities, gArcadeScreenMode, gMainLoopWatchdog
 `uv run tools/debt.py names`; queue and procedure: `.omp/skills/continue-unit/names.md`. Still held (evidence or ruling missing):
 - Cross-segment aliases: D_80741F40, D_80760840 (D_80029FA0 / D_8002FBB0 / D_80028C30 took their overlay names by ruling R3,
   8ffd3b5b). 2026-11-24b emulator residue: `drafts/cleanup/names-queue.md` "Held" lines (EmuFieldsU5, EmuGlobalsU5).
-- Emulator runtime on the Windows host was blocked until ebaf2cad (container paths with `\`, the states `Nintendo 64` link; EmuNames27
-  2026-11-27 reached only cutscenes and two warps crashed the game thread). Next unit: retest a session start + warp, then the
-  watches the held lines name (D_807530D0 kind-0x32 break at 0x806EB0C0, ActorGlobalState.unk18 store at 0x80679798, and the
-  D_8076A0A6 awatch on map 0x61 that would confirm the static gVolumeTriggerPressedButtons name, 1aae5e38).
+- Emulator runtime on the Windows host works through in-container scripts since 2026-11-28 (EmuNames28; warp.py/states.py gdb
+  timeout 6bb792b7): D_807530D0 landed as gKongEnemyAttackHitInvulnFrames, D_8076A0A6 (gVolumeTriggerPressedButtons) confirmed (2
+  accesses per frame, both actorNodeRingUpdate). Still held: ActorGlobalState.unk18 (store at 0x80679798 never fired in the map 0x9B
+  arena; needs a slide attack on an interactionType-8 enemy, names-queue EmuFieldsU5 line). The state library is per checkout and empty.
 - D_80753354 (s16 per-kong turn rate; gKongTurnRate is CEAE0's other table),
   D_807FC952 (= gPlayerInventoryTable[0].kong[0].weaponFlags; cannot fold), race/0 D_8002FB10/D_8002FB70 route tables (D_80750650 is
   gEnemyGridLeaping since f79601f5).

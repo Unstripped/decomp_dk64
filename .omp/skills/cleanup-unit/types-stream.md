@@ -81,7 +81,9 @@ header; sweep + carry. A batch stales the review of every caller whose BODY it e
   .scratch/Lead20261120/merge_rest.sh). Commit explicit paths only; headers go in `--stage`, never as a gate file argument.
 - A type part whose stale cost reopens hack rungs no sweep restores lands with ONE follow-up worker re-measuring exactly those
   rungs (director 2026-11-20). An added union member is "layout changed" for carry: gate the header alone, then the src edits
-  (batch_14 A-hdr/A-src). Run `carry --dry-run --rev <merge>^` before the real carry and compare with the worker's simulated count
+  (batch_14 A-hdr/A-src); an anonymous union wrapping an existing field at its offset is not: it lands in one merge and
+  `carry --header-carve` carries it, skipping only token-pasting gbi users (sweep those; Actor.beepFrames d723fd49: 432 carried,
+  4 swept). Run `carry --dry-run --rev <merge>^` before the real carry and compare with the worker's simulated count
   (A-src was simulated on the old header and missed a tag-added rule: 85 -> 0 until 49c6d3c4).
 - A copy whose file changed since its base merges 3-way (`<copy-dir> <base>`); a copy retyping a shared global's
   extern: fix every other file's extern in the SAME gate (objdiff each; a file whose cfe would rise or that no

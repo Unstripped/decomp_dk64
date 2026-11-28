@@ -40,7 +40,7 @@ layout (`// LAYOUT:`) or original behaviour (`// ORIG:`). Workers apply it befor
 - a constant-valued local the target converts or uses at run time in a way no literal reproduces (Q0814: CEAE0
   `li`/`mtc1`/`cvt.s.w`, every literal folds to `lui`)
 - `/ 2.0` where the file family halves that way and `* 0.5` fails (126260).
-- a pointer-sum operand order the target's offset-first `addu` proves (Q0813; 136820 faultDrawGlyph `xoff + (u16 *)fb + yoff`, R1 2026-11-18b).
+- a pointer-sum operand order the target's offset-first `addu` proves (Q0813; 136820 faultDrawGlyph `xoff + (u16 *)fb + yoff` with a cast base, R1 2026-11-18b; the typed `u16 *` base reads `gFaultFramebuffer + xoff + yoff` since 8cdfe3b2).
 - a cast whose conversion the target executes, never `// ORIG:` either (D5E10 playerStateStationaryInteraction `(f32)rampLevel * 0.015`:
   `cvt.s.w` +0x1c8, `cvt.d.s` +0x1e0; 42630 csCmdExec `(u32)pitch / 127.0` unsigned fixup, `(f32)cmd->a` into an s16 field; R1 2026-11-24)
 - a value recomputed into the same local where the file spells it that way elsewhere (6AD90 collisionTestStaticMeshFloor
@@ -134,6 +134,8 @@ sentinel cases; Q0844/Q0845); else it is invented code and the base sites stay (
 schedHandleRetrace `osRecvMesg(...) == -1 || (s32)msg == -1`, R2 2026-11-18c). A merge of several steers whose added case values the
 target lacks stays one FAKE (9DD70 actorCheckAlwaysFalse e999c8 `case 6: case 7:`: as1 deletes its `li a3,6`/`li t0,7`, 0x16e0-0x1754
 compares only 2/3; R8 2026-11-18c). The lead checks the compares in the expected asm.
+An empty call-result test (`if (osRecvMesg(...) == -1) {}`) is no ORIG: a constant it keeps alive (13980 `li s2,-1` 0x7b4, never read) is
+no executed compare; it may replace two steers only as ONE natural test that fdiffs 0, kept as one FAKE (R1-28 2026-11-28: fdiff 1, both stay).
 
 ## Split-label folds (R1-27/R2-27, director 2026-11-27)
 
