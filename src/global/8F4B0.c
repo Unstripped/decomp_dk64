@@ -501,7 +501,7 @@ void weatherSetMode(s16 mode, s16 densityPct, s16 windAngle) {
     actorState->windAngle = windAngle;
 }
 
-void enemyAggroSetIntensityBB(f32 intensity) {
+void weatherSetLightLevel(f32 intensity) {
     Actor *actor;
     WeatherActorState *actorState;
 
@@ -516,7 +516,7 @@ void enemyAggroSetIntensityBB(f32 intensity) {
     }
 }
 
-void enemyAggroDespawnBB(void) {
+void weatherStop(void) {
     Actor *actor;
     WeatherActorState *actorState;
 

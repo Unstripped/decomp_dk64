@@ -29,11 +29,11 @@ void cutsceneLightReset(void);
 #ifndef PROTO_SKIP_weatherSetMode
 void weatherSetMode(s16, s16, s16);
 #endif
-#ifndef PROTO_SKIP_enemyAggroSetIntensityBB
-void enemyAggroSetIntensityBB(f32);
+#ifndef PROTO_SKIP_weatherSetLightLevel
+void weatherSetLightLevel(f32);
 #endif
-#ifndef PROTO_SKIP_enemyAggroDespawnBB
-void enemyAggroDespawnBB(void);
+#ifndef PROTO_SKIP_weatherStop
+void weatherStop(void);
 #endif
 #ifndef PROTO_SKIP_volumeHookModelStateUpdate
 void volumeHookModelStateUpdate(void);

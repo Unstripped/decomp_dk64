@@ -684,10 +684,10 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         if (dist < 2500.0f) {
             intensity = ((2500.0f - dist) / 1000.0f > 1.0) ? 1.0 : (2500.0f - dist) / 1000.0f;
             weatherSetMode(2.0f + intensity, intensity * 400.0f, intensity * 30.0f);
-            enemyAggroSetIntensityBB(intensity * -0.6 + 1.0);
+            weatherSetLightLevel(intensity * -0.6 + 1.0);
         } else {
-            enemyAggroDespawnBB();
-            enemyAggroSetIntensityBB(1.0f);
+            weatherStop();
+            weatherSetLightLevel(1.0f);
         }
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 6, 1, -1, 0.0f);

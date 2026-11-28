@@ -1845,7 +1845,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         weatherSetMode(cmd->a, cmd->b, cmd->c);
         break;
     case 0x64:
-        enemyAggroDespawnBB();
+        weatherStop();
         break;
     case 0x56:
         spawnNodesSendVolumeTrigger(1, cmd->a, 0, 0, 0);
