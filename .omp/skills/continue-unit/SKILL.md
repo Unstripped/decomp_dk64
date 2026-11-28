@@ -94,6 +94,11 @@ slowest worker. Names yield falls once every file has had a reader: the leftover
   all fdiff 1); no slots for them without a function-specific reason. While hack is EXHAUSTED, pending.md's
   polish follow-ups (cast drops, file-local macros, view/type retypes) are the cheap remaining work: one item
   bundle each, brief re-checked against the tree first (2026-11-27: 4 bundle merges, 2 items had already landed).
+  Each bundle brief carries a measure-first stop rule: before any retype the worker simulates reach and staleness
+  (`quality.py` Scope.closure + carry's carve logic) and stops when the stale cost buys no debt (2026-11-28: TexImageCmdSpan
+  held, 4 FAKE rungs + 41 reviews for 0); an anonymous union wrapping an existing field carries (types-stream.md).
+- emulator names on the Windows host: drive the game only with in-container scripts (`docker exec` gdb / warp_gdb.py), not the
+  host wrappers (skill://emulator gotchas 10-13; 2026-11-28 EmuNames28 confirmed D_807530D0 at runtime).
 
 ## 4. Merge and record
 

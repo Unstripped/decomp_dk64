@@ -62,3 +62,5 @@ One line per accepted proposal, appended by the lead, deleted by the window that
 5. Check carry's skip lines: `not a pure rename` on functions whose bodies only changed by renames
    means a carry gap (fix `tools/quality.py`, e.g. renamed callees), not a re-review; a union carve's
    moved sites are real re-reviews (one ledger-only worker).
+6. `rename.py` renames no comment: a bundle merged before a queued func/global rename keeps the old name out of the
+   comments it adds (lead edit in the copy; 2026-11-28 8F4B0 WeatherActorState comment), else a comment-only gate follows.
