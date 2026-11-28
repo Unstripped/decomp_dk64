@@ -1422,3 +1422,4 @@
 {"type": "unit", "t": "2026-11-28T00:22:28Z", "unit": "2026-11-27: continue close (Lead5)", "commit": "b732bfa47fb9b59da6aa011fffcb44c650f67131"}
 {"type": "unit", "t": "2026-11-28T17:58:31Z", "unit": "continue 2026-11-28: names window 1", "commit": "14b58decccc0a9549e7b49665d0bdc1f2ba4f210"}
 {"type": "unit", "t": "2026-11-28T18:16:12Z", "unit": "continue 2026-11-28: cleanup Polish28", "commit": "8cdfe3b2ce723d36ca225be715a632885feeb3f7"}
+{"type": "unit", "t": "2026-11-28T18:25:22Z", "unit": "continue 2026-11-28: cleanup Lead6", "commit": "6bb792b7840d5cb3881e462cb7b6862755e5dbec"}
