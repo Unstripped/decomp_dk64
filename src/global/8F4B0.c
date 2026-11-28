@@ -202,23 +202,26 @@ s32 cutsceneTriggerCheck(s16 cutsceneId) {
     return 0;
 }
 
+// customState of actor type 0xC: gActorUpdateFuncs[12] (7BBD0) is actorCutsceneDispatchEvents, which runs it as
+// gCurrentActor; weatherSetMode and the light-level and stop helpers after it reach it through
+// actorFindActiveByType(0xC). Holds the weather of the map (mode, density, wind) and its light colour fade.
 typedef struct {
-    /* 0x00 */ u8 weatherMode;
+    /* 0x00 */ u8 weatherMode; // 0 none, 1 snow, 2 rain, 3 storm, 4 bananas, 5-7 drift particles, 0xFF fade out
     /* 0x01 */ u8 pad1[3];
     /* 0x04 */ f32 density;
     /* 0x08 */ s16 windAngle;
     /* 0x0A */ s16 padA;
-    /* 0x0C */ f32 colorR;
+    /* 0x0C */ f32 colorR; // light colour the fade ends on
     /* 0x10 */ f32 colorG;
     /* 0x14 */ f32 colorB;
-    /* 0x18 */ u8 flashTimer;
+    /* 0x18 */ u8 flashTimer; // lightning flash frames left
     /* 0x19 */ u8 pad19;
-    /* 0x1A */ s16 mapChunk;
+    /* 0x1A */ s16 mapChunk; // chunk whose light the fade sets and the weather spawns in, -1 every chunk
     /* 0x1C */ s16 fadeDuration;
     /* 0x1E */ s16 fadeTimer;
     /* 0x20 */ u8 unk20;
     /* 0x21 */ u8 sfxCooldown;
-} CutsceneActorState;
+} WeatherActorState;
 
 extern Actor *gCurrentActor;
 extern s16 gVolumeTriggerFiredZ;
@@ -233,7 +236,7 @@ extern Actor *gActivePlayerActor;
 extern u16 gVolumeTriggerPressedButtons;
 
 void actorCutsceneDispatchEvents(void) {
-    CutsceneActorState *csState;
+    WeatherActorState *state;
     s32 i;
     f32 lerpT;
     s16 *eventData;
@@ -242,45 +245,45 @@ void actorCutsceneDispatchEvents(void) {
     s16 mode;
     u8 hubWorld;
 
-    csState = gCurrentActor->customState;
+    state = gCurrentActor->customState;
     if (!(gCurrentActor->flags & 0x10)) {
-        csState->weatherMode = 0;
-        csState->mapChunk = -1;
-        csState->sfxCooldown = 0;
-        lightGetColor(&csState->colorR, &csState->colorG, &csState->colorB, 0);
+        state->weatherMode = 0;
+        state->mapChunk = -1;
+        state->sfxCooldown = 0;
+        lightGetColor(&state->colorR, &state->colorG, &state->colorB, 0);
     }
 
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         eventData = gActorGlobalState.volumeTriggerQueueId[i];
         switch (gActorGlobalState.volumeTriggerQueueOp[i]) {
         case 0xFF:
-            csState->fadeTimer = 0;
-            csState->weatherMode = 0xFF;
+            state->fadeTimer = 0;
+            state->weatherMode = 0xFF;
             break;
         case 0xF:
             lightSetOverrideColor(eventData[0] / 255.0, eventData[1] / 255.0, eventData[2] / 255.0);
             break;
         case 0xE:
-            csState->colorR = eventData[0] / 255.0;
-            csState->colorG = eventData[1] / 255.0;
-            csState->colorB = eventData[2] / 255.0;
-            csState->mapChunk = eventData[3];
+            state->colorR = eventData[0] / 255.0;
+            state->colorG = eventData[1] / 255.0;
+            state->colorB = eventData[2] / 255.0;
+            state->mapChunk = eventData[3];
             break;
         case 0x10:
-            csState->fadeDuration = eventData[3];
-            csState->fadeTimer = csState->fadeDuration;
+            state->fadeDuration = eventData[3];
+            state->fadeTimer = state->fadeDuration;
             break;
         case 0x1:
             if ((gCurrentMap != 0x30) || !(gActivePlayerState->stateFlags & 0x200000)) {
-                csState->weatherMode = eventData[0];
-                csState->mapChunk = eventData[1];
-                csState->density = (f32)eventData[2] / 100.0;
-                csState->windAngle = eventData[3];
+                state->weatherMode = eventData[0];
+                state->mapChunk = eventData[1];
+                state->density = (f32)eventData[2] / 100.0;
+                state->windAngle = eventData[3];
             }
             break;
         case 0x2:
             if ((gCurrentMap != 0x30) || !(gActivePlayerState->stateFlags & 0x200000)) {
-                csState->weatherMode = 0xFF;
+                state->weatherMode = 0xFF;
             }
             break;
         case 0x3:
@@ -405,30 +408,30 @@ void actorCutsceneDispatchEvents(void) {
         }
     }
 
-    if (csState->fadeTimer != 0) {
-        csState->fadeTimer--;
-        lerpT = (f32)csState->fadeTimer / (f32)csState->fadeDuration;
-        lightLerpColors(csState->colorR, csState->colorG, csState->colorB, lerpT, csState->mapChunk);
-        if (csState->fadeTimer == 0) {
-            lightSetTargetColor(csState->colorR, csState->colorG, csState->colorB, csState->mapChunk);
+    if (state->fadeTimer != 0) {
+        state->fadeTimer--;
+        lerpT = (f32)state->fadeTimer / (f32)state->fadeDuration;
+        lightLerpColors(state->colorR, state->colorG, state->colorB, lerpT, state->mapChunk);
+        if (state->fadeTimer == 0) {
+            lightSetTargetColor(state->colorR, state->colorG, state->colorB, state->mapChunk);
         }
     }
 
-    switch (csState->weatherMode) {
+    switch (state->weatherMode) {
     case 0x6:
-        weatherSpawnDriftParticles(csState->density, csState->windAngle, csState->mapChunk, 4);
+        weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 4);
         break;
     case 0x7:
-        weatherSpawnDriftParticles(csState->density, csState->windAngle, csState->mapChunk, 5);
+        weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 5);
         break;
     case 0x5:
-        weatherSpawnDriftParticles(csState->density, csState->windAngle, csState->mapChunk, 3);
+        weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 3);
         break;
     case 0x1:
-        weatherSpawnSnow(csState->density, csState->windAngle, csState->mapChunk);
+        weatherSpawnSnow(state->density, state->windAngle, state->mapChunk);
         break;
     case 0x4:
-        weatherSpawnBananas(csState->density, csState->windAngle, 1.0f, csState->mapChunk, 4.0f);
+        weatherSpawnBananas(state->density, state->windAngle, 1.0f, state->mapChunk, 4.0f);
         break;
     case 0x3:
         if (((randomNonNegative() >> 15) % 50) == 15) {
@@ -436,38 +439,38 @@ void actorCutsceneDispatchEvents(void) {
         }
         /* fallthrough */
     case 0x2:
-        if (csState->sfxCooldown != 0) {
-            csState->sfxCooldown--;
+        if (state->sfxCooldown != 0) {
+            state->sfxCooldown--;
         }
         if (gWeatherLightningRequest != 0) {
-            csState->flashTimer = 0x28;
+            state->flashTimer = 0x28;
             gWeatherLightningRequest = 0;
         }
-        if (csState->flashTimer != 0) {
-            if ((csState->flashTimer == 0x28) || (((randomNonNegative() >> 15) % 10) == 5)) {
-                lightSetColor(1.0f, 1.0f, 1.0f, csState->mapChunk);
-                if ((gWeatherThunderMuted == 0) && (csState->sfxCooldown == 0)) {
+        if (state->flashTimer != 0) {
+            if ((state->flashTimer == 0x28) || (((randomNonNegative() >> 15) % 10) == 5)) {
+                lightSetColor(1.0f, 1.0f, 1.0f, state->mapChunk);
+                if ((gWeatherThunderMuted == 0) && (state->sfxCooldown == 0)) {
                     sfxVolume = 0x46;
                     if (gCurrentMap == 0x57) {
                         sfxVolume = 0x2D;
                     }
                     sfxPlayWithRandomPan(0x9C, sfxVolume, 0x7F, 0x1E, (randomNonNegative() >> 15) % 3);
                     if (gCurrentMap == 0x6F) {
-                        csState->sfxCooldown = 0x50;
+                        state->sfxCooldown = 0x50;
                     } else {
-                        csState->sfxCooldown = 0x32;
+                        state->sfxCooldown = 0x32;
                     }
                 }
-                csState->fadeTimer = (csState->fadeTimer >= 5) ? csState->fadeTimer : 4;
-                csState->fadeDuration = csState->fadeTimer;
+                state->fadeTimer = (state->fadeTimer >= 5) ? state->fadeTimer : 4;
+                state->fadeDuration = state->fadeTimer;
             }
-            csState->flashTimer--;
+            state->flashTimer--;
         }
-        weatherSpawnRain(csState->density, csState->windAngle, 1.0f, csState->mapChunk, 1.0f);
+        weatherSpawnRain(state->density, state->windAngle, 1.0f, state->mapChunk, 1.0f);
         break;
     case 0xFF:
         if (effectSpritePoolFadeOut() != 0) {
-            csState->weatherMode = 0;
+            state->weatherMode = 0;
         }
         break;
     }
@@ -486,30 +489,15 @@ void cutsceneLightReset(void) {
     gCutsceneLightIndex = 0;
     gCutsceneLightFlickerMode = 0;
 }
-typedef struct {
-    /* 0x00 */ u8 weatherMode;
-    /* 0x01 */ u8 unk1[3];
-    /* 0x04 */ f32 density;
-    /* 0x08 */ s16 windAngle;
-    /* 0x0A */ s16 unkA;
-    /* 0x0C */ f32 colorR;
-    /* 0x10 */ f32 colorG;
-    /* 0x14 */ f32 colorB;
-    /* 0x18 */ u8 flashTimer;
-    /* 0x19 */ u8 unk19[3];
-    /* 0x1C */ s16 fadeDuration;
-    /* 0x1E */ s16 fadeTimer;
-} WeatherActorState;
-
 
 void weatherSetMode(s16 mode, s16 densityPct, s16 windAngle) {
     Actor *actor;
     WeatherActorState *actorState;
 
     actorFindActiveByType(0xC, &actor);
-    actorState = (WeatherActorState *)actor->customState;
+    actorState = actor->customState;
     actorState->weatherMode = mode;
-    actorState->density = (f64)(f32)densityPct / 100.0;
+    actorState->density = (f32)densityPct / 100.0;
     actorState->windAngle = windAngle;
 }
 
@@ -518,7 +506,7 @@ void enemyAggroSetIntensityBB(f32 intensity) {
     WeatherActorState *actorState;
 
     actorFindActiveByType(0xC, &actor);
-    actorState = (WeatherActorState *)actor->customState;
+    actorState = actor->customState;
     actorState->colorR = intensity;
     actorState->colorG = intensity;
     actorState->colorB = intensity;
@@ -530,11 +518,11 @@ void enemyAggroSetIntensityBB(f32 intensity) {
 
 void enemyAggroDespawnBB(void) {
     Actor *actor;
-    u8 *ptr;
+    WeatherActorState *actorState;
 
     actorFindActiveByType(0xC, &actor);
-    ptr = actor->customState;
-    *ptr = 0xFF;
+    actorState = actor->customState;
+    actorState->weatherMode = 0xFF;
 }
 
 
