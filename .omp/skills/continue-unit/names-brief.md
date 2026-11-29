@@ -45,6 +45,11 @@ Your items (from `uv run tools/debt.py names`, reference count first):
   subject; `@file:line:col` only where the callee's parameter is the same subject (read the callee).
   Never change a storage type. A quantity switch (count, index, RNG roll, frame phase) is a `[numeric]`
   line saying where the value comes from.
+- Enum batches: write them with a generator script under `.scratch/<You>/` (positions found by pattern, not
+  typed) and regenerate at every base the lead names: each window moves positions. A shared enum (<owner list>)
+  is reused only with its exact declared constant set; new constants for it go to its owner, never into your
+  line. List the subject whose record should hold a new enum FIRST among the `field:` subjects (the enum is
+  inserted above that record); a scope `FILE:FUNC` names a defined function (position-only: one with no literal).
 
 # Report (final message)
 1. Proposals, one line each, exactly:

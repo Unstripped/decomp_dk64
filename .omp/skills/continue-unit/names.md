@@ -27,6 +27,9 @@ writes the union/view split as a header request for `TypesOwner` (types-stream.m
 - A per-actor-behaviour field (`field:Actor.state`, `field:Actor.subState`): one worker per file, one
   enum per behaviour with a function-list scope (`src/...c:FUNC,...`).
 - `expr:` domains: numeric candidates for that file's worker.
+- Shared enums (EnemyState, BossScriptOp, PlayerStateId, HeadTrackMode, MapId, ActorType, CharacterId): one owner
+  each, named in every brief; other workers write reuse lines or send new constants to the owner (2026-11-29:
+  LookAtMode duplicated HeadTrackMode, EnemyState/BossScriptOp lines came from two workers each).
 
 ## Check (lead, each report)
 
@@ -74,14 +77,35 @@ One line per accepted proposal, appended by the lead, deleted by the window that
    files not yet carried: finish with the printed `retry:` command), and `carry --header-carve` when a
    header changed: without it every function reaching a
    renamed field loses its automatic rungs (unit 1: sites_open 8 -> 120). Commit `drafts/quality`.
+   On a loaded host run `--no-carry` and carry per file yourself (~2.5 min/file dominates a unit): when consecutive
+   windows share files, carry each once after the last of them from the first gate's parent (2026-11-29: 149 carries,
+   not 231). Carry reads the working tree and its headers: never carry a file a window or gate is editing, and
+   commit nothing while a gate runs (`COMMIT_FAILED: HEAD moved`).
 4. Macro uses: a field spelled as a macro argument at the call site (`MIN(p->unkD, x)`) or a global in
    a `#define` body is renamed only after reading that line: `--macro-arg` with the exact column,
    `--in-macros` per global. A field used inside a macro's own body stays unnamed (rename the macro).
 5. Check carry's skip lines: `not a pure rename` on functions whose bodies only changed by renames
    means a carry gap (fix `tools/quality.py`, e.g. renamed callees), not a re-review; a union carve's
-   moved sites are real re-reviews (one ledger-only worker).
+   moved sites are real re-reviews (one ledger-only worker). Carry pairs literal <-> same-value enum/macro
+   respellings and in-place enum renames, in bodies (2c6f1651) and in reached declarations (db1a6b64).
 6. `rename.py` renames no comment: a bundle merged before a queued func/global rename keeps the old name out of the
    comments it adds (lead edit in the copy; 2026-11-28 8F4B0 WeatherActorState comment), else a comment-only gate follows.
 7. Extending an existing enum (more constants) is a hand edit through the `[type]` route of SKILL.md §4
-   (snapshot, edit, `merge_gate.sh --commit --stage <header>`, carry); the window's reuse mode only
-   reapplies an identical enum.
+   (snapshot, edit, `merge_gate.sh --commit --stage <header>`, carry), gated BEFORE the window whose reuse
+   lines need the new constants (its header-carve rides with that window's carries); the window's reuse
+   mode only reapplies an identical enum (byte-identical constant set).
+
+## Value batches (`[enum]` / `[numeric]`)
+
+- Workers keep a generator script per batch and regenerate at every new base: each window moves `@` columns
+  and line numbers (window 4's enum blocks moved 9DD70 by 25 lines), and the lead runs a retired worker's script.
+- One enum name per window: merge duplicate reuse lines from several batches into one (same target and constant
+  set; union of subjects, scope and `@` positions). Before the window, the merged dry run's edit count must equal
+  the sum of the per-batch dry runs.
+- `names_window` applies numeric, then enums, then symbol renames: scopes keep the old function names.
+- `rename.py enums` anchors a new enum above the record of the first listed `field:` subject (d099ba30: the set
+  order made a window's apply differ from its dry run); a scope `FILE:FUNC` must name a defined function
+  (88e6f8a1). A position-only line scopes a real function with no subject literal.
+- A number in a constant name needs the game's own index: URN_TYPE_1..4 (debug names), the initials
+  position (`initials[0..2]`), the minigame map's position in its gMapTitleMaps title run; a libultra value
+  keeps its libultra spelling (`G_IM_SIZ_*`, no TexelSize enum).
