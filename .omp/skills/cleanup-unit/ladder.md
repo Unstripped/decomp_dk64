@@ -107,13 +107,14 @@ A function with 3+ non-kept sites (warning sites not counted) also needs a fresh
   `func_ADDR` name). Note similarity never stales: top-8 note hits re-ran the same attempts for
   rounds (r35-36 permute: 96 ks for one fix); a retry must instead name what is new (`new=`).
   An entry naming the function whose `unit` (`quirks.py add --unit`) produced the event (a carried event: the event it
-  copies; a re-keyed site's carried event has no producer: re-record the worker's lines with the new keys, d5dbec93) does
-  not stale it (r34: Q0704-Q0719 staled 52 own-run rungs); a later entry edit (correction) stales all its functions' rungs.
+  copies, looked up under every key the function's sites had, so a re-keyed site's carried event keeps its producer)
+  does not stale it (r34: Q0704-Q0719 staled 52 own-run rungs); a later entry edit (correction) stales all its functions' rungs.
   Write notes in concrete register/offset terms (`$s1 holds sp+0x34 across the jal`): `history` and dossiers.
 - A method counts through its newest event by time (carried events keep their original time) if that is fresh and
   not `blocked`. A fresh `hit` makes the site OPEN `next=apply` (the sweep found a match nobody merged yet).
 - `carry` re-stamps a body that differs only by renames (local/param/global, beside unrelated file-scope edits: abee1d87;
-  layout-keeping `include/` fields: 8220de44; a re-keyed site: 797f1c -> 3a2970); `--func NAME` avoids duplicate events.
+  layout-keeping `include/` fields: 8220de44; a re-keyed site: 797f1c -> 3a2970; the function itself renamed, identified
+  through REV's symbol file: a64f1cbb playerStateApproachVelocity -> playerStateAirAttack); `--func NAME` avoids duplicate events.
   Never carried: a fold (`D_x` → `base.field`), a reached type change, and ANY comment edit in the body (lead tag, FAKE->ORIG:
   "sites changed", 35dec44a, c7ee74ab): every agent rung goes stale, so a tag belongs in the worker's own merge.
 

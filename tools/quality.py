@@ -537,7 +537,8 @@ def analyze(path, seg, text=None, uninit=False, src=None, hdrs=None, keep=False,
     rev; SRC: the src file PATH is a copy of, for function identity; HDRS: {include/ path: text or
     None} overriding the working-tree headers, as `included`; KEEP adds tu, scope, toks (the file's
     own tokens) and by_line). REV: TEXT is REV's, analysed with REV's headers (HDRS default
-    `rev_headers(REV)`) and compiled against them. WARNINGS (not with HDRS unless REV is given): the
+    `rev_headers(REV)`) and compiled against them, its functions identified by REV's own symbol file
+    first (`sym_addr`: a function renamed since REV). WARNINGS (not with HDRS unless REV is given): the
     IDO cfe warnings of the matching compile (`cwarn.collect`, or WARNS when given) become `warning`
     sites (plus `warning`: "<code> <msg>") and `warnings` counts them all (header paths included; None
     without WARNINGS). A failed compile raises `cwarn.CompileError`."""
@@ -605,7 +606,10 @@ def analyze(path, seg, text=None, uninit=False, src=None, hdrs=None, keep=False,
         raw[k] += [((line - 1,), kind, False, None) for line, kind, _ in d.pop("untagged") if line - 1 not in on_tagged]
     unresolved = []
     for k, d in enumerate(defs):
-        v = d["vram"] = resolve_vram(seg, d["name"], src or path)
+        v = sym_addr(seg, d["name"], rev, own_only=True) if rev is not None else None
+        if v is None:
+            v = resolve_vram(seg, d["name"], src or path)
+        d["vram"] = v
         if v is None:
             unresolved.append(d["name"])
         d["fp_local"] = ledger.sha1("\n".join(lines[d["line"] - 1:d["end"]]) + "\0" + top)[:16]
@@ -668,11 +672,17 @@ def load_events():
 
 
 def index_events(events):
-    """(site key -> events, (seg, VRAM8) -> function-level events), each in ledger order."""
+    """(site key -> events, (seg, VRAM8) -> function-level events), each in ledger order. BY_SITE also maps
+    (seg, VRAM8) to the function's site events under every key its sites had (a site whose line changed is
+    re-keyed, and carry copies its events to the new key): where `origin_unit` finds what they copy."""
     by_site, by_func = collections.defaultdict(list), collections.defaultdict(list)
     for e in events:
         if e.get("type") == "quality":
-            (by_site[e["site"]] if e["site"] else by_func[(e["seg"], e["vram"])]).append(e)
+            if e["site"]:
+                by_site[e["site"]].append(e)
+                by_site[(e["seg"], e["vram"])].append(e)
+            else:
+                by_func[(e["seg"], e["vram"])].append(e)
     return by_site, by_func
 
 
@@ -755,8 +765,9 @@ def hdr_fresh(e, now_fp):
 
 def origin_unit(e, evs=()):
     """The unit whose agent produced E. A carried event (agent `carry`) holds an earlier result under
-    the carrying unit: its producer is the uncarried event of the same method and time in EVS (None
-    when that is not among them, e.g. a re-keyed site)."""
+    the carrying unit: its producer is the uncarried event of the same method and time in EVS (for a
+    site event, `index_events`' events of the function's every site key: a re-keyed site's carried
+    events copy ones recorded under its earlier key), None when that is not among them."""
     if e.get("agent") != "carry":
         return e.get("unit")
     return next((x.get("unit") for x in evs
@@ -775,28 +786,28 @@ def fresh(e, now_fp, name, evs=()):
     return not knowledge_after(name or e["name"], e["t"], origin_unit(e, evs))
 
 
-def mark(evs, method, now_fp, name):
+def mark(evs, method, now_fp, name, origins=None):
     """('✓' | 'stale' | '—', newest event of METHOD or None, whether it is fresh). Newest by `t`
     (ties: ledger order): carried events keep their original time, so one appended after a later
-    agent event must not win."""
+    agent event must not win. ORIGINS: the events `origin_unit` searches (default EVS)."""
     e = None
     for x in evs:
         if x["method"] == method and (e is None or x["t"] >= e["t"]):
             e = x
     if e is None:
         return "—", None, False
-    if not fresh(e, now_fp, name, evs):
+    if not fresh(e, now_fp, name, evs if origins is None else origins):
         return "stale", e, False
     return ("—" if e["outcome"] == "blocked" else "✓"), e, True
 
 
-def ladder(site, events, now_fp):
-    """dict(done, next, marks={method: mark}, kept) of one site."""
+def ladder(site, events, now_fp, origins=None):
+    """dict(done, next, marks={method: mark}, kept) of one site. ORIGINS: `mark`'s."""
     evs = [e for e in events if e.get("site") == site["key"]]
     kind, name = site["kind"], site.get("name")
     marks, last = {}, {}
     for m in dict.fromkeys([*LADDER[kind], *(e["method"] for e in evs)]):
-        marks[m], last[m], _ = mark(evs, m, now_fp, name)
+        marks[m], last[m], _ = mark(evs, m, now_fp, name, origins)
     term = {"dead-if": "classify", "goto": "goto-hand", "warning": "retype"}.get(kind)
     kept = bool(term) and marks.get(term) == "✓" and last[term]["outcome"] == "kept"
     shown = {m: marks[m] for m in LADDER[kind]}
@@ -819,12 +830,12 @@ def exhausted(site, events, now_fp):
 def function_state(fn, by_site, by_func):
     """dict(done, next, review, reconstruct, sites=[(site, ladder)], open=[(site, ladder)], waived, fake):
     FAKE = its FAKE-kind sites; such a function is never done (next=retry once nothing else is missing)."""
-    fp, name = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2")), fn["name"]
-    fevs = by_func.get((fn["seg"], f"{fn['vram']:08X}"), [])
+    fp, name, fk = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2")), fn["name"], (fn["seg"], f"{fn['vram']:08X}")
+    fevs = by_func.get(fk, [])
     review = mark(fevs, "review", fp, name)[0]
     _, ve, vf = mark(fevs, "views", fp, name)
     waived = vf and ve["outcome"] == "blocked" and bool(ve["note"])
-    sites = [(s, ladder(s, by_site.get(s["key"], []), fp)) for s in fn["sites"]]
+    sites = [(s, ladder(s, by_site.get(s["key"], []), fp, by_site.get(fk))) for s in fn["sites"]]
     open_ = [(s, r) for s, r in sites if not r["done"] and not (s["kind"] == "proto-type" and waived)]
     rec = (mark(fevs, "reconstruct", fp, name)[0]
            if sum(not r["kept"] for s, r in sites if s["kind"] != "warning") >= 3 else None)
@@ -1580,8 +1591,11 @@ def attempts(fn, by_site, by_func, models):
     event it copies) the strongest model, `best` the strongest unit (-1: none), `units` their
     count, `strong` the units at strength 3, `last` the newest counted event's time ("": none; a
     carried event keeps its original time). MODELS: load_models()."""
+    fk = (fn["seg"], f"{fn['vram']:08X}")
     evs = [e for s in fn["sites"] if s["kind"] in HACK_KINDS for e in by_site.get(s["key"], [])]
-    evs += [e for e in by_func.get((fn["seg"], f"{fn['vram']:08X}"), []) if e["method"] == "reconstruct"]
+    rec = [e for e in by_func.get(fk, []) if e["method"] == "reconstruct"]
+    evs += rec
+    origins = by_site[fk] + rec if fk in by_site else evs  # what carried events copy: earlier site keys too
     per_unit, last = {}, ""
     for e in evs:
         if e["method"] not in HARD or e.get("agent") == "sweep":
@@ -1589,9 +1603,9 @@ def attempts(fn, by_site, by_func, models):
         last = max(last, e["t"])
         src = e
         if e.get("agent") == "carry":
-            src = next((x for x in evs if x.get("agent") != "carry" and x["method"] == e["method"]
+            src = next((x for x in origins if x.get("agent") != "carry" and x["method"] == e["method"]
                         and x["t"] == e["t"]), e)
-        unit = (origin_unit(e, evs) or e["unit"]) if e.get("agent") == "carry" else e["unit"]
+        unit = (origin_unit(e, origins) or e["unit"]) if e.get("agent") == "carry" else e["unit"]
         sel = e.get("model") or src.get("model") or models.get((src["unit"], src["agent"]))
         per_unit[unit] = max(per_unit.get(unit, 0), strength(sel))
     return dict(best=max(per_unit.values(), default=-1), units=len(per_unit),
@@ -1712,14 +1726,15 @@ ADDR_NAME = re.compile(r"(?:D|func)_([0-9A-F]{8})")
 _symtext = {}
 
 
-def sym_addr(seg, name, rev):
+def sym_addr(seg, name, rev, own_only=False):
     """Address of global symbol NAME seen from segment SEG in the symbol files at REV (None: the
-    working tree), or None. `D_XXXXXXXX`/`func_XXXXXXXX` names carry their address."""
+    working tree), or None; OWN_ONLY: SEG's own symbol file only (a function SEG's C defines).
+    `D_XXXXXXXX`/`func_XXXXXXXX` names carry their address."""
     m = ADDR_NAME.fullmatch(name)
     if m:
         return int(m.group(1), 16)
     own = "symbol_addrs.us.txt" if seg in ("boot", "global") else f"symbol_addrs.{seg}.us.txt"
-    for f in dict.fromkeys([own, "symbol_addrs.us.txt", "undefined_syms.us.txt"]):
+    for f in dict.fromkeys([own] + ([] if own_only else ["symbol_addrs.us.txt", "undefined_syms.us.txt"])):
         if (f, rev) not in _symtext:
             if rev:
                 text = subprocess.run(["git", "show", f"{rev}:{f}"], cwd=ROOT, capture_output=True, text=True).stdout
@@ -2990,7 +3005,8 @@ def restamp(a, seg, path, fo, fn, pairs, how, auto_ok, by_site, by_func, out, li
     AUTO_OK(event). Results already recorded or carried at HEAD's fingerprints are not carried again.
     Appends FN's carried line to LINES."""
     vram, n0 = f"{fn['vram']:08X}", len(out)
-    keys = [(None, None)] + [(so["key"], sn_) for so, sn_ in pairs]
+    # a REV site of a function unresolved at REV has no key: its events are unknown
+    keys = [(None, None)] + [(so["key"], sn_) for so, sn_ in pairs if so["key"] is not None]
     nfp = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2"))
     ofp = (fo["fp_local"], fo["fp_hdr"], fo.get("fp_hdr2"))
     for okey, nsite in keys:

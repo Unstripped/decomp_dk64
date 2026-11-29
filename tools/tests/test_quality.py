@@ -1639,9 +1639,10 @@ ENUM_G = "int g(int k) {\n    return k + 1;\n}\n"
 ENUM_DEF = "enum MapKind {\n    MAP_SPLIT = 0,\n    MAP_LEAF = %d\n};\n"
 
 
-def _enum_repo(tmp_path, monkeypatch, old, new):
-    """Repo with (include/s.h, src/global/x.c) texts OLD committed, review/views events on every function,
-    then NEW committed; returns REV of OLD."""
+def _enum_repo(tmp_path, monkeypatch, old, new, diagnose=False, syms=None):
+    """Repo with (include/s.h, src/global/x.c) texts OLD committed, review/views events on every function
+    (DIAGNOSE: and a diagnose on each of its sites), then NEW committed; returns REV of OLD. SYMS: the (OLD,
+    NEW) symbol_addrs.us.txt texts the functions resolve through, else f and g at fixed VRAMs."""
     repo = tmp_path.resolve() / "repo"
     (repo / "src" / "global").mkdir(parents=True)
     (repo / "include").mkdir()
@@ -1652,8 +1653,12 @@ def _enum_repo(tmp_path, monkeypatch, old, new):
     monkeypatch.setattr(q, "_know", {})
     monkeypatch.setattr(q, "_symtext", {})
     monkeypatch.setattr(q, "_htext", {})
-    vrams = {"f": 0x80600000, "g": 0x80600100}
-    monkeypatch.setattr(q, "resolve_vram", lambda seg, name, src: vrams[name])
+    if syms:
+        monkeypatch.setattr(q, "resolve_vram", lambda seg, name, src: q.sym_addr(seg, name, None))
+        (repo / "symbol_addrs.us.txt").write_text(syms[0])
+    else:
+        vrams = {"f": 0x80600000, "g": 0x80600100}
+        monkeypatch.setattr(q, "resolve_vram", lambda seg, name, src: vrams[name])
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@example.com")
     _git(repo, "config", "user.name", "t")
@@ -1668,11 +1673,15 @@ def _enum_repo(tmp_path, monkeypatch, old, new):
         fn = dict(fn, file="src/global/x.c")
         evs += [q.event("u1", "a", fn, None, "views", "nohit", note="no views left"),
                 q.event("u1", "a", fn, None, "review", "nohit", note=REVIEW)]
+        evs += [q.event("u1", "a", fn, s, "diagnose", "nohit", quirks=["Q0001"]) for s in fn["sites"] if diagnose]
     q.append_events(evs)
     hdr.write_text(new[0])
     src.write_text(new[1])
+    if syms:
+        (repo / "symbol_addrs.us.txt").write_text(syms[1])
     _git(repo, "commit", "-qam", "b")
     monkeypatch.setattr(q, "_htext", {})
+    monkeypatch.setattr(q, "_symtext", {})
     return rev_a
 
 
@@ -1765,6 +1774,53 @@ def test_carry_global_initializer_literal_to_enum(tmp_path, monkeypatch, capsys,
     else:
         assert "skipped src/global/x.c: f: not a pure rename" in out, out
         assert "would carry 0 events" in out
+
+
+SITE_FN = "int %s(int k) {\n    if (k == %s) {} // FAKE: steers\n    return k + 1;\n}\n"
+
+
+@pytest.mark.parametrize("value,carried", [(2, True), (1, False)])
+def test_carry_fake_line_literal_to_enum(tmp_path, monkeypatch, capsys, value, carried):
+    # 85a8ba70: `displayMode == 2` -> `== SLOT_DISPLAY_VALUE` on FCCD0 slotQueueDrawLabel's FAKE line re-keys its
+    # site; the diagnose carries to the new key and stays fresh under an entry its own unit filed naming the
+    # function (the event it copies sits under the old key). A constant of another value carries nothing
+    base = "typedef int s32;\n"
+    rev_a = _enum_repo(tmp_path, monkeypatch, (base, '#include "s.h"\n' + SITE_FN % ("f", "2")),
+                       (base + ENUM_DEF % value, '#include "s.h"\n' + SITE_FN % ("f", "MAP_LEAF")), diagnose=True)
+    old_key = next(e["site"] for e in q.load_events() if e["method"] == "diagnose")
+    out = _enum_carry(rev_a, capsys)
+    if carried:
+        assert ("would carry src/global/x.c: f: diagnose, review, views (literals respelled as enum constants "
+                "(MAP_LEAF = 2))" in out), out
+        assert "would carry 3 events" in out and "skipped" not in out
+    else:
+        assert "skipped src/global/x.c: f: not a pure rename" in out, out
+        assert "would carry 0 events" in out
+    q.main(["carry", "--rev", rev_a, "--unit", "u2"])
+    fn = dict(q.analyze("src/global/x.c", "global")["functions"][0], file="src/global/x.c")
+    assert fn["sites"][0]["key"] != old_key
+    monkeypatch.setattr(q, "knowledge_after", lambda name, t, unit=None: unit != "u1")  # u1's entry names f
+    by_site, by_func = q.index_events(q.load_events())
+    assert q.function_state(fn, by_site, by_func)["sites"][0][1]["marks"]["diagnose"] == ("✓" if carried else "—")
+    # rank counts the carried attempt for the unit and agent it copies
+    assert q.attempts(fn, by_site, by_func, {("u1", "a"): "anthropic/x:xhigh"})["best"] == (3 if carried else -1)
+
+
+def test_carry_renamed_function_keeps_site_events(tmp_path, monkeypatch, capsys):
+    # a64f1cbb: playerStateApproachVelocity -> playerStateAirAttack (0x806D4758). REV's name resolves only through
+    # REV's symbol file: unresolved, REV's site keys were None and carry re-stamped the function's review onto the
+    # unchanged dead-if site in place of the site's diagnose
+    base, sym = "typedef int s32;\n", "%s = 0x80600000; // type:func\n"
+    rev_a = _enum_repo(tmp_path, monkeypatch, (base, '#include "s.h"\n' + SITE_FN % ("f", "2")),
+                       (base, '#include "s.h"\n' + SITE_FN % ("fNew", "2")), diagnose=True,
+                       syms=(sym % "f", sym % "fNew"))
+    key = next(e["site"] for e in q.load_events() if e["method"] == "diagnose")
+    out = _enum_carry(rev_a, capsys)
+    assert "would carry src/global/x.c: fNew: diagnose, review, views (identifier renames only)" in out, out
+    assert "would carry 3 events" in out and "skipped" not in out
+    q.main(["carry", "--rev", rev_a, "--unit", "u2"])
+    carried = {(e["method"], e["site"]) for e in q.load_events() if e.get("agent") == "carry"}
+    assert carried == {("review", None), ("views", None), ("diagnose", key)}
 
 
 PROTO_H = ("/* Generated by tools/protos.py gen from src/global/%s.c: do not edit. */\n"
