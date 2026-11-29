@@ -55,7 +55,8 @@
                                                        `field:<Record>.<field>`, `global:<name>`,
                                                        `local:<FUNC>.<name>`, `call:<func>` (clint.subject_key);
                                                        scope `*` (every src file; field:/local: subjects only)
-                                                       or a comma list of src/...c[:FUNC]; constants
+                                                       or a comma list of src/...c[:FUNC] (a FUNC the file
+                                                       does not define is refused); constants
                                                        `NAME=VALUE,...` (decimal or 0x). The integer literals
                                                        of switches on a subject (none tagged `// NUMERIC:`),
                                                        of `==`/`!=` against one and assigned to one, plus each
@@ -755,11 +756,12 @@ def target_tu(path):
 def scan_enum_uses(job):
     """([(line, col)] of the integer literals SUBJECTS are switched on (switches without `// NUMERIC:`),
     compared with (`==`/`!=`) or assigned in FILE's own function definitions (FUNCS: only those, None: all,
-    () none), [(line, col)] of POSITIONS that start an INTEGER_LITERAL in FILE). Both NON_MATCHING modes."""
+    () none), [(line, col)] of POSITIONS that start an INTEGER_LITERAL in FILE, the sorted names in FUNCS that
+    FILE does not define). Both NON_MATCHING modes."""
     root, f, subjects, funcs, positions = job
     set_root(root)
     lines = read(f).split("\n")
-    hits, found = set(), set()
+    hits, found, defined = set(), set(), set()
     for extra in modes(f):
         tu = clint.parse(f, extra)
         for top in tu.cursor.get_children():
@@ -768,8 +770,10 @@ def scan_enum_uses(job):
             if positions:
                 found |= {(c.location.line, c.location.column) for c in clint.walk(top)
                           if c.kind == CursorKind.INTEGER_LITERAL and (c.location.line, c.location.column) in positions}
-            if top.kind != CursorKind.FUNCTION_DECL or not top.is_definition() \
-                    or (funcs is not None and top.spelling not in funcs):
+            if top.kind != CursorKind.FUNCTION_DECL or not top.is_definition():
+                continue
+            defined.add(top.spelling)
+            if funcs is not None and top.spelling not in funcs:
                 continue
             fn = top.spelling
             for c in clint.walk(top):
@@ -787,7 +791,7 @@ def scan_enum_uses(job):
                 for lit in map(clint.strip, lits):
                     if lit.kind == CursorKind.INTEGER_LITERAL and clint.same_file(lit, f):
                         hits.add((lit.location.line, lit.location.column))
-    return sorted(hits), sorted(found)
+    return sorted(hits), sorted(found), sorted(set(funcs or ()) - defined)
 
 
 def enum_anchor(tu, target, subjects, lines):
@@ -898,7 +902,9 @@ def enum_line(a, row, st):
         res = [scan_enum_uses(w) for w in work]
     set_root(ROOT)
     sites = set()
-    for (_, f, *_), (hits, found) in zip(work, res):
+    for (_, f, *_), (hits, found, undefined) in zip(work, res):
+        if undefined:
+            raise Refuse(f"scope function {undefined[0]} not defined in {f}")
         if missing := sorted(wanted.get(f, set()) - set(found)):
             raise Refuse(f"@{f}:{missing[0][0]}:{missing[0][1]} does not start an integer literal")
         sites |= {(f, l, c) for l, c in [*hits, *found]}

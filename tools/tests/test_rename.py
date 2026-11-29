@@ -547,6 +547,25 @@ def test_enums_validation_error_refuses_the_line_and_the_batch_continues(tmp_pat
     assert "enums: 1 applied (dry run), 1 refused" in out  # the summary line is printed, the second line applies
 
 
+def test_enums_refuses_a_scope_function_the_file_does_not_define(tmp_path, capsys):
+    """`file:FUNC` with a FUNC the file lacks used to scan nothing and pass (a typo or placeholder name scoped
+    the line to no uses at all): refuse it, name the function and the file, and keep the other lines."""
+    _tree(tmp_path, {
+        "include/types.h": ENUM_HDR,
+        "src/global/one.c": '#include "common.h"\n#include "types.h"\n'
+                            "s32 f(N *n) {\n    switch (n->kind) {\n    case 1:\n        return 1;\n    }\n    return 0;\n}\n",
+    })
+    batch = _enum_batch(tmp_path, "include/types.h Typo field:N.kind src/global/one.c:nope NODE_A=0,NODE_B=1\n"
+                                  "include/types.h NodeKind field:N.kind src/global/one.c:f NODE_X=0,NODE_Y=1\n")
+    before = _snapshot(tmp_path)
+    assert _run(tmp_path, "enums", batch, "--dry-run", "-j", "1") == 2
+    assert _snapshot(tmp_path) == before
+    out = capsys.readouterr().out.splitlines()
+    assert any(l.startswith("REFUSE include/types.h Typo") and l.endswith("scope function nope not defined in src/global/one.c")
+               for l in out)
+    assert "enums: 1 applied (dry run), 1 refused" in out
+
+
 def test_numeric_tags_switch_line_and_refuses_commented_line(tmp_path, capsys):
     _tree(tmp_path, {"src/global/one.c": '#include "common.h"\n'
                                          "s32 f(s32 i) {\n"
