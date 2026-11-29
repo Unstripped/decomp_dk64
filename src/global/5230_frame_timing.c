@@ -1,4 +1,5 @@
 #include "common.h"
+#include "actor.h"
 #include "proto/global/5230_frame_timing.h"
 
 extern u16 gWorldLobbyMaps[];
