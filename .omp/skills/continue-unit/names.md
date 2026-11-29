@@ -87,7 +87,9 @@ One line per accepted proposal, appended by the lead, deleted by the window that
 5. Check carry's skip lines: `not a pure rename` on functions whose bodies only changed by renames
    means a carry gap (fix `tools/quality.py`, e.g. renamed callees), not a re-review; a union carve's
    moved sites are real re-reviews (one ledger-only worker). Carry pairs literal <-> same-value enum/macro
-   respellings and in-place enum renames, in bodies (2c6f1651) and in reached declarations (db1a6b64).
+   respellings and in-place enum renames, in bodies (2c6f1651) and in reached declarations (db1a6b64). After the carries,
+   `quality.py rank`: a window that edits a FAKE line stales its automatic rungs; `sweep --record --unit U --func F` every
+   `next=plain|remove` function (2026-11-29: 14 functions, open sites 4 → 29 → 0 with the ed9f4337 site-key fix).
 6. `rename.py` renames no comment: a bundle merged before a queued func/global rename keeps the old name out of the
    comments it adds (lead edit in the copy; 2026-11-28 8F4B0 WeatherActorState comment), else a comment-only gate follows.
 7. Extending an existing enum (more constants) is a hand edit through the `[type]` route of SKILL.md §4
