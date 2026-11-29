@@ -1251,7 +1251,7 @@ enum CamMode {
     CAM_MODE_THRUST_FLIGHT = 10,
     CAM_MODE_FAIRY_CAMERA = 11,
     CAM_MODE_PATH_ATTACHED = 12,
-    CAM_MODE_CROUCH = 13
+    CAM_MODE_GUN_CROUCH = 13
 };
 
 // customState of the camera actor (type 0xBC, component 4: 0x100 bytes, gActorComponentSizes[4]);

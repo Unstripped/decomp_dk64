@@ -2128,7 +2128,7 @@ u8 camShouldAutoRotate(Actor *camActor, CamState *st, Actor *target) {
         || ((st->flags & 8) && target->speedXZ != 0.0f)
         || (gCamAutoRotate == 1 && target->speedXZ != 0.0f && menuIsTransitionType3Or4() == 0)
         || st->mode == CAM_MODE_THRUST_FLIGHT
-        || st->mode == CAM_MODE_CROUCH
+        || st->mode == CAM_MODE_GUN_CROUCH
         || st->mode == CAM_MODE_SWIM
         || st->mode == CAM_MODE_PATH_ATTACHED
         || (st->wallCollisionMode != 0 && target->speedXZ != 0.0f)
@@ -2708,13 +2708,13 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     }
                     break;
                 case 0x62:
-                    if (!(gGlobalOverlayFlags & 0x80) && cam->mode != CAM_MODE_CROUCH && cam->mode != CAM_MODE_ZONE) {
-                        cam->mode = CAM_MODE_CROUCH;
+                    if (!(gGlobalOverlayFlags & 0x80) && cam->mode != CAM_MODE_GUN_CROUCH && cam->mode != CAM_MODE_ZONE) {
+                        cam->mode = CAM_MODE_GUN_CROUCH;
                         camStartBlendRamp(cam, 0x1E);
                     }
                     break;
                 default:
-                    if (cam->mode == CAM_MODE_THRUST_FLIGHT || cam->mode == CAM_MODE_PATH_ATTACHED || cam->mode == CAM_MODE_CROUCH) {
+                    if (cam->mode == CAM_MODE_THRUST_FLIGHT || cam->mode == CAM_MODE_PATH_ATTACHED || cam->mode == CAM_MODE_GUN_CROUCH) {
                         camSetZoomForDistance(camActor, cam->followDist);
                         camStartBlendRamp(cam, 0x14);
                         cam->mode = CAM_MODE_FOLLOW;
@@ -2966,7 +2966,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     }
                     camComputeFollowPos(camActor, target, eyeX, eyeY, eyeZ, 0.0f);
                     break;
-                case CAM_MODE_CROUCH:
+                case CAM_MODE_GUN_CROUCH:
                     *focusX = target->x;
                     *focusY = ((target->eyeHeight >= 21) ? 20 : target->eyeHeight) + target->y;
                     *focusZ = target->z;
@@ -3063,7 +3063,7 @@ void camTurnYawToward(CamState *st, s16 speed, s16 targetYaw) {
             case CAM_MODE_PATH_ATTACHED:
                 scale = 8.0f;
                 break;
-            case CAM_MODE_CROUCH:
+            case CAM_MODE_GUN_CROUCH:
                 scale = 15.0f;
                 break;
             default:
@@ -3184,7 +3184,7 @@ void camUpdateFollowBlend(Actor *camActor) {
             gCamEyeBlendRate = 0.6f;
             gCamFocusBlendRate = 0.6f;
             break;
-        case CAM_MODE_CROUCH:
+        case CAM_MODE_GUN_CROUCH:
             gCamEyeBlendRate = 0.2f;
             gCamFocusBlendRate = 0.2f;
             break;
@@ -3204,7 +3204,7 @@ void camUpdateFollowBlend(Actor *camActor) {
             case CAM_MODE_SWIM:
             case CAM_MODE_THRUST_FLIGHT:
             case CAM_MODE_PATH_ATTACHED:
-            case CAM_MODE_CROUCH:
+            case CAM_MODE_GUN_CROUCH:
                 scale = mathSinF((s16)((1.0 - (f32)st->blendRampFramesLeft / (f32)st->blendRampFrames) * 1024.0)) * 0.8 + 0.2;
                 break;
             case CAM_MODE_ZONE:
@@ -3294,7 +3294,7 @@ void camUpdateEyePos(Actor *camActor, f32 blendY, f32 *eyeX, f32 *eyeY, f32 *eye
         case CAM_MODE_SWIM:
         case CAM_MODE_THRUST_FLIGHT:
         case CAM_MODE_PATH_ATTACHED:
-        case CAM_MODE_CROUCH:
+        case CAM_MODE_GUN_CROUCH:
             st->eyeGoalX += gCamEyeBlendRate * camActor->speedXZ * mathSinF(moveYaw);
             st->eyeGoalZ += gCamEyeBlendRate * camActor->speedXZ * mathCosF(moveYaw);
             st->eyeGoalY = (camActor->y - st->eyeGoalY) * blendY + st->eyeGoalY;
