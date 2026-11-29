@@ -49,6 +49,35 @@
                                                        # comments); every line is validated before anything
                                                        is written. Afterwards: `tools/dk make split`, and
                                                        `quality.py carry --file-renames` for the ledger.
+  uv run tools/rename.py enums <batch.txt>         enum value domains, lines `<target> <EnumName> <subjects> <scope>
+                                                       <constants> [@file:line:col]...`: target include/<h>.h or
+                                                       src/<seg>/<file>.c; subjects a comma list of
+                                                       `field:<Record>.<field>`, `global:<name>`,
+                                                       `local:<FUNC>.<name>`, `call:<func>` (clint.subject_key);
+                                                       scope `*` (every src file; field:/local: subjects only)
+                                                       or a comma list of src/...c[:FUNC]; constants
+                                                       `NAME=VALUE,...` (decimal or 0x). The integer literals
+                                                       of switches on a subject (none tagged `// NUMERIC:`),
+                                                       of `==`/`!=` against one and assigned to one, plus each
+                                                       @position (an integer literal), become the constant of
+                                                       their value; `enum <EnumName> {...};` (sorted by value)
+                                                       goes above the record/global's doc comment in target,
+                                                       else after its last #include. A literal spelled by a
+                                                       macro prints `MACRO f:l:c`, a suffixed one `SUFFIX
+                                                       f:l:c 2U`, a value without a constant `UNMAPPED f:l:c v`
+                                                       (each stays). A line is refused (`REFUSE <line>:
+                                                       <reason>`, skipped; exit 2) for a bad enum name
+                                                       (CamelCase, check_name) or constant (UPPER_CASE with
+                                                       `_`, a shared `_`-terminated prefix, no segment spelling
+                                                       its own value or starting UNK), duplicate or out-of-range
+                                                       values, a name already a word of any src/include file
+                                                       or given twice in the batch, an existing enum with other
+                                                       constants (an identical one is reused, not inserted), no
+                                                       literal use, or a new clang error in an edited file.
+  uv run tools/rename.py numeric <batch.txt>       `// NUMERIC: <reason>` appended to switch lines (lines
+                                                       `<file>:<line> <reason words...>`): its labels are a
+                                                       quantity, not magic. Refused (exit 2): no `switch (` on
+                                                       the line, a comment already there, the line given twice.
 
 func/global edit src/<seg>/ for an overlay, every non-libultra src/ file plus the top-level game headers
 (include/*.h) for global and boot. AST renames also parse files with #ifdef NON_MATCHING a second time
@@ -146,12 +175,10 @@ def first_hit(rx, paths):
     return None
 
 
-def apply(edits, dry):
-    """Print and (unless DRY) apply [(file, line, col, old, new)]; col 0 inserts NEW as a line before LINE.
-    Every edit is checked against the text before anything is written."""
+def edited_texts(edits):
+    """{file: text} of [(file, line, col, old, new)] applied to the on-disk texts, each file bottom-up (col 0
+    inserts NEW as a line before LINE); Refuse when OLD is not at its position."""
     edits = sorted(set(edits))
-    for f, l, c, o, n in edits:
-        print(f"{f}:{l}:{max(c, 1)} {o}→{n}")
     out = {}
     for f in sorted({e[0] for e in edits}):
         lines = read(f).split("\n")
@@ -164,6 +191,16 @@ def apply(edits, dry):
                 raise Refuse(f"{f}:{l}:{c}: expected {o}")
             lines[l - 1] = s[:c - 1] + n + s[c - 1 + len(o):]
         out[f] = "\n".join(lines)
+    return out
+
+
+def apply(edits, dry):
+    """Print and (unless DRY) apply [(file, line, col, old, new)]; col 0 inserts NEW as a line before LINE.
+    Every edit is checked against the text before anything is written."""
+    edits = sorted(set(edits))
+    for f, l, c, o, n in edits:
+        print(f"{f}:{l}:{max(c, 1)} {o}→{n}")
+    out = edited_texts(edits)
     if not dry:
         for f, text in out.items():
             write(f, text)
@@ -651,6 +688,307 @@ def cmd_local(a):
     apply([(*s, old, new) for s in edits], a.dry_run)
     return 0
 
+# ---- enums / numeric: value domains ----
+
+ENUM_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
+CONST_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
+CONST_HEX_SEG = re.compile(r"0?X([0-9A-F]+)")
+CONST_VALUE = re.compile(r"0[xX][0-9A-Fa-f]+|[0-9]+")
+SUBJECT = re.compile(r"(?:field|local):\w+\.\w+|(?:global|call):\w+")
+SCOPE_ITEM = re.compile(r"(src/[^:\s]+\.c)(?::(\w+))?")
+POSITION = re.compile(r"@(.+):(\d+):(\d+)")
+SUFFIXED = re.compile(r"(?:0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]+")
+WORD = re.compile(r"\w+")
+COMMENT_LINE = ("//", "/*", "*")
+
+
+def check_enum_names(name, consts):
+    """Refuse an enum name or constants breaking the naming rules. Constants are not `check_name`d: its
+    hex-run rule would refuse upper-case words such as FADE."""
+    if not ENUM_NAME.fullmatch(name):
+        raise Refuse(f"enum name not CamelCase: {name}")
+    check_name(name)
+    for c, v in consts:
+        if not CONST_NAME.fullmatch(c) or "_" not in c:
+            raise Refuse(f"constant not UPPER_CASE with `_`: {c}")
+        for part in c.split("_"):
+            m = CONST_HEX_SEG.fullmatch(part)
+            if (part.isdigit() and int(part) == v) or (m and int(m.group(1), 16) == v):
+                raise Refuse(f"constant spells its value: {c} = {v}")
+            if part.startswith("UNK"):
+                raise Refuse(f"unk constant: {c}")
+    if "_" not in os.path.commonprefix([c for c, _ in consts]):
+        raise Refuse("constants share no `_`-terminated prefix: " + ",".join(c for c, _ in consts))
+
+
+def parse_consts(spec):
+    out = []
+    for item in spec.split(","):
+        n, eq, v = item.partition("=")
+        if not eq or not CONST_VALUE.fullmatch(v):
+            raise Refuse(f"constant not NAME=VALUE (decimal or 0x hex): {item}")
+        out.append((n, int(v, 16) if v[:2] in ("0x", "0X") else int(v, 10)))
+    vals = [v for _, v in out]
+    if len(set(vals)) != len(vals) or len({n for n, _ in out}) != len(out):
+        raise Refuse("constant names and values must be unique")
+    if any(not 0 <= v <= 0x7FFFFFFF for v in vals):
+        raise Refuse("constant value outside 0..0x7FFFFFFF")
+    return out
+
+
+def corpus_words():
+    """Every \\w+ word of the src/ and include/ files (a name in use anywhere)."""
+    words = set()
+    for p in repo_glob("src/**/*.[ch]") + repo_glob("include/**/*.h"):
+        words.update(WORD.findall(read(p)))
+    return words
+
+
+def target_tu(path):
+    """TU of an include/ header (through a virtual file including common.h, as `field`) or a src file."""
+    if path.startswith("include/"):
+        virt = "/rename-virtual/enum.c"
+        return clint.parse(virt, unsaved=[(virt, f'#include "common.h"\n#include "{posix(os.path.relpath(path, "include"))}"\n')])
+    return clint.parse(path)
+
+
+def scan_enum_uses(job):
+    """([(line, col)] of the integer literals SUBJECTS are switched on (switches without `// NUMERIC:`),
+    compared with (`==`/`!=`) or assigned in FILE's own function definitions (FUNCS: only those, None: all,
+    () none), [(line, col)] of POSITIONS that start an INTEGER_LITERAL in FILE). Both NON_MATCHING modes."""
+    root, f, subjects, funcs, positions = job
+    set_root(root)
+    lines = read(f).split("\n")
+    hits, found = set(), set()
+    for extra in modes(f):
+        tu = clint.parse(f, extra)
+        for top in tu.cursor.get_children():
+            if not clint.same_file(top, f):
+                continue
+            if positions:
+                found |= {(c.location.line, c.location.column) for c in clint.walk(top)
+                          if c.kind == CursorKind.INTEGER_LITERAL and (c.location.line, c.location.column) in positions}
+            if top.kind != CursorKind.FUNCTION_DECL or not top.is_definition() \
+                    or (funcs is not None and top.spelling not in funcs):
+                continue
+            fn = top.spelling
+            for c in clint.walk(top):
+                lits = []
+                if c.kind == CursorKind.SWITCH_STMT:
+                    if clint.NUMERIC_TAG not in lines[c.location.line - 1] and \
+                            clint.subject_key(next(c.get_children()), fn) in subjects:
+                        lits = [next(x.get_children()) for x in clint.switch_cases(c)]
+                elif c.kind == CursorKind.BINARY_OPERATOR:
+                    ch, op = list(c.get_children()), clint.binop(c)
+                    if len(ch) == 2 and op in ("==", "!="):
+                        lits = [o for s, o in ((ch[0], ch[1]), (ch[1], ch[0])) if clint.subject_key(s, fn) in subjects]
+                    elif len(ch) == 2 and op == "=" and clint.subject_key(ch[0], fn) in subjects:
+                        lits = [ch[1]]
+                for lit in map(clint.strip, lits):
+                    if lit.kind == CursorKind.INTEGER_LITERAL and clint.same_file(lit, f):
+                        hits.add((lit.location.line, lit.location.column))
+    return sorted(hits), sorted(found)
+
+
+def enum_anchor(tu, target, subjects, lines):
+    """Insertion edit for the enum block: above the doc comment of the record (its typedef) or global the
+    subjects name in TARGET, else after the last #include (or the include guard's #define, else line 1)."""
+    start = None
+    for s in subjects:
+        kind, _, rest = s.partition(":")
+        if kind == "field" and (rec := find_record(tu, target, rest.split(".")[0])) is not None:
+            start = rec.extent.start
+            for td in tu.cursor.get_children():
+                if td.kind == CursorKind.TYPEDEF_DECL and clint.same_file(td, target) and \
+                        td.extent.start.offset <= start.offset <= td.extent.end.offset:
+                    start = td.extent.start
+            break
+    if start is None:
+        names = {s.partition(":")[2] for s in subjects if s.startswith("global:")}
+        start = next((c.extent.start for c in tu.cursor.get_children() if c.kind == CursorKind.VAR_DECL
+                      and c.spelling in names and clint.same_file(c, target)), None)
+    if start is not None:
+        at = start.line
+        while at > 1 and lines[at - 2].strip().startswith(COMMENT_LINE):
+            at -= 1
+        return at, False
+    inc = [i for i, l in enumerate(lines, 1) if l.startswith("#include")]
+    if inc:
+        return inc[-1] + 1, True
+    for i in range(len(lines) - 1):
+        m = re.match(r"#ifndef\s+(\w+)", lines[i])
+        if m and re.match(rf"#define\s+{m.group(1)}\b", lines[i + 1]):
+            return i + 3, True
+    return 1, False
+
+
+def enum_line(a, row, st):
+    """Edits of one `enums` batch line; prints its MACRO/SUFFIX/UNMAPPED notes, raises Refuse."""
+    toks = row.split()
+    fixed, pos = toks[:5], toks[5:]
+    if len(fixed) != 5 or any(t.startswith("@") for t in fixed) or not all(POSITION.fullmatch(t) for t in pos):
+        raise Refuse("expected <target> <EnumName> <subjects> <scope> <constants> [@file:line:col]...")
+    target, name, subj, scope, cspec = fixed
+    target = rel(target)
+    if not (target.startswith("include/") and target.endswith(".h") or SCOPE_ITEM.fullmatch(target)) \
+            or not os.path.exists(os.path.join(ROOT, target)):
+        raise Refuse(f"target is not an existing include/*.h or src/*.c: {target}")
+    consts = parse_consts(cspec)
+    check_enum_names(name, consts)
+    names = [name] + [c for c, _ in consts]
+    if dup := [n for n in names if n in st["seen"]]:
+        raise Refuse(f"{dup[0]} given twice in the batch")
+    st["seen"].update(names)
+    subjects = set(subj.split(","))
+    if bad := [s for s in subjects if not SUBJECT.fullmatch(s)]:
+        raise Refuse(f"subject not field:/local:<Rec|FUNC>.<name> or global:/call:<name>: {bad[0]}")
+    if target not in st["tus"]:
+        st["tus"][target] = target_tu(target)
+    tu = st["tus"][target]
+    text = read(target)
+    reuse = bool(re.search(rf"\benum\s+{name}\s*\{{", text))
+    if reuse:
+        decl = next((c for c in clint.walk(tu.cursor) if c.kind == CursorKind.ENUM_DECL and c.spelling == name
+                     and c.is_definition() and clint.same_file(c, target)), None)
+        have = {(c.spelling, c.enum_value) for c in decl.get_children()} if decl is not None else None
+        if have != set(consts):
+            raise Refuse("enum exists with other constants (extend it by hand through the gate)")
+    else:
+        if st["words"] is None:
+            st["words"] = corpus_words()
+        if used := [n for n in names if n in st["words"]]:
+            files = repo_glob("src/**/*.[ch]") + repo_glob("include/**/*.h")
+            raise Refuse(f"in use: {used[0]} ({first_hit(word(used[0]), files)})")
+    # scope
+    if scope == "*":
+        if any(not s.startswith(("field:", "local:")) for s in subjects):
+            raise Refuse("scope `*` needs field: or local: subjects only")
+        terms = [word(s.rsplit(".", 1)[-1] if s.startswith("field:") else s.split(":")[1].split(".")[0])
+                 for s in subjects]
+        jobs = {f: None for f in clint.src_files() if any(t.search(read(f)) for t in terms)}
+    else:
+        jobs = {}
+        for item in scope.split(","):
+            m = SCOPE_ITEM.fullmatch(item)
+            if not m or not os.path.exists(os.path.join(ROOT, m.group(1))):
+                raise Refuse(f"scope item not an existing src/...c[:FUNC]: {item}")
+            f = rel(m.group(1))
+            if m.group(2) is None:
+                jobs[f] = None
+            elif f not in jobs or jobs[f] is not None:
+                jobs.setdefault(f, set()).add(m.group(2))
+    wanted = collections.defaultdict(set)
+    for t in pos:
+        f, l, c = POSITION.fullmatch(t).groups()
+        wanted[rel(f)].add((int(l), int(c)))
+    work = [(ROOT, f, subjects, jobs.get(f, ()), wanted.get(f, set())) for f in sorted(set(jobs) | set(wanted))]
+    if a.j > 1 and len(work) > 1:
+        with concurrent.futures.ProcessPoolExecutor(min(a.j, len(work))) as ex:
+            res = list(ex.map(scan_enum_uses, work))
+    else:
+        res = [scan_enum_uses(w) for w in work]
+    set_root(ROOT)
+    sites = set()
+    for (_, f, *_), (hits, found) in zip(work, res):
+        if missing := sorted(wanted.get(f, set()) - set(found)):
+            raise Refuse(f"@{f}:{missing[0][0]}:{missing[0][1]} does not start an integer literal")
+        sites |= {(f, l, c) for l, c in [*hits, *found]}
+    by_value = {v: n for n, v in consts}
+    lines_of, edits = st["lines_of"], []
+    for f, l, c in sorted(sites):
+        m = WORD.match(lines_of(f)[l - 1], c - 1)
+        if not m or not m.group(0)[0].isdigit():
+            print(f"MACRO {f}:{l}:{c}")
+            continue
+        s = m.group(0)
+        v = clint.int_spelling_value(s)
+        if v is None:
+            if SUFFIXED.fullmatch(s):
+                print(f"SUFFIX {f}:{l}:{c} {s}")
+            continue
+        if v not in by_value:
+            print(f"UNMAPPED {f}:{l}:{c} {v}")
+            continue
+        if (f, l, c) in st["claimed"]:
+            raise Refuse(f"{f}:{l}:{c} already converted by an earlier line")
+        edits.append((f, l, c, s, by_value[v]))
+    if not edits:
+        raise Refuse("no literal uses")
+    if not reuse:
+        block = f"enum {name} {{\n" + ",\n".join(f"    {n} = {v}" for n, v in sorted(consts, key=lambda x: x[1])) + "\n};"
+        at, after = enum_anchor(tu, target, subjects, text.split("\n"))
+        edits.append((target, at, 0, "", "\n" + block if after else block + "\n"))
+    # validation: every edited src file parses without a new error (a header target through its users)
+    texts = edited_texts(st["accepted"] + edits)
+    unsaved = list(texts.items())
+    for f in sorted({e[0] for e in edits if e[0].startswith("src/")}):
+        for extra in modes(f):
+            k = (f, tuple(extra))
+            if k not in st["base_errors"]:
+                st["base_errors"][k] = {d.spelling for d in clint.parse(f, extra).diagnostics
+                                        if d.severity >= clint.ci.Diagnostic.Error}
+            new = [d for d in clint.parse(f, extra, unsaved=unsaved).diagnostics
+                   if d.severity >= clint.ci.Diagnostic.Error and d.spelling not in st["base_errors"][k]]
+            if new:
+                raise Refuse(f"{f}: {new[0].spelling}")
+    st["claimed"] |= {(f, l, c) for f, l, c, *_ in edits}
+    return edits
+
+
+def cmd_enums(a):
+    """Enum value domains from BATCH lines `<target> <EnumName> <subjects> <scope> <constants> [@f:l:c]...`
+    (see the module docstring); refused lines print `REFUSE <line>: <reason>` and are skipped. Exit 2 when
+    any line was refused, else 0."""
+    rows = [l.strip() for l in read(rel(a.batch)).split("\n") if l.strip() and not l.lstrip().startswith("#")]
+    st = dict(seen=set(), tus={}, words=None, lines_of=line_cache(), claimed=set(), accepted=[], base_errors={})
+    refused = 0
+    for row in rows:
+        try:
+            st["accepted"] += enum_line(a, row, st)
+        except Refuse as e:
+            refused += 1
+            print(f"REFUSE {row}: {e}")
+    apply(st["accepted"], a.dry_run)
+    print(f"enums: {len(rows) - refused} applied{' (dry run)' if a.dry_run else ''}, {refused} refused")
+    return 2 if refused else 0
+
+
+def cmd_numeric(a):
+    """`// NUMERIC: <reason>` on switch lines from BATCH lines `<file>:<line> <reason words...>`; refused lines
+    print `REFUSE <line>: <reason>`. Exit 2 when any line was refused, else 0."""
+    rows = [l.strip() for l in read(rel(a.batch)).split("\n") if l.strip() and not l.lstrip().startswith("#")]
+    edits, refused, seen = [], 0, set()
+    for row in rows:
+        try:
+            loc, _, reason = row.partition(" ")
+            f, _, ln = loc.rpartition(":")
+            reason = " ".join(reason.split())
+            if not reason or not ln.isdigit() or not f:
+                raise Refuse("expected <file>:<line> <reason>")
+            f, n = rel(f), int(ln)
+            if not os.path.isfile(os.path.join(ROOT, f)):
+                raise Refuse(f"no file {f}")
+            lines = read(f).split("\n")
+            if not 1 <= n <= len(lines):
+                raise Refuse(f"no line {n} in {f}")
+            s = lines[n - 1]
+            if not re.search(r"\bswitch\s*\(", s):
+                raise Refuse("no `switch (` on the line")
+            if "//" in s or "/*" in s:
+                raise Refuse("the line already has a comment")
+            if (f, n) in seen:
+                raise Refuse("given twice in the batch")
+            seen.add((f, n))
+            body = s.rstrip()
+            edits.append((f, n, len(body) + 1, s[len(body):], f" // NUMERIC: {reason}"))
+        except Refuse as e:
+            refused += 1
+            print(f"REFUSE {row}: {e}")
+    apply(edits, a.dry_run)
+    print(f"numeric: {len(rows) - refused} applied{' (dry run)' if a.dry_run else ''}, {refused} refused")
+    return 2 if refused else 0
+
+
 # ---- fold: a split label into an access through its parent ----
 
 HELD_BRIEF = ".scratch/cleanup-brief.md"
@@ -956,6 +1294,11 @@ def main(argv=None):
     s.add_argument("new")
     s = sub.add_parser("files", help="batch of file renames")
     s.add_argument("batch", help="lines: <seg> <old> <new>")
+    s = sub.add_parser("enums", help="enum value domains from a batch")
+    s.add_argument("batch", help="lines: <target> <EnumName> <subjects> <scope> <constants> [@file:line:col]...")
+    s.add_argument("-j", type=int, default=os.cpu_count() or 1)
+    s = sub.add_parser("numeric", help="`// NUMERIC:` tags on switch lines from a batch")
+    s.add_argument("batch", help="lines: <file>:<line> <reason words...>")
     for name in ("file", "files"):
         sub.choices[name].add_argument("--no-gen", action="store_true",
                                        help="skip `tools/protos.py gen` (the caller runs it once afterwards)")
@@ -972,6 +1315,10 @@ def main(argv=None):
             return cmd_files(a, batch_rows(a.batch))
         if a.cmd == "fold":
             return cmd_fold(a)
+        if a.cmd == "enums":
+            return cmd_enums(a)
+        if a.cmd == "numeric":
+            return cmd_numeric(a)
         if a.cmd == "fields":
             return cmd_fields(a)
         return cmd_field(a) if a.cmd == "field" else cmd_local(a)

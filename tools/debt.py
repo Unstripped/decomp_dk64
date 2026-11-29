@@ -15,14 +15,16 @@ both inputs in .scratch/autoresearch/ (quality.json, progress.json), so pass tho
 `names` is the names stream's queue (libclang, every non-libultra src file): unkXX field references
 grouped by the record that declares them (with that declaration's file), D_ globals by name space
 (an address in overlay VRAM 0x80024000-0x805FB300 belongs to the referencing overlay; any other address is
-one boot/global symbol, its refs summed over every segment, renamed with `rename.py global global`) and func_
-definitions per segment, highest reference count first: one rename retires all of its references.
+one boot/global symbol, its refs summed over every segment, renamed with `rename.py global global`), func_
+definitions per segment, highest reference count first: one rename retires all of its references; then
+enum domains: magic case labels (`clint.magic_switches`) grouped by switch subject (`clint.subject_key`,
+`expr:<tokens>` when it has none), in total and per (domain, file) with the values seen.
 
 Streams and the procedure that retires each:
   decomp   unmatched functions, asm data         -> skill://decomp-unit (§1-3) / data.md
   hack     FAKE, goto, LAYOUT, proto-type, open ladder sites -> cleanup-unit hack workers (brief-hack.md)
   polish   unreviewed functions, cfe/uninit warnings, prototype mismatches -> polish workers / TypesOwner
-  names    func_ definitions, m2c names, unkXX fields, D_ refs -> names workers (continue-unit names.md)
+  names    func_ definitions, m2c names, unkXX fields, D_ refs, magic case labels -> names workers (continue-unit names.md)
 
 The weights must equal the ones in autoresearch.sh (the benchmark the continue-unit campaign is scored by).
 """
@@ -52,6 +54,7 @@ ROWS = {
     "m2c names": ("m2c_names", 2, "names"),
     "unk fields": ("unk_fields", 1, "names"),
     "D_ refs": ("d_refs", 1, "names"),
+    "magic cases": ("magic_cases", 1, "names"),
 }
 UNREVIEWED_W = 5  # functions - reviewed, stream polish
 UNMATCHED_W, ASM_DATA_W = 100, 0.25  # progress.py, stream decomp
@@ -115,12 +118,15 @@ def cmd_rank(a):
 
 
 def names_scan(path):
-    """(path, Counter((record, field, decl file)), Counter(D_ symbol), [func_ definitions]) for one src file."""
+    """(path, Counter((record, field, decl file)), Counter(D_ symbol), [func_ definitions],
+    Counter((enum domain, path)) of magic case labels with {(domain, path): {values}}) for one src file."""
     import clint
     from clang.cindex import CursorKind
     tu = clint.parse(path)
     me = os.path.abspath(os.path.join(ROOT, path))
+    lines = open(me, encoding="utf-8", errors="replace").read().split("\n")
     fields, drefs, funcs = collections.Counter(), collections.Counter(), []
+    enums, values = collections.Counter(), collections.defaultdict(set)
     for top in tu.cursor.get_children():
         # function bodies only, as clint.function_metrics counts them (the scored metric)
         if (top.kind != CursorKind.FUNCTION_DECL or not top.is_definition() or top.location.file is None
@@ -136,7 +142,15 @@ def names_scan(path):
                 fields[(name, c.spelling, decl)] += 1
             elif c.kind == CursorKind.DECL_REF_EXPR and clint.D_REF.match(c.spelling):
                 drefs[c.spelling] += 1
-    return path, fields, drefs, funcs
+        for sw, cases in clint.magic_switches(top, lines):
+            if not cases:
+                continue
+            subject = next(sw.get_children())
+            key = clint.subject_key(subject, top.spelling) or \
+                "expr:" + " ".join(t.spelling for t in subject.get_tokens())
+            enums[(key, path)] += len(cases)
+            values[(key, path)] |= {clint.case_value(c) for c in cases}
+    return path, fields, drefs, funcs, (enums, dict(values))
 
 
 def cmd_names(a):
@@ -147,7 +161,7 @@ def cmd_names(a):
     fields, fields_files = collections.Counter(), collections.defaultdict(set)
     drefs, drefs_files = collections.Counter(), collections.defaultdict(set)
     funcs = collections.Counter()
-    for path, f, d, fn in res:
+    for path, f, d, fn, _ in res:
         seg = path.split("/")[1]
         for k, n in f.items():
             fields[k] += n
@@ -176,12 +190,28 @@ def cmd_names(a):
     for (seg, sym), n in drefs.most_common(a.limit):
         print(f"{n:>5} {len(drefs_files[seg, sym]):>5}  {sym} ({seg})")
     per_file = collections.Counter()
-    for path, _, d, _ in res:
+    for path, _, d, _, _ in res:
         per_file[path] = sum(d.values())
     print(f"\n{'refs':>5}  file (D_ refs in function bodies)  -- D_ workers take neighbouring files")
     for path, n in per_file.most_common(a.limit):
         if n:
             print(f"{n:>5}  {path}")
+    enums, values = collections.Counter(), {}
+    for _, _, _, _, (e, v) in res:
+        enums.update(e)
+        values.update(v)
+    domains, domain_files = collections.Counter(), collections.defaultdict(set)
+    for (key, path), n in enums.items():
+        domains[key] += n
+        domain_files[key].add(path)
+    print(f"\nmagic cases {sum(enums.values())} labels / {len(domains)} domains")
+    print(f"\n{'refs':>5} {'files':>5}  enum domain (switch subject)  -- one names worker per domain; a per-actor "
+          "state field (Actor.state/subState): one per file")
+    for key, n in domains.most_common(a.limit):
+        print(f"{n:>5} {len(domain_files[key]):>5}  {key}")
+    print(f"\n{'refs':>5}  domain @ file: values")
+    for (key, path), n in enums.most_common(a.limit):
+        print(f"{n:>5}  {key} @ {path}: " + ",".join(map(str, sorted(values[key, path]))))
 
 
 def main(argv=None):

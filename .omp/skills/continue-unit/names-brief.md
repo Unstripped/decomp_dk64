@@ -12,7 +12,8 @@ edit `src/`, `include/`, symbol files, `tools/`, `knowledge/ido/` or ok-fine; ne
 `tools/dk make`, splat or `make expected`. Scratch only under `.scratch/<You>/`. Base commit <base>.
 
 Your items (from `uv run tools/debt.py names`, reference count first):
-<items: `Record.unkXX (include/h.h) refs files` / `D_XXXXXXXX (seg) refs files` / `func_XXXXXXXX (seg)`>
+<items: `Record.unkXX (include/h.h) refs files` / `D_XXXXXXXX (seg) refs files` / `func_XXXXXXXX (seg)` /
+`enum domain <subject> @ <file> (<labels> labels, values …)`>
 
 # Rules
 - Never fetch, read or search the community DK64 decomp or any other external source of this game's C
@@ -36,10 +37,20 @@ Your items (from `uv run tools/debt.py names`, reference count first):
   each) to `.scratch/<You>/header-request.md`.
 - Uncertain after reading every use: propose nothing for it; report `held` with what you saw.
 - `func_` functions: confirm behaviour from its body and its callers; its locals/params are not yours.
+- Enum domains: list a domain's uses with a probe line `<target> ZzProbe <subject> <scope>
+  ZZPROBE_NONE=2147483647` and `uv run tools/rename.py enums <probe> --dry-run` (every literal prints as
+  `UNMAPPED file:line:col value`); read every case body/compare. Name the enum for what the subject
+  holds and each constant for what its case does (the function it calls, the state it enters); leave a
+  value out when its body shows no role. A local copy (`kind = node->kind;`) adds a `local:FUNC.kind`
+  subject; `@file:line:col` only where the callee's parameter is the same subject (read the callee).
+  Never change a storage type. A quantity switch (count, index, RNG roll, frame phase) is a `[numeric]`
+  line saying where the value comes from.
 
 # Report (final message)
 1. Proposals, one line each, exactly:
    `- [field|global|func] <include/h.h or seg> <Record or -> <old> -> <new> | <evidence: 1-3 file:line with what the code does there> | <You>`
+   `- [enum] <target> <EnumName> <subjects> <scope> <NAME=V,...> [@file:line:col]... | <evidence per constant, file:line> | <You>`
+   `- [numeric] <file>:<line> <reason> | <evidence> | <You>`
    plus the use count and file count you read for it.
 2. Held items (what you saw, what would confirm it).
 3. Header requests written (path) and why.

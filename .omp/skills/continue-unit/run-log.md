@@ -2,6 +2,8 @@
 
 One row per unit (keep the last ~10). Debt from `bash autoresearch.sh` at start and end; stream deltas
 from `uv run tools/debt.py --from .scratch/autoresearch/quality.json --progress .scratch/autoresearch/progress.json`.
+magic cases (weight 1, names stream) are scored from the `tools: enum value domains` commit: start debt rises by the
+label count (5,173 at 2026-11-28); compare units before it without that row.
 
 |Date|Start → end debt|decomp|hack|polish|names|Slots (model)|Lesson|
 |---|---|---|---|---|---|---|---|

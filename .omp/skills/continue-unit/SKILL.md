@@ -1,6 +1,6 @@
 ---
 name: continue-unit
-description: Run the next DK64 "continue unit": one session that retires whatever decompilation or cleanup debt is cheapest next (unmatched functions, asm data, FAKE/goto/LAYOUT hacks, reviews, warnings, prototypes, func_/D_/unkXX names), scored by the weighted debt of autoresearch.sh. Use when asked to continue, run the next unit, or drive the remaining work down.
+description: Run the next DK64 "continue unit": one session that retires whatever decompilation or cleanup debt is cheapest next (unmatched functions, asm data, FAKE/goto/LAYOUT hacks, reviews, warnings, prototypes, func_/D_/unkXX names, magic case values), scored by the weighted debt of autoresearch.sh. Use when asked to continue, run the next unit, or drive the remaining work down.
 ---
 
 # DK64 continue unit
@@ -16,7 +16,7 @@ allocates work; each stream's procedure lives in its own skill and is followed u
 |hack|FAKE ×20, goto ×20, LAYOUT ×10, proto-type ×10, open sites ×5|`skill://cleanup-unit` §2–5|`brief-hack.md`|
 |polish|unreviewed ×5, cfe warnings ×5, protos mismatch ×5, uninit ×2|`skill://cleanup-unit` §2–5|`brief-polish.md`|
 |types|blocked header items in `drafts/cleanup/pending.md`|`cleanup-unit/types-stream.md`|`TypesOwner`|
-|names|func_ ×2, m2c names ×2, unkXX field refs ×1, D_ refs ×1|[names.md](names.md)|[names-brief.md](names-brief.md)|
+|names|func_ ×2, m2c names ×2, unkXX field refs ×1, D_ refs ×1, magic cases ×1|[names.md](names.md)|[names-brief.md](names-brief.md)|
 
 Weights are the benchmark's (`autoresearch.sh`); `tools/debt.py` mirrors them. Read each referenced
 file when its stream first gets a slot, and again after a context compaction.

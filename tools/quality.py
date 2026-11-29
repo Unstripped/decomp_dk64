@@ -52,7 +52,12 @@ method ladder that exhausts them, and the per-function `review` coverage.
                                          (old name gone at HEAD, new one absent at REV, same tokens and
                                          clint record_layout once renamed) is a rename in the body, locals'
                                          types, field types and prototypes: "(type <old> renamed <new>,
-                                         identical)"; with --header-carve too.
+                                         identical)"; with --header-carve too. Integer literals
+                                         respelled as enum constants of the same value (the enum new in
+                                         the .c or an include/ header) compare as the literals, the
+                                         constants left out of the body's reach (automatic results
+                                         carry too): "(literals respelled as enum constants (NAME = v,
+                                         ...))".
                                          --header-carve: instead carry the automatic results of functions
                                          whose fp_local and sites are unchanged and whose reached include/
                                          declarations changed only by record carves keeping size, offsets,
@@ -1821,6 +1826,26 @@ def macro_renames(old_toks, new_toks):
                    and macro_def(x) is not None and macro_def(y) is not None})
 
 
+def enum_literal_pairs(old_toks, new_toks):
+    """{id(new token): old token} for each position where OLD_TOKS has a suffix-free non-negative integer
+    literal and NEW_TOKS an identifier naming an enum constant of the same value (`enum_value`); {} when the
+    lists differ in length or no position pairs."""
+    if len(old_toks) != len(new_toks):
+        return {}
+    out = {}
+    for x, y in zip(old_toks, new_toks):
+        if x.kind != TokenKind.LITERAL or y.kind != TokenKind.IDENTIFIER:
+            continue
+        v = clint.int_spelling_value(x.spelling)
+        if v is None:
+            continue
+        c = y.cursor
+        ref = (c.referenced if c is not None else None) or c
+        if ref is not None and ref.kind == CursorKind.ENUM_CONSTANT_DECL and ref.enum_value == v:
+            out[id(y)] = x
+    return out
+
+
 def file_tokens(tu, path):
     """Non-comment tokens of PATH's own text, in order."""
     want = os.path.realpath(os.path.join(ROOT, path))
@@ -2596,7 +2621,9 @@ def carry_renames(a, by_site, by_func):
     records renamed with the same declaration, `renamed_types` of REV's and HEAD's parse, applied to
     the body's and those declarations' types), or only by file-scope text of the .c it does not use
     or by declarations it uses moving unchanged between the .c and an include/ header
-    (`scope_equivalent`), with HEAD's fingerprints and site keys.
+    (`scope_equivalent`), or by integer literals respelled as enum constants of the same value
+    (`enum_literal_pairs`; the enum may be new in the .c or an include/ header), with HEAD's
+    fingerprints and site keys.
     REV's text is analysed (parsed, fingerprinted and compiled for its warning sites) with REV's
     headers. A.func: only functions so named at REV or HEAD."""
     files = a.files or [p for p in ledger.git("diff", "--name-only", a.rev, "HEAD", "--", "src").split()
@@ -2642,8 +2669,23 @@ def carry_renames(a, by_site, by_func):
                                          if s not in ob and s["key"] in nkeys]
             lo = carry_lines(old["functions"], fo, old_text.count("\n") + 1)
             ln = carry_lines(new["functions"], fn, new_text.count("\n") + 1)
+            obody = [t for i, t in otoks if fo["line"] <= i <= fo["end"]]
+            nbody = [t for i, t in ntoks if fn["line"] <= i <= fn["end"]]
             how, hdr_moved = "identifier renames only", False
             otop, ntop = [t for i, t in otoks if i in lo], [t for i, t in ntoks if i in ln]
+            # integer literals respelled as enum constants of the same value compare as the literals; the
+            # constants (and so their enum, new in the .c or a header) are left out of the body's reach
+            sub, enum_names, note = enum_literal_pairs(obody, nbody), set(), None
+            if sub:
+                enum_names = {t.spelling for t in nbody if id(t) in sub} - {
+                    t.spelling for t in nbody if id(t) not in sub and t.kind == TokenKind.IDENTIFIER}
+                note = "literals respelled as enum constants (" + ", ".join(sorted(
+                    {f"{t.spelling} = {clint.int_spelling_value(sub[id(t)].spelling)}" for t in nbody
+                     if id(t) in sub})) + ")"
+                nbody = [sub.get(id(t), t) for t in nbody]
+                ntop = [sub.get(id(t), t) for t in ntop]
+            nfn_names = [n for n in body_names(nnames, fn) if n not in enum_names]
+            via_rename_map = False
             # type names respelled through an alias and macros renamed take the full check below, which
             # compares the declarations they reach with REV's (automatic results carry too)
             if not sites_match or type_respellings(otop, ntop) or macro_renames(otop, ntop) or not rename_equivalent(
@@ -2653,14 +2695,12 @@ def carry_renames(a, by_site, by_func):
                     skipped.append(f"{path}: {fn['name']}: sites changed")
                     continue
                 ocl = oscope.closure(body_names(onames, fo), pastes=True)
-                ncl = nscope.closure(body_names(nnames, fn), pastes=True)
+                ncl = nscope.closure(nfn_names, pastes=True)
                 paste = oscope.unbounded(ocl) or nscope.unbounded(ncl)
                 if paste:
                     skipped.append(f"{path}: {fn['name']}: token-pasting macro {paste}: dependencies not tracked")
                     continue
                 rnames = body_names(old["by_line"], fo)
-                obody = [t for i, t in otoks if fo["line"] <= i <= fo["end"]]
-                nbody = [t for i, t in ntoks if fn["line"] <= i <= fn["end"]]
                 # a body differing only by renames of its own locals/params (each keeping its
                 # type) is compared at file scope as REV's body: renamed names are never
                 # file-scope (rename_equivalent rejects globals/functions), so the reach is the same;
@@ -2689,7 +2729,7 @@ def carry_renames(a, by_site, by_func):
                         ocl = old["scope"].closure(rnames, pastes=True)
                         paste = old["scope"].unbounded(ocl)
                         recs, hmoved, hwhy = (None, None, f"token-pasting macro {paste}") if paste else header_renames(
-                            path, old["scope"], ocl, nscope, nscope.closure(body_names(nnames, fn), pastes=True),
+                            path, old["scope"], ocl, nscope, nscope.closure(nfn_names, pastes=True),
                             fwd, obt, nbody, lambda n: sym_addr(seg, n, a.rev), lambda n: sym_addr(seg, n, None),
                             types)
                         why = why or hwhy
@@ -2703,15 +2743,22 @@ def carry_renames(a, by_site, by_func):
                         ["record field renames: " + ", ".join(recs)] if recs else []) + (
                         [f"type names respelled ({', '.join(trs)}), same canonical types"] if trs else [])
                         + sorted(set(hmoved.values()))) or how
-                    moved, body_renamed, hdr_moved = {}, False, True
-                if moved:
-                    how = "; ".join(sorted({m for m in moved.values() if m}))
+                    moved, body_renamed, hdr_moved, via_rename_map = {}, False, True, True
+                if moved or (sub and not via_rename_map):
+                    if moved:
+                        how = "; ".join(sorted({m for m in moved.values() if m}))
                     # the reached include/ declarations apart from the moved ones unchanged since REV:
                     # automatic results carry too
                     hdr_moved = old["scope"].fp_hdr2(rnames, fo["fp_hdr"], skip=moved) == nscope.fp_hdr2(
-                        body_names(nnames, fn), fn["fp_hdr"], skip=moved)
+                        nfn_names, fn["fp_hdr"], skip=moved)
                 if body_renamed:
                     how = f"renames; {how}"
+            elif sub:
+                # the reached include/ declarations unchanged since REV apart from the new enum constants
+                hdr_moved = old["scope"].fp_hdr2(body_names(old["by_line"], fo), fo["fp_hdr"]) == nscope.fp_hdr2(
+                    nfn_names, fn["fp_hdr"])
+            if sub:
+                how = note if how == "identifier renames only" else f"{how}; {note}"
             nfp = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2"))
             restamp(a, seg, path, fo, fn, pairs, how,
                     lambda e: hdr_fresh(e, nfp) or (hdr_moved and e.get("fp_hdr2") is not None),
@@ -3061,7 +3108,7 @@ TEXT_ROWS = ["FAKE", *(f"FAKE {k}" for k in KINDS if k in FAKE_KINDS), "LAYOUT",
              "goto", "proto-type"]
 ROWS = TEXT_ROWS + ["protos mismatch", "sites open", "sites exhausted", "functions", "reviewed",
                     "exhausted functions", "uninit warnings", "cfe warnings", "func_ defs", "m2c names", "unk fields",
-                    "D_ refs"]
+                    "D_ refs", "magic cases"]
 
 
 def baseline(rev):
@@ -3099,7 +3146,7 @@ def cmd_report(a):
             c.update({"functions": 1, "reviewed": st["review"] == "✓", "exhausted functions": st["done"],
                       "sites open": len(st["open"]), "sites exhausted": len(st["sites"]) - len(st["open"]),
                       "func_ defs": m["func_name"], "m2c names": m["m2c_names"], "unk fields": m["unk_fields"],
-                      "D_ refs": m["d_refs"]})
+                      "D_ refs": m["d_refs"], "magic cases": m["magic_cases"]})
     r = subprocess.run([sys.executable, "tools/unit_check.py", "protos", *files], cwd=ROOT, capture_output=True,
                        text=True)
     for line in r.stdout.splitlines():

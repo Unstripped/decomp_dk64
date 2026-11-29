@@ -2,10 +2,12 @@
 """Apply one continue-unit names window (`.omp/skills/continue-unit/names.md` "Apply") from batch files.
 
     python3 tools/names_window.py --unit U --message MSG [--fields F.txt]... [--globals SEG:F.tsv]... [--funcs SEG:F.tsv]...
-                                  [--dry-run] [--no-carry]
+                                  [--enums F.txt]... [--numeric F.txt]... [--dry-run] [--no-carry]
 
 --fields: `rename.py fields` batches (`<path> <Struct> <field> <new>` lines); --globals/--funcs: `<old> <new>` lines
-(tab or space separated) for `rename.py global|func <SEG>`. Steps: dry-run everything (refusals printed and skipped;
+(tab or space separated) for `rename.py global|func <SEG>`; --enums / --numeric: `rename.py enums|numeric` batches
+(`<target> <EnumName> <subjects> <scope> <constants> [@file:line:col]...` / `<file>:<line> <reason>`), applied after
+the symbol renames. Steps: dry-run everything (refusals printed and skipped;
 `--dry-run` stops here), snapshot every src file a rename touches, apply, `tools/dk make split`, touch src, `tools/dk
 make` (must end `build/dk64.us.z64: OK`), `make expected`, `unit_check.py vanished`, one `merge_gate.sh --commit`
 staging every changed include/, symbol and data_inc file, then `quality.py carry --rev <gate>^` once per touched src
@@ -83,6 +85,8 @@ def main(argv=None):
     p.add_argument("--unit", required=True)
     p.add_argument("--message", required=True)
     p.add_argument("--fields", action="append", default=[])
+    p.add_argument("--enums", action="append", default=[], help="`rename.py enums` batch")
+    p.add_argument("--numeric", action="append", default=[], help="`rename.py numeric` batch")
     p.add_argument("--macro-arg", action="append", default=[], metavar="FILE:LINE:COL",
                    help="inspected macro-argument position, passed to `rename.py fields --macro-arg`")
     p.add_argument("--globals", action="append", default=[])
@@ -97,18 +101,26 @@ def main(argv=None):
     if run(["git", "status", "--porcelain", "--", "src", "include", "symbol_addrs*.txt", "undefined_syms.us.txt",
             "data_inc.us.txt"]).stdout.strip():
         fail("src/, include/, symbol files or data_inc.us.txt have uncommitted changes")
-    batch = os.path.join(ROOT, ".scratch", "names_window_fields.txt")
-    rows = [l for f in a.fields for l in open(os.path.join(ROOT, f)) if l.strip() and not l.lstrip().startswith("#")]
-    os.makedirs(os.path.dirname(batch), exist_ok=True)
-    open(batch, "w", newline="\n").write("".join(rows))
+
+    def batch_file(name, files):
+        path = os.path.join(ROOT, ".scratch", f"names_window_{name}.txt")
+        lines = [l for f in files for l in open(os.path.join(ROOT, f)) if l.strip() and not l.lstrip().startswith("#")]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", newline="\n").write("".join(l if l.endswith("\n") else l + "\n" for l in lines))
+        return path, lines
+
+    batch, rows = batch_file("fields", a.fields)
+    enums_batch, enum_rows = batch_file("enums", a.enums)
+    numeric_batch, numeric_rows = batch_file("numeric", a.numeric)
     syms = [("global", *x) for s in a.globals for x in pairs(s)] + [("func", *x) for s in a.funcs for x in pairs(s)]
 
     touched, refused, ok_syms = set(), [], []
+    refused_enums, refused_numeric = [], []
     if rows:
         margs = [x for m in a.macro_arg for x in ("--macro-arg", m)]
         r = run(["uv", "run", "tools/rename.py", "fields", batch, "--dry-run", *margs])
         touched |= {m.group(1) for l in r.stdout.splitlines() if (m := LOC.match(l))}
-        refused += [l for l in r.stdout.splitlines() if l.startswith("REFUSE")]
+        refused += [l for l in r.stdout.splitlines() if l.startswith("REFUSE")]  # fields
         if r.returncode not in (0, 2):
             fail("fields dry-run", r.stdout + r.stderr)
     seen = set()
@@ -124,10 +136,21 @@ def main(argv=None):
             continue
         touched |= {m.group(1) for l in r.stdout.splitlines() if (m := LOC.match(l))}
         ok_syms.append((kind, seg, old, new))
-    for l in refused:
+    for name, path, rows_, out in (("enums", enums_batch, enum_rows, refused_enums),
+                                   ("numeric", numeric_batch, numeric_rows, refused_numeric)):
+        if rows_:
+            r = run(["uv", "run", "tools/rename.py", name, path, "--dry-run"])
+            touched |= {m.group(1) for l in r.stdout.splitlines() if (m := LOC.match(l))}
+            out += [l for l in r.stdout.splitlines() if l.startswith("REFUSE ")]
+            if r.returncode not in (0, 2):
+                fail(f"{name} dry-run", r.stdout + r.stderr)
+    for l in refused + refused_enums + refused_numeric:
         print(l)
     n_fields = len(rows) - sum(1 for l in refused if not l.startswith(("REFUSE global", "REFUSE func")))
-    print(f"names_window: {n_fields} fields + {len(ok_syms)} symbols to apply, {len(refused)} refused")
+    n_enums, n_numeric = len(enum_rows) - len(refused_enums), len(numeric_rows) - len(refused_numeric)
+    n_refused = len(refused) + len(refused_enums) + len(refused_numeric)
+    print(f"names_window: {n_fields} fields + {len(ok_syms)} symbols + {n_enums} enums + {n_numeric} numeric to apply, "
+          f"{n_refused} refused")
     if a.dry_run:
         return 0
     srcs = sorted(t for t in touched if t.startswith("src/") and t.endswith(".c"))
@@ -143,6 +166,11 @@ def main(argv=None):
                  *(["--in-macros"] if old in a.in_macros else [])])
         if r.returncode:
             fail(f"{kind} {seg} {old} {new}", r.stdout + r.stderr)
+    for name, path, rows_ in (("enums", enums_batch, enum_rows), ("numeric", numeric_batch, numeric_rows)):
+        if rows_:
+            r = run(["uv", "run", "tools/rename.py", name, path])
+            if r.returncode not in (0, 2):
+                fail(name, r.stdout + r.stderr)
 
     if ok_syms:  # one prototype-header regeneration for the whole batch (rename.py --no-gen)
         r = run(["uv", "run", "tools/protos.py", "gen"])
@@ -207,7 +235,7 @@ def main(argv=None):
             if r.returncode:
                 carry_failed(cmd, r, [], gate, a.unit)
             print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "carry --header-carve: nothing")
-    print(f"NAMES_WINDOW_OK gate={gate} renamed={n_fields + len(ok_syms)} refused={len(refused)}")
+    print(f"NAMES_WINDOW_OK gate={gate} renamed={n_fields + len(ok_syms) + n_enums + n_numeric} refused={n_refused}")
     return 0
 
 

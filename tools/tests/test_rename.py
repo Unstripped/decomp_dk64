@@ -448,3 +448,84 @@ def test_global_alias_outside_overlay_vram_renames_the_label_everywhere(tmp_path
     _tree(tmp_path, {"src/race/r.c": '#include "common.h"\nvoid r(void) { D_80744474 = 1; }\n'})
     assert _run(tmp_path, "global", "minecart", "gHigh", "gHigh2") == 0
     assert "gHigh2 = 1;" in (tmp_path / "src/race/r.c").read_text()
+
+
+ENUM_HDR = "// comment\ntypedef struct N {\n    u8 kind;\n} N;\n"
+
+
+def _enum_batch(tmp_path, text):
+    b = tmp_path / "enums.txt"
+    b.write_text(text)
+    return str(b)
+
+
+def test_enums_converts_subject_uses_and_inserts_before_record_comment(tmp_path, capsys):
+    _tree(tmp_path, {
+        "include/types.h": ENUM_HDR,
+        "src/global/one.c": '#include "common.h"\n#include "types.h"\n'
+                            "s32 f(N *n) {\n"
+                            "    s32 k;\n"
+                            "    switch (n->kind) {\n"
+                            "    case 2:\n        return 1;\n"
+                            "    case 1:\n        return 2;\n"
+                            "    case 7:\n        return 3;\n"
+                            "    }\n"
+                            "    if (n->kind != 0) {\n        n->kind = 1;\n    }\n"
+                            "    k = n->kind;\n"
+                            "    if (k == 2) {\n        return 4;\n    }\n"
+                            "    return 0;\n}\n",
+    })
+    batch = _enum_batch(tmp_path, "include/types.h NodeKind field:N.kind,local:f.k * "
+                                  "NODE_SPLIT=0,NODE_LEAF=1,NODE_CHUNKS=2\n")
+    assert _run(tmp_path, "enums", batch, "-j", "1") == 0
+    assert (tmp_path / "include/types.h").read_text() == (
+        "enum NodeKind {\n    NODE_SPLIT = 0,\n    NODE_LEAF = 1,\n    NODE_CHUNKS = 2\n};\n\n" + ENUM_HDR)
+    src = (tmp_path / "src/global/one.c").read_text()
+    for s in ("case NODE_CHUNKS:", "case NODE_LEAF:", "case 7:", "n->kind != NODE_SPLIT", "n->kind = NODE_LEAF;",
+              "k == NODE_CHUNKS"):
+        assert s in src
+    out = capsys.readouterr().out
+    assert "UNMAPPED src/global/one.c:10:10 7" in out and "enums: 1 applied, 0 refused" in out
+
+
+def test_enums_refusals(tmp_path, capsys):
+    _tree(tmp_path, {
+        "include/types.h": ENUM_HDR,
+        "src/global/one.c": '#include "common.h"\n#include "types.h"\n'
+                            "s32 f(N *n) {\n    if (n->kind == 2U) {\n        return 1;\n    }\n"
+                            "    return n->kind == 0;\n}\n",
+        "src/global/two.c": '#include "common.h"\ns32 NODE_TAKEN;\n',
+    })
+    batch = _enum_batch(tmp_path, "include/types.h BadKind field:N.kind * NODE_SPLIT=0,NODE_2=2\n"
+                                  "include/types.h TakenKind field:N.kind * NODE_TAKEN=0,NODE_FREE=1\n"
+                                  "include/types.h NodeKind field:N.kind * NODE_ZERO=0,NODE_TWO=2\n")
+    before = _snapshot(tmp_path)
+    assert _run(tmp_path, "enums", batch, "--dry-run", "-j", "1") == 2
+    assert _snapshot(tmp_path) == before
+    out = capsys.readouterr().out.splitlines()
+    assert any(l.startswith("REFUSE include/types.h BadKind") and l.endswith("constant spells its value: NODE_2 = 2")
+               for l in out)
+    assert any(l.startswith("REFUSE include/types.h TakenKind") and "in use: NODE_TAKEN" in l for l in out)
+    assert any(l.startswith("SUFFIX src/global/one.c:4:") and l.endswith(" 2U") for l in out)
+    assert "enums: 1 applied (dry run), 2 refused" in out
+    assert _run(tmp_path, "enums", batch, "-j", "1") == 2
+    src = (tmp_path / "src/global/one.c").read_text()
+    assert "n->kind == 2U" in src and "n->kind == NODE_ZERO" in src
+
+
+def test_numeric_tags_switch_line_and_refuses_commented_line(tmp_path, capsys):
+    _tree(tmp_path, {"src/global/one.c": '#include "common.h"\n'
+                                         "s32 f(s32 i) {\n"
+                                         "    switch (i) {  \n    case 1:\n        return 2;\n    }\n"
+                                         "    switch (i) { // seen\n    case 3:\n        return 4;\n    }\n"
+                                         "    return 0;\n}\n"})
+    batch = _enum_batch(tmp_path, "src/global/one.c:3 loop  index\nsrc/global/one.c:7 roll\n"
+                                  "src/global/one.c:4 not a switch\n")
+    assert _run(tmp_path, "numeric", batch) == 2
+    lines = (tmp_path / "src/global/one.c").read_text().split("\n")
+    assert lines[2] == "    switch (i) { // NUMERIC: loop index"
+    assert lines[6] == "    switch (i) { // seen"
+    out = capsys.readouterr().out
+    assert "REFUSE src/global/one.c:7 roll: the line already has a comment" in out
+    assert "REFUSE src/global/one.c:4 not a switch: no `switch (` on the line" in out
+    assert "numeric: 1 applied, 2 refused" in out

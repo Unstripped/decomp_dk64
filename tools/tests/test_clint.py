@@ -166,6 +166,20 @@ def test_metrics_punned_scalar_only(tmp_path):
     assert [(line, kind) for line, kind, _ in m["untagged"]] == [(7, "punned-cast")]
 
 
+def test_metrics_magic_cases(tmp_path):
+    """Integer case labels count; character literals, macros, negative values, nested switches' own labels
+    (counted once, by their own switch) and a `// NUMERIC:` switch do not add."""
+    c = tmp_path / "m.c"
+    c.write_text('#include "common.h"\n#define FOO 5\n'
+                 "s32 f(s32 x, s32 i) {\n"
+                 "    switch (x) { case 0: case 2: return 1; case 'a': return 2; case -1: return 3; case FOO: return 4; }\n"
+                 "    switch (i) { // NUMERIC: loop index\n"
+                 "    case 1: return 5; }\n"
+                 "    switch (x) { case 3: switch (i) { case 4: return 6; } }\n"
+                 "    return 0;\n}\n")
+    assert clint.metrics(str(c))["f"]["magic_cases"] == 4
+
+
 def test_uninit_shadow_header_is_parsed_and_trees_are_private():
     """--shadow puts a private copy's header ahead of include/, in a fresh tree per call (concurrent runs with
     the same copy must not delete each other's headers)."""

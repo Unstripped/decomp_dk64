@@ -44,6 +44,7 @@ m = {
     "m2c_names": q["m2c names"],
     "unk_fields": q["unk fields"],
     "d_refs": q["D_ refs"],
+    "magic_cases": q["magic cases"],
 }
 # Weights: decompilation > codegen hacks > ladder/review/warning debt > names.
 W = {
@@ -51,7 +52,7 @@ W = {
     "fake": 20, "goto": 20, "layout": 10, "proto_type": 10,
     "sites_open": 5, "unreviewed": 5, "cfe_warnings": 5, "protos_mismatch": 5,
     "uninit_warnings": 2, "func_defs": 2, "m2c_names": 2,
-    "unk_fields": 1, "d_refs": 1,
+    "unk_fields": 1, "d_refs": 1, "magic_cases": 1,
 }
 debt = sum(W[k] * v for k, v in m.items())
 print(f"METRIC debt={debt:g}")

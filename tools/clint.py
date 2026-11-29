@@ -24,7 +24,9 @@ blocks are invisible as in the matching build.
   uv run tools/clint.py compdb                          write compile_commands.json (host clangd / lsp)
   uv run tools/clint.py metrics <src.c>... [--json]     per-function gotos, empty ifs, no-op arithmetic,
                                                           punned casts, m2c names, unk fields, D_ refs,
-                                                          plus `untagged` steering shapes without // FAKE
+                                                          magic case labels (integer `case` values of a
+                                                          switch without `// NUMERIC:`), plus `untagged`
+                                                          steering shapes without // FAKE
 Exit 2: libclang unavailable. Exit 3: uninit UNKNOWN.
 """
 import argparse
@@ -171,6 +173,104 @@ def is_zero(c):
         return False
 
 
+# `// NUMERIC: <what the value counts>` on a `switch` line: its value is a quantity, its labels are not magic
+NUMERIC_TAG = "// NUMERIC:"
+INT_HEX = re.compile(r"0[xX][0-9A-Fa-f]+")
+INT_OCT = re.compile(r"0[0-7]*")
+INT_DEC = re.compile(r"[1-9][0-9]*")
+
+
+def int_spelling_value(s):
+    """Value of a suffix-free non-negative C integer literal spelling (hex, octal, decimal), or None."""
+    if INT_HEX.fullmatch(s):
+        return int(s, 16)
+    if INT_OCT.fullmatch(s):
+        return int(s, 8)
+    if INT_DEC.fullmatch(s):
+        return int(s, 10)
+    return None
+
+
+def _literal_token(c):
+    c = strip(c)
+    if c.kind != CursorKind.INTEGER_LITERAL:
+        return None
+    toks = [t.spelling for t in c.get_tokens()]
+    return toks[0] if len(toks) == 1 else None
+
+
+def int_value(c):
+    """Value of C when it is an INTEGER_LITERAL spelled by one suffix-free token, else None (a macro
+    spells an identifier, a suffix changes signedness, `-1` is a unary operator)."""
+    s = _literal_token(c)
+    return None if s is None else int_spelling_value(s)
+
+
+def case_value(case):
+    """`int_value` of a CASE_STMT's label, a `[uUlL]` suffix allowed (the metric counts `case 2U:`)."""
+    ch = list(case.get_children())
+    s = _literal_token(ch[0]) if ch else None
+    return None if s is None else int_spelling_value(s.rstrip("uUlL"))
+
+
+def switch_cases(sw):
+    """The CASE_STMT cursors of SWITCH_STMT SW (nested `case 1: case 2:` included, nested switches not)."""
+    def rec(c):
+        for ch in c.get_children():
+            if ch.kind == CursorKind.SWITCH_STMT:
+                continue
+            if ch.kind == CursorKind.CASE_STMT:
+                yield ch
+            yield from rec(ch)
+    yield from rec(sw)
+
+
+def magic_switches(fn, lines):
+    """(switch cursor, [its CASE_STMTs with an integer-literal label]) for every switch of FN whose line
+    has no NUMERIC_TAG."""
+    for sw in walk(fn):
+        if sw.kind != CursorKind.SWITCH_STMT:
+            continue
+        ln = sw.location.line
+        if 0 < ln <= len(lines) and NUMERIC_TAG in lines[ln - 1]:
+            continue
+        yield sw, [c for c in switch_cases(sw) if case_value(c) is not None]
+
+
+def subject_key(expr, func):
+    """Value-domain key of a switch/compare subject: `field:<Record>.<field>`, `local:<func>.<name>`,
+    `global:<name>`, `call:<callee>`, or None (casts, parentheses and array subscripts see through)."""
+    while True:
+        if expr.kind in (CursorKind.PAREN_EXPR, CursorKind.UNEXPOSED_EXPR, CursorKind.CSTYLE_CAST_EXPR,
+                         CursorKind.ARRAY_SUBSCRIPT_EXPR):
+            ch = [x for x in expr.get_children() if x.kind != CursorKind.TYPE_REF]
+            if not ch or (len(ch) != 1 and expr.kind != CursorKind.ARRAY_SUBSCRIPT_EXPR):
+                return None
+            expr = ch[0]
+            continue
+        break
+    ref = expr.referenced
+    if expr.kind == CursorKind.MEMBER_REF_EXPR:
+        if ref is None or ref.kind != CursorKind.FIELD_DECL:
+            return None
+        rec = ref.semantic_parent  # an anonymous struct/union member is keyed by the named record holding it
+        while UNNAMED.search(rec.type.spelling or rec.spelling) and rec.semantic_parent is not None and \
+                rec.semantic_parent.kind in (CursorKind.STRUCT_DECL, CursorKind.UNION_DECL):
+            rec = rec.semantic_parent
+        name = re.sub(r"^(struct|union) ", "", rec.type.spelling or rec.spelling)
+        return f"field:{name}.{ref.spelling}"
+    if expr.kind == CursorKind.DECL_REF_EXPR:
+        if ref is None or ref.kind not in (CursorKind.VAR_DECL, CursorKind.PARM_DECL):
+            return None
+        par = ref.semantic_parent
+        if par is not None and par.kind == CursorKind.FUNCTION_DECL:
+            return f"local:{func}.{ref.spelling}"
+        return f"global:{ref.spelling}" if ref.kind == CursorKind.VAR_DECL else None
+    if expr.kind == CursorKind.CALL_EXPR:
+        return f"call:{expr.spelling}" if expr.spelling else None
+    return None
+
+
 def binop(c):
     """Operator token of a BINARY_OPERATOR / COMPOUND_ASSIGNMENT_OPERATOR cursor, or None."""
     ch = list(c.get_children())
@@ -215,7 +315,7 @@ def punned(c):
 def function_metrics(fn, lines):
     """Metrics dict and untagged hits [(line, kind, code)] for one definition cursor."""
     m = dict(gotos=0, empty_ifs=0, noop_arith=0, punned=0, volatile=0, m2c_names=0, unk_fields=0, d_refs=0,
-             func_name=fn.spelling.startswith("func_"))
+             magic_cases=0, func_name=fn.spelling.startswith("func_"))
     hits, names = [], set()
 
     def hit(line, kind):
@@ -256,6 +356,7 @@ def function_metrics(fn, lines):
                 m["d_refs"] += 1
     # K&R parameters are PARM_DECL children of the definition too (walk covers them).
     m["m2c_names"] = len(names)
+    m["magic_cases"] = sum(len(cs) for _, cs in magic_switches(fn, lines))
     return m, hits
 
 
@@ -540,7 +641,8 @@ def cmd_metrics(a):
         json.dump(res, sys.stdout, indent=1)
         print()
         return
-    keys = ("gotos", "empty_ifs", "noop_arith", "punned", "volatile", "m2c_names", "unk_fields", "d_refs")
+    keys = ("gotos", "empty_ifs", "noop_arith", "punned", "volatile", "m2c_names", "unk_fields", "d_refs",
+            "magic_cases")
     for p, fns in res.items():
         for name, m in fns.items():
             print(f"{p}:{m['line']} {name} " + " ".join(f"{k}={m[k]}" for k in keys)
