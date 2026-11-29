@@ -75,6 +75,12 @@ typedef struct Struct8076A160 {
     /* 0x24 */ u8 rgb[52][3];
 } Struct8076A160; // size = 0xC0
 
+enum MapBspNodeKind {
+    MAP_BSP_SPLIT = 0,
+    MAP_BSP_LEAF = 1,
+    MAP_BSP_CHUNKS = 2
+};
+
 // One map BSP tree node (src/global/2F550.c): kind 0 split nodes use child0/child1 and the
 // split plane, kind 1 leaves are drawn by mapTreeRender/mapViewDrawPass, kind 2 nodes by
 // mapChunksRender (src/global/55B20.c).

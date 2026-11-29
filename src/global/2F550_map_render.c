@@ -430,10 +430,10 @@ void mapTreeUpdateModelNodes(MapBspNode *node, MapVisNode *vis, u8 allowDefault)
         return;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             mapChunkUpdateModelNodes();
             break;
-        case 1:
+        case MAP_BSP_LEAF:
             entry = vis->entries;
             while (entry != NULL) {
                 next = entry->next;
@@ -441,7 +441,7 @@ void mapTreeUpdateModelNodes(MapBspNode *node, MapVisNode *vis, u8 allowDefault)
                 entry = next;
             }
             break;
-        case 0:
+        case MAP_BSP_SPLIT:
             switch (vis->visMode) {
                 case 1:
                 case 2:
@@ -493,9 +493,9 @@ u8 mapTreeTestModelFloor(Actor *actor, MapBspNode *node, MapVisNode *vis, f32 x,
 
     result = 0;
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             return mapChunkCheckActorCollision(actor, x, z, y, outFloorY);
-        case 1:
+        case MAP_BSP_LEAF:
             item = vis->entries;
             while (item != NULL) {
                 if (item->type == 1) {
@@ -504,7 +504,7 @@ u8 mapTreeTestModelFloor(Actor *actor, MapBspNode *node, MapVisNode *vis, f32 x,
                 item = item->next;
             }
             return result;
-        case 0:
+        case MAP_BSP_SPLIT:
             result = mapTreeTestModelFloor(actor, node->child0, vis->child0, x, z, y, outFloorY);
             other = mapTreeTestModelFloor(actor, node->child1, vis->child1, x, z, y, outFloorY);
             return result | other;
@@ -674,10 +674,10 @@ Gfx *mapTreeRender(Gfx *gfx, MapBspNode *node, MapVisNode *vis, f32 camX, f32 ca
         return gfx;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             gfx = mapChunksRender(gfx, node, camX, camY, camZ, renderMask);
             break;
-        case 1:
+        case MAP_BSP_LEAF:
             gViewTriCount += node->triCount;
             if (renderMask & 0x10) {
                 gSPSegment(gfx++, 6, osVirtualToPhysical((void *)gMapVtxBase));
@@ -714,7 +714,7 @@ Gfx *mapTreeRender(Gfx *gfx, MapBspNode *node, MapVisNode *vis, f32 camX, f32 ca
             }
             gfx = renderEntryListBuildDisplayList(gfx, gRenderListSorted, camX, camY, camZ, renderMask, -1, 0);
             break;
-        case 0:
+        case MAP_BSP_SPLIT:
             switch (vis->visMode) {
                 case 1:
                 case 2:
@@ -776,13 +776,13 @@ u8 mapTreeSetDistanceOverride(MapBspNode *node, MapVisNode *vis, void *targetId,
         return 0;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             mapChunkMarkRenderEntry(targetId, forceInfiniteDist);
             return 1;
-        case 1:
+        case MAP_BSP_LEAF:
             renderEntrySetDistanceOverride(vis->entries, targetId, 0, forceInfiniteDist, &found);
             return found;
-        case 0:
+        case MAP_BSP_SPLIT:
             if (mapTreeSetDistanceOverride(node->child0, vis->child0, targetId, forceInfiniteDist) != 0) {
                 return 1;
             }
@@ -803,13 +803,13 @@ void mapTreeResolveNodeAssets(MapBspNode *node, MapVisNode *vis) {
         return;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             mapChunkResolveNodeAssets();
             break;
-        case 1:
+        case MAP_BSP_LEAF:
             modelNodeListSyncFlags(vis->entries);
             break;
-        case 0:
+        case MAP_BSP_SPLIT:
             mapTreeResolveNodeAssets(node->child0, vis->child0);
             mapTreeResolveNodeAssets(node->child1, vis->child1);
             break;
@@ -838,12 +838,12 @@ u8 mapTreePurgeNodeList(MapBspNode *node, MapVisNode *vis, void *targetId, s16 *
         return 0;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             return mapChunkPurgeNodeList(targetId, outChunk, all);
-        case 1:
+        case MAP_BSP_LEAF:
             vis->entries = renderEntryRemove(vis->entries, targetId, 0, &removed);
             return removed;
-        case 0:
+        case MAP_BSP_SPLIT:
             if (mapTreePurgeNodeList(node->child0, vis->child0, targetId, outChunk, all) != 0 && all == 0) {
                 return 1;
             }
@@ -871,19 +871,19 @@ void mapTreeDistributeEntries(MapBspNode *node, MapVisNode *vis, RenderEntry *en
         return;
     }
     switch (node->kind) {
-        case 2:
+        case MAP_BSP_CHUNKS:
             while (entries != NULL) {
                 mapChunkUpdateEntryNode(entries);
                 entries = entries->next;
             }
             break;
-        case 1:
+        case MAP_BSP_LEAF:
             while (entries != NULL) {
                 vis->entries = renderEntryAddOrUpdate(vis->entries, entries->type, entries->object, entries->x, entries->y, entries->z, entries->maxDist, entries->modelId, entries->autoPurge, entries->chunkIndex, 0);
                 entries = entries->next;
             }
             break;
-        case 0:
+        case MAP_BSP_SPLIT:
             while (entries != NULL) {
                 if (mapBspPlaneSideTest(node, &side, entries->x, entries->y, entries->z) != 0) {
                     listB = renderEntryAddOrUpdate(listB, entries->type, entries->object, entries->x, entries->y, entries->z, entries->maxDist, entries->modelId, entries->autoPurge, entries->chunkIndex, 0);
@@ -920,9 +920,9 @@ void mapTreeFrameUpdate(MapBspNode *node, MapVisNode *vis, RenderEntry *entries,
         return;
     }
     kind = node->kind;
-    if (kind != 0) {
-        if (kind != 1) {
-            if (kind == 2) {
+    if (kind != MAP_BSP_SPLIT) {
+        if (kind != MAP_BSP_LEAF) {
+            if (kind == MAP_BSP_CHUNKS) {
                 vis->visMode = 0;
                 mapChunkFrameUpdate(camX, camY, camZ);
                 if (keepLists == 0) {
@@ -1509,14 +1509,14 @@ void mapTreeRelocate(MapBspNode *node, s32 base, s32 dlBase) {
         return;
     }
     switch (node->kind) {
-        case 0:
+        case MAP_BSP_SPLIT:
             node->child0 = (MapBspNode *)((s32)node->child0 + base);
             node->child1 = (MapBspNode *)((s32)node->child1 + base);
             mapTreeRelocate(node->child0, base, dlBase);
             mapTreeRelocate(node->child1, base, dlBase);
             return;
-        case 1:
-        case 2:
+        case MAP_BSP_LEAF:
+        case MAP_BSP_CHUNKS:
             break;
         default:
             return;
