@@ -60,7 +60,7 @@ void playerDrawGun(Actor *actor, PlayerState *state, u8 isFirstPerson) {
 
     id = 0x4B;
     a = 2;
-    if (slotQueueGetValue(3, state->playerIndex)) {
+    if (slotQueueGetValue(SLOT_HOMING_AMMO, state->playerIndex)) {
         a = 3;
     }
     slotQueueUpdate(a, 0, 0);
@@ -1314,50 +1314,50 @@ void playerInputUpdateMoveTargetClamped(void) {
     dist = dist * (0.25 + 0.75 * (gCurrentActor->speedXZ / gActivePlayerState->targetSpeed));
     if (dist > 1.0f) {} // FAKE: keeps the scaled dist chain alive (Q0200)
     mathAngleStepToward(&gCurrentActor->yaw, moveYaw, gActivePlayerState->turnRate / 4);
-    if (gCurrentActor->state != 0x14) {
-        if (gCurrentActor->state == 0xF && (gCurrentActor->sub4->model->animId == 0x1F2 || gCurrentActor->sub4->model->animId == 0x1B3)) {
+    if (gCurrentActor->state != PLAYER_STATE_SLIDE_AIRBORNE) {
+        if (gCurrentActor->state == PLAYER_STATE_SLIDE && (gCurrentActor->sub4->model->animId == 0x1F2 || gCurrentActor->sub4->model->animId == 0x1B3)) {
             pad = &gPlayerPadState[gCurrentPlayerIndex];
             if (pad->stickX < -0x1E) {
                 actorScriptStartByIndex(gCurrentActor, 0x61);
-                gCurrentActor->state = 0x10;
+                gCurrentActor->state = PLAYER_STATE_SLIDE_STEER_LEFT;
                 gCurrentActor->subState = 0;
             } else if (pad->stickX >= 0x1F) {
                 actorScriptStartByIndex(gCurrentActor, 0x5F);
-                gCurrentActor->state = 0x11;
+                gCurrentActor->state = PLAYER_STATE_SLIDE_STEER_RIGHT;
                 gCurrentActor->subState = 0;
             } else if (pad->stickY >= 0x1F) {
                 actorScriptStartByIndex(gCurrentActor, 0x63);
-                gCurrentActor->state = 0x12;
+                gCurrentActor->state = PLAYER_STATE_SLIDE_STEER_FORWARD;
                 gCurrentActor->subState = 0;
             } else if (pad->stickY < -0x1E) {
                 actorScriptStartByIndex(gCurrentActor, 0x65);
-                gCurrentActor->state = 0x13;
+                gCurrentActor->state = PLAYER_STATE_SLIDE_STEER_BACK;
                 gCurrentActor->subState = 0;
             }
         }
         pad = &gPlayerPadState[gCurrentPlayerIndex];
-        if ((pad->stickX < 0x1E && gCurrentActor->state == 0x11) || (pad->stickY >= -0x1D && gCurrentActor->state == 0x13) || (pad->stickY < 0x1E && gCurrentActor->state == 0x12) || (pad->stickX >= -0x1D && gCurrentActor->state == 0x10)) {
-            if (gPlayerCharacterId[gCurrentPlayerIndex] == 2 && gCurrentActor->state != 0x12) {
+        if ((pad->stickX < 0x1E && gCurrentActor->state == PLAYER_STATE_SLIDE_STEER_RIGHT) || (pad->stickY >= -0x1D && gCurrentActor->state == PLAYER_STATE_SLIDE_STEER_BACK) || (pad->stickY < 0x1E && gCurrentActor->state == PLAYER_STATE_SLIDE_STEER_FORWARD) || (pad->stickX >= -0x1D && gCurrentActor->state == PLAYER_STATE_SLIDE_STEER_LEFT)) {
+            if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_LANKY && gCurrentActor->state != PLAYER_STATE_SLIDE_STEER_FORWARD) {
                 actorScriptStart(gCurrentActor, 0x191);
             } else if (gCurrentActor->subState == 1) {
                 switch (gCurrentActor->state) {
-                    case 0x11:
+                    case PLAYER_STATE_SLIDE_STEER_RIGHT:
                         actorScriptStartByIndex(gCurrentActor, 0x60);
                         break;
-                    case 0x10:
+                    case PLAYER_STATE_SLIDE_STEER_LEFT:
                         actorScriptStartByIndex(gCurrentActor, 0x62);
                         break;
-                    case 0x12:
+                    case PLAYER_STATE_SLIDE_STEER_FORWARD:
                         actorScriptStartByIndex(gCurrentActor, 0x64);
                         break;
-                    case 0x13:
+                    case PLAYER_STATE_SLIDE_STEER_BACK:
                         actorScriptStartByIndex(gCurrentActor, 0x66);
                         break;
                 }
             } else {
                 actorScriptStartByIndex(gCurrentActor, 0x68);
             }
-            gCurrentActor->state = 0xF;
+            gCurrentActor->state = PLAYER_STATE_SLIDE;
             gCurrentActor->subState = 0;
         }
     }
@@ -1470,8 +1470,8 @@ void playerInputUpdateMoveTargetWithDeadzone2(void) {
         }
         mathAngleStepToward(&gCurrentActor->yaw, targetYaw, (s16)scale);
         if (turn != 0.0f) {
-            if (gCurrentActor->state != 0x3C) {
-                if (gCurrentActor->state == 0x62) {
+            if (gCurrentActor->state != PLAYER_STATE_CROUCH) {
+                if (gCurrentActor->state == PLAYER_STATE_GUN_CROUCH) {
                     script = gActorScriptIndexTable[gCurrentActor->actorType + 0x23C];
                     if (gCurrentActor->sub4->animId != script) {
                         actorScriptStart(gCurrentActor, script);
@@ -1487,8 +1487,8 @@ void playerInputUpdateMoveTargetWithDeadzone2(void) {
             }
         }
     } else {
-        if (gCurrentActor->state != 0x3C) {
-            if (gCurrentActor->state == 0x62) {
+        if (gCurrentActor->state != PLAYER_STATE_CROUCH) {
+            if (gCurrentActor->state == PLAYER_STATE_GUN_CROUCH) {
                 script = gActorScriptIndexTable[gCurrentActor->actorType + 0x243];
                 if (gCurrentActor->sub4->animId != script) {
                     actorScriptStart(gCurrentActor, script);
@@ -1621,7 +1621,7 @@ void playerInputHandleAButtonSlopeJump(void) {
     }
     gActivePlayerState->targetSpeed = gKongTurnDecelRates[gCurrentCharacterIndex];
     gActivePlayerState->decelRate = gKongDecelRate[gCurrentCharacterIndex];
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->gravityDelay = 0;
     actorScriptStartByIndex(gCurrentActor, 0x10);
@@ -1640,7 +1640,7 @@ void playerInputHandleAButtonState0(void) {
     }
     gActivePlayerState->targetSpeed = gKongTurnDecelRates[gCurrentCharacterIndex];
     gActivePlayerState->decelRate = gKongDecelRate[gCurrentCharacterIndex];
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1662,7 +1662,7 @@ void playerInputHandleAButtonJump(void) {
     gCurrentActor->speedXZ = INPUT_MIN(gCurrentActor->speedXZ, gActivePlayerState->targetSpeed);
     gActivePlayerState->decelRate = gKongDecelRate[gCurrentCharacterIndex];
     gActivePlayerState->airAccel = 20.0f;
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1680,7 +1680,7 @@ void playerInputHandleAButtonState17(void) {
     if ((gCurrentActor->contactFlags & 1) && (gCurrentActor->floorSlopeFactor != 0.0f)) {
         return;
     }
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1701,7 +1701,7 @@ void playerInputHandleAButtonGravity(void) {
     } else {
         playerSetBaseGravity();
     }
-    gCurrentActor->state = 0x14;
+    gCurrentActor->state = PLAYER_STATE_SLIDE_AIRBORNE;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1719,7 +1719,7 @@ void playerInputHandleAButtonState41(void) {
     if (gActivePlayerState->hitStatus != 0) {
         return;
     }
-    gCurrentActor->state = 0x41;
+    gCurrentActor->state = PLAYER_STATE_SPRINT_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1730,7 +1730,7 @@ void playerInputHandleAButtonState41(void) {
 extern s32 gCurrentMap;
 
 void playerInputCheckBButtonChargeCallback(void) {
-    if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x8000) && (gPlayerInventoryTable[gCurrentPlayerIndex].kong[3].moveLevel >= 2) && (gCurrentMap != 0xE)) {
+    if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x8000) && (gPlayerInventoryTable[gCurrentPlayerIndex].kong[3].moveLevel >= 2) && (gCurrentMap != MAP_ANGRY_AZTEC_RACE)) {
         playerStateQueueCallback(9, 0, gCurrentPlayerIndex);
         gActivePlayerState->jumpTimer = gScheduler.tickCount - 0x1E;
     }
@@ -1746,7 +1746,7 @@ void playerInputHandleAButtonState61(void) {
     if ((gCurrentActor->contactFlags & 1) && (gCurrentActor->floorSlopeFactor != 0.0f)) {
         return;
     }
-    gCurrentActor->state = 0x61;
+    gCurrentActor->state = PLAYER_STATE_GUN_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -1780,7 +1780,7 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
 
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) || force) {
         weaponFlags = gCurrentKongInventory->weaponFlags;
-        if ((weaponFlags & 2) && slotQueueGetValue(3, gCurrentPlayerIndex)) {
+        if ((weaponFlags & 2) && slotQueueGetValue(SLOT_HOMING_AMMO, gCurrentPlayerIndex)) {
             ammoSlot = 3;
         } else {
             weaponFlags &= ~2;
@@ -1799,7 +1799,7 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                 }
                 rumbleRequest(gActivePlayerState->playerIndex, 0xFF, 3);
                 switch (gCurrentActor->actorType) {
-                    case 7:
+                    case ACTOR_PLAYER_KRUSHA:
                         spawnId = 0xAB;
                         scale = 0.5f;
                         gActivePlayerState->recoilTimer = 0x1A;
@@ -1809,7 +1809,7 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                             camStartShake(gActivePlayerState->camActor, 7, 7);
                         }
                         break;
-                    case 6:
+                    case ACTOR_PLAYER_CHUNKY:
                         spawnId = 0x26;
                         scale = 0.5f;
                         gActivePlayerState->recoilTimer = 0x1A;
@@ -1819,20 +1819,20 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                             camStartShake(gActivePlayerState->camActor, 7, 7);
                         }
                         break;
-                    case 4:
+                    case ACTOR_PLAYER_LANKY:
                         sfx = 0x77;
                         vol = 2;
                         spawnId = 0x2A;
                         scale = 0.5f;
                         break;
-                    case 5:
+                    case ACTOR_PLAYER_TINY:
                         spawnId = 0x2B;
                         scale = 0.36f;
                         sfx = 0xEF;
                         vol = 0;
                         gActivePlayerState->recoilTimer = 4;
                         break;
-                    case 2:
+                    case ACTOR_PLAYER_DONKEY:
                         spawnId = 0x30;
                         scale = 0.3f;
                         sfx = 0x7B;
@@ -1865,7 +1865,7 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                 } else {
                     yaw = gCurrentActor->yaw;
                 }
-                if (gCurrentActor->actorType == 4) {
+                if (gCurrentActor->actorType == ACTOR_PLAYER_LANKY) {
                     if ((!isFirstPerson && actorTestNodeSegmentCollision(gCurrentActor)) || actorAngleInArcWithMargin(gCurrentActor, yaw, 0) == 0) {
                         projectileSetSpawnFlag();
                     }
@@ -1883,12 +1883,12 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                     yaw = mathAngleBetweenPoints2D(gPlayerSlots[gCurrentPlayerIndex].focusX, gPlayerSlots[gCurrentPlayerIndex].focusZ, gPlayerSlots[gCurrentPlayerIndex].camX, gPlayerSlots[gCurrentPlayerIndex].camZ);
                     projectileSpawnNodeEntry(spawnId, weaponFlags, scale, yaw, speedXZ, speedY, gActivePlayerActor);
                 } else {
-                    if (gCurrentActor->actorType == 2 || gCurrentActor->actorType == 3 || gCurrentActor->actorType == 6 || gCurrentActor->actorType == 7) {
+                    if (gCurrentActor->actorType == ACTOR_PLAYER_DONKEY || gCurrentActor->actorType == ACTOR_PLAYER_DIDDY || gCurrentActor->actorType == ACTOR_PLAYER_CHUNKY || gCurrentActor->actorType == ACTOR_PLAYER_KRUSHA) {
                         effectSetDepth(1);
                         effectSetSpeed(0x50);
                         effectSetCallback(effectLightPulseOscillate);
                         effectCreateAtActorBone(&gEffectSpriteMuzzleFlash, 0.5f, gActivePlayerActor, gActivePlayerState->gunHand + 9, 2);
-                        if (gCurrentActor->actorType == 6 || gCurrentActor->actorType == 7) {
+                        if (gCurrentActor->actorType == ACTOR_PLAYER_CHUNKY || gCurrentActor->actorType == ACTOR_PLAYER_KRUSHA) {
                             effectSetDepth(1);
                             effectSetSpeed(0x50);
                             effectSetCallback(effectLightPulseOscillate);
@@ -1906,20 +1906,20 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
             }
         } else {
             switch (gCurrentActor->actorType) {
-                case 6:
-                case 7:
+                case ACTOR_PLAYER_CHUNKY:
+                case ACTOR_PLAYER_KRUSHA:
                     sfx = 0x190;
                     vol = 5;
                     break;
-                case 4:
+                case ACTOR_PLAYER_LANKY:
                     sfx = 0x77;
                     vol = 2;
                     break;
-                case 5:
+                case ACTOR_PLAYER_TINY:
                     sfx = 0x7C;
                     vol = 0;
                     break;
-                case 2:
+                case ACTOR_PLAYER_DONKEY:
                     sfx = 0xB0;
                     vol = 0xA;
                     gActivePlayerState->recoilTimer = 0x1A;
@@ -1968,11 +1968,11 @@ void playerInputToggleActiveState(Actor *actor) {
     PlayerState *state = actor->customState;
 
     switch (actor->actorType) {
-    case 2:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
+    case ACTOR_PLAYER_DONKEY:
+    case ACTOR_PLAYER_LANKY:
+    case ACTOR_PLAYER_TINY:
+    case ACTOR_PLAYER_CHUNKY:
+    case ACTOR_PLAYER_KRUSHA:
         state->gunHand = 1;
         return;
     default:
@@ -1984,7 +1984,7 @@ void playerInputToggleActiveState(Actor *actor) {
 u8 playerInputCanFireWeapon(void) {
     s32 ok;
 
-    ok = !mpIsMatchType(0) && !(gGlobalOverlayFlags & 0x200) && slotQueueGetValue(4, gCurrentPlayerIndex) &&
+    ok = !mpIsMatchType(0) && !(gGlobalOverlayFlags & 0x200) && slotQueueGetValue(SLOT_THROW_AMMO, gCurrentPlayerIndex) &&
            gPlayerCharacterId[gCurrentPlayerIndex] < 6 &&
            actorCountOwnedByClass(gCurrentActor, 4, 0) < gKongMaxActiveProjectiles[gCurrentCharacterIndex] &&
            (flagGet(0x184, 0) || (gGlobalOverlayFlags & 0x10000000) || gPlayerCount >= 2 || menuIsTransitionType3Or4() ||
@@ -2029,9 +2029,9 @@ void playerInputHandleZButtonCrouch(void) {
     if (gPlayerCount >= 2) {
         canCrouch = playerInputCheckMultiplayerPlayerTarget() == 0;
     }
-    if (canCrouch && (gCurrentActor->state != 0x62) && (gCurrentActor->contactFlags & 1)) {
+    if (canCrouch && (gCurrentActor->state != PLAYER_STATE_GUN_CROUCH) && (gCurrentActor->contactFlags & 1)) {
         gActivePlayerState->turnRate = gKongCrouchTurnRate[gCurrentCharacterIndex];
-        gCurrentActor->state = 0x62;
+        gCurrentActor->state = PLAYER_STATE_GUN_CROUCH;
         gCurrentActor->subState = 0;
         actorScriptStartByIndex(gCurrentActor, 0x52);
     }
@@ -2054,21 +2054,21 @@ void playerInputHandleAButtonKong(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    if (gPlayerCharacterId[gCurrentPlayerIndex] == 6) {
+    if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_RAMBI) {
         return;
     }
     if ((gCurrentActor->contactFlags & 1) && (gCurrentActor->floorSlopeFactor != 0.0f)) {
         return;
     }
     if (gActivePlayerState->actualSpeedXZ > 70.0f) {
-        gCurrentActor->state = 0x1D;
+        gCurrentActor->state = PLAYER_STATE_CROUCH_LEAP;
         gCurrentActor->subState = 0;
         gActivePlayerState->jumpVelocityY = gKongCrouchLeapVelocityY[gCurrentCharacterIndex];
         gActivePlayerState->gravityDelay = 0;
         actorScriptStartByIndex(gCurrentActor, 0x1A);
         gActivePlayerState->jumpTimer = gScheduler.tickCount - 0x1E;
     } else {
-        gCurrentActor->state = 0x3E;
+        gCurrentActor->state = PLAYER_STATE_CROUCH_HIGH_JUMP;
         gCurrentActor->subState = 0;
         gActivePlayerState->jumpVelocityY = gKongCrouchHighJumpVelocityY[gCurrentCharacterIndex];
         gActivePlayerState->gravityDelay = 0;
@@ -2087,13 +2087,13 @@ void playerInputHandleAButtonSub17(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    if (gCurrentActor->state != 0x17) {
+    if (gCurrentActor->state != PLAYER_STATE_JUMP) {
         return;
     }
     if ((gCurrentActor->contactFlags & 1) && (gCurrentActor->floorSlopeFactor != 0.0f)) {
         return;
     }
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -2108,13 +2108,13 @@ void playerInputHandleAButtonSub61(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    if (gCurrentActor->state != 0x61) {
+    if (gCurrentActor->state != PLAYER_STATE_GUN_JUMP) {
         return;
     }
     if ((gCurrentActor->contactFlags & 1) && (gCurrentActor->floorSlopeFactor != 0.0f)) {
         return;
     }
-    gCurrentActor->state = 0x61;
+    gCurrentActor->state = PLAYER_STATE_GUN_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -2131,7 +2131,7 @@ void playerInputHandleAButtonSub58(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    gCurrentActor->state = 0x58;
+    gCurrentActor->state = PLAYER_STATE_SWING_LEAP;
     gCurrentActor->subState = 0;
     gActivePlayerState->gravityDelay = 0;
     gActivePlayerState->approachTimer = 0;
@@ -2152,7 +2152,7 @@ extern f32 gKongCannonLaunchTimers[];
 void playerInputInitCannonLaunch(void) {
     gCurrentActor->contactFlags &= 0xFFBF;
     gActivePlayerState->respawnTimer = gKongCannonLaunchSpeeds[gCurrentCharacterIndex];
-    gCurrentActor->state = 0x17;
+    gCurrentActor->state = PLAYER_STATE_JUMP;
     gCurrentActor->subState = 0;
     gCurrentActor->speedXZ = 0.0f;
     gActivePlayerState->jumpVelocityY = gKongCannonLaunchTimers[gCurrentCharacterIndex];
@@ -2168,7 +2168,7 @@ void playerInputHandleAButtonSub5A(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    gCurrentActor->state = 0x5A;
+    gCurrentActor->state = PLAYER_STATE_MAP_PATH_JUMP_OFF;
     gCurrentActor->subState = 0;
     gActivePlayerState->approachTimer = 0;
     gActivePlayerState->gravityDelay = 0;
@@ -2185,7 +2185,7 @@ void playerInputUpdateCannonAim(void) {
     }
     if ((gScheduler.tickCount - gActivePlayerState->jumpTimer) < 0xF) {
         if (gCurrentActor) {} // FAKE: dead read of gCurrentActor at the jump-block head makes its load a coloured uopt web ($v1 for the state store, lw v1,0(a3) at 0x43a4) and leaves sel in $v0; replaces the one-use p and sel ^= 0
-        gCurrentActor->state = 0x4C;
+        gCurrentActor->state = PLAYER_STATE_HOLD_JUMP;
         gCurrentActor->subState = 0;
         gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex];
         gActivePlayerState->gravityDelay = 0;
@@ -2274,7 +2274,7 @@ void playerInputHandleCannonBButton(void) {
     f32 temp;
 
     if (!(gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000)) {
-        if (slotQueueGetValue(5, gCurrentPlayerIndex) && gActivePlayerState->isHoldingObject) {
+        if (slotQueueGetValue(SLOT_ABILITY_ENERGY, gCurrentPlayerIndex) && gActivePlayerState->isHoldingObject) {
             playerInputStepCannonPitch();
         } else {
             sfxStopSlotSound(gCurrentActor, 0);
@@ -2349,7 +2349,7 @@ void playerInputHandleStickAction(void) {
     f32 arg;
     s16 t;
 
-    if (slotQueueGetValue(5, gCurrentPlayerIndex) && gActivePlayerState->isHoldingObject) {
+    if (slotQueueGetValue(SLOT_ABILITY_ENERGY, gCurrentPlayerIndex) && gActivePlayerState->isHoldingObject) {
         if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x2000) {
             sThrustBurstFrames = 0;
             sThrustCooldownFrames = 0;
@@ -2460,7 +2460,7 @@ void playerInputHandleBButtonGun(void) {
     if (!(gCurrentActor->contactFlags & 1)) {
         return;
     }
-    if (gPlayerCharacterId[gCurrentPlayerIndex] == 6) {
+    if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_RAMBI) {
         if (pad->heldButtons & 0x2000) {
             gCurrentActor->state = 0x2F;
             gCurrentActor->subState = 0;
@@ -2471,7 +2471,7 @@ void playerInputHandleBButtonGun(void) {
             gActivePlayerState->turnRate = gKongChargeTurnRates[gCurrentCharacterIndex];
             gCurrentActor->moveYaw = gCurrentActor->yaw;
         } else {
-            gCurrentActor->state = 0x29;
+            gCurrentActor->state = PLAYER_STATE_RUN_ATTACK;
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0x1DF);
             gActivePlayerState->unk64 = 0;
@@ -2480,14 +2480,14 @@ void playerInputHandleBButtonGun(void) {
     } else {
         if (!mpIsMatchType(0) && (gKongMaxTierExitSpeeds[gCurrentCharacterIndex] <= gActivePlayerState->actualSpeedXZ) && (gCurrentActor->floorSlopeFactor == 0.0f)) {
             actorScriptStartByIndex(gCurrentActor, 0x44);
-            gCurrentActor->state = 0x29;
+            gCurrentActor->state = PLAYER_STATE_RUN_ATTACK;
             gCurrentActor->subState = 0;
             gCurrentActor->targetYaw = gCurrentActor->moveYaw;
             gCurrentActor->speedXZ = 150.0f;
             gActivePlayerState->targetSpeed = 150.0f;
         } else {
             actorScriptStartByIndex(gCurrentActor, 0x3F);
-            gCurrentActor->state = 0x26;
+            gCurrentActor->state = PLAYER_STATE_ATTACK;
             gCurrentActor->subState = 0;
         }
         gActivePlayerState->chargeTimer = 0x32;
@@ -2521,7 +2521,7 @@ void playerInputHandleBButtonPunch(void) {
                 v = w;
             }
         }
-        if ((3.0f < v) && (gPlayerCharacterId[gCurrentPlayerIndex] != 6)) {
+        if ((3.0f < v) && (gPlayerCharacterId[gCurrentPlayerIndex] != CHARACTER_RAMBI)) {
             playerStateQueueCallback(0xF, 0, gCurrentPlayerIndex);
         }
     }
@@ -2530,8 +2530,8 @@ void playerInputHandleBButtonPunch(void) {
 void playerInputHandleBButtonSpecial(void) {
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
         if ((gKongHighTierEnterSpeeds[gCurrentCharacterIndex] < gActivePlayerState->actualSpeedXZ) &&
-            ((gPlayerCharacterId[gCurrentPlayerIndex] == 3) || (gPlayerCharacterId[gCurrentPlayerIndex] == 0) || (gPlayerCharacterId[gCurrentPlayerIndex] == 5))) {
-            if (gPlayerCharacterId[gCurrentPlayerIndex] == 3) {
+            ((gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_TINY) || (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_DONKEY) || (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_KRUSHA))) {
+            if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_TINY) {
                 gCurrentActor->speedY = 200.0f;
             }
             playerSetBaseGravity();
@@ -2541,17 +2541,17 @@ void playerInputHandleBButtonSpecial(void) {
             gActivePlayerState->chargeTimer = 0x32;
         } else {
             switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
-                case 2:
+                case CHARACTER_LANKY:
                     if (gPlayerInventoryTable[gCurrentPlayerIndex].kong[2].moveLevel > 0) {
                         playerStateQueueCallback(0x25, 0, gCurrentPlayerIndex);
                     }
                     break;
-                case 4:
+                case CHARACTER_CHUNKY:
                     if (gPlayerInventoryTable[gCurrentPlayerIndex].kong[4].moveLevel >= 2) {
                         playerStateQueueCallback(0x26, 0, gCurrentPlayerIndex);
                     }
                     break;
-                case 1:
+                case CHARACTER_DIDDY:
                     if (gPlayerInventoryTable[gCurrentPlayerIndex].kong[1].moveLevel > 0) {
                         gActivePlayerState->turnRate = 0x64;
                         gCurrentActor->state = 0x2E;
@@ -2562,7 +2562,7 @@ void playerInputHandleBButtonSpecial(void) {
                         gActivePlayerState->decelRate = gKongChargeDecelRates[gCurrentCharacterIndex];
                     }
                     break;
-                case 6:
+                case CHARACTER_RAMBI:
                     gCurrentActor->state = 0x2F;
                     gCurrentActor->subState = 0;
                     actorScriptStartByIndex(gCurrentActor, 0x48);
@@ -2587,23 +2587,23 @@ void playerInputHandleZButtonInteract(void) {
     ok = 1;
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x2000) {
         if (gActivePlayerState->heldActor->hasArcBounds == 0) {
-            radius = (gActivePlayerState->heldActor->actorType == 0x3D) ? sZInteractRadiusType3D : 30.0f;
+            radius = (gActivePlayerState->heldActor->actorType == ACTOR_CHUNKY_ROCK) ? sZInteractRadiusType3D : 30.0f;
             if (collisionTestSphere(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, radius, &arcCenter, &arcWidth, 1, 0)) {
                 if (!mathAngleInArcWithMargin(arcCenter, arcWidth, gCurrentActor->yaw, 0)) {
                     ok = 0;
                 }
             }
             if (ok) {
-                gCurrentActor->state = 0x4A;
+                gCurrentActor->state = PLAYER_STATE_HOLD_DROP;
                 gCurrentActor->subState = 0;
                 switch (gActivePlayerState->heldActor->actorType) {
-                    case 0x3D:
-                    case 0x3F:
-                    case 0x40:
-                    case 0x41:
-                    case 0x42:
+                    case ACTOR_CHUNKY_ROCK:
+                    case ACTOR_URN_TYPE_1:
+                    case ACTOR_URN_TYPE_2:
+                    case ACTOR_URN_TYPE_3:
+                    case ACTOR_URN_TYPE_4:
                     case 0x55:
-                    case 0x82:
+                    case ACTOR_WORMS_APPLE:
                         actorScriptStart(gCurrentActor, 0x1CD);
                         break;
                     default:
@@ -2616,15 +2616,15 @@ void playerInputHandleZButtonInteract(void) {
 }
 
 void playerInputHandleZButtonState4B(void) {
-    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != 0x82)) {
-        gCurrentActor->state = 0x4B;
+    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
+        gCurrentActor->state = PLAYER_STATE_HOLD_THROW;
         gCurrentActor->subState = 0;
         switch (gActivePlayerState->heldActor->actorType) {
-            case 0x3D:
-            case 0x3F:
-            case 0x40:
-            case 0x41:
-            case 0x42:
+            case ACTOR_CHUNKY_ROCK:
+            case ACTOR_URN_TYPE_1:
+            case ACTOR_URN_TYPE_2:
+            case ACTOR_URN_TYPE_3:
+            case ACTOR_URN_TYPE_4:
                 actorScriptStart(gCurrentActor, 0x1CC);
                 break;
             default:
@@ -2635,9 +2635,9 @@ void playerInputHandleZButtonState4B(void) {
 }
 
 void playerInputThrowHeldActor(void) {
-    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != 0x82)) {
+    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
         gCurrentActor->speedY = 200.0f;
-        gCurrentActor->state = 0x4D;
+        gCurrentActor->state = PLAYER_STATE_HOLD_JUMP_THROW;
         gCurrentActor->subState = 0;
         actorScriptStartByIndex(gCurrentActor, 0x2D);
     }
@@ -2645,8 +2645,8 @@ void playerInputThrowHeldActor(void) {
 
 void playerInputHandleAButtonFire(void) {
     if ((playerInputCheckMultiplayerPlayerTarget() == 0) && (gActivePlayerState->chargeTimer == -1)) {
-        if ((gPlayerCharacterId[gCurrentPlayerIndex] != 6) || (gCurrentActor->speedXZ < gKongMaxTierExitSpeeds[gCurrentCharacterIndex])) {
-            gCurrentActor->state = 0x3C;
+        if ((gPlayerCharacterId[gCurrentPlayerIndex] != CHARACTER_RAMBI) || (gCurrentActor->speedXZ < gKongMaxTierExitSpeeds[gCurrentCharacterIndex])) {
+            gCurrentActor->state = PLAYER_STATE_CROUCH;
             gCurrentActor->subState = 0;
             actorScriptStartByIndex(gCurrentActor, 0xA);
             gActivePlayerState->turnRate = gKongUnderwaterPaddleTurnRate[gCurrentCharacterIndex];
@@ -2699,7 +2699,7 @@ void playerInputHandleZButtonShoot(void) {
 
 void playerInputUpdateStickSwimming(void) {
     if (mpIsMatchType(0)) {
-        if (((gCurrentActor->state == 0x31) || (gCurrentActor->state == 0x32)) && (gActivePlayerState->gunDrawn == 0)) {
+        if (((gCurrentActor->state == PLAYER_STATE_HURT_DAMAGE) || (gCurrentActor->state == PLAYER_STATE_HURT_LIGHT_HIT)) && (gActivePlayerState->gunDrawn == 0)) {
             playerInputHandleAButtonFire();
         }
     }
@@ -2730,17 +2730,17 @@ void playerInputCheckInstrumentPlayback(void) {
         (gActivePlayerState->damageCooldown == 0)) {
         onOwnPad = playerIsOnOwnInstrumentPad(gCurrentActor);
         if ((gCurrentMap != 0xCD) || onOwnPad) {
-            if (slotQueueGetValue(7, gCurrentPlayerIndex) || onOwnPad) {
+            if (slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, gCurrentPlayerIndex) || onOwnPad) {
                 playerStateQueueCallback(0x53, 0, gActivePlayerState->playerIndex);
                 if (!(gGlobalCutsceneFlags & 2)) {
                     gCurrentActor->collisionMode = 1;
                 }
                 if (!onOwnPad) {
-                    slotQueueAddValue(7, gCurrentPlayerIndex, -1);
+                    slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, gCurrentPlayerIndex, -1);
                 }
             }
             if (!onOwnPad) {
-                slotQueueUpdate(7, 0, 0);
+                slotQueueUpdate(SLOT_INSTRUMENT_ENERGY, 0, 0);
             }
         }
     }
@@ -2786,27 +2786,27 @@ int playerIsOnOwnInstrumentPad(Actor *mob) {
     if (mob->attachMode == 1) {
         switch (modelSlotGetType(mob->cutsceneId)) {
             case 0xA8:
-                if (mob->actorType == 2) {
+                if (mob->actorType == ACTOR_PLAYER_DONKEY) {
                     ret = 1;
                 }
                 break;
             case 0xA9:
-                if (mob->actorType == 3) {
+                if (mob->actorType == ACTOR_PLAYER_DIDDY) {
                     ret = 1;
                 }
                 break;
             case 0xAA:
-                if (mob->actorType == 5) {
+                if (mob->actorType == ACTOR_PLAYER_TINY) {
                     ret = 1;
                 }
                 break;
             case 0xAB:
-                if (mob->actorType == 6) {
+                if (mob->actorType == ACTOR_PLAYER_CHUNKY) {
                     ret = 1;
                 }
                 break;
             case 0xAC:
-                if (mob->actorType == 4) {
+                if (mob->actorType == ACTOR_PLAYER_LANKY) {
                     ret = 1;
                 }
                 break;
@@ -2878,7 +2878,7 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
                 if (gFrameCounter >= 4) {
                     camStartPath(gCurrentActor, 0x26, 5);
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x18, 0xFF, 0x7F, 0x19);
-                    gCurrentActor->state = 0x18;
+                    gCurrentActor->state = PLAYER_STATE_MAP_EXIT_JUMP;
                     gCurrentActor->subState = 0;
                     gCurrentActor->collisionMode = 1;
                     gActivePlayerState->jumpVelocityY = gKongJumpVelocityY[gCurrentCharacterIndex] * 2.5;
@@ -2896,14 +2896,14 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
                 }
                 break;
             case 2:
-                gCurrentActor->state = 0x1B;
+                gCurrentActor->state = PLAYER_STATE_HOVER;
                 gCurrentActor->subState = 0;
                 gActivePlayerState->jumpVelocityY = gKongHoverLaunchVelocityY[gCurrentCharacterIndex];
                 gActivePlayerState->gravityDelay = 0;
                 actorScriptStartByIndex(gCurrentActor, 0x14);
                 return 1;
             case 6:
-                gCurrentActor->state = 0x6E;
+                gCurrentActor->state = PLAYER_STATE_TWIRL;
                 gCurrentActor->subState = 0;
                 gCurrentActor->speedY = 0.0f;
                 gCurrentActor->accelY = gActorGlobalState.eventValue0 * 0.2 + 2.0;
@@ -2913,7 +2913,7 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
             case 7:
                 gCurrentActor->collisionMode = 1;
                 gActivePlayerState->destMap = gActorGlobalState.eventValue0;
-                gCurrentActor->state = 0x76;
+                gCurrentActor->state = PLAYER_STATE_SPARKLE_MAP_EXIT;
                 gCurrentActor->subState = 0;
                 actorScriptStartByIndex(gCurrentActor, 0x86);
                 return 1;
@@ -2946,7 +2946,7 @@ int playerInputCanSlam(void) {
         }
     }
     return ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x2000) != 0) && (gActivePlayerState->currentScale[0] * 66.0 < fv) &&
-           (gPlayerCharacterId[gCurrentPlayerIndex] != 6) && (gCurrentKongInventory->slamLevel != 0);
+           (gPlayerCharacterId[gCurrentPlayerIndex] != CHARACTER_RAMBI) && (gCurrentKongInventory->slamLevel != 0);
 }
 
 
@@ -2967,7 +2967,7 @@ void playerInputCheckEnterLongJump(void) {
                 scriptSetActorRampTarget(gCurrentActor, 1.35f, 0.0f);
                 break;
         }
-        gCurrentActor->state = 0x1C;
+        gCurrentActor->state = PLAYER_STATE_GROUND_POUND;
         gCurrentActor->subState = 0;
     }
 }
@@ -3117,7 +3117,7 @@ void playerInputStepTurnFacingAngle(void) {
 
     ang = gCurrentActor->yaw;
     rollStep = 0x10;
-    if (gPlayerCharacterId[gCurrentPlayerIndex] == 7) {
+    if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_ENGUARDE) {
         rollStep = 0x19;
     }
     if (gPlayerPadState[gCurrentPlayerIndex].stickAbsX != 0) {
@@ -3212,7 +3212,7 @@ void playerInputCalculateTurnStep(void) {
     ang = gCurrentActor->yaw;
     rollStep = 0x10;
     if (gPlayerPadState[gCurrentPlayerIndex].stickAbsX != 0) {
-        if (gPlayerCharacterId[gCurrentPlayerIndex] == 7) {
+        if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_ENGUARDE) {
             ang -= gPlayerPadState[gCurrentPlayerIndex].stickX * 0.8;
         } else {
             ang -= gPlayerPadState[gCurrentPlayerIndex].stickX * 0.5;
@@ -3226,7 +3226,7 @@ void playerInputCalculateTurnStep(void) {
     mathAngleStepToward(&gCurrentActor->pitch, target, 0x10);
     target = (gKongStickRollAngles[gCurrentCharacterIndex] * gPlayerPadState[gCurrentPlayerIndex].stickY) / 70;
     target = target & 0xFFF;
-    if (gPlayerCharacterId[gCurrentPlayerIndex] == 7) {
+    if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_ENGUARDE) {
         rollStep = ((gPlayerPadState[gCurrentPlayerIndex].stickY * 0.5 > 0.0) ? gPlayerPadState[gCurrentPlayerIndex].stickY * 0.5 : -(gPlayerPadState[gCurrentPlayerIndex].stickY * 0.5)) + 16.0;
     }
     mathAngleStepToward(&gCurrentActor->roll, target, rollStep);
@@ -3458,35 +3458,35 @@ void playerInputHandleLadderClimb(void) {
     u8 state;
 
     st = gActivePlayerState->actor->customState;
-    if (gCurrentActor->state == 7) {
+    if (gCurrentActor->state == PLAYER_STATE_RIDE) {
         pad = &gPlayerPadState[gCurrentPlayerIndex];
         if (!(pad->heldButtons & 0x10)) {
             stick = pad->stickX;
             if (stick < -0x1E && gCurrentActor->sub4->model->animId != 0xFB) {
                 actorScriptStartByIndex(gCurrentActor, 0x81);
-                gCurrentActor->state = 0xA;
+                gCurrentActor->state = PLAYER_STATE_RIDE_LEAN_LEFT;
                 gCurrentActor->subState = 0;
                 st->leanDir = 1;
             } else if (stick >= 0x1F && gCurrentActor->sub4->model->animId != 0xFF) {
                 actorScriptStartByIndex(gCurrentActor, 0x7D);
-                gCurrentActor->state = 0xB;
+                gCurrentActor->state = PLAYER_STATE_RIDE_LEAN_RIGHT;
                 gCurrentActor->subState = 0;
                 st->leanDir = 2;
             }
         }
     }
     stick = gPlayerPadState[gCurrentPlayerIndex].stickX;
-    if ((stick < 0x1E && gCurrentActor->state != 0xA) || (stick >= -0x1D && gCurrentActor->state != 0xB)) {
+    if ((stick < 0x1E && gCurrentActor->state != PLAYER_STATE_RIDE_LEAN_LEFT) || (stick >= -0x1D && gCurrentActor->state != PLAYER_STATE_RIDE_LEAN_RIGHT)) {
         st->leanDir = 0;
         state = gCurrentActor->state;
-        if (state != 0xA) {
-            if (state == 0xB) {
+        if (state != PLAYER_STATE_RIDE_LEAN_LEFT) {
+            if (state == PLAYER_STATE_RIDE_LEAN_RIGHT) {
                 if (gCurrentActor->subState == 1) {
                     actorScriptStartByIndex(gCurrentActor, 0x7E);
                 } else {
                     actorScriptStartByIndex(gCurrentActor, 0x80);
                 }
-                gCurrentActor->state = 7;
+                gCurrentActor->state = PLAYER_STATE_RIDE;
                 gCurrentActor->subState = 0;
             }
         } else {
@@ -3495,7 +3495,7 @@ void playerInputHandleLadderClimb(void) {
             } else {
                 actorScriptStartByIndex(gCurrentActor, 0x80);
             }
-            gCurrentActor->state = 7;
+            gCurrentActor->state = PLAYER_STATE_RIDE;
             gCurrentActor->subState = 0;
         }
     }
@@ -3799,7 +3799,7 @@ void playerInputPlayHeldActorClimbSfx(void) {
 
     a = ((LaneActor *)gActivePlayerState->actor);
     if (a != NULL) {
-        if (gCurrentActor->actorType == 4) {
+        if (gCurrentActor->actorType == ACTOR_PLAYER_LANKY) {
             idleAnim = 0x1C7;
             leftAnim = 0x1C5;
             rightAnim = 0x1C6;
@@ -3986,9 +3986,9 @@ void playerInputHandleAButtonLaneRaceFire(void) {
 }
 
 void playerInputHandleZButtonRideCrouch(void) {
-    if (gCurrentActor->state == 7 && !(gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x10)) {
+    if (gCurrentActor->state == PLAYER_STATE_RIDE && !(gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x10)) {
         actorScriptStartByIndex(gCurrentActor, 0x7F);
-        gCurrentActor->state = 8;
+        gCurrentActor->state = PLAYER_STATE_RIDE_CROUCH;
         gCurrentActor->subState = 0;
     }
 }
@@ -4009,7 +4009,7 @@ void playerInputHandleZButtonReleaseRideCrouch(void) {
     } else {
         actorScriptStartByIndex(gCurrentActor, 0x80);
     }
-    gCurrentActor->state = 7;
+    gCurrentActor->state = PLAYER_STATE_RIDE;
     gCurrentActor->subState = 0;
 }
 
@@ -4020,7 +4020,7 @@ void playerInputHandleAButtonJumpOff(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    gCurrentActor->state = 9;
+    gCurrentActor->state = PLAYER_STATE_RIDE_JUMP;
     gCurrentActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongRideJumpVelocityY[gCurrentCharacterIndex];
     gActivePlayerState->gravityDelay = 0;
@@ -4044,7 +4044,7 @@ void playerInputHandleAButtonLadderJump(void) {
     gActivePlayerState->actor->speedY = gLadderJumpSpeed;
     gActivePlayerState->jumpTimer = gScheduler.tickCount - 0x1E;
     actorScriptStartByIndex(gCurrentActor, 0x7C);
-    if (gCurrentActor->actorType == 2) {
+    if (gCurrentActor->actorType == ACTOR_PLAYER_DONKEY) {
         actorScriptStart(gActivePlayerState->actor, 0x294);
     } else {
         actorScriptStart(gActivePlayerState->actor, 0x293);
@@ -4061,7 +4061,7 @@ void playerInputHandleRButtonFixedLook(void) {
     f32 z2;
 
     if (!(gActivePlayerState->stateFlags & 0x10000000)) {
-        if ((gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x10) && (gCurrentActor->state == 7)) {
+        if ((gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x10) && (gCurrentActor->state == PLAYER_STATE_RIDE)) {
             actorGetNodePos(gActivePlayerState->actor, 3, &x1, &y1, &z1);
             actorGetNodePos(gActivePlayerState->actor, 4, &x2, &y2, &z2);
             camSetFixedView(gActivePlayerState->camActor, x2, y2 + 8.0f, z2, (x2 - x1) + x2, (y2 - y1) + y2 + 5.0f, (z2 - z1) + z2, 1);
@@ -4071,7 +4071,7 @@ void playerInputHandleRButtonFixedLook(void) {
             if (gActivePlayerState->stateFlags & 2) {
                 gActivePlayerState->stateFlags &= ~2;
                 camSetTargetScaled(gActivePlayerState->camActor, gActivePlayerState->actor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
-                if (gCurrentActor->state == 7) {
+                if (gCurrentActor->state == PLAYER_STATE_RIDE) {
                     actorScriptStartByIndex(gCurrentActor, 0x84);
                 }
             }
@@ -4082,7 +4082,7 @@ void playerInputHandleRButtonFixedLook(void) {
 
 void playerInputHandleBButtonSurfaceCharge(void) {
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
-        gCurrentActor->state = 0x80;
+        gCurrentActor->state = PLAYER_STATE_SWIM_ANIMAL_SURFACE_CHARGE;
         gCurrentActor->subState = 0;
         actorScriptStart(gCurrentActor, 0x316);
     }
@@ -4090,7 +4090,7 @@ void playerInputHandleBButtonSurfaceCharge(void) {
 
 void playerInputHandleBButtonUnderwaterCharge(void) {
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
-        gCurrentActor->state = 0x81;
+        gCurrentActor->state = PLAYER_STATE_SWIM_ANIMAL_UNDERWATER_CHARGE;
         gCurrentActor->subState = 0;
         actorScriptStart(gCurrentActor, 0x316);
     }
@@ -4101,7 +4101,7 @@ void playerInputDiveFromSurface(void) {
         gActivePlayerState->subTimer = gKongDiveAngles[gCurrentCharacterIndex];
         gActivePlayerState->pitchAngle = gCurrentActor->yaw;
         gActivePlayerState->actionTimer = gKongDiveFrames[gCurrentCharacterIndex];
-        gCurrentActor->state = 0x7F;
+        gCurrentActor->state = PLAYER_STATE_SWIM_ANIMAL_UNDERWATER;
         gCurrentActor->subState = 0;
         gCurrentActor->subState = 1;
         if (gCurrentActor->speedY > 0.0f) {
@@ -4193,7 +4193,7 @@ void playerLeaveFairyCamera(PlayerState *ps) {
     s32 flag;
 
     a = gCurrentActor;
-    flag = (a->state == 5) || (a->state == 0x65);
+    flag = (a->state == PLAYER_STATE_FAIRY_CAMERA_SWIM) || (a->state == PLAYER_STATE_FAIRY_PHOTO_SWIM);
     if ((gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000) && (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 4)) {
         if (flag) {
             playerTryEnterViewMode(7, 3, 0);
@@ -4203,8 +4203,8 @@ void playerLeaveFairyCamera(PlayerState *ps) {
     } else {
         playerLeaveViewMode(a, flag);
     }
-    slotQueueCancel(6, 1);
-    slotQueueCancel(0xC, 1);
+    slotQueueCancel(SLOT_CAMERA_FILM, 1);
+    slotQueueCancel(SLOT_BLUEPRINTS, 1);
     ps->stateFlags &= ~0x8000;
 }
 
@@ -4230,11 +4230,11 @@ void playerInputHandleZButtonLeaveFairyCamera(void) {
 void playerInputTakeFairyPhoto(s32 newState) {
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
         if (!(gActivePlayerState->stateFlags & 0x8000)) {
-            if (slotQueueGetValue(6, gCurrentPlayerIndex) > 0) {
+            if (slotQueueGetValue(SLOT_CAMERA_FILM, gCurrentPlayerIndex) > 0) {
                 sfxPlayOnFreeSlot(0x263, 0x7FFF, 63.0f, 1.0f, 0xA, 0);
                 gCurrentActor->state = newState;
                 gCurrentActor->subState = 0;
-                slotQueueAddValue(6, gCurrentPlayerIndex, -1);
+                slotQueueAddValue(SLOT_CAMERA_FILM, gCurrentPlayerIndex, -1);
                 lightAdd(gPlayerSlots[gCurrentPlayerIndex].camX, gPlayerSlots[gCurrentPlayerIndex].camY, gPlayerSlots[gCurrentPlayerIndex].camZ, gPlayerSlots[gCurrentPlayerIndex].focusX, gPlayerSlots[gCurrentPlayerIndex].focusY, gPlayerSlots[gCurrentPlayerIndex].focusZ, 0.0f, 1, 0xFF, 0xFF, 0xFF);
             }
         }
@@ -4269,8 +4269,8 @@ void playerInputHandleCUpCameraZoomIn(void) {
         state = gActivePlayerState->camActor->customState;
         if ((mpIsMatchType(0) == 0) && !(state->flags & 0x80000000)) {
             act = gCurrentActor->state;
-            if (((act == 0x5D || act == 0x5E || act == 0x62) && !(gGlobalOverlayFlags & 0x80000000)) || act == 0x4E || act == 0x4F ||
-                act == 0xD || act == 0xC) {
+            if (((act == PLAYER_STATE_GUN_IDLE || act == PLAYER_STATE_GUN_MOVE || act == PLAYER_STATE_GUN_CROUCH) && !(gGlobalOverlayFlags & 0x80000000)) || act == PLAYER_STATE_SURFACE_SWIM || act == PLAYER_STATE_UNDERWATER_SWIM ||
+                act == PLAYER_STATE_MOVE || act == PLAYER_STATE_IDLE) {
                 playerTryEnterViewMode(5, 3, 0);
             }
         }
@@ -4369,8 +4369,8 @@ void cameraZoomIn(void) {
     s32 buttons;
 
     buttons = gPlayerPadState[gCurrentPlayerIndex].heldButtons;
-    if (!(buttons & 0x2000) && !(buttons & 2) && (gCurrentActor->state == 2)) {
-        limit = (gCurrentMap == 0x22) ? 15.0 : 13.0;
+    if (!(buttons & 0x2000) && !(buttons & 2) && (gCurrentActor->state == PLAYER_STATE_FIRST_PERSON)) {
+        limit = (gCurrentMap == MAP_DK_ISLES) ? 15.0 : 13.0;
         next = gPlayerSlots[gCurrentPlayerIndex].fov - 1.5f;
         if (limit < next) {
             gPlayerSlots[gCurrentPlayerIndex].fov = next;
@@ -4387,7 +4387,7 @@ void cameraZoomOut(void) {
     s32 buttons;
 
     buttons = gPlayerPadState[gCurrentPlayerIndex].heldButtons;
-    if (!(buttons & 0x2000) && !(buttons & 1) && (gCurrentActor->state == 2)) {
+    if (!(buttons & 0x2000) && !(buttons & 1) && (gCurrentActor->state == PLAYER_STATE_FIRST_PERSON)) {
         next = gPlayerSlots[gCurrentPlayerIndex].fov + 1.5f;
         if (next < 45.0) {
             gPlayerSlots[gCurrentPlayerIndex].fov = next;
@@ -4510,23 +4510,23 @@ void playerLeaveViewMode(Actor *actor, u8 isFirstPerson) {
         sfxPlayOnFreeSlot(0x27, 0x7FFF, 63.0f, 1.0f, 0, 0);
     }
     if (isFirstPerson) {
-        if (gPlayerCharacterId[gCurrentPlayerIndex] == 7) {
+        if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_ENGUARDE) {
             if (actor->waterY - actor->y < 20.0f) {
-                actor->state = 0x7E;
+                actor->state = PLAYER_STATE_SWIM_ANIMAL_SURFACE;
                 actor->subState = 0;
             } else {
-                actor->state = 0x7F;
+                actor->state = PLAYER_STATE_SWIM_ANIMAL_UNDERWATER;
                 actor->subState = 0;
             }
         } else {
-            actor->state = 0x4F;
+            actor->state = PLAYER_STATE_UNDERWATER_SWIM;
             actor->subState = 3;
         }
     } else {
         actor->state = 1;
         actor->subState = 0;
         playerResumeLocomotion(actor);
-        if (actor->state == 0xC) {
+        if (actor->state == PLAYER_STATE_IDLE) {
             actor->subState = 0xA;
         }
     }

@@ -351,7 +351,7 @@ void bossKRoolTinyStep(void) {
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         transitionSetState(0);
-        slotQueueSetDisplayMode(2, 0, 1);
+        slotQueueSetDisplayMode(SLOT_AMMO, 0, SLOT_DISPLAY_INFINITE);
         gPrimaryPlayerActor->state = 0x5F;
         gPrimaryPlayerActor->subState = 0;
         actorScriptStartByIndex(gPrimaryPlayerActor, 0x4B);

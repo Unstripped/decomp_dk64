@@ -23,6 +23,25 @@
 #include "proto/global/8F4B0.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum ZoneEntryEffect {
+    ZONE_FX_SPARKS = 0,
+    ZONE_FX_RING_SHAKE = 1,
+    ZONE_FX_LIGHTNING = 2,
+    ZONE_FX_CHILD_EFFECT = 3,
+    ZONE_FX_SMOKE = 4,
+    ZONE_FX_BANNER = 5,
+    ZONE_FX_CONFETTI = 6,
+    ZONE_FX_NONE = 7,
+    ZONE_FX_ORANGE_BURST = 8,
+    ZONE_FX_PUFFS = 9,
+    ZONE_FX_SCREEN_FLASH = 10,
+    ZONE_FX_SPARKLES = 11,
+    ZONE_FX_SPLASH = 12,
+    ZONE_FX_DEBRIS = 13,
+    ZONE_FX_BUBBLES = 14,
+    ZONE_FX_SCRIPTED_ACTOR = 15
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gSpawnedActor;
 extern Actor *gPrimaryPlayerActor;
@@ -71,7 +90,7 @@ void spawnNodesSendVolumeTrigger(u8 subtype, s16 value0, s16 value1, s16 value2,
     payload[2] = value2;
     payload[3] = value3;
     actorFindActiveByType(0xB, &target);
-    actorAppendCallbackMemcpy8(0, target, 0x01000000, subtype, payload, 0);
+    actorAppendCallbackMemcpy8(0, target, ACTOR_CB_VOLUME_TRIGGER, subtype, payload, 0);
 }
 
 s32 volumeTriggerApplyActorState(void) {
@@ -80,7 +99,7 @@ s32 volumeTriggerApplyActorState(void) {
 
     found = 0;
     for (i = 0; found == 0 && i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-        if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+        if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             found = 1;
             gCurrentActor->state = gActorGlobalState.volumeTriggerQueueId[i][1];
             gCurrentActor->subState = 0;
@@ -189,7 +208,7 @@ void actorTrackBoneTowardTarget(u8 mode) {
 
     pitch = 0.0f;
     angle = 0.0f;
-    if (mode == 8) {
+    if (mode == HEAD_TRACK_PLAYER_AT_ACTOR) {
         pitchArg = 0x46;
         yaw = gPrimaryPlayerActor->yaw * 3.1415927f * (1.0 / 2048.0);
         rot = gPrimaryPlayerActor->sub4->boneRotations;
@@ -207,31 +226,31 @@ void actorTrackBoneTowardTarget(u8 mode) {
         return;
     }
     curYaw = rot->rotY / 65535.0 * 6.2831854820251465;
-    if (gGameMode == 1 && mode != 5 && mode != 7) {
-        mode = 6;
+    if (gGameMode == GAME_MODE_CAM_PATH && mode != HEAD_TRACK_FORWARD && mode != HEAD_TRACK_TARGET) {
+        mode = HEAD_TRACK_CAMERA;
     }
     switch (mode) {
-        case 8:
+        case HEAD_TRACK_PLAYER_AT_ACTOR:
             pitch = mathCalculatePitchAngle(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y, gPrimaryPlayerActor->z, pitchArg);
             angle = mathAngleBetweenPointsRad(gCurrentActor->x, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->z) - yaw;
             break;
-        case 7:
+        case HEAD_TRACK_TARGET:
             pitch = mathCalculatePitchAngle(gBehaviourTargetActor->x, gBehaviourTargetActor->y, gBehaviourTargetActor->z, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, pitchArg);
             angle = mathAngleBetweenPointsRad(gBehaviourTargetActor->x, gBehaviourTargetActor->z, gCurrentActor->x, gCurrentActor->z) - yaw;
             break;
-        case 6:
+        case HEAD_TRACK_CAMERA:
             pitch = mathCalculatePitchAngle(gPlayerSlots->camX, gPlayerSlots->camY, gPlayerSlots->camZ, gCurrentActor->x, gCurrentActor->y + gCurrentActor->eyeHeight, gCurrentActor->z, pitchArg);
             angle = mathAngleBetweenPointsRad(gPlayerSlots->camX, gPlayerSlots->camZ, gCurrentActor->x, gCurrentActor->z) - yaw;
             break;
-        case 0:
+        case HEAD_TRACK_PLAYER:
             pitch = mathCalculatePitchAngle(gPlayerSlots->headX, gPlayerSlots->headY, gPlayerSlots->headZ, gCurrentActor->x, gCurrentActor->y + gCurrentActor->eyeHeight, gCurrentActor->z, pitchArg);
-        case 1:
+        case HEAD_TRACK_PLAYER_YAW:
             angle = mathAngleBetweenPointsRad(gPlayerSlots->headX, gPlayerSlots->headZ, gCurrentActor->x, gCurrentActor->z) - yaw;
             break;
-        case 2:
+        case HEAD_TRACK_LOOK_AROUND:
             angle = gBehaviourWorkState->wanderAngle * 2 * 0.017453292f;
             break;
-        case 3:
+        case HEAD_TRACK_POINT:
             pitch = mathCalculatePitchAngle(gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, pitchArg);
             angle = mathAngleBetweenPointsRad(gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, gCurrentActor->x, gCurrentActor->z) - yaw;
             break;
@@ -631,8 +650,8 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
                 node->chaseSpeed = sum;
             }
             break;
-        case 0x53:
-        case 0xC5:
+        case MAP_FUNGI_FOREST_BOSS:
+        case MAP_ANGRY_AZTEC_BOSS:
             if (type != 6) {
                 break;
             }
@@ -643,18 +662,18 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
             act->subState = 0;
             act->collisionMode = 1;
             act->flags |= 0x10000000;
-        case 0x6:
-        case 0xE:
-        case 0x1B:
+        case MAP_JUNGLE_JAPES_MINECART:
+        case MAP_ANGRY_AZTEC_RACE:
+        case MAP_FRANTIC_FACTORY_RACE:
         case 0x1C:
-        case 0x27:
-        case 0x37:
-        case 0x52:
-        case 0x6A:
+        case MAP_GLOOMY_GALLEON_RACE:
+        case MAP_FUNGI_FOREST_MINECART:
+        case MAP_CRYSTAL_CAVES_RACE:
+        case MAP_CREEPY_CASTLE_MINECART:
         case 0x98:
         case 0x99:
         case 0xAC:
-        case 0xB9:
+        case MAP_CREEPY_CASTLE_RACE:
         case 0xD0:
             node->flags |= 0x20;
         case 0x3:
@@ -672,8 +691,8 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
         case 0x88:
         case 0x89:
         case 0xA5:
-            if (node->actorState != 4) {
-                st->engageState = 7;
+            if (node->actorState != ENEMY_LURK) {
+                st->engageState = ENEMY_FLEE_TO_POINT;
             }
             break;
         case 0xD4:
@@ -681,7 +700,7 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
         case 0xD3:
             node->flags |= 4;
             break;
-        case 0x50:
+        case MAP_MAIN_MENU:
             act->flags &= ~0x1000000;
             break;
     }
@@ -754,7 +773,7 @@ void spawnNodesSetRespawnHold(u8 command) {
     for (i = 0; i < gSpawnNodeList->count; i++, node++) {
         if (!(node->flags & 0x80)) {
             if ((node->state == 5) && (node->actor->collisionFlags & 2)) {
-                actorQueueDelayedCallback(node->actor, 0, 8, 0, 0, 0, 1);
+                actorQueueDelayedCallback(node->actor, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0, 1);
             } else if ((node->state == 6) && (node->actor->collisionFlags & 2)) {
                 node->state = 7;
                 node->respawnTimer = node->respawnDelay * 0x1E;
@@ -855,7 +874,7 @@ void spawnNodeSpawnAtTablePoint(s16 id, u8 slot) {
     point = gBehaviourAnimState->path[slot][0];
     yaw = (s32)((mathAngleBetweenPointsDeg((s32)gBehaviourTargetActor->x, (s32)gBehaviourTargetActor->z, gBehaviourZone->entries[point].x, gBehaviourZone->entries[point].z) * 4096.0f) / 360.0f);
     if (spawnNodeSpawnById(id, gBehaviourZone->entries[point].x, gBehaviourZone->entries[point].y, gBehaviourZone->entries[point].z, yaw, ((randomNonNegative() >> 0xF) % 100) + 0x64, ((randomNonNegative() >> 0xF) % 100) + 0xC8) != 0) {
-        gSpawnedActor->state = 0x17;
+        gSpawnedActor->state = ENEMY_LEAP_IN;
         gSpawnedActor->subState = 0;
     }
 }
@@ -876,7 +895,7 @@ void spawnNodeSpawnFacingPoint(s16 id, s16 x, s16 y, s16 z, s16 targetX, s16 tar
     dist = sqrtf((dx * dx) + (dy * dy) + (dz * dz));
     speed = sqrtf((dx * dx) + (dz * dz)) / (dist / duration);
     if (spawnNodeSpawnById(id, x, y, z, yaw, speed, speedY) != 0) {
-        gSpawnedActor->state = 0x17;
+        gSpawnedActor->state = ENEMY_LEAP_IN;
         gSpawnedActor->subState = 0;
     }
 }
@@ -894,25 +913,25 @@ void spawnNodesProcessVolumeTriggers(void) {
             trigger = gActorGlobalState.volumeTriggerQueueId[j];
             if (node->id == *trigger) {
                 switch (gActorGlobalState.volumeTriggerQueueOp[j]) {
-                    case 1:
+                    case SPAWN_NODE_TRIGGER_SPAWN:
                         if ((node->state == 0) && (spawnFlagConditionMet(gCurrentMap, node->id) != 0) && (actorSpawn(gSpawnEntryTable[node->entryIndex].actorType, gSpawnEntryTable[node->entryIndex].spawnArg) != 0)) {
                             spawnNodeInitActorFromEntry(gSpawnedActor, node);
                         } else if ((node->state == 3) && (spawnFlagConditionMet(gCurrentMap, node->id) != 0)) {
                             if (actorSpawn(gSpawnEntryTable[node->entryIndex].actorType, gSpawnEntryTable[node->entryIndex].spawnArg) != 0) {
                                 spawnNodeInitActorFromEntry(gSpawnedActor, node);
-                                gSpawnedActor->state = 0x36;
+                                gSpawnedActor->state = ENEMY_EMERGE;
                             }
                         }
                         break;
-                    case 2:
+                    case SPAWN_NODE_TRIGGER_RESET:
                         if (node->state == 7) {
                             node->state = node->initialState;
                         }
                         break;
-                    case 3:
+                    case ACTOR_MSG_COMMAND:
                     case 4:
                         if (node->state == 5) {
-                            actorAppendCallbackMemcpy8(gCurrentActor, node->actor, 0x01000000, gActorGlobalState.volumeTriggerQueueOp[j], trigger, 0);
+                            actorAppendCallbackMemcpy8(gCurrentActor, node->actor, ACTOR_CB_VOLUME_TRIGGER, gActorGlobalState.volumeTriggerQueueOp[j], trigger, 0);
                         }
                         break;
                 }
@@ -924,8 +943,8 @@ void spawnNodesProcessVolumeTriggers(void) {
 extern PlayerState *gActivePlayerState;
 
 void spawnNodeSelectEntry(SpawnNode *node) {
-    if ((gCurrentMap == 0x30) && (gActivePlayerState->stateFlags & 0x100000) && (gSpawnEntryKind[node->baseEntryIndex] != 0xA)) {
-        switch (node->baseEntryIndex) {
+    if ((gCurrentMap == MAP_FUNGI_FOREST) && (gActivePlayerState->stateFlags & 0x100000) && (gSpawnEntryKind[node->baseEntryIndex] != 0xA)) {
+        switch (node->baseEntryIndex) { // NUMERIC: spawn-table row index (gSpawnEntryTable) swapped for another row on map 0x30 while the player has state flag 0x100000
             case 28:
                 node->entryIndex = 0x63;
                 return;
@@ -971,11 +990,11 @@ void spawnNodesUpdate(void) {
         if ((rangeSq == 0) || (node->flags & 4) || (gGlobalOverlayFlags & 0x100)) {
             rangeSq = 0x7FFFFFFF;
         }
-        if (active && (node->actor->state == 0x3B)) {
+        if (active && (node->actor->state == ENEMY_DESPAWN)) {
             camClearActorRefs(node->actor);
             actorDespawn(node->actor);
             node->state = 0;
-        } else if (active && (node->actor->state == 0x3C)) {
+        } else if (active && (node->actor->state == ENEMY_DESPAWN_RESET)) {
             camClearActorRefs(node->actor);
             actorDespawn(node->actor);
             node->state = node->initialState;
@@ -991,7 +1010,7 @@ void spawnNodesUpdate(void) {
                     entry = &gSpawnEntryTable[node->entryIndex];
                     if (actorSpawn(entry->actorType, entry->spawnArg) != 0) {
                         spawnNodeInitActorFromEntry(gSpawnedActor, node);
-                        gSpawnedActor->state = 0x36;
+                        gSpawnedActor->state = ENEMY_EMERGE;
                         node->flags |= 1;
                     }
                 }
@@ -1004,7 +1023,7 @@ void spawnNodesUpdate(void) {
                     spawnNodeInitActorFromEntry(gSpawnedActor, node);
                 }
             }
-        } else if (active && (node->actor->state == 0x40)) {
+        } else if (active && (node->actor->state == ENEMY_DEAD)) {
             node->state = 7;
             node->respawnTimer = node->respawnDelay * 0x1E;
             if (node->zone->occupant == node->actor) {
@@ -1016,8 +1035,8 @@ void spawnNodesUpdate(void) {
             bestDistSq = 0xF423F;
             if ((gBehaviourWorkState->targetActor->collisionFlags & 1) && (gBehaviourWorkState->targetActor->state == 0x67)) {
                 if ((node->actor->collisionFlags & 2) && (node->state == 5)) {
-                    if ((node->actor->state != 0x16) && (node->actor->state != 0x37) && !(node->flags & 0x40)) {
-                        node->actor->state = 0x16;
+                    if ((node->actor->state != ENEMY_SPIN_RISE) && (node->actor->state != ENEMY_DYING) && !(node->flags & 0x40)) {
+                        node->actor->state = ENEMY_SPIN_RISE;
                         node->actor->subState = 0;
                     }
                 }
@@ -1044,7 +1063,7 @@ void spawnNodesUpdate(void) {
                     node->flags |= 0x8000;
                 }
             } else if ((node->state == 5) && (spawnNodeActorOutOfRangeOrHidden(node, rangeSq) != 0)) {
-                if ((node->actor->state != 0x16) && (node->actor->state != 0x37)) {
+                if ((node->actor->state != ENEMY_SPIN_RISE) && (node->actor->state != ENEMY_DYING)) {
                     if (node->actor->actorType == 0xF8) {
                         sfxStopChannel(0x42, 0);
                     }
@@ -1364,7 +1383,7 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
     y = group->entries[entryIndex].y;
     z = group->entries[entryIndex].z;
     switch (effect) {
-        case 0: {
+        case ZONE_FX_SPARKS: {
             f32 offX;
             f32 offY;
             f32 offZ;
@@ -1382,22 +1401,22 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
             }
             return;
         }
-        case 7:
+        case ZONE_FX_NONE:
             break;
-        case 1:
+        case ZONE_FX_RING_SHAKE:
             effectSpawnMultiTierRing(0.36f, 1, (f32)x, (f32)(y + 5), (f32)z);
             camStartShake(gCamActor, 0x14, 0xF);
             return;
-        case 2:
+        case ZONE_FX_LIGHTNING:
             weatherTriggerLightningFlash();
             return;
-        case 3:
+        case ZONE_FX_CHILD_EFFECT:
             actorSpawnEffectChild((f32)x, (f32)y, (f32)z, param * 0.01, count * 0.01, NULL, 0);
             return;
-        case 4:
+        case ZONE_FX_SMOKE:
             tagBarrelSpawnSmokeAndPuffs((f32)x, (f32)y, (f32)z, param * 0.01, 0, 0);
             return;
-        case 5:
+        case ZONE_FX_BANNER:
             if (param != 0x14) {
                 actorSpawn(0x104, 0);
                 gSpawnedActor->splineT = count;
@@ -1452,11 +1471,11 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
                     break;
             }
             break;
-        case 15:
+        case ZONE_FX_SCRIPTED_ACTOR:
             actorSpawn(0x92, 0x73);
             actorScriptStart(gSpawnedActor, 0x42A);
             return;
-        case 6:
+        case ZONE_FX_CONFETTI:
             for (i = 0; i < count; i++) {
                 void *configs[2] = { &sEffectSparkConfig, &gEffectSpriteStar };
                 u8 durations[2] = { 1, 0x12 };
@@ -1476,12 +1495,12 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
                 effectCreateAtPosition(configs[pick], (f32)((randomNonNegative() >> 0xF) % 1000 * 0.0005 + 0.2), (f32)x, (f32)(y + 10), (f32)z);
             }
             return;
-        case 12:
+        case ZONE_FX_SPLASH:
             effectSetMaxDistance(0x7D0);
             effectSetFrameDelay(1);
             effectCreateAtPosition(&gEffectSpriteWaterSplash, param * 0.01, (f32)x, (f32)y, (f32)z);
             return;
-        case 8: {
+        case ZONE_FX_ORANGE_BURST: {
             f32 scale;
             f32 offX;
             f32 offZ;
@@ -1498,7 +1517,7 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
             }
             return;
         }
-        case 9:
+        case ZONE_FX_PUFFS:
             for (i = 0; i < param; i++) {
                 effectSetFrameDelay(2);
                 effectSetCallback(effectPuffRiseUpdate);
@@ -1508,7 +1527,7 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
                 effectCreateAtPosition(gPuffSprites[(randomNonNegative() >> 0xF) % 1000 % 3], count * 0.01, (f32)x, (f32)y, (f32)z);
             }
             return;
-        case 10: {
+        case ZONE_FX_SCREEN_FLASH: {
             s32 rnd;
             f32 posX;
             f32 posY;
@@ -1522,7 +1541,7 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
             }
             return;
         }
-        case 11: {
+        case ZONE_FX_SPARKLES: {
             s8 jitterX;
             s8 jitterY;
             s8 jitterZ;
@@ -1540,10 +1559,10 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
             }
             return;
         }
-        case 13:
+        case ZONE_FX_DEBRIS:
             effectSpawnDebrisParticles(NULL, param * 0.01, (f32)x, (f32)y, (f32)z);
             return;
-        case 14: {
+        case ZONE_FX_BUBBLES: {
             f32 offX;
             f32 offY;
             f32 offZ;

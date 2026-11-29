@@ -117,7 +117,7 @@ void actorPhotoUpdate(void) {
         animSetNodeItem(gCurrentActor, 0, 0, (s32)subState->texture);
         if (gCurrentActor->subState == 0) {
             if (gActivePlayerState->photoSubjectStatus == 1) {
-                slotQueueAddValue(0xC, gActivePlayerState->playerIndex, 1);
+                slotQueueAddValue(SLOT_BLUEPRINTS, gActivePlayerState->playerIndex, 1);
                 sfxAllocateChannel(0x2E, 1.0f);
             } else if (gActivePlayerState->photoSubjectStatus == 2) {
                 sfxPlayOnFreeSlot(0x98, 0x7FFF, 63.0f, 1.0f, 0, 0x80);
@@ -453,15 +453,15 @@ s32 actorBridgeCheckCollapse(void) {
 
     for (i = 0; i < gActorGlobalState.riderCount; i++) {
         switch (gActorGlobalState.riderActors[i]->actorType) {
-        case 2:
-        case 3:
+        case ACTOR_PLAYER_DONKEY:
+        case ACTOR_PLAYER_DIDDY:
             break;
-        case 6: // FAKE: empty 6/7 group (li a3,6 / li t0,7 webs): labelopt drops its last beq, as1 the next, so the 2/3 beq-to-latch tests stay; t0 coloured -> lw t1,88(t9)
-        case 7:
+        case ACTOR_PLAYER_CHUNKY: // FAKE: empty 6/7 group (li a3,6 / li t0,7 webs): labelopt drops its last beq, as1 the next, so the 2/3 beq-to-latch tests stay; t0 coloured -> lw t1,88(t9)
+        case ACTOR_PLAYER_KRUSHA:
             break;
         }
     }
-    if (gCurrentActor->actorType == 0x1F) {
+    if (gCurrentActor->actorType == ACTOR_BRIDGE) {
         return 0;
     }
     return 0;
@@ -578,7 +578,7 @@ void actorSpotLightUpdate(void) {
     lightState = gCurrentActor->customState;
     if (!(gCurrentActor->flags & 0x10)) {
         controllerAnimSetStateIfChanged(gCurrentActor, 0x402, 0.0f, 1.0f);
-        if (gCurrentMap == 6) {
+        if (gCurrentMap == MAP_JUNGLE_JAPES_MINECART) {
             actorScriptStart(gCurrentActor, 0x297);
         }
         gCurrentActor->flags |= 0x400;
@@ -661,11 +661,11 @@ void actorNumberedTargetUpdate(void) {
         if (gActorGlobalState.bossFightPhase == 9) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1CE, 0xFF, 0x7F, 0x1E);
             effectCreateAtPosition(&gEffectSpriteStarBurst, 1.0f, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
-            actorAppendCallback(gCurrentActor->parentActor, gCurrentActor, 0x02000000, gCurrentActor->targetNumber, 0, 0);
+            actorAppendCallback(gCurrentActor->parentActor, gCurrentActor, ACTOR_CB_NOTIFY, gCurrentActor->targetNumber, 0, 0);
             actorDespawn(gCurrentActor);
         }
-        if (gCurrentMap != 0x48 && gCurrentMap != 0x11 && *spawnFrame + gNumberedTargetLifetime < gGameFrameCounter) {
-            actorAppendCallback(gCurrentActor->parentActor, gCurrentActor, 0x02000000, 0xFF, 0, 0);
+        if (gCurrentMap != MAP_CRYSTAL_CAVES && gCurrentMap != MAP_HIDEOUT_HELM && *spawnFrame + gNumberedTargetLifetime < gGameFrameCounter) {
+            actorAppendCallback(gCurrentActor->parentActor, gCurrentActor, ACTOR_CB_NOTIFY, 0xFF, 0, 0);
             actorDespawn(gCurrentActor);
         }
     } else {
@@ -765,7 +765,7 @@ s32 actorHasCallbackTargetThisFrame(void) {
     ActorCallbackNode *node = gCurrentActor->callbacks;
 
     while (node != NULL) {
-        if (node->eventType == 0x8000) {
+        if (node->eventType == ACTOR_CB_COLLISION_HIT) {
             Actor *source;
             PlayerState *player;
             if (actorTableContains(node->source) != 0) {
@@ -847,27 +847,27 @@ void carryObjectUpdate(void) {
             gCurrentActor->interactionType = 1;
         }
         switch (gCurrentActor->actorType) {
-        case 0x43:
+        case ACTOR_CHUNKY_CANNONBALL:
             if (flagGet(0x9A, 0) != 0) {
                 actorHideAndDisable(gCurrentActor);
             }
             break;
-        case 0x3D:
+        case ACTOR_CHUNKY_ROCK:
             if (gCurrentMap == 0xC3) {
                 if (flagGet(0x267, 0) != 0) {
                     actorHideAndDisable(gCurrentActor);
                 }
             }
-            if (gCurrentMap == 0x26) {
+            if (gCurrentMap == MAP_ANGRY_AZTEC) {
                 gCurrentActor->renderFlags |= 0x400;
             }
             break;
         }
         switch (gCurrentActor->actorType) {
-        case 0x3F:
-        case 0x40:
-        case 0x41:
-        case 0x42:
+        case ACTOR_URN_TYPE_1:
+        case ACTOR_URN_TYPE_2:
+        case ACTOR_URN_TYPE_3:
+        case ACTOR_URN_TYPE_4:
             gCurrentActor->renderFlags |= 0x420;
             break;
         }
@@ -885,11 +885,11 @@ void carryObjectUpdate(void) {
         state->settleTimer = 0x1E;
         gCurrentActor->collisionMode = 0x3C;
         actorCallbackMaskEnable(gCurrentActor, 0x8000);
-        if (gCurrentMap == 7 && actorListFindIdByActor(gCurrentActor) == 0x17) {
+        if (gCurrentMap == MAP_JUNGLE_JAPES && actorListFindIdByActor(gCurrentActor) == 0x17) {
             actorListSetPosByActor(gCurrentActor, gCurrentActor->x, gCurrentActor->floorY, gCurrentActor->z);
         }
     }
-    if (gCurrentMap == 0x22 && gCurrentActor->actorType == 0x3D &&
+    if (gCurrentMap == MAP_DK_ISLES && gCurrentActor->actorType == ACTOR_CHUNKY_ROCK &&
         (gCurrentActor->state == 0 || gCurrentActor->state == 2)) {
         if (gCurrentActor->x >= 3242.0 && gCurrentActor->z >= 252.0 &&
             gCurrentActor->x <= 3842.0 && gCurrentActor->z <= 852.0) {
@@ -909,7 +909,7 @@ void carryObjectUpdate(void) {
         gCurrentActor->speedY = gActorGlobalState.launchSpeedY;
         gCurrentActor->speedXZ = gActorGlobalState.launchSpeedXZ;
         actorCollisionEventsCancel(state->holder, 1);
-        if (gCurrentActor->actorType == 0x43 && gCurrentMap == 0x1E) {
+        if (gCurrentActor->actorType == ACTOR_CHUNKY_CANNONBALL && gCurrentMap == MAP_GLOOMY_GALLEON) {
             gCurrentActor->flags |= 0x200000;
             state->throwFrame = gGameFrameCounter;
         }
@@ -923,10 +923,10 @@ void carryObjectUpdate(void) {
     }
     actorUpdatePrevContactFlags(gCurrentActor);
     switch (gCurrentActor->actorType) {
-    case 0x3F:
-    case 0x40:
-    case 0x41:
-    case 0x42:
+    case ACTOR_URN_TYPE_1:
+    case ACTOR_URN_TYPE_2:
+    case ACTOR_URN_TYPE_3:
+    case ACTOR_URN_TYPE_4:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
                 state->spinSpeed = 0;
@@ -985,7 +985,7 @@ void carryObjectUpdate(void) {
         }
         timedOut = 0;
         state->spinYaw -= 10.0f;
-        if (gCurrentActor->actorType == 0x43 && gCurrentMap == 0x1E &&
+        if (gCurrentActor->actorType == ACTOR_CHUNKY_CANNONBALL && gCurrentMap == MAP_GLOOMY_GALLEON &&
             gGameFrameCounter - state->throwFrame >= 0x5B) {
             timedOut = 1;
         }
@@ -997,7 +997,7 @@ void carryObjectUpdate(void) {
         gCurrentActor->flags &= ~0x80000000;
         break;
     case 4:
-        if (gCurrentActor->actorType == 0x3D && state->respawns == 0) {
+        if (gCurrentActor->actorType == ACTOR_CHUNKY_ROCK && state->respawns == 0) {
             switch (actorListFindIdByActor(gCurrentActor)) {
             case 0x17:
                 if (flagGet(0x19, 0) == 0) {
@@ -1036,7 +1036,7 @@ void carryObjectUpdate(void) {
                 }
                 effectCreateAtPosition(&gEffectSpriteExplosion, 1.6f, gCurrentActor->x + offsetX,
                               gCurrentActor->y + offsetY, gCurrentActor->z + offsetZ);
-                if (gCurrentActor->actorType == 0x3D) {
+                if (gCurrentActor->actorType == ACTOR_CHUNKY_ROCK) {
                     offsetX = (2.0f * randomFloat()) - 1.0f;
                     offsetY = (2.0f * randomFloat()) - 1.0f;
                     offsetZ = (2.0f * randomFloat()) - 1.0f;
@@ -1121,10 +1121,10 @@ void carryObjectUpdate(void) {
         gCurrentActor->contactFlags &= ~0x408;
     }
     switch (gCurrentMap) {
-    case 0x26:
+    case MAP_ANGRY_AZTEC:
     case 0x71:
-    case 0xC2:
-        if (gCurrentActor->actorType == 0x3D) {
+    case MAP_CRYSTAL_CAVES_LOBBY:
+        if (gCurrentActor->actorType == ACTOR_CHUNKY_ROCK) {
             if (gCurrentActor->attachMode == 1) {
                 gCurrentActor->flags |= 0x200000;
             } else {

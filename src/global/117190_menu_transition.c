@@ -866,7 +866,7 @@ void menuStartGameFromSave(s8 saveSlot) {
     playerResetSpawnGlobals();
     flagsClearAllBank2();
     eepromLoadPlayerData(saveSlot, 1);
-    gPlayerCharacterId[0] = 0;
+    gPlayerCharacterId[0] = CHARACTER_DONKEY;
     if ((eepromGetField(0xD, 0, 0, gEepromCurrentSlot) != 0) || (gSkipCutscenes != 0)) {
         if (flagGet(0x186, 0) != 0) {
             map = 0x22;

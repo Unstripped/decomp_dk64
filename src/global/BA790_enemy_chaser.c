@@ -17,6 +17,15 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/BA790_enemy_chaser.h"
 
+enum ChaserBurstStep {
+    CHASER_BURST_START = 0,
+    CHASER_BURST_PRE_BLAST = 1,
+    CHASER_BURST_BLAST = 2,
+    CHASER_BURST_POST_BLAST = 3,
+    CHASER_BURST_REMAINS = 4,
+    CHASER_BURST_CLEAR = 5
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -50,10 +59,10 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
         yawDiff = gCurrentActor->moveYaw - gCurrentActor->yaw;
     }
     if (gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) {
-        if (gCurrentActor->state != 0x37 && gCurrentActor->state != 0x38) {
+        if (gCurrentActor->state != ENEMY_DYING && gCurrentActor->state != 0x38) {
             switch (gCurrentActor->actorType) {
             case 0xAF:
-                if (gGameMode == 1) {
+                if (gGameMode == GAME_MODE_CAM_PATH) {
                     if (gCurrentActor->flags & 4) {
                         gCurrentActor->state = 0x38;
                         gCurrentActor->subState = 0;
@@ -61,7 +70,7 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
                         behaviourSetFloorAndState40();
                     }
                 } else {
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = ENEMY_DYING;
                     gCurrentActor->subState = 0;
                 }
                 break;
@@ -85,7 +94,7 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0x33:
+    case ENEMY_CHARGE:
         if (gActorGlobalState.bossFightPhase == 2) {
             gCurrentActor->speedY = 150.0f;
             gCurrentActor->moveYaw = gActorGlobalState.targetActor->moveYaw;
@@ -95,19 +104,19 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
         } else {
             tmp = 2;
         }
-        actorMoveWithinZone(0x33, gBehaviourTargetActor->x, gBehaviourTargetActor->z, tmp, 6.0f);
+        actorMoveWithinZone(ENEMY_CHARGE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, tmp, 6.0f);
         if (gCurrentActor->actorType == 0xB6) {
             enemyAggroStateUpdate(aggroRange, 0x24E, 0x24D);
         }
         break;
-    case 0:
-    case 4:
+    case ENEMY_STAND:
+    case ENEMY_LURK:
         sfxStopSlotSound(gCurrentActor, 0);
         if (gCurrentActor->subState == 0) {
             actorUpdateFloorContactAndTilt(gCurrentActor, 6.0f);
             gCurrentActor->subState = 1;
         }
-        if (gGameMode != 1) {
+        if (gGameMode != GAME_MODE_CAM_PATH) {
             if (gCurrentActor->actorType == 0xB6) {
                 tmp = 0x24D;
             } else {
@@ -115,7 +124,7 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
             }
             enemyAggroStateUpdate(aggroRange, 0x24E, tmp);
         }
-        if (gCurrentActor->state == 0x33) {
+        if (gCurrentActor->state == ENEMY_CHARGE) {
             ret = 1;
             gCurrentActor->speedXZ = gBehaviourExtraState->chaseSpeed;
             angle = mathAngleBetweenPoints2D(gBehaviourTargetActor->x, gBehaviourTargetActor->z, gCurrentActor->x, gCurrentActor->z);
@@ -125,19 +134,19 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
         break;
     case 0x38:
         switch (gCurrentActor->subState) {
-        case 1:
+        case CHASER_BURST_PRE_BLAST:
             break;
-        case 0:
+        case CHASER_BURST_START:
             actorScriptStart(gCurrentActor, 0x24B);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case CHASER_BURST_BLAST:
             tagBarrelSpawnActorSmokePuffs(0, 1);
             behaviourSetFloorAndState40();
             break;
         }
         break;
-    case 0x37:
+    case ENEMY_DYING:
         step = gCurrentActor->subState;
         if (step >= 2) {
             if (step - 0x82 < 0) {
@@ -170,22 +179,22 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
             step = gCurrentActor->subState;
         }
         if (step < 4) {
-            actorMoveWithinZone(0x33, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x20, 6.0f);
+            actorMoveWithinZone(ENEMY_CHARGE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x20, 6.0f);
             step = gCurrentActor->subState;
         }
         switch (step) {
-        case 0:
+        case CHASER_BURST_START:
             actorScriptStart(gCurrentActor, 0x24B);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case CHASER_BURST_BLAST:
             sfxSpawnTableNodes(gCurrentActor);
             tagBarrelSpawnActorSmokePuffs(1, 1);
             actorSetNodeFlag(gCurrentActor, 3);
             camStartShakeFromPoint(gCamActor, 5, 0x14, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 200.0f, 400.0f);
             gCurrentActor->subState++;
             break;
-        case 4:
+        case CHASER_BURST_REMAINS:
             sfxStopSlotSound(gCurrentActor, 0);
             gCurrentActor->moveYaw = gCurrentActor->yaw;
             sfxPlayActorSound(gCurrentActor, 0x136, 0, 0, 0, 0xFF, 1.0f, 0);
@@ -199,10 +208,10 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
             gCurrentActor->flags &= ~4;
             gCurrentActor->subState++;
             break;
-        case 1:
-        case 3:
+        case CHASER_BURST_PRE_BLAST:
+        case CHASER_BURST_POST_BLAST:
             break;
-        case 5:
+        case CHASER_BURST_CLEAR:
             gCurrentActor->callbackMask = 0;
             actorClearNodeFlag(gCurrentActor, 3);
             /* fallthrough */
@@ -240,9 +249,9 @@ void explodingChaserUpdate(void) {
         actorClearNodeFlag(gCurrentActor, 3);
         *countdown = -gBehaviourExtraState->unkAWide;
     }
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-            if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+            if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                 gCurrentActor->collisionMode = 0x24;
                 actorScriptStart(gCurrentActor, 0x24F);
             }
@@ -250,7 +259,7 @@ void explodingChaserUpdate(void) {
         lightUpdateFromActorLighting(&gCurrentActor->tintR, &gCurrentActor->tintG, &gCurrentActor->tintB);
     }
     state = gCurrentActor->state;
-    if (state != 0x37 && state != 0x38) {
+    if (state != ENEMY_DYING && state != 0x38) {
         if (*countdown > 0) {
             (*countdown)--;
             if (*countdown == 0xA) {
@@ -261,7 +270,7 @@ void explodingChaserUpdate(void) {
             }
         }
     }
-    if (gCurrentMap == 6) {
+    if (gCurrentMap == MAP_JUNGLE_JAPES_MINECART) {
         aggroRange = 0x9C40;
     } else {
         aggroRange = 0x2710;

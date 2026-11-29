@@ -127,7 +127,7 @@ u8 nodeCount;
         data->leapTimer = 0;
         data->enabled = flagGet(0x183, 0) || (gGlobalOverlayFlags & 0x10000000) || menuIsTransitionType3Or4();
     }
-    if (gPrimaryPlayerActor->state == 0x63 || !data->enabled ||
+    if (gPrimaryPlayerActor->state == PLAYER_STATE_THRUST_FLIGHT || !data->enabled ||
         (*(s32 *)gCurrentActor->spawnData == 1 && !(player->stateFlags & 0x40))) {
         gCurrentActor->flags &= ~0x04000004;
     } else {
@@ -149,21 +149,21 @@ u8 nodeCount;
     node = gCurrentActor->sub4->boneRotations;
     if (data->swingAmplitude > 2.0f) {
         if (data->phase < 3.926991f && data->phase + data->phaseStep >= 3.926991f) {
-            if (gCurrentActor->actorType == 0x74) {
+            if (gCurrentActor->actorType == ACTOR_CHAIN_ROPE) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x257, data->swingAmplitude * 100.0 / maxAmplitude, 0x7F, 5);
             } else {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1C, data->swingAmplitude * 100.0 / maxAmplitude, 0x7F, 5);
             }
         }
         if (data->phase < 0.7853982f && data->phase + data->phaseStep >= 0.7853982f) {
-            if (gCurrentActor->actorType == 0x74) {
+            if (gCurrentActor->actorType == ACTOR_CHAIN_ROPE) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x258, data->swingAmplitude * 25.0 / maxAmplitude, 0x7F, 0x14);
             } else {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1D, data->swingAmplitude * 25.0 / maxAmplitude, 0x7F, 0x14);
             }
         }
     }
-    if (gCurrentActor->actorType != 0x74 && data->swingAmplitude > 10.0f) {
+    if (gCurrentActor->actorType != ACTOR_CHAIN_ROPE && data->swingAmplitude > 10.0f) {
         if (data->phase < 2.3561945f && data->phase + data->phaseStep >= 2.3561945f) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1E, 0xFF, 0x7F, 0x14);
         }
@@ -173,11 +173,11 @@ u8 nodeCount;
     }
     switch (gCurrentActor->actorType) {
     case 0x44:
-    case 0x74:
+    case ACTOR_CHAIN_ROPE:
         dir = 1;
         break;
-    case 0x21:
-    case 0x45:
+    case ACTOR_HELI_ROPE:
+    case ACTOR_HELI_VINE:
         dir = 2;
         break;
     }
@@ -191,7 +191,7 @@ u8 nodeCount;
         node[i].rotZ = 0;
         data->nodeAngle *= data->damping;
     }
-    if (gCurrentActor->actorType == 0x45 || gCurrentActor->actorType == 0x21) {
+    if (gCurrentActor->actorType == ACTOR_HELI_VINE || gCurrentActor->actorType == ACTOR_HELI_ROPE) {
         node[i].weight = -0x80;
         node[i].bone = 1;
         node[i].rotY = (s16)(data->spinAngle / 360.0 * 65535.0);
@@ -204,7 +204,7 @@ u8 nodeCount;
         }
     }
     node[i].weight = 0;
-    if (gPrimaryPlayerActor->state == 0x58) {
+    if (gPrimaryPlayerActor->state == PLAYER_STATE_SWING_LEAP) {
         data->leapTimer = 5;
     } else if (data->leapTimer != 0) {
         data->leapTimer--;
@@ -251,8 +251,8 @@ u8 nodeCount;
         }
     }
     switch (gCurrentActor->actorType) {
-    case 0x21:
-    case 0x45:
+    case ACTOR_HELI_ROPE:
+    case ACTOR_HELI_VINE:
         gCurrentActor->y = sinApprox(data->bobPhase) * 5.0 + data->baseY;
         data->bobPhase += data->bobSpeed;
         break;

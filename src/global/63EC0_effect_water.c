@@ -102,8 +102,8 @@ void effectWaterInitNodes(MapFileHeader *mapData) {
         pNextNode = &node->next;
 
         switch (gCurrentMap) {
-        case 0x53:
-        case 0xC5:
+        case MAP_FUNGI_FOREST_BOSS:
+        case MAP_ANGRY_AZTEC_BOSS:
             if (i == 0) {
                 node->forceVisible = 1;
             }

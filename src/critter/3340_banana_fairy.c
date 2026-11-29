@@ -75,21 +75,21 @@ void critterBananaFairyUpdate(void) {
     if (worldIndex >= 8) {
         worldIndex = 7;
     }
-    if (gCurrentMap == 0x2A) {
+    if (gCurrentMap == MAP_TROFF_N_SCOFF) {
         requiredCount = gWorldBananaDeliveryGoals[worldIndex];
     } else {
         requiredCount = gWorldGoldenBananaGoals[worldIndex];
     }
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->renderFlags |= 0x20;
-        if (gCurrentMap == 0x2A) {
+        if (gCurrentMap == MAP_TROFF_N_SCOFF) {
             actorScriptStart(gCurrentActor, 0x39F);
             gCurrentActor->subState = 4;
             if (gLevelCollectibleCounts[worldIndex] < requiredCount) {
-                slotQueueUpdate(0, 1, 0);
+                slotQueueUpdate(SLOT_COLORED_BANANAS, 1, 0);
             }
         } else {
-            slotQueueUpdate(9, 1, 0);
+            slotQueueUpdate(SLOT_GOLDEN_BANANA_TOTAL, 1, 0);
             if (flagGet(worldIndex + 0x1CD, 0) != 0) {
                 gCurrentActor->subState = 4;
             }
@@ -119,7 +119,7 @@ void critterBananaFairyUpdate(void) {
         }
     }
     gCurrentActor->eyeHeight = 0x23;
-    if (gCurrentMap != 0x2A) {
+    if (gCurrentMap != MAP_TROFF_N_SCOFF) {
         dx = gPrimaryPlayerActor->x - gCurrentActor->x;
         dy = 2.0 * (gPrimaryPlayerActor->y - gCurrentActor->y);
         dz = gPrimaryPlayerActor->z - gCurrentActor->z;
@@ -153,7 +153,7 @@ void critterBananaFairyUpdate(void) {
             }
             break;
         case 0:
-            if (gCurrentMap == 0xAA && gPlayerCharacterId[0] != 4) {
+            if (gCurrentMap == MAP_HIDEOUT_HELM_LOBBY && gPlayerCharacterId[0] != CHARACTER_CHUNKY) {
                 critterFairyPrevPlayerDist = 0.0f;
             }
             if (dist < 70.0 && critterFairyPrevPlayerDist >= 70.0) {
@@ -297,8 +297,8 @@ void critterBananaFairyRewardUpdate(void) {
         } else if (currentActorTestClearFlag() != 0) {
             gCurrentActor->subState = 1;
             sfxPlayActorSound(gPrimaryPlayerActor, 0x104, 0x3C, 1, 1, 0xFF, 1.0f, 0);
-            slotQueueUpdate(6, 0, 0);
-            slotQueueAddValue(6, gActivePlayerState->playerIndex, 0x3E7);
+            slotQueueUpdate(SLOT_CAMERA_FILM, 0, 0);
+            slotQueueAddValue(SLOT_CAMERA_FILM, gActivePlayerState->playerIndex, 0x3E7);
         }
         break;
     case 3:

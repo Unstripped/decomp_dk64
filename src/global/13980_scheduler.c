@@ -316,7 +316,7 @@ void schedHandleRDP(SchedStruct *sc) {
     sc->curRDPTask = NULL;
     task->flags |= 8;
 
-    if (gGameMode == 3 || gGameMode == 4) {
+    if (gGameMode == GAME_MODE_ARCADE || gGameMode == GAME_MODE_JETPAC) {
         cond = 1;
     }
 

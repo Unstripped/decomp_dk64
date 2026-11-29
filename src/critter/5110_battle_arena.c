@@ -55,21 +55,21 @@ void critterBattleArenaUpdate(void) {
         ammo = *throwAmmo;
         critterArenaSavedAmmo = ammo;
         *throwAmmo = 0;
-        slotQueueSetShownValue(4, 0, 0);
+        slotQueueSetShownValue(SLOT_THROW_AMMO, 0, 0);
         switch (gCurrentMap) {
-        case 0xB1:
+        case MAP_DIVE_CHALLENGE:
             challengeState->timeLimit = 0x3C;
             critterArenaTargetsLeft = 1;
             break;
-        case 0xB6:
+        case MAP_VINE_CHALLENGE:
             challengeState->timeLimit = 0x3C;
             critterArenaTargetsLeft = 1;
             break;
-        case 0xB4:
+        case MAP_ORANGE_CHALLENGE:
             challengeState->timeLimit = 0x3C;
             critterArenaTargetsLeft = 5;
             break;
-        case 0xB5:
+        case MAP_BARREL_CHALLENGE:
             challengeState->timeLimit = 0x3C;
             critterArenaTargetsLeft = 5;
             break;
@@ -79,18 +79,18 @@ void critterBattleArenaUpdate(void) {
 
     switch (gCurrentActor->state) {
     case 0x0:
-        if ((gGameMode == 1) && (camIsPathPaused() != 0)) {
+        if ((gGameMode == GAME_MODE_CAM_PATH) && (camIsPathPaused() != 0)) {
             switch (gCurrentMap) {
-            case 0xB1:
+            case MAP_DIVE_CHALLENGE:
                 mapChallengeIdx = 0;
                 break;
-            case 0xB6:
+            case MAP_VINE_CHALLENGE:
                 mapChallengeIdx = 1;
                 break;
-            case 0xB4:
+            case MAP_ORANGE_CHALLENGE:
                 mapChallengeIdx = 2;
                 break;
-            case 0xB5:
+            case MAP_BARREL_CHALLENGE:
                 mapChallengeIdx = 3;
                 break;
             }
@@ -126,7 +126,7 @@ void critterBattleArenaUpdate(void) {
         ((void (*)(void *, s32))critterBitwiseNot(~(s32)osInvalDCache))(alignedBuf, 0x10);
         alignedBuf[0] += alignedBuf[1];
         if (alignedBuf[0] != 0x0A78F00E) {
-            rewardFlag = (gCurrentMap == 0xB6) ? 0x184 : 0x183;
+            rewardFlag = (gCurrentMap == MAP_VINE_CHALLENGE) ? 0x184 : 0x183;
             flagSet(rewardFlag, 0, 0);
         }
         break;
@@ -143,20 +143,20 @@ void critterBattleArenaUpdate(void) {
             challengeState->timer--;
             if (challengeState->timer == 0) {
                 if (critterArenaWon != 0) {
-                    if (gCurrentMap == 0xB4) {
+                    if (gCurrentMap == MAP_ORANGE_CHALLENGE) {
                         critterArenaSavedAmmo = 0x14;
                     }
                     switch (gCurrentMap) {
-                    case 0xB1:
+                    case MAP_DIVE_CHALLENGE:
                         rewardFlag = 0x182;
                         break;
-                    case 0xB6:
+                    case MAP_VINE_CHALLENGE:
                         rewardFlag = 0x183;
                         break;
-                    case 0xB4:
+                    case MAP_ORANGE_CHALLENGE:
                         rewardFlag = 0x184;
                         break;
-                    case 0xB5:
+                    case MAP_BARREL_CHALLENGE:
                         rewardFlag = 0x185;
                         break;
                     }
@@ -164,7 +164,7 @@ void critterBattleArenaUpdate(void) {
                 }
                 ammo = critterArenaSavedAmmo;
                 *throwAmmo = ammo;
-                slotQueueSetShownValue(4, 0, ammo);
+                slotQueueSetShownValue(SLOT_THROW_AMMO, 0, ammo);
                 mapFindPreviousSavedMap(&returnMap, &returnExit);
                 mapTransitionExitCurrent(returnMap, 0);
             }

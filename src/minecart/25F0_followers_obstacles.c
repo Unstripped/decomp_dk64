@@ -624,10 +624,10 @@ void minecartUpdateObstacleType3(void) {
     case 0:
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
             switch (gCurrentMap) {
-            case 0x37:
+            case MAP_FUNGI_FOREST_MINECART:
                 cart->routeCursor = sMinecartRouteMap37;
                 break;
-            case 0x6A:
+            case MAP_CREEPY_CASTLE_MINECART:
                 cart->routeCursor = sMinecartRouteMap6A;
                 break;
             default:

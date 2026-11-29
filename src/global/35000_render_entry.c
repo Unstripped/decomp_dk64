@@ -443,7 +443,7 @@ Gfx *renderActorEntryBuildDisplayList(FrameMatrices *frame, Actor *actor, Gfx *g
             return glist;
         }
     }
-    if (actor->actorType != 0x1F && actor->actorType != 0x27 && actor->actorType != 0xAE && !(actor->flags & 0x400)) {
+    if (actor->actorType != ACTOR_BRIDGE && actor->actorType != ACTOR_LONG_BRIDGE && actor->actorType != 0xAE && !(actor->flags & 0x400)) {
         dx = gPlayerSlots[gCurrentPlayerIndex].eyeX - actor->x;
         dy = gPlayerSlots[gCurrentPlayerIndex].eyeY - actor->y;
         dz = gPlayerSlots[gCurrentPlayerIndex].eyeZ - actor->z;

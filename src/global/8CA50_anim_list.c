@@ -21,7 +21,7 @@ void animListInit(Actor *actor, AnimInitData *initData) {
     void **bufferSlot;
 
     if (actor->animList != NULL) {
-        if (gCurrentMap == 0x50 || gPlayerCount >= 2) {
+        if (gCurrentMap == MAP_MAIN_MENU || gPlayerCount >= 2) {
             animListFree(&actor->animList);
         } else {
             return;

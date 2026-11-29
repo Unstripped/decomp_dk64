@@ -152,11 +152,11 @@ s32 mpGetPlayerScore(s32 playerIndex) {
     switch (gMpSettings.gameMode) {
     case 2:
     case 3:
-        score = slotQueueGetValue(1, playerIndex);
+        score = slotQueueGetValue(SLOT_COINS, playerIndex);
         break;
     case 4:
     case 5:
-        score = slotQueueGetValue(7, playerIndex);
+        score = slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, playerIndex);
         break;
     case 0:
     case 1:
@@ -356,7 +356,7 @@ Gfx *mpDrawPlayerViewportHud(Gfx *glist, Actor *controller) {
     gDPSetCombineMode(curGlist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     for (playerIndex = 0; playerIndex < gPlayerCount; playerIndex++) {
         rect = state->viewports[playerIndex];
-        if (gPlayerSlots[playerIndex].actor->state == 0x84) {
+        if (gPlayerSlots[playerIndex].actor->state == PLAYER_STATE_MP_ELIMINATED) {
             fx = rect->left + (rect->right - rect->left) * 0.5;
             fy = rect->top + (rect->bottom - rect->top) * 0.5;
             alpha = (u8) gPlayerSlots[playerIndex].actor->alpha;
@@ -377,19 +377,19 @@ Gfx *mpDrawPlayerViewportHud(Gfx *glist, Actor *controller) {
             fx = rect->left + 4.0f;
             fy = rect->bottom - (8.0f + fontHeight2) * 0.5f;
             fy = fy * 8.0f;
-            bonusValue = slotQueueGetValue(3, playerIndex);
+            bonusValue = slotQueueGetValue(SLOT_HOMING_AMMO, playerIndex);
             if (bonusValue != 0) {
                 gfx = curGlist++; gfx->words.w0 = 0xFA000000; gfx->words.w1 = (alpha & 0xFF) | 0x641E0000; // LAYOUT: same-line packet stores steer as1 scheduling
                 _sprintf(textBuf, "%d", bonusValue);
             } else {
-                _sprintf(textBuf, "%d", slotQueueGetValue(2, playerIndex));
+                _sprintf(textBuf, "%d", slotQueueGetValue(SLOT_AMMO, playerIndex));
             }
             textY = fy;
             curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, textY, textBuf, 4);
             if (bonusValue != 0) {
                 gDPSetColor(curGlist++, G_SETPRIMCOLOR, (alpha & 0xFF) | 0xFFFFFF00);
             }
-            _sprintf(textBuf, "%d", slotQueueGetValue(4, playerIndex));
+            _sprintf(textBuf, "%d", slotQueueGetValue(SLOT_THROW_AMMO, playerIndex));
             fx = rect->right - (textGetStringWidth(1, textBuf) + 8) * 0.5f;
             curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, textY, textBuf, 4);
         }
@@ -450,18 +450,18 @@ s32 mpUpdateScoreEffects(void) {
     for (i = 0; i < gPlayerCount; i++) {
         playerState = gPlayerSlots[i].actor->customState;
         score = &gPlayerInventoryTable[i];
-        if (slotQueueGetValue(1, i) != 0) {
+        if (slotQueueGetValue(SLOT_COINS, i) != 0) {
             totalScore = score->healthDelta + score->health;
             if (playerState->scoreEffect == 0) {
                 switch (gPlayerCharacterId[i]) {
-                case 0:
-                case 3:
+                case CHARACTER_DONKEY:
+                case CHARACTER_TINY:
                     boneIndex = 0xF;
                     break;
-                case 1:
-                case 2:
-                case 4:
-                case 5:
+                case CHARACTER_DIDDY:
+                case CHARACTER_LANKY:
+                case CHARACTER_CHUNKY:
+                case CHARACTER_KRUSHA:
                     boneIndex = 0xD;
                     break;
                 }
@@ -648,13 +648,13 @@ void mpApplyPendingEffect(s32 playerIndex) {
     switch (playerState->pendingPickupEffect) {
     case 0:
         playerSetSizeMode(playerActor, 2);
-        gridCollectItem(playerIndex, 0x8E, 0);
+        gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
         break;
     case 1:
         for (i = 0; i < gPlayerCount; i++) {
             otherActor = gPlayerSlots[i].actor;
             otherState = otherActor->customState;
-            if (i != playerIndex && otherState->surfaceTimer == 0 && otherActor->state != 0x84) {
+            if (i != playerIndex && otherState->surfaceTimer == 0 && otherActor->state != PLAYER_STATE_MP_ELIMINATED) {
                 playerStateQueueCallback(0x27, playerActor, i);
                 otherState->statusEffectTimer = 0x96;
             }
@@ -663,7 +663,7 @@ void mpApplyPendingEffect(s32 playerIndex) {
     case 2:
         playerState->stateFlags |= 0x20;
         playerState->stateFlags &= ~0x08000000;
-        gridCollectItem(playerIndex, 0x8E, 0);
+        gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
         break;
     case 3:
         actorSpawnEffectChild(playerActor->x, playerActor->y, playerActor->z, 0.1f, 0.1f, playerActor, 1);
@@ -672,7 +672,7 @@ void mpApplyPendingEffect(s32 playerIndex) {
         switch ((randomNonNegative() >> 15) % 5U) {
         case 0:
             playerSetSizeMode(playerActor, 0);
-            gridCollectItem(playerIndex, 0x8E, 0);
+            gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
             break;
         case 1:
             playerState->statusEffectTimer = 0x96;
@@ -768,7 +768,7 @@ void mpUpdate(void) {
             break;
         case 4:
             for (i = 0; i < gPlayerCount; i++) {
-                slotQueueAddValue(7, i, gMpSettings.limit);
+                slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, i, gMpSettings.limit);
             }
             slotQueueInit(0);
             break;
@@ -922,13 +922,13 @@ void mpResetPlayerOnRespawn(Actor *playerActor, PlayerState *kongState, PlayerIn
         gActivePlayerState->fadeLevel = 0;
     }
     if (gMpSettings.gameMode == 3 || gMpSettings.gameMode == 5) {
-        slotQueueAddValue(1, kongState->playerIndex, -10);
+        slotQueueAddValue(SLOT_COINS, kongState->playerIndex, -10);
     }
 }
 
 void mpDeductDeathPenalty(PlayerState *kongState) {
     if (gMpSettings.gameMode == 2) {
-        slotQueueAddValue(1, kongState->playerIndex, -3);
+        slotQueueAddValue(SLOT_COINS, kongState->playerIndex, -3);
     }
 }
 
@@ -944,10 +944,10 @@ void mpDropCrownOnHit(u8 playerIndex, s8 delta) {
     score = &gPlayerInventoryTable[playerIndex];
     healthAfter = score->health + score->healthDelta + delta;
     healthLost = score->crownBestHealth - healthAfter;
-    if (slotQueueGetValue(1, playerIndex) != 0 && (healthAfter <= 0 || healthLost >= 2)) {
+    if (slotQueueGetValue(SLOT_COINS, playerIndex) != 0 && (healthAfter <= 0 || healthLost >= 2)) {
         ctrl = actorFindByType(0x13E)->customState;
         ctrl->crownSpawnDelay = 1;
-        slotQueueAddValue(1, playerIndex, -10);
+        slotQueueAddValue(SLOT_COINS, playerIndex, -10);
         if (gMpSettings.gameMode == 5) {
             mpResetMapModelStates();
         }
@@ -962,16 +962,16 @@ void mpApplyDeathPenalty(s32 playerIndex) {
     playerActor->collisionMode = 12;
     switch (gMpSettings.gameMode) {
     case 2:
-        slotQueueAddValue(1, playerIndex, -3);
+        slotQueueAddValue(SLOT_COINS, playerIndex, -3);
         break;
     case 5:
-        slotQueueAddValue(7, playerIndex, -0x40);
+        slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, playerIndex, -0x40);
         /* fallthrough */
     case 3:
         mpDropCrownOnHit(playerIndex, 0);
         break;
     case 4:
-        slotQueueAddValue(7, playerIndex, -1);
+        slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, playerIndex, -1);
         break;
     }
 }
@@ -998,7 +998,7 @@ s32 mpFindFurthestSpawn(s32 playerIndex) {
         spawn = mapGetSpawnPoint(i);
         for (j = 0; j < gPlayerCount; j++) {
             playerActor = gPlayerSlots[j].actor;
-            if (gPlayerSlots[j].active != 0 && playerActor->state != 0x84) {
+            if (gPlayerSlots[j].active != 0 && playerActor->state != PLAYER_STATE_MP_ELIMINATED) {
                 dx = spawn->x - playerActor->x;
                 dy = spawn->y - playerActor->y;
                 dz = spawn->z - playerActor->z;

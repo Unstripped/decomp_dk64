@@ -733,39 +733,39 @@ void sfxUpdateLevelAmbient(void) {
     fxFlags = 0;
 
     switch (gCurrentMap) {
-    case 7:
+    case MAP_JUNGLE_JAPES:
         emitterCount = 7;
         emitters = sAmbientEmittersJungleJapes;
         break;
-    case 0x26:
+    case MAP_ANGRY_AZTEC:
         emitterCount = 4;
         emitters = sAmbientEmittersAngryAztec;
         break;
-    case 0x1E:
+    case MAP_GLOOMY_GALLEON:
         emitterCount = 3;
         emitters = sAmbientEmittersGloomyGalleon;
         break;
-    case 0x27:
+    case MAP_GLOOMY_GALLEON_RACE:
         emitterCount = 4;
         emitters = sAmbientEmittersGloomyGalleonRace;
         break;
-    case 0x1A:
+    case MAP_FRANTIC_FACTORY:
         emitterCount = 4;
         emitters = sAmbientEmittersFranticFactory;
         break;
-    case 0xE:
+    case MAP_ANGRY_AZTEC_RACE:
         emitterCount = 4;
         emitters = sAmbientEmittersAngryAztecBeetleRace;
         break;
-    case 0x1B:
+    case MAP_FRANTIC_FACTORY_RACE:
         emitterCount = 10;
         emitters = sAmbientEmittersFranticFactoryRace;
         break;
-    case 0x37:
+    case MAP_FUNGI_FOREST_MINECART:
         emitterCount = 7;
         emitters = sAmbientEmittersFungiForestMinecart;
         break;
-    case 0x22:
+    case MAP_DK_ISLES:
         emitterCount = 4;
         emitters = sAmbientEmittersDkIsles;
         break;
@@ -773,7 +773,7 @@ void sfxUpdateLevelAmbient(void) {
         emitterCount = 3;
         emitters = sAmbientEmittersTrainingGrounds;
         break;
-    case 0x30:
+    case MAP_FUNGI_FOREST:
         emitters = sAmbientEmittersFungiForest;
         emitterCount = 8;
         if (gActivePlayerState->stateFlags & 0x100000) {
@@ -912,7 +912,7 @@ void sfxUpdateLevelAmbient(void) {
     if (gAmbientAudioLevels[1] != gAmbientAudioLevels[2]) {
         pan = (gAmbientAudioLevels[2] * 0.3) / 255.0;
         volume = ((gAmbientAudioLevels[2] * 0.35) / 255.0) + 1.0;
-        if (gCurrentMap == 0xE) {
+        if (gCurrentMap == MAP_ANGRY_AZTEC_RACE) {
             if (gAmbientAudioLevels[2]) {
                 seqSetVolumeInstant(0, 1.0f);
             } else {
@@ -1091,7 +1091,7 @@ void seqUpdateUnderwaterAudio(s32 seqIndex) {
             sfxSetChannelParam(0x38, 0x3C00, 1);
         }
         if (gSeqCurrentId[seqIndex] == 0x60) {
-            if (gCurrentMap == 0xB8) {
+            if (gCurrentMap == MAP_ENGUARDE_BONUS) {
                 sfxSetChannelParam(0x60, 0xE, 1);
             } else {
                 sfxSetChannelParam(0x60, 8, 1);
@@ -1108,7 +1108,7 @@ void seqUpdateUnderwaterAudio(s32 seqIndex) {
             sfxSetChannelParam(0x38, 0x3C00, 0);
         }
         if (gSeqCurrentId[seqIndex] == 0x60) {
-            if (gCurrentMap == 0xB8) {
+            if (gCurrentMap == MAP_ENGUARDE_BONUS) {
                 sfxSetChannelParam(0x60, 0x1E, 1);
                 return;
             }
@@ -1616,7 +1616,7 @@ void sfxUpdateSourceGroups(void) {
                             }
                             break;
                         case 0x131:
-                            if (actor->actorType == 0xB9) {
+                            if (actor->actorType == ACTOR_ARMYDILLO) {
                                 gSfxVoiceFxLevel[i] = 8;
                                 gSfxVoiceCurPitch[i] = (actor->soundTimer / 80.0) + 1.0;
                                 volume *= 1.0f / gSfxVoiceCurPitch[i];
@@ -1647,7 +1647,7 @@ void sfxUpdateSourceGroups(void) {
                                 volume *= 0.5;
                                 break;
                             }
-                            if (actor->actorType == 2) {
+                            if (actor->actorType == ACTOR_PLAYER_DONKEY) {
                                 if (gSfxVoiceModCounter[i]-- <= 0.0f) {
                                     gSfxVoiceModCounter[i] = (RAND_UNIT() * 2) + 2.0;
                                     gSfxVoicePitch[i] = ((1.2 + (0.15 * RAND_UNIT())) - gSfxVoiceCurPitch[i]) / gSfxVoiceModCounter[i];
@@ -1876,7 +1876,7 @@ void sfxUpdateSourceGroups(void) {
                         break;
                     }
                     if (gSfxVoiceSoundId[i] == 0x10D) {
-                        if (gCurrentMap == 0xE || gCurrentMap == 0x52) {
+                        if (gCurrentMap == MAP_ANGRY_AZTEC_RACE || gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
                             gSfxSpeedVolume = actor->speedXZ / 600.0;
                             gSfxSpeedVolume = (gSfxSpeedVolume > 0.8) ? 0.8 : gSfxSpeedVolume;
                             volume *= gSfxSpeedVolume;

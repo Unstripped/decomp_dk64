@@ -128,21 +128,21 @@ s32 actorCheckPlayerProximityVertical(Actor *actor, Actor *player, ActorCallback
     }
     switch (actor->actorType) {
         case 0x13:
-        case 0x1A:
+        case ACTOR_TNT_BARREL:
         case 0x55:
         case 0x85:
         case 0x95:
             threshold = 8.0f;
             break;
-        case 0x3F:
-        case 0x40:
-        case 0x41:
-        case 0x42:
-        case 0x43:
+        case ACTOR_URN_TYPE_1:
+        case ACTOR_URN_TYPE_2:
+        case ACTOR_URN_TYPE_3:
+        case ACTOR_URN_TYPE_4:
+        case ACTOR_CHUNKY_CANNONBALL:
             threshold = 14.0f;
             break;
-        case 0x3D:
-        case 0x82:
+        case ACTOR_CHUNKY_ROCK:
+        case ACTOR_WORMS_APPLE:
             threshold = 25.0f;
             break;
         default:
@@ -165,7 +165,7 @@ s32 actorCheckPlayerProximityVertical(Actor *actor, Actor *player, ActorCallback
 }
 
 u8 actorTargetIsGiantKong(Actor *actor, Actor *player, ActorCallbackNode *node) {
-    if (player->actorType == 6) {
+    if (player->actorType == ACTOR_PLAYER_CHUNKY) {
         u8 index = ((PlayerState *)player->customState)->playerIndex;
         if (gPlayerSlots[index].sizeMode != 1) {
             return 1;
@@ -175,7 +175,7 @@ u8 actorTargetIsGiantKong(Actor *actor, Actor *player, ActorCallbackNode *node) 
 }
 
 u8 actorTargetIsMiniKong(Actor *actor, Actor *player, ActorCallbackNode *node) {
-    if (player->actorType == 5) {
+    if (player->actorType == ACTOR_PLAYER_TINY) {
         u8 index = ((PlayerState *)player->customState)->playerIndex;
         if (gPlayerSlots[index].sizeMode != 1) {
             return 1;
@@ -195,7 +195,7 @@ u8 playerIsGiantAgainstEnemy(Actor *actor, Actor *target, ActorCallbackNode *nod
     if (target->collisionFlags & 2) {
         ret = gPlayerSlots[index].sizeMode == 2;
         if (ret && gPlayerCount == 1) {
-            ret = actor->actorType == 6;
+            ret = actor->actorType == ACTOR_PLAYER_CHUNKY;
         }
     }
     return ret;
@@ -228,7 +228,7 @@ u8 actorCheckTargetOnSurfaceOrSmaller(Actor *actor, Actor *target, ActorCallback
 
 s32 actorHitTargetNode1GroundPound(Actor *actor, Actor *target, ActorCallbackNode *node) {
     if (actorListContainsId(node, 1)) {
-        if (target->state == 0x1C) {
+        if (target->state == PLAYER_STATE_GROUND_POUND) {
             return 1;
         }
     }

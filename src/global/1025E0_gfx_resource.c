@@ -20,7 +20,6 @@ extern u8 gCurrentWorldId;
 extern u8 gScreenRenderFlags;
 extern s16 gScreenWidth;
 extern s16 gScreenHeight;
-extern u8 gNextGameMode;
 extern u8 gGfxBufferIndex;
 
 // This TU's .data (0x80754AD0-0x80754AF0), in address order.

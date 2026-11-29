@@ -231,7 +231,7 @@ void menuApplyPurchase(MenuShopState *state, u8 *inventory) {
         }
         break;
     }
-    slotQueueAddValue(1, 0, -state->price);
+    slotQueueAddValue(SLOT_COINS, 0, -state->price);
     if (queueItemId >= 0) {
         slotQueueAddValue(queueItemId, 0, 0x270F);
     }
@@ -258,13 +258,13 @@ void menuSelectNextShopOffer(MenuShopState *state, u8 *inventory, s32 firstVisit
     count++;
     state->hubWorld = mapGetHubWorldIndex(gCurrentWorldId, 0);
     switch (gCurrentActor->actorType) {
-    case 0xBD:
+    case ACTOR_CRANKY_SHOP:
         tbl = gShopCrankyOffers;
         break;
-    case 0xBF:
+    case ACTOR_CANDY_SHOP:
         tbl = gShopCandyOffers;
         break;
-    case 0xBE:
+    case ACTOR_FUNKY_SHOP:
         tbl = gShopFunkyOffers;
         break;
     }
@@ -327,7 +327,7 @@ s32 menuGetOptionAvailability(MenuShopState *state, s32 hasSecondAction) {
 }
 
 s32 menuIsSpecialMovePurchased(MenuShopState *state) {
-    s32 ret = gCurrentActor->actorType == 0xBD;
+    s32 ret = gCurrentActor->actorType == ACTOR_CRANKY_SHOP;
 
     if (ret != 0) {
         ret = state->submenuEntered == 0;
@@ -365,7 +365,7 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
         state->requirementUnmet = 0;
         state->step++;
         switch (gCurrentActor->actorType) {
-        case 0xBF:
+        case ACTOR_CANDY_SHOP:
             entry2 = 3;
             entry3 = 7;
             entry6 = 0xC;
@@ -394,7 +394,7 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
             textLines = gShopCandyTextLines;
             textParam1 = 9;
             break;
-        case 0xBD:
+        case ACTOR_CRANKY_SHOP:
             introTextId = 0;
             hasSecondAction = 0;
             priceOrCount = gTextNumberArg;
@@ -433,7 +433,7 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
             gTextNumberArg = priceOrCount;
             gShopCrankyTextLines[0] = introTextId;
             break;
-        case 0xBE:
+        case ACTOR_FUNKY_SHOP:
             textLines = gShopFunkyTextLines;
             if (state->itemSlot == 3) {
                 textLines = gShopFunkyAmmoBeltTextLines;
@@ -456,8 +456,8 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
         resQueueAttachActor(gCurrentActor, textParam1, textLines[availability]);
         if (availability == 2 || availability == 3 || availability == 6 || availability == 7) {
             slotQueueInit(0);
-            slotQueueUpdate(1, 1, 0);
-            slotQueueUpdate(0xE, 1, 0);
+            slotQueueUpdate(SLOT_COINS, 1, 0);
+            slotQueueUpdate(SLOT_TEXT_NUMBER, 1, 0);
         }
     }
 }
@@ -535,8 +535,8 @@ void menuUpdateShopPurchaseStep(MenuShopState *state, u8 *inventory) {
         break;
     case 10:
         if (menuIsSpecialMovePurchased(state) == 0) {
-            slotQueueCancel(1, 0);
-            slotQueueCancel(0xE, 0);
+            slotQueueCancel(SLOT_COINS, 0);
+            slotQueueCancel(SLOT_TEXT_NUMBER, 0);
             menuApplyPurchase(state, inventory);
             switch (state->itemSlot) {
             case 0:
@@ -567,7 +567,7 @@ void menuUpdateShopPurchaseStep(MenuShopState *state, u8 *inventory) {
     case 15:
         textParam1 = -1;
         switch (gCurrentActor->actorType) {
-        case 0xBD:
+        case ACTOR_CRANKY_SHOP:
             textParam1 = 8;
             if (menuIsSpecialMovePurchased(state) != 0) {
                 state->submenuEntered = 1;
@@ -576,17 +576,17 @@ void menuUpdateShopPurchaseStep(MenuShopState *state, u8 *inventory) {
             }
             textParam2 = 0xA;
             break;
-        case 0xBF:
+        case ACTOR_CANDY_SHOP:
             textParam1 = 9;
             textParam2 = 0x11;
             break;
-        case 0xBE:
+        case ACTOR_FUNKY_SHOP:
             textParam1 = 7;
             textParam2 = 0x10;
             break;
         }
-        slotQueueCancel(1, 0);
-        slotQueueCancel(0xE, 0);
+        slotQueueCancel(SLOT_COINS, 0);
+        slotQueueCancel(SLOT_TEXT_NUMBER, 0);
         camStartPath(gPlayerSlots->actor, 3, 1);
         state->mode = 3;
         state->step = 0;
@@ -636,7 +636,7 @@ void menuUpdateShopDialogueStep(MenuShopState *state, void *inventory, s32 flagI
                 textParam2 = gShopFunkyWeaponTextIds[state->itemLevel];
             case 3:
                 if (textParam2 == -1) {
-                    gTextNumberArg = slotQueueGetMaxValue(2, 0);
+                    gTextNumberArg = slotQueueGetMaxValue(SLOT_AMMO, 0);
                     textParam2 = 0x15;
                 }
                 textParam1 = 7;
@@ -687,9 +687,9 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
             camResumePath();
             state->step = 4;
             switch (gCurrentActor->actorType) {
-            case 0xBE:
+            case ACTOR_FUNKY_SHOP:
                 slotIndex = 2;
-            case 0xBF:
+            case ACTOR_CANDY_SHOP:
                 if (slotIndex < 0) {
                     slotIndex = 7;
                 }
@@ -706,12 +706,12 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
             currentActorClearFlag();
             playerResumeLocomotion(gPrimaryPlayerActor);
             switch (gCurrentActor->actorType) {
-            case 0xBE:
+            case ACTOR_FUNKY_SHOP:
                 textParam1 = 7;
                 textParam2 = 0x11;
                 queueItemId = 2;
                 itemSlot = 2;
-            case 0xBF:
+            case ACTOR_CANDY_SHOP:
                 if (queueItemId < 0) {
                     textParam1 = 9;
                     textParam2 = 0x10;
@@ -776,7 +776,7 @@ void menuUpdateCrankyShopActor(void) {
     s32 scriptId;
 
     behaviourFrameBegin();
-    if (gCurrentMap == 5) {
+    if (gCurrentMap == MAP_CRANKYS_LAB) {
         st = ((MenuShopActor *)gCurrentActor)->shop;
         inventory = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].upgrades;
         if (!(gCurrentActor->flags & 0x10)) {
@@ -907,7 +907,7 @@ void menuUpdateCandyShopActor(void) {
     s32 *dest;
 
     behaviourFrameBegin();
-    if (gCurrentMap == 0x19) {
+    if (gCurrentMap == MAP_CANDYS_MUSIC_SHOP) {
         st = ((MenuShopActor *)gCurrentActor)->shop;
         inventory = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].upgrades;
 
@@ -940,7 +940,7 @@ void menuUpdateCandyShopActor(void) {
 }
 void menuUpdateFunkyShopActor(void) {
     behaviourFrameBegin();
-    if (gCurrentMap == 1) {
+    if (gCurrentMap == MAP_FUNKYS_STORE) {
         MenuShopState *st = ((MenuShopActor *)gCurrentActor)->shop;
         u8 *inventory = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].upgrades;
 

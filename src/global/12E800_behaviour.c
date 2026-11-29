@@ -20,6 +20,45 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum WaypointPauseStep {
+    PAUSE_STEP_START = 0,
+    PAUSE_STEP_WAIT = 1
+};
+
+enum SquashStep {
+    SQUASH_STEP_FLATTEN = 0,
+    SQUASH_STEP_FADE = 1,
+    SQUASH_STEP_GONE = 2
+};
+
+enum PerchStep {
+    PERCH_STEP_FIND = 0,
+    PERCH_STEP_FLY = 1,
+    PERCH_STEP_REST = 2,
+    PERCH_STEP_TAKE_OFF = 3,
+    PERCH_STEP_END = 4
+};
+
+enum PatrolWaypointType {
+    WAYPOINT_TELEPORT = 1,
+    WAYPOINT_SWOOP = 2,
+    WAYPOINT_KILL = 3,
+    WAYPOINT_PAUSE = 4,
+    WAYPOINT_SET_SPEED = 5,
+    WAYPOINT_JUMP = 6,
+    WAYPOINT_DESPAWN = 7
+};
+
+enum EnemyPathStep {
+    PATH_STEP_START = 0,
+    PATH_STEP_FOLLOW = 1
+};
+
+enum EmergeStep {
+    EMERGE_STEP_SINK = 0,
+    EMERGE_STEP_RISE = 1
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 extern PlayerStruct *gPlayerSlots;
@@ -35,22 +74,22 @@ void behaviourFrameBegin(void) {
     gBehaviourZone = gBehaviourAnimState->zone;
     gBehaviourWorkState->stepCount++;
     if (gCurrentActor->flags & 0x20000000) {
-        if (gCurrentActor->state != 0x37 && gCurrentActor->state != 0x36) {
+        if (gCurrentActor->state != ENEMY_DYING && gCurrentActor->state != ENEMY_EMERGE) {
             if (gBehaviourTargetActor->sub4->model->animId != gBehaviourWorkState->targetAnimId) {
                 gCurrentActor->flags &= ~0x20000000;
             }
         }
     }
     if (gCurrentActor->collisionFlags & 2) {
-        if ((gGameMode == 1 && (gBehaviourAnimState->flags & 8)) || (gBehaviourTargetActor != NULL && gBehaviourTargetActor->state == 0x42)) {
+        if ((gGameMode == GAME_MODE_CAM_PATH && (gBehaviourAnimState->flags & 8)) || (gBehaviourTargetActor != NULL && gBehaviourTargetActor->state == 0x42)) {
             if (gCurrentActor->state >= 0x23 && gCurrentActor->state < 0x36) {
                 gCurrentActor->collisionMode = 1;
-                gCurrentActor->state = 0x3A;
+                gCurrentActor->state = ENEMY_DISENGAGE;
                 gCurrentActor->subState = 0;
             }
         }
         if (gActorGlobalState.heavyHitReceived) {
-            if (gCurrentActor->state != 0x39) {
+            if (gCurrentActor->state != ENEMY_SQUASHED) {
                 if (gBehaviourAnimState->flags & 0x800) {
                     gActorGlobalState.damaged = 1;
                 } else {
@@ -58,7 +97,7 @@ void behaviourFrameBegin(void) {
                     gCurrentActor->callbackMask = 0;
                     gCurrentActor->flags &= 0xFFFD7FFF;
                     gCurrentActor->collisionMode = 1;
-                    gCurrentActor->state = 0x39;
+                    gCurrentActor->state = ENEMY_SQUASHED;
                     gCurrentActor->subState = 0;
                     actorScriptStart(gCurrentActor, gBehaviourAnimState->animId2);
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x16, 0xFF, 0x7F, 0x14);
@@ -71,18 +110,18 @@ void behaviourFrameBegin(void) {
                 gActorGlobalState.damaged = 1;
             }
         }
-        if (gCurrentMap == 0x30) {
+        if (gCurrentMap == MAP_FUNGI_FOREST) {
             if (gBehaviourTargetActor->collisionFlags & 1) {
                 if ((((PlayerState *)gBehaviourTargetActor->customState)->stateFlags ^ ((PlayerState *)gBehaviourTargetActor->customState)->prevStateFlags) & 0x100000) {
                     sfxStopSlotSound(gCurrentActor, 0);
-                    gCurrentActor->state = 0;
+                    gCurrentActor->state = ENEMY_STAND;
                     gCurrentActor->subState = 0;
                     gActorGlobalState.damaged = 1;
                 }
             }
         }
     }
-    if (gCurrentActor->actorType != 0xAF && gCurrentActor->state == 0x37 && gCurrentActor->callbackMask != 0) {
+    if (gCurrentActor->actorType != 0xAF && gCurrentActor->state == ENEMY_DYING && gCurrentActor->callbackMask != 0) {
         gCurrentActor->callbackMask = 0;
     }
     collisionClearFlags();
@@ -105,7 +144,7 @@ void actorTurnTowardTarget(u8 mode, f32 targetX, f32 targetZ, u16 flags) {
     s32 pad;
 
     switch (mode) {
-        case 1:
+        case ENEMY_WANDER:
             if (gBehaviourWorkState->wanderTimer-- == 0) {
                 wanderDegrees = gBehaviourWorkState->wanderDegrees;
                 *targetYawPtr = *yawPtr + ((((randomNonNegative() >> 15) % (wanderDegrees * 2)) - wanderDegrees) << 15) / 0x168;
@@ -116,38 +155,38 @@ void actorTurnTowardTarget(u8 mode, f32 targetX, f32 targetZ, u16 flags) {
                 }
             }
             break;
-        case 0x24:
+        case ENEMY_IN_RANGE:
             *targetYawPtr = mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, targetX, targetZ);
             break;
-        case 2:
-        case 3:
-        case 4:
-        case 0x15:
-        case 0x23:
-        case 0x26:
-        case 0x33:
-        case 0x34:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
+        case ENEMY_LURK:
+        case ENEMY_ATTACHED:
+        case ENEMY_CHASE:
+        case ENEMY_SWOOP:
+        case ENEMY_CHARGE:
+        case ENEMY_APPROACH:
         case 0x42:
         case 0x45:
         case 0x5B:
             *targetYawPtr = mathAngleBetweenPoints2D(targetX, targetZ, gCurrentActor->x, gCurrentActor->z);
             break;
-        case 0x10:
+        case ENEMY_FLEE:
             *targetYawPtr = mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, targetX, targetZ);
             break;
-        case 0x35:
+        case ENEMY_SEARCH:
             if ((randomNonNegative() >> 15) % 0x1E == 0) {
                 gBehaviourWorkState->wanderAngle = (randomNonNegative() >> 15) % 0xB4;
             }
-        case 7:
+        case ENEMY_FLEE_TO_POINT:
             *targetYawPtr = mathAngleBetweenPoints2D(gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, gCurrentActor->x, gCurrentActor->z);
             break;
-        case 0:
+        case ENEMY_STAND:
             *targetYawPtr = *yawPtr;
             break;
     }
     yawDelta = mathAngleSignedDistance(*targetYawPtr, *yawPtr);
-    if (!(flags & 0x100) && mode != 0x37) {
+    if (!(flags & 0x100) && mode != ENEMY_DYING) {
         if (flags & 4) {
             turnRate = gBehaviourWorkState->turnRate;
         } else {
@@ -205,7 +244,7 @@ void behaviourCheckGroundImpactEffects(void) {
             if (collisionGetHazardFloorKind()) {
                 effectCreateAtPosition(&gEffectSpriteFireBurst, gCurrentActor->sub4->scaleY * 6.66666666999999968, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
             }
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             gEnemyDefeatCount++;
         }
     }
@@ -280,13 +319,13 @@ u32 actorMoveWithinZone(u8 state, f32 centerX, f32 centerZ, u16 flags, f32 floor
     if (!(gBehaviourAnimState->flags & 0x200)) {
         collisionSetQueryMode(2);
     }
-    if (gBehaviourZone->floorQueryMode == 1 && (state != 0x37 || !(gBehaviourAnimState->flags & 0x10))) {
+    if (gBehaviourZone->floorQueryMode == 1 && (state != ENEMY_DYING || !(gBehaviourAnimState->flags & 0x10))) {
         collisionSetQueryMode(1);
     }
     if (flags & 0x4000) {
         gCurrentActor->hasArcBounds = 0;
     }
-    if (state != 0x37 && !(gBehaviourWorkState->flags & 2)) {
+    if (state != ENEMY_DYING && !(gBehaviourWorkState->flags & 2)) {
         actorStepPhysics(gCurrentActor, gCurrentActor->moveYaw, gCurrentActor->yaw);
     }
     if (flags & 2) {
@@ -328,7 +367,7 @@ u32 actorMoveWithinZone(u8 state, f32 centerX, f32 centerZ, u16 flags, f32 floor
     if ((gBehaviourAnimState->flags & 0x20) || (gCurrentActor->collisionFlags & 0x40)) {
         return 0;
     }
-    if (state == 0x37 && (gBehaviourAnimState->flags & 0x10)) {
+    if (state == ENEMY_DYING && (gBehaviourAnimState->flags & 0x10)) {
         if (polygonContainsPoint2D(gCurrentActor->x, gCurrentActor->z, gBehaviourZone) == 0) {
             gCurrentActor->speedXZ = ((gCurrentActor->speedXZ >= 0.0f) ? 1 : -1) * 30;
         } else {
@@ -346,7 +385,7 @@ u32 actorMoveWithinZone(u8 state, f32 centerX, f32 centerZ, u16 flags, f32 floor
                     gBehaviourWorkState->wanderTimer = gBehaviourWorkState->wanderInterval * 4;
                 }
             }
-        } else if (state == 0x37 || state == 0) {
+        } else if (state == ENEMY_DYING || state == ENEMY_STAND) {
             gCurrentActor->speedXZ = 0.0f;
             gCurrentActor->x = gBehaviourWorkState->lastValidX;
             gCurrentActor->z = gBehaviourWorkState->lastValidZ;
@@ -450,24 +489,24 @@ extern EffectGridAsset gEffectSpriteSparklePurple;
 void behaviourUpdateContactAndState(s32 scriptId) {
     actorUpdatePrevContactFlags(gCurrentActor);
     switch (gCurrentActor->state) {
-        case 9:
+        case ENEMY_WANDER_RANDOM_SPEED:
             gBehaviourAnimState->flags |= 0x2040;
             gBehaviourAnimState->flags &= 0xFFF7;
             gBehaviourWorkState->wanderTimer = 0x64;
-            gCurrentActor->state = 1;
+            gCurrentActor->state = ENEMY_WANDER;
             gCurrentActor->subState = 0;
             gCurrentActor->speedXZ = (randomNonNegative() >> 15) % 50 + 60;
             break;
-        case 8:
+        case ENEMY_FOLLOW_PATH:
             switch (gCurrentActor->subState) {
-                case 0:
+                case PATH_STEP_START:
                     gCurrentActor->pathHandle = pathPlaybackStart(gCurrentActor, gBehaviourExtraState->yaw, 0, 0.0f, 0.0f, 0.0f, 0);
                     pathPlaybackSetSpeed(gCurrentActor->pathHandle, gBehaviourExtraState->targetSpeed * 0.1);
                     pathPlaybackSetLooping(gCurrentActor->pathHandle, 1);
                     pathPlaybackSetLoopLimit(gCurrentActor->pathHandle, -1);
                     pathPlaybackSetActive(gCurrentActor->pathHandle, 1);
                     gCurrentActor->subState++;
-                case 1:
+                case PATH_STEP_FOLLOW:
                     pathPlaybackAdvance(gCurrentActor->pathHandle);
                     pathPlaybackGetPosition(gCurrentActor->pathHandle, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
                     if (gBehaviourAnimState->animSpeedScale != 0.0f) {
@@ -480,76 +519,76 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                     break;
             }
             break;
-        case 0x1C:
+        case ENEMY_PERCH:
             switch (gCurrentActor->subState) {
-                case 0:
+                case PERCH_STEP_FIND:
                     if (zoneFindBestReachablePoint(2, gCurrentActor, gBehaviourZone, &gBehaviourWorkState->targetX, &gBehaviourWorkState->targetY, &gBehaviourWorkState->targetZ) == 0) {
                         gCurrentActor->state = gBehaviourExtraState->actorState;
                         gCurrentActor->subState = 0;
                         break;
                     }
-                    gCurrentActor->subState = 1;
-                case 1:
-                    actorPitchEaseTowardPoint(2, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x1E, 3.3f, 100.0f, 0x2240);
+                    gCurrentActor->subState = PERCH_STEP_FLY;
+                case PERCH_STEP_FLY:
+                    actorPitchEaseTowardPoint(ENEMY_PATROL_LOOP, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x1E, 3.3f, 100.0f, 0x2240);
                     if ((gCurrentActor->z - gBehaviourWorkState->targetZ) * (gCurrentActor->z - gBehaviourWorkState->targetZ) + ((gCurrentActor->x - gBehaviourWorkState->targetX) * (gCurrentActor->x - gBehaviourWorkState->targetX) + (gCurrentActor->y - gBehaviourWorkState->targetY) * (gCurrentActor->y - gBehaviourWorkState->targetY)) < 225.0f) {
                         actorScriptStart(gCurrentActor, gBehaviourAnimState->animId0);
-                        gCurrentActor->subState = 2;
+                        gCurrentActor->subState = PERCH_STEP_REST;
                     }
                     break;
-                case 2:
+                case PERCH_STEP_REST:
                     if ((randomNonNegative() >> 15) % 1000 >= 996) {
                         actorScriptStart(gCurrentActor, gBehaviourAnimState->animId2);
-                        gCurrentActor->subState = 3;
+                        gCurrentActor->subState = PERCH_STEP_TAKE_OFF;
                     }
                     break;
-                case 4:
+                case PERCH_STEP_END:
                     actorSetDefaultState(gBehaviourAnimState->animId1);
                     break;
             }
             break;
-        case 0x39:
+        case ENEMY_SQUASHED:
             scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
             switch (gCurrentActor->subState) {
-                case 0:
-                    actorMoveWithinZone(0, 0.0f, 0.0f, 0x202, 0.0f);
+                case SQUASH_STEP_FLATTEN:
+                    actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x202, 0.0f);
                     gCurrentActor->sub4->scaleY *= 0.7;
                     gCurrentActor->sub4->scaleX *= 1.07;
                     gCurrentActor->sub4->scaleZ *= 1.07;
                     if (gCurrentActor->sub4->scaleY < 0.01) {
-                        gCurrentActor->subState = 1;
+                        gCurrentActor->subState = SQUASH_STEP_FADE;
                     }
                     break;
-                case 1:
+                case SQUASH_STEP_FADE:
                     behaviourFadeOutWithinZone(0xA);
                     break;
-                case 2:
-                    gCurrentActor->state = 0x40;
+                case SQUASH_STEP_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     gEnemyDefeatCount++;
                     break;
             }
             break;
-        case 0:
-            actorMoveWithinZone(0, 0.0f, 0.0f, 0x202, 0.0f);
+        case ENEMY_STAND:
+            actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x202, 0.0f);
             if (gCurrentActor->subState == 0) {
                 actorSetTargetSpeed(gCurrentActor, 0);
                 actorScriptStart(gCurrentActor, gBehaviourAnimState->animId0);
                 gCurrentActor->subState = 1;
             }
-            actorTrackBoneTowardTarget(0);
+            actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
             break;
-        case 0x19:
-            actorMoveWithinZone(0, 0.0f, 0.0f, 0x202, 0.0f);
+        case ENEMY_WAYPOINT_PAUSE:
+            actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x202, 0.0f);
             if (gBehaviourWorkState->timer % 15 == 0) {
                 gBehaviourWorkState->wanderAngle = (randomNonNegative() >> 15) % 180;
             }
-            actorTrackBoneTowardTarget(2);
+            actorTrackBoneTowardTarget(HEAD_TRACK_LOOK_AROUND);
             switch (gCurrentActor->subState) {
-                case 0:
+                case PAUSE_STEP_START:
                     actorSetTargetSpeed(gCurrentActor, 0);
                     actorScriptStart(gCurrentActor, gBehaviourAnimState->animId0);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = PAUSE_STEP_WAIT;
                     break;
-                case 1:
+                case PAUSE_STEP_WAIT:
                     if (gBehaviourWorkState->timer != 0) {
                         gBehaviourWorkState->timer--;
                     } else {
@@ -558,27 +597,27 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                     break;
             }
             break;
-        case 0x17:
+        case ENEMY_LEAP_IN:
             if ((gCurrentActor->contactFlags & 1) || gCurrentActor->hasArcBounds != 0) {
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->chaseSpeed);
                 gCurrentActor->speedXZ = gBehaviourWorkState->targetSpeed;
                 gBehaviourWorkState->flags &= 0xFFFD;
-                gCurrentActor->state = 0x23;
+                gCurrentActor->state = ENEMY_CHASE;
                 gCurrentActor->subState = 0;
                 actorScriptStart(gCurrentActor, gBehaviourAnimState->animId2);
             } else {
                 gCurrentActor->yaw += gCurrentActor->speedXZ * 2;
-                actorMoveWithinZone(0x17, 0.0f, 0.0f, (gBehaviourWorkState->flags & 2) ? 0x1020 : 0x20, 0.0f);
+                actorMoveWithinZone(ENEMY_LEAP_IN, 0.0f, 0.0f, (gBehaviourWorkState->flags & 2) ? 0x1020 : 0x20, 0.0f);
             }
             break;
-        case 0x3A:
+        case ENEMY_DISENGAGE:
             if (gCurrentActor->subState == 0) {
                 if (gActorGlobalState.damaged == 0) {
                     scriptSetActorRampTarget(gCurrentActor, 0.0f, 8.0f);
                     actorSetTargetSpeed(gCurrentActor, 0);
                 }
                 gCurrentActor->subState++;
-            } else if (gGameMode == 0 && gBehaviourTargetActor->state != 0x42) {
+            } else if (gGameMode == GAME_MODE_PLAY && gBehaviourTargetActor->state != 0x42) {
                 gCurrentActor->interactionType = 1;
                 gCurrentActor->collisionMode = 0x24;
                 gCurrentActor->state = gBehaviourExtraState->actorState;
@@ -588,7 +627,7 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
             }
             break;
-        case 0x16:
+        case ENEMY_SPIN_RISE:
             if (gCurrentActor->subState == 0) {
                 gCurrentActor->subState++;
             } else {
@@ -597,13 +636,13 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                     gCurrentActor->y += 1.0f;
                 }
                 if (gPrimaryPlayerActor->state != 0x67) {
-                    actorQueueDelayedCallback(gCurrentActor, 0, 8, 0, 0, 0, 1);
+                    actorQueueDelayedCallback(gCurrentActor, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0, 1);
                 }
             }
             break;
-        case 0x36:
+        case ENEMY_EMERGE:
             switch (gCurrentActor->subState) {
-                case 0:
+                case EMERGE_STEP_SINK:
                     gCurrentActor->flags &= ~0x28000;
                     gCurrentActor->callbackMask &= ~0x8000;
                     gCurrentActor->alpha = 0;
@@ -613,7 +652,7 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                     gCurrentActor->soundTimer = 0;
                     gCurrentActor->subState++;
                     break;
-                case 1:
+                case EMERGE_STEP_RISE:
                     effectSetCallback(effectSinkBySpeedUpdate);
                     effectSetDepth(1);
                     effectSetSpeed(-40 - (randomNonNegative() >> 15) % 10000 % 120);
@@ -643,14 +682,14 @@ void behaviourUpdateContactAndState(s32 scriptId) {
                     break;
             }
             break;
-        case 0x3D:
-            actorSetBehaviourState(0x3F, 0, scriptId);
+        case ENEMY_HOLD_ENTER:
+            actorSetBehaviourState(ENEMY_HOLD, 0, scriptId);
             break;
-        case 0x3E:
-            actorSetBehaviourState(1, gBehaviourExtraState->targetSpeed, scriptId);
+        case ENEMY_WANDER_RESUME:
+            actorSetBehaviourState(ENEMY_WANDER, gBehaviourExtraState->targetSpeed, scriptId);
             break;
-        case 0x3F:
-            actorTrackBoneTowardTarget(0);
+        case ENEMY_HOLD:
+            actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
             break;
     }
 }
@@ -664,30 +703,30 @@ u8 behaviourCheckTargetCollisionMode(u8 checkMode, u8 *outTarget) {
 
     *outTarget = 1;
     if (gCurrentActor->collisionFlags & 2) {
-        if (gCurrentActor->state != 0x15 &&
-            ((gBehaviourTargetActor->actorType == 6 && gPlayerSlots->sizeMode == 2 && gPlayerCount == 1) ||
+        if (gCurrentActor->state != ENEMY_ATTACHED &&
+            ((gBehaviourTargetActor->actorType == ACTOR_PLAYER_CHUNKY && gPlayerSlots->sizeMode == 2 && gPlayerCount == 1) ||
              ((gBehaviourTargetActor->collisionFlags & 1) && (playerState->stateFlags & 0x10)))) {
-            nextState = 7;
-        } else if (gBehaviourWorkState->engageState == 7 && checkMode != 0 && !(gBehaviourWorkState->flags & 0x200) && gBehaviourWorkState->searchTimer == 0) {
+            nextState = ENEMY_FLEE_TO_POINT;
+        } else if (gBehaviourWorkState->engageState == ENEMY_FLEE_TO_POINT && checkMode != 0 && !(gBehaviourWorkState->flags & 0x200) && gBehaviourWorkState->searchTimer == 0) {
             gBehaviourWorkState->searchTimer = 0x10;
             if (zoneFindBestReachablePoint(0x81, gCurrentActor, gBehaviourZone, &gBehaviourWorkState->targetX, &gBehaviourWorkState->targetY, &gBehaviourWorkState->targetZ) == 0) {
-                nextState = 0x10;
+                nextState = ENEMY_FLEE;
             } else {
-                nextState = 7;
+                nextState = ENEMY_FLEE_TO_POINT;
             }
         } else {
             if (gBehaviourWorkState->searchTimer != 0) {
                 gBehaviourWorkState->searchTimer--;
             }
             if ((gBehaviourTargetActor->collisionFlags & 1) && playerState->surfaceTimer != 0 && !(gGlobalOverlayFlags & 0x100000)) {
-                nextState = 1;
+                nextState = ENEMY_WANDER;
                 *outTarget = 0;
             } else if (gBehaviourWorkState->flags & 0x400) {
                 nextState = gBehaviourWorkState->engageState;
             } else {
                 defaultState = gBehaviourExtraState->actorState;
-                if (defaultState == 7) {
-                    nextState = 1;
+                if (defaultState == ENEMY_FLEE_TO_POINT) {
+                    nextState = ENEMY_WANDER;
                 } else {
                     nextState = defaultState;
                 }
@@ -696,17 +735,17 @@ u8 behaviourCheckTargetCollisionMode(u8 checkMode, u8 *outTarget) {
     } else {
         nextState = gBehaviourExtraState->actorState;
     }
-    if (nextState == 9) {
-        nextState = 1;
+    if (nextState == ENEMY_WANDER_RANDOM_SPEED) {
+        nextState = ENEMY_WANDER;
     }
     return nextState;
 }
 
 
 void behaviourSetChaseState(u8 state, u8 speed, s32 scriptId) {
-    if (state == 7) {
+    if (state == ENEMY_FLEE_TO_POINT) {
         if (zoneFindBestReachablePoint(1, gCurrentActor, gBehaviourZone, &gBehaviourWorkState->targetX, &gBehaviourWorkState->targetY, &gBehaviourWorkState->targetZ) == 0) {
-            state = 0x10;
+            state = ENEMY_FLEE;
             actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->chaseSpeed);
         }
     }
@@ -754,18 +793,18 @@ void enemyAggroStateUpdate(s32 aggroDist, s32 returnScriptId, s32 chaseScriptId)
     type = ret;
     if (ang != 0) {} // FAKE: class-2 dead use of ang reorders colouring (Q0589)
     switch (gCurrentActor->state) {
-        case 1:
-        case 2:
-        case 3:
+        case ENEMY_WANDER:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             if (gCurrentActor->sub4->animId == gBehaviourAnimState->animId0) {
                 actorScriptStart(gCurrentActor, gBehaviourAnimState->animId1);
             }
             if (gBehaviourWorkState->targetSpeed != gBehaviourExtraState->targetSpeed) {
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
             }
-        case 4:
-        case 0x11:
-        case 0x19:
+        case ENEMY_LURK:
+        case ENEMY_IDLE_ANIM:
+        case ENEMY_WAYPOINT_PAUSE:
             if ((near & 0xFF) && (gCurrentActor->flags & 0x100) && (hasTarget != 0) && (gBehaviourWorkState->flags & 0x400)) { // ORIG: target masks near (word slot 64(sp)) with andi t9,t4,0xff at 0x305c/0x3080 before this test; plain near drops all four andi (157 lines)
                 if (gBehaviourWorkState->flags & 0x800) {
                     if (behaviourIsTargetWithinAngle(0x2710) != 0) {
@@ -779,20 +818,20 @@ void enemyAggroStateUpdate(s32 aggroDist, s32 returnScriptId, s32 chaseScriptId)
                 }
             }
             break;
-        case 0x34:
+        case ENEMY_APPROACH:
             range = CURRENT_TWO_COMPONENT_ACTOR->secondComponent;
             if (dist < *range) {
-                actorSetBehaviourState(0x24, 0, returnScriptId);
+                actorSetBehaviourState(ENEMY_IN_RANGE, 0, returnScriptId);
                 return;
             }
-        case 0x23:
+        case ENEMY_CHASE:
             if ((ret ^ 0) != gBehaviourWorkState->chaseState && (hasTarget == 0 || (s32)ret >= 7)) { // FAKE: the uxor makes ret an op, so the chaseState load is the first beq operand (beq t5,v0 at 0x3170); u32 ret + (s32) keeps the call result in v0 for the signed slti at 0x317c (Q1524)
                 behaviourSetChaseState(type, gBehaviourExtraState->chaseSpeed, chaseScriptId);
                 return;
             }
             if (near & 0xFF) { // ORIG: andi t7,t4,0xff at 0x3168
                 if (!(gBehaviourWorkState->flags & 0x400)) {
-                    actorSetBehaviourState(0x35, (gBehaviourExtraState->targetSpeed * 0.667), returnScriptId);
+                    actorSetBehaviourState(ENEMY_SEARCH, (gBehaviourExtraState->targetSpeed * 0.667), returnScriptId);
                     gBehaviourWorkState->searchTimer = 0x3C;
                     gBehaviourWorkState->targetX = gBehaviourTargetActor->prevX;
                     gBehaviourWorkState->targetY = gBehaviourTargetActor->prevY;
@@ -808,21 +847,21 @@ void enemyAggroStateUpdate(s32 aggroDist, s32 returnScriptId, s32 chaseScriptId)
                 return;
             }
             break;
-        case 0x33:
+        case ENEMY_CHARGE:
             if ((!(near & 0xFF) || !(gBehaviourWorkState->flags & 0x400)) && (gCurrentActor->contactFlags & 1)) { // ORIG: andi t7,t4,0xff at 0x32d8
                 actorSetBehaviourState(gBehaviourExtraState->actorState, gBehaviourExtraState->targetSpeed, returnScriptId);
                 return;
             }
             break;
-        case 7:
+        case ENEMY_FLEE_TO_POINT:
             if ((SQ(gCurrentActor->z - gBehaviourWorkState->targetZ) + SQ(gCurrentActor->x - gBehaviourWorkState->targetX)) < 400.0f) {
                 if (!(gBehaviourWorkState->flags & 0x80)) {
                     actorSetDefaultState(gBehaviourAnimState->animId1);
                 } else {
-                    behaviourSetChaseState(7, gBehaviourExtraState->chaseSpeed, chaseScriptId);
+                    behaviourSetChaseState(ENEMY_FLEE_TO_POINT, gBehaviourExtraState->chaseSpeed, chaseScriptId);
                 }
             }
-        case 0x10:
+        case ENEMY_FLEE:
             if (type != gBehaviourWorkState->chaseState) {
                 behaviourSetChaseState(type, gBehaviourExtraState->chaseSpeed, chaseScriptId);
             }
@@ -836,7 +875,7 @@ void enemyAggroStateUpdate(s32 aggroDist, s32 returnScriptId, s32 chaseScriptId)
                 return;
             }
             break;
-        case 0x35:
+        case ENEMY_SEARCH:
             if (gBehaviourWorkState->flags & 0x400) {
                 actorSetBehaviourState(type, gBehaviourExtraState->chaseSpeed, chaseScriptId);
                 return;
@@ -923,11 +962,11 @@ u8 patrolPathStep(u8 state, u8 flags) {
             gBehaviourWorkState->targetY = y;
             gBehaviourWorkState->targetZ = z;
             break;
-        case 2:
-        case 0x26:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_SWOOP:
         case 0x60:
             if (moved) {
-                if (type == 6) {
+                if (type == WAYPOINT_JUMP) {
                     gBehaviourWorkState->waypointIndex = gBehaviourZone->entries[key].height;
                 } else if (idx + 1 < gBehaviourExtraState->pathCount) {
                     gBehaviourWorkState->waypointIndex = idx + 1;
@@ -940,7 +979,7 @@ u8 patrolPathStep(u8 state, u8 flags) {
                 gBehaviourWorkState->targetZ = z;
             }
             break;
-        case 3:
+        case ENEMY_PATROL_PINGPONG:
             if (moved) {
                 if (dir) {
                     if (idx > 0) {
@@ -967,7 +1006,7 @@ u8 patrolPathStep(u8 state, u8 flags) {
     if (moved) {
         gBehaviourWorkState->flags |= 4;
         switch (type) {
-            case 1:
+            case WAYPOINT_TELEPORT:
                 nextKey = gBehaviourAnimState->path[idx][0];
                 angle = patrolGetTargetAngle();
                 gCurrentActor->moveYaw = angle;
@@ -976,33 +1015,33 @@ u8 patrolPathStep(u8 state, u8 flags) {
                 gCurrentActor->y = gBehaviourZone->entries[nextKey].y;
                 gCurrentActor->z = gBehaviourZone->entries[nextKey].z;
                 break;
-            case 2:
-                gCurrentActor->state = 0x26;
+            case WAYPOINT_SWOOP:
+                gCurrentActor->state = ENEMY_SWOOP;
                 gCurrentActor->subState = 0;
                 break;
-            case 4:
-                gCurrentActor->state = 0x19;
+            case WAYPOINT_PAUSE:
+                gCurrentActor->state = ENEMY_WAYPOINT_PAUSE;
                 gCurrentActor->subState = 0;
                 gBehaviourWorkState->timer = gBehaviourZone->entries[key].height;
                 break;
-            case 5:
+            case WAYPOINT_SET_SPEED:
                 actorSetTargetSpeed(gCurrentActor, gBehaviourZone->entries[key].height);
                 break;
-            case 7:
-                gCurrentActor->state = 0x3B;
+            case WAYPOINT_DESPAWN:
+                gCurrentActor->state = ENEMY_DESPAWN;
                 moved = 0;
                 break;
             case 8:
                 gCurrentActor->state = 0x13;
                 gCurrentActor->subState = 0;
                 break;
-            case 3:
+            case WAYPOINT_KILL:
                 if (gCurrentActor->actorType == 0xAF) {
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = ENEMY_DYING;
                     gCurrentActor->subState = 0;
                 }
                 gEnemyDefeatCount++;
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
                 break;
         }
     } else {
@@ -1032,7 +1071,7 @@ void behaviourCalculateDamageForce(Actor *attacker, s32 scriptId) {
                 gCurrentActor->moveYaw += 0x800;
             }
         }
-        actorSetBehaviourState(0x37, 0, scriptId);
+        actorSetBehaviourState(ENEMY_DYING, 0, scriptId);
         rounded = (f + 0.5);
         cur = attacker->speedXZ;
         x = 66.0f * rounded;
@@ -1041,7 +1080,7 @@ void behaviourCalculateDamageForce(Actor *attacker, s32 scriptId) {
             gCurrentActor->speedXZ = gCurrentActor->speedXZ * (attacker->sub4->scaleY / 0.15);
         }
     } else {
-        actorSetBehaviourState(0x37, 0, scriptId);
+        actorSetBehaviourState(ENEMY_DYING, 0, scriptId);
         gCurrentActor->speedXZ = -60.0f;
     }
     gCurrentActor->callbackMask &= mask;
@@ -1050,14 +1089,14 @@ void behaviourCalculateDamageForce(Actor *attacker, s32 scriptId) {
         behaviourSpawnPuffParticle();
     }
     gEnemyDefeatCount++;
-    if (gCurrentMap == 0xBF) {
+    if (gCurrentMap == MAP_RAMBI_BONUS) {
         func_8002D7E8(gCurrentActor->actorType);
     }
 }
 
 void behaviourSetFloorAndState40(void) {
     gCurrentActor->collisionMode = 1;
-    gCurrentActor->state = 0x40;
+    gCurrentActor->state = ENEMY_DEAD;
     gEnemyDefeatCount++;
 }
 
@@ -1088,13 +1127,13 @@ void behaviourAddSlotQueueValueB(s32 value) {
     u8 cnt;
     s16 i;
 
-    if (slotQueueGetValue(0xB, gCurrentPlayerIndex) >= 4) {
+    if (slotQueueGetValue(SLOT_MINIGAME_COINS, gCurrentPlayerIndex) >= 4) {
         cnt = 3;
     } else {
-        cnt = slotQueueGetValue(0xB, gCurrentPlayerIndex);
+        cnt = slotQueueGetValue(SLOT_MINIGAME_COINS, gCurrentPlayerIndex);
     }
-    slotQueueAddValue(0xB, gCurrentPlayerIndex, -cnt);
-    slotQueueUpdate(0xB, 0, 0);
+    slotQueueAddValue(SLOT_MINIGAME_COINS, gCurrentPlayerIndex, -cnt);
+    slotQueueUpdate(SLOT_MINIGAME_COINS, 0, 0);
     sfxAllocateChannel(0x41, 1.0f);
     for (i = 0; i < cnt; i++) {
         actorSpawnNodeEntryScaled(0x36, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y, gPrimaryPlayerActor->z, gPrimaryPlayerActor->yaw + i * 200 - 200, 1, -1, 0);
@@ -1102,7 +1141,7 @@ void behaviourAddSlotQueueValueB(s32 value) {
 }
 
 void behaviourFadeOutWithinZone(u8 step) {
-    actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x32, 0.0f);
+    actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x32, 0.0f);
     gCurrentActor->alpha -= step;
     if (gCurrentActor->alpha < 0) {
         gCurrentActor->subState++;

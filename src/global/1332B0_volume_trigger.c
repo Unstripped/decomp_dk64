@@ -13,7 +13,7 @@ extern void *gPlayerSlots;
 u8 playerIsAirborne(void) {
     Actor *player = gPrimaryPlayerActor;
 
-    return !(player->contactFlags & 1) && !(player->attachMode == 1) && !(player->state == 0x63);
+    return !(player->contactFlags & 1) && !(player->attachMode == 1) && !(player->state == PLAYER_STATE_THRUST_FLIGHT);
 }
 
 // One action a volume trigger fires: an 8-byte callback payload sent to the actor of a hook.
@@ -181,10 +181,10 @@ void volumeTriggerUpdateAll(void) {
     for (k = 0; k < gActorGlobalState.volumeTriggerQueueCount; k++) {
         idPtr = gActorGlobalState.volumeTriggerQueueId[k];
         switch (gActorGlobalState.volumeTriggerQueueOp[k]) {
-            case 1:
+            case VOLUME_TRIGGER_ENABLE:
                 volumeTriggerSetEnabled(*idPtr, 1);
                 break;
-            case 2:
+            case VOLUME_TRIGGER_DISABLE:
                 volumeTriggerSetEnabled(*idPtr, 0);
                 break;
         }
@@ -197,7 +197,7 @@ void volumeTriggerUpdateAll(void) {
                     continue;
                 }
                 delayed = gVolumeTriggerHooks[e->def.actions[j].hookIndex].actorType == 0xA ? 1 : 0;
-                actorAppendCallbackMemcpy8(gCurrentActor, gVolumeTriggerHooks[e->def.actions[j].hookIndex].actor, 0x01000000, gVolumeTriggerHooks[e->def.actions[j].hookIndex].subtype, e->def.actions[j].payload, delayed);
+                actorAppendCallbackMemcpy8(gCurrentActor, gVolumeTriggerHooks[e->def.actions[j].hookIndex].actor, ACTOR_CB_VOLUME_TRIGGER, gVolumeTriggerHooks[e->def.actions[j].hookIndex].subtype, e->def.actions[j].payload, delayed);
                 gVolumeTriggerFiredX = e->def.x;
                 gVolumeTriggerFiredY = e->def.y;
                 gVolumeTriggerFiredZ = e->def.z;

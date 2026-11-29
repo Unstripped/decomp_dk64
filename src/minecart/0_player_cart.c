@@ -173,8 +173,8 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
     flags = gCurrentActor->flags;
     if (!(flags & 0x10)) {
         gCurrentActor->flags = flags | 0x1400;
-        if (gCurrentMap == 6 || gCurrentMap == 0x37 || gCurrentMap == 0x6A) {
-            slotQueueUpdate(0xB, 1, 0);
+        if (gCurrentMap == MAP_JUNGLE_JAPES_MINECART || gCurrentMap == MAP_FUNGI_FOREST_MINECART || gCurrentMap == MAP_CREEPY_CASTLE_MINECART) {
+            slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             gMinigameCoinCount = 0;
         }
     }
@@ -206,7 +206,7 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
     case 2:
         actorGetNodePos(gCurrentActor, 9, &cart->rider->x, &cart->rider->y, &cart->rider->z);
         gCurrentActor->state++;
-        if (gCurrentActor->yawSpeed == 0 && gCurrentMap != 6) {
+        if (gCurrentActor->yawSpeed == 0 && gCurrentMap != MAP_JUNGLE_JAPES_MINECART) {
             gCurrentActor->yawSpeed = 2;
         }
         /* fallthrough */
@@ -258,7 +258,7 @@ void minecartUpdateHeadlightAndSpeed(void) {
         cart->tiltAccel = 0.1f;
         cart->tiltRateMax = 5.0f;
     }
-    minecartPlayerCartUpdate(1, (gCurrentMap == 6) ? sMinecartRouteMap06 : sMinecartDefaultRoute, 0x7FFF, 0x23);
+    minecartPlayerCartUpdate(1, (gCurrentMap == MAP_JUNGLE_JAPES_MINECART) ? sMinecartRouteMap06 : sMinecartDefaultRoute, 0x7FFF, 0x23);
     minecartUpdateHeadlight();
 }
 
@@ -589,7 +589,7 @@ void minecartFollowTrack(MinecartCart *cart, s16 yawDeltaOverride, u8 maxTiltLim
         if (gActivePlayerState->cartDamage != 0 && cart->rider == gPrimaryPlayerActor) {
             cart->laneOffset = gActivePlayerState->cartDamage;
             gActivePlayerState->cartDamage = 0;
-        } else if (gCurrentMap == 0x6A) {
+        } else if (gCurrentMap == MAP_CREEPY_CASTLE_MINECART) {
             gCurrentActor->movePitch = 0x1E;
             cart->junctionBlend = 0.0f;
             if (*cart->routeCursor & 0x80) {

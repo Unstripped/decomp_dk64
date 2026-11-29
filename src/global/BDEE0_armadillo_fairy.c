@@ -22,6 +22,22 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum ToppleStep {
+    TOPPLE_STEP_WOBBLE = 0,
+    TOPPLE_STEP_FALL = 1,
+    TOPPLE_STEP_DOWN = 2
+};
+
+enum PuffParticleMotion {
+    PUFF_MOTION_RISE = 0,
+    PUFF_MOTION_SINK = 1
+};
+
+enum ArmadilloStopStep {
+    ARMADILLO_STOP_SPIN = 0,
+    ARMADILLO_STOP_PAUSE = 1
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -62,19 +78,19 @@ void behaviourArmadilloPatrol(void) {
         actorClearNodeFlag(gCurrentActor, 4);
         *rollState = gBehaviourExtraState->unkAWide * 10;
     }
-    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != 0x37) {
+    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != ENEMY_DYING) {
         gBehaviourWorkState->timer = 0x1388;
         behaviourCalculateDamageForce(gActorGlobalState.targetActor, 0x327);
         gCurrentActor->callbackMask &= 0xFFFF7FFF;
     } else if (gActorGlobalState.bossFightPhase == 4) {
-        behaviourSpawnExplosionAndSound(0x325, 0x31, gActorGlobalState.targetActor);
+        behaviourSpawnExplosionAndSound(0x325, ENEMY_KNOCKBACK, gActorGlobalState.targetActor);
     } else if (gActorGlobalState.bossFightPhase == 5) {
-        behaviourSpawnExplosionAndSound(0x326, 0x31, gActorGlobalState.targetActor);
+        behaviourSpawnExplosionAndSound(0x326, ENEMY_KNOCKBACK, gActorGlobalState.targetActor);
     }
     switch (gCurrentActor->state) {
     case 0x18:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMADILLO_STOP_SPIN:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -83,13 +99,13 @@ void behaviourArmadilloPatrol(void) {
             }
             gCurrentActor->sub4->boneRotations->rotZ += 0x7D0;
             break;
-        case 1:
+        case ARMADILLO_STOP_PAUSE:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
                 break;
             }
             if (gBehaviourWorkState->countdown != 0) {
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = ARMADILLO_STOP_SPIN;
                 gBehaviourWorkState->countdown--;
                 gBehaviourWorkState->timer = 0xA;
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1BA, 0x96, 0x7F, 0);
@@ -99,25 +115,25 @@ void behaviourArmadilloPatrol(void) {
             break;
         }
         break;
-    case 0x31:
+    case ENEMY_KNOCKBACK:
         if ((gCurrentActor->subState != 0) || (gCurrentActor->sub4->model->speed == 0.0f)) {
             actorSetDefaultState(0x322);
         }
-        actorMoveWithinZone(0, 0.0f, 0.0f, 0x4300, 0.0f);
+        actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x4300, 0.0f);
         break;
-    case 0x11:
+    case ENEMY_IDLE_ANIM:
         switch (gCurrentActor->subState) {
-        case 0:
+        case IDLE_STEP_START:
             actorSetTargetSpeed(gCurrentActor, 0);
             actorScriptStart(gCurrentActor, 0x321);
             gCurrentActor->subState++;
-        case 1:
+        case IDLE_STEP_SLOW:
             actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
             if (gCurrentActor->speedXZ < 1.0f) {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case IDLE_STEP_WAIT:
             behaviourUpdateShadowAlpha();
             if ((randomNonNegative() >> 15) % 1000 >= 0x3E4) {
                 actorSetDefaultState(0x322);
@@ -125,40 +141,40 @@ void behaviourArmadilloPatrol(void) {
             break;
         }
         break;
-    case 0x27:
+    case ENEMY_ATTACK:
         gCurrentActor->sub4->boneRotations->rotZ -= gCurrentActor->speedXZ * 50.0f;
-        actorMoveWithinZone(0x23, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
+        actorMoveWithinZone(ENEMY_CHASE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
         switch (gCurrentActor->subState) {
-        case 0:
+        case ACTION_STEP_START:
             actorSetTargetSpeed(gCurrentActor, 0);
             actorScriptStart(gCurrentActor, 0x324);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ACTION_STEP_WINDUP;
             break;
-        case 2:
+        case ACTION_STEP_ACTIVE:
             gCurrentActor->interactionType = 2;
             break;
-        case 3:
+        case ACTION_STEP_RECOVER:
             gCurrentActor->interactionType = 1;
             break;
-        case 4:
+        case ACTION_STEP_END:
             actorSetDefaultState(0x322);
             break;
         }
         break;
-    case 1:
+    case ENEMY_WANDER:
         if (behaviourCheckRandomAnimTrigger() != 0) {
-            gCurrentActor->state = 0x11;
+            gCurrentActor->state = ENEMY_IDLE_ANIM;
             gCurrentActor->subState = 0;
         }
-    case 0x23:
+    case ENEMY_CHASE:
         if (gActorGlobalState.bossFightPhase == 2) {
             if (behaviourIsTargetWithinAngle(0x2710) != 0) {
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = ENEMY_ATTACK;
                 gCurrentActor->subState = 0;
             }
         }
-    case 0x10:
-        if ((gCurrentActor->state != 0x11) && (gCurrentActor->state != 0x27)) {
+    case ENEMY_FLEE:
+        if ((gCurrentActor->state != ENEMY_IDLE_ANIM) && (gCurrentActor->state != ENEMY_ATTACK)) {
             if (gCurrentActor->subState == 0) {
                 *rollState = gBehaviourExtraState->unkAWide * 2;
                 gCurrentActor->subState = 1;
@@ -182,34 +198,34 @@ void behaviourArmadilloPatrol(void) {
         gCurrentActor->sub4->boneRotations->rotZ -= gCurrentActor->speedXZ * 50.0f;
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, animFlags, 0.0f);
         break;
-    case 2:
-    case 3:
-    case 7:
-    case 0x35:
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
+    case ENEMY_FLEE_TO_POINT:
+    case ENEMY_SEARCH:
         actorMoveWithinZone(gCurrentActor->state, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
         break;
-    case 0x37:
+    case ENEMY_DYING:
         gCurrentActor->sub4->boneRotations->rotZ -= gBehaviourWorkState->timer;
         if (gBehaviourWorkState->timer != 0) {
             gBehaviourWorkState->timer -= 0x32;
         }
         switch (gCurrentActor->subState) {
-        case 0:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x200, 0.0f);
+        case DYING_STEP_KNOCKBACK:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x200, 0.0f);
             break;
-        case 1:
+        case DYING_STEP_DROP:
             sfxSpawnTableNodes(gCurrentActor);
             gCurrentActor->subState++;
-        case 2:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x200, 0.0f);
+        case DYING_STEP_FADE:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x200, 0.0f);
             behaviourFadeOutWithinZone(8);
             break;
-        case 3:
-            gCurrentActor->state = 0x40;
+        case DYING_STEP_GONE:
+            gCurrentActor->state = ENEMY_DEAD;
             break;
         }
         break;
-    case 0x40:
+    case ENEMY_DEAD:
         break;
     default:
         behaviourUpdateContactAndState(0x322);
@@ -229,12 +245,12 @@ void behaviourArmadilloPatrol(void) {
         sfxStopSlotSound(gCurrentActor, 1);
     }
     switch (gCurrentActor->state) {
-    case 0x31:
-    case 0x37:
-    case 0x40:
+    case ENEMY_KNOCKBACK:
+    case ENEMY_DYING:
+    case ENEMY_DEAD:
         break;
-    case 2:
-    case 3:
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
         patrolPathStep(gCurrentActor->state, 1);
     default:
         enemyAggroStateUpdate(0x57E4, 0x322, 0x323);
@@ -258,10 +274,10 @@ void actorSpawnRandomParticleNearActor(u8 particleType, s8 yOffset) {
     s32 randSprite;
 
     switch (particleType) {
-        case 0:
+        case PUFF_MOTION_RISE:
             effectSetCallback(effectPuffRiseUpdate);
             break;
-        case 1:
+        case PUFF_MOTION_SINK:
             effectSetSpeed(-0x258);
             effectSetCallback(effectSinkBySpeedUpdate);
             break;
@@ -309,7 +325,7 @@ s32 actorBuildNodeAlignedMatrix(u8 nodeLookupIdx, u8 yOffset, f32 x, f32 y, f32 
 
 void behaviourArmadilloInitRollState(void) {
     gCurrentActor->collisionFlags = 2;
-    gCurrentActor->state = 0x23;
+    gCurrentActor->state = ENEMY_CHASE;
     gCurrentActor->subState = 0;
     gCurrentActor->health = 1;
     gCurrentActor->interactionType = 1;
@@ -335,10 +351,10 @@ s32 behaviourAttachToZoneOccupant(u8 yOffset, s16 animId) {
 
     rollState = ARMADILLO_ACTOR->rollState;
     tgt = gBehaviourZone->occupant;
-    if (tgt != NULL && tgt->state == 0x23 && gBehaviourZone->attachedCount < 10) {
-        if (gCurrentActor->state != 0x15 && gCurrentActor->state != 0x17) {
+    if (tgt != NULL && tgt->state == ENEMY_CHASE && gBehaviourZone->attachedCount < 10) {
+        if (gCurrentActor->state != ENEMY_ATTACHED && gCurrentActor->state != ENEMY_LEAP_IN) {
             gCurrentActor->collisionFlags = 0x80;
-            gCurrentActor->state = 0x15;
+            gCurrentActor->state = ENEMY_ATTACHED;
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0);
             gCurrentActor->interactionType = 2;
@@ -346,10 +362,10 @@ s32 behaviourAttachToZoneOccupant(u8 yOffset, s16 animId) {
             rollState[4] = gCurrentActor->z;
         }
     }
-    if (gCurrentActor->state == 0x15 && (tgt == NULL || tgt->state != 0x23)) {
+    if (gCurrentActor->state == ENEMY_ATTACHED && (tgt == NULL || tgt->state != ENEMY_CHASE)) {
         behaviourArmadilloInitRollState();
     }
-    if (gCurrentActor->state == 0x15) {
+    if (gCurrentActor->state == ENEMY_ATTACHED) {
         node = gBehaviourExtraState->attachNode;
         if (node == 5 || node == 7) {
             if ((tgt->sub4->animId == 0x21E || tgt->sub4->animId == 0x21F) && tgt->sub4->model->frame >= 4.0f && tgt->sub4->model->frame <= 12.0f) {
@@ -388,7 +404,7 @@ s32 behaviourAttachToZoneOccupant(u8 yOffset, s16 animId) {
                     tgt->subState = 2;
                     tgt->health--;
                     if (tgt->health == 0) {
-                        tgt->state = 0x37;
+                        tgt->state = ENEMY_DYING;
                         tgt->subState = 0;
                     }
                 }
@@ -436,16 +452,16 @@ void behaviourArmadilloMoveTowardTarget(f32 speedMultiplier) {
     x = gBehaviourWorkState->targetX;
     z = gBehaviourWorkState->targetZ;
     switch (state) {
-        case 1:
-        case 0x10:
-        case 0x15:
-        case 0x23:
+        case ENEMY_WANDER:
+        case ENEMY_FLEE:
+        case ENEMY_ATTACHED:
+        case ENEMY_CHASE:
             x = gBehaviourTargetActor->x;
             z = gBehaviourTargetActor->z;
-        case 2:
-        case 3:
-        case 7:
-        case 0x35:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
+        case ENEMY_FLEE_TO_POINT:
+        case ENEMY_SEARCH:
             if (gCurrentActor->hasArcBounds != 0) {
                 flags = 0x10;
             } else {
@@ -455,18 +471,18 @@ void behaviourArmadilloMoveTowardTarget(f32 speedMultiplier) {
                 *rollState = *rollState + speedMultiplier;
             }
             break;
-        case 0x37:
+        case ENEMY_DYING:
             switch (gCurrentActor->subState) {
-                case 2:
+                case DYING_STEP_FADE:
                     behaviourFadeOutWithinZone(10);
                     break;
-                case 3:
-                    gCurrentActor->state = 0x40;
+                case DYING_STEP_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     break;
             }
             break;
-        case 4:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x12, 0.0f);
+        case ENEMY_LURK:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x12, 0.0f);
             break;
         default:
             behaviourUpdateContactAndState(0);
@@ -479,12 +495,12 @@ void behaviourArmadilloStepPatrol(void) {
     u8 state = gCurrentActor->state;
 
     switch (state) {
-        case 0x15:
-        case 0x37:
-        case 0x40:
+        case ENEMY_ATTACHED:
+        case ENEMY_DYING:
+        case ENEMY_DEAD:
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             patrolPathStep(state, 0);
         default:
             enemyAggroStateUpdate(0x2710, 0, 0);
@@ -522,7 +538,7 @@ u8 pivotZ;
     if (gBehaviourExtraState->attachNode && behaviourAttachToZoneOccupant(0x64, 0)) {
         return;
     }
-    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != 0x37) {
+    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != ENEMY_DYING) {
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1CA, 0xFF, 0x7F, 0x32);
         behaviourCalculateDamageForce(gActorGlobalState.targetActor, 0);
         gBehaviourWorkState->timer = 0xA6;
@@ -530,12 +546,12 @@ u8 pivotZ;
     }
     behaviourArmadilloMoveTowardTarget(gCurrentActor->speedXZ * 5.0f);
     switch (gCurrentActor->state) {
-    case 4:
+    case ENEMY_LURK:
         rock->rollPhase = rock->rollPhase + (-rock->rollPhase) * 0.3;
         break;
-    case 0x37:
-        actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x12, 0.0f);
-        if (gCurrentActor->subState == 0) {
+    case ENEMY_DYING:
+        actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x12, 0.0f);
+        if (gCurrentActor->subState == TOPPLE_STEP_WOBBLE) {
             gBehaviourWorkState->timer += rock->tilt;
             if (gBehaviourWorkState->timer == 0x196 || gBehaviourWorkState->timer == 0x244 || gBehaviourWorkState->timer == 0x307 || gBehaviourWorkState->timer == 0x3B1 || gBehaviourWorkState->timer == 0x45C || gBehaviourWorkState->timer == 0x508) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x17D, 0x9B, rock->tilt + 0x5A, 0);
@@ -572,15 +588,15 @@ u8 pivotZ;
     guTranslateF(modelMtx, sgn * sideOffset, 0.0f, 0.0f);
     matrixMakeRotationZ(rotMtx, mathSinF(rock->rollPhase) * (sgn * rollAmount));
     guMtxCatF(modelMtx, rotMtx, modelMtx);
-    if (gCurrentActor->state == 0x37) {
+    if (gCurrentActor->state == ENEMY_DYING) {
         matrixMakeRotationY(rotMtx, sgn * gBehaviourWorkState->timer);
     } else {
         matrixMakeRotationY(rotMtx, mathSinF(rock->rollPhase - 0x400) * (-sgn * 0x2D));
     }
     guMtxCatF(modelMtx, rotMtx, modelMtx);
-    if (gCurrentActor->state == 0x37) {
+    if (gCurrentActor->state == ENEMY_DYING) {
         switch (gCurrentActor->subState) {
-        case 1:
+        case TOPPLE_STEP_FALL:
             gBehaviourWorkState->timer = mathAngleEaseToward((gBehaviourWorkState->timer << 12) / 0x168, 0, 3.0f) * 0x168 / 4096;
             rock->rollPhase = rock->rollPhase + (-rock->rollPhase) * 0.3;
             guTranslateF(rotMtx, 0.0f, 0.0f, -pivotZ);
@@ -600,7 +616,7 @@ u8 pivotZ;
                 }
             }
             break;
-        case 2:
+        case TOPPLE_STEP_DOWN:
             guTranslateF(rotMtx, 0.0f, 0.0f, -pivotZ);
             guMtxCatF(modelMtx, rotMtx, modelMtx);
             matrixMakeRotationX(rotMtx, 90.0f);
@@ -622,8 +638,8 @@ void behaviourFairyUpdate(void) {
         gCurrentActor->tintG = 0xFA;
         gCurrentActor->tintB = 0xFA;
     }
-    if (gCurrentActor->state == 0x17) {
-        actorSpawnRandomParticleNearActor(0, 0);
+    if (gCurrentActor->state == ENEMY_LEAP_IN) {
+        actorSpawnRandomParticleNearActor(PUFF_MOTION_RISE, 0);
     }
     if (gBehaviourWorkState->countdown != 0) {
         gBehaviourWorkState->countdown--;
@@ -691,7 +707,7 @@ s32 actorSpawnJitteredChild(u8 nodeId, s16 speed, s16 speedY, Actor *target) {
     s32 randX;
 
     if (gBehaviourWorkState->timer != 0) {
-        actorSpawnRandomParticleNearActor(0, 0xA);
+        actorSpawnRandomParticleNearActor(PUFF_MOTION_RISE, 0xA);
         gBehaviourWorkState->timer--;
         return 0;
     }
@@ -704,7 +720,7 @@ s32 actorSpawnJitteredChild(u8 nodeId, s16 speed, s16 speedY, Actor *target) {
                       ((randZ >> 15) % 10) + (gCurrentActor->z - 5.0f),
                       ((randYaw >> 15) % 1024) + gCurrentActor->yaw - 0x200,
                       speed, speedY) != 0) {
-        gSpawnedActor->state = 0x17;
+        gSpawnedActor->state = ENEMY_LEAP_IN;
         gSpawnedActor->subState = 0;
         childState = gSpawnedActor->customState;
         childState->countdown = 0x1E;
@@ -752,7 +768,7 @@ void behaviourFairyWanderUpdate(void) {
     switch (gCurrentActor->state) {
     case 0:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-            if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+            if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                 gCurrentActor->state++;
             }
         }

@@ -401,14 +401,14 @@ Gfx *effectSpriteRenderPool(Gfx *glist, Actor *actor) {
     skipTimer = 0;
     skipNearPlayer = 0;
 
-    if ((gPrimaryPlayerActor->state == 3) || (gPrimaryPlayerActor->state == 5)) {
+    if ((gPrimaryPlayerActor->state == PLAYER_STATE_FIRST_PERSON_SWIM) || (gPrimaryPlayerActor->state == PLAYER_STATE_FAIRY_CAMERA_SWIM)) {
         f32 rem = (gCamActor->distToFloor > 180.0f) ? 0.0f : 180.0f - gCamActor->distToFloor;
         if (count == 0) {}  // FAKE: numbers ucvt(count) ahead of the texture-if candidates, so its loop spill temp is 0x64(sp), not 0x5c
         gEffectSpriteBottomY = rem * 0.02 * 240.0;
     } else {
         gEffectSpriteBottomY = 240.0f;
     }
-    if ((gPrimaryPlayerActor->state == 0x42) && ((gActivePlayerState->hitActorType == 0x62) || (gActivePlayerState->hitActorType == 0x88))) {
+    if ((gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT) && ((gActivePlayerState->hitActorType == 0x62) || (gActivePlayerState->hitActorType == 0x88))) {
         skipTimer = 1;
     }
     if ((camState->hasWater != 0) && (gPlayerSlots->camY < camState->waterY + 3.0f)) {

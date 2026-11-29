@@ -85,19 +85,19 @@ void actorSpawnEffectChild(f32 posX, f32 posY, f32 posZ, f32 scaleXZ, f32 scaleY
 
     if (parent != NULL) {
         switch (parent->actorType) {
-        case 5:
+        case ACTOR_PLAYER_TINY:
         case 0xF4:
             actorType = 0xD1;
             break;
-        case 4:
+        case ACTOR_PLAYER_LANKY:
         case 0xF3:
             actorType = 0xD0;
             break;
-        case 6:
+        case ACTOR_PLAYER_CHUNKY:
         case 0xF5:
             actorType = 0xCF;
             break;
-        case 3:
+        case ACTOR_PLAYER_DIDDY:
         case 0xF2:
             actorType = 0xAE;
             break;
@@ -737,13 +737,13 @@ void effectSpawnKongRing(void) {
     angle = (randomNonNegative() >> 15) % 4096;
     baseScale = gCurrentActor->sub4->scaleY * (20.0 / 3.0);
     switch (gCurrentActor->actorType) {
-    case 2:
-    case 5:
+    case ACTOR_PLAYER_DONKEY:
+    case ACTOR_PLAYER_TINY:
         boneIndex = 15;
         break;
-    case 3:
-    case 4:
-    case 6:
+    case ACTOR_PLAYER_DIDDY:
+    case ACTOR_PLAYER_LANKY:
+    case ACTOR_PLAYER_CHUNKY:
         boneIndex = 13;
         break;
     default:
@@ -809,7 +809,7 @@ void effectSpawnJointBeam(u8 minBoneA, u8 maxBoneA, u8 minBoneB, u8 maxBoneB) {
         lightSetFlags(1);
         lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 150.0f, 0, 150, 100, 255);
     }
-    if ((gCurrentActor->actorType == 0xB9) && (((randomNonNegative() >> 15) % 1000) >= 0x385)) {
+    if ((gCurrentActor->actorType == ACTOR_ARMYDILLO) && (((randomNonNegative() >> 15) % 1000) >= 0x385)) {
         effectSpawnBoneSparkAttached((((randomNonNegative() >> 15) % 0x7FFF) % 10) + 13);
         sfxId = (((randomNonNegative() >> 15) % 1000) >= 501) ? 0x8A : 0xA1;
         sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, sfxId, 0xFF, 0x7F, 0x28, 0, 0.3f, 0);

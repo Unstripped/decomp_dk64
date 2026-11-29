@@ -72,7 +72,7 @@ void renderCalcPlayerDistanceAlpha(f32 x, f32 y, f32 z, f32 maxDist, s16 actorTy
     f32 fadeEnd;
 
     dist = sqrtf(R2A_SQ(x - gPlayerSlots[gCurrentPlayerIndex].eyeX) + R2A_SQ(y - gPlayerSlots[gCurrentPlayerIndex].eyeY) + R2A_SQ(z - gPlayerSlots[gCurrentPlayerIndex].eyeZ));
-    if (gCurrentMap == 0x26) {
+    if (gCurrentMap == MAP_ANGRY_AZTEC) {
         maxDist = renderAdjustActorDistance(actorType, maxDist);
         if (maxDist < dist) {
             *outAlpha = 0;
@@ -425,7 +425,7 @@ void matrixCacheInit(s32 limit) {
 
 
 s32 mapIsBonusOrSpecial(void) {
-    if ((gCurrentMap == 6) || (gCurrentMap == 8) || (gCurrentMap == 0x37) || (gCurrentMap == 0x53) || (gCurrentMap == 0x6A) || (gCurrentMap == 0xC4) || (gCurrentMap == 0xC5)) {
+    if ((gCurrentMap == MAP_JUNGLE_JAPES_MINECART) || (gCurrentMap == MAP_JUNGLE_JAPES_BOSS) || (gCurrentMap == MAP_FUNGI_FOREST_MINECART) || (gCurrentMap == MAP_FUNGI_FOREST_BOSS) || (gCurrentMap == MAP_CREEPY_CASTLE_MINECART) || (gCurrentMap == MAP_CRYSTAL_CAVES_BOSS) || (gCurrentMap == MAP_ANGRY_AZTEC_BOSS)) {
         return 0;
     }
     return 1;

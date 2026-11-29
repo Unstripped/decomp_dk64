@@ -226,7 +226,7 @@ void timedWarpTargetUpdate(void) {
                                 gCurrentActor->subState = 3;
                             }
                         }
-                        if (gCurrentActor->parentActor->state == 5 || gPrimaryPlayerActor->actorType != 3) {
+                        if (gCurrentActor->parentActor->state == 5 || gPrimaryPlayerActor->actorType != ACTOR_PLAYER_DIDDY) {
                             actorScriptStart(gCurrentActor, 0x2BA);
                             scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
                             csModelStateSetFirstByte(0x33, 0);

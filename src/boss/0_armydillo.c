@@ -107,7 +107,7 @@ void bossArmydilloInitArena(void) {
     BoneRotation *rotation;
     BossPiecePose *pose;
 
-    if (gCurrentMap == 8) {
+    if (gCurrentMap == MAP_JUNGLE_JAPES_BOSS) {
         mode = 0;
     } else {
         mode = 1;
@@ -530,7 +530,7 @@ void bossArmydilloStep(void) {
 
     state = ((BossArmydilloActor *)gCurrentActor)->scriptState;
     pieceAnim = ((BossArmydilloActor *)gCurrentActor)->pieceAnim;
-    scriptData = sArmydilloPhaseScripts[(gCurrentMap == 8) ? 0 : 1][state->phase];
+    scriptData = sArmydilloPhaseScripts[(gCurrentMap == MAP_JUNGLE_JAPES_BOSS) ? 0 : 1][state->phase];
     cannonBone = (state->flags & 1) ? 1 : 2;
     playSfx = 0;
     behaviourFrameBegin();
@@ -588,7 +588,7 @@ void bossArmydilloStep(void) {
         actorScriptStart(gCurrentActor, 0x262);
         state->scriptPos = 0;
         state->phase++;
-        scriptData = sArmydilloPhaseScripts[(gCurrentMap == 8) ? 0 : 1][state->phase];
+        scriptData = sArmydilloPhaseScripts[(gCurrentMap == MAP_JUNGLE_JAPES_BOSS) ? 0 : 1][state->phase];
         camStartPath(gCurrentActor, 4, 1);
     }
     switch (gCurrentActor->state) {
@@ -674,7 +674,7 @@ void bossArmydilloStep(void) {
     case 0x2E:
         switch (gCurrentActor->subState) {
         case 0:
-            if ((gGameMode != 1) || (currentActorTestClearFlag() != 0)) {
+            if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 animSetLoopLimit(gCurrentActor, 1, 1);
                 pieceAnim->endSfxPlayed = 0;
                 gCurrentActor->subState = 1;
@@ -686,7 +686,7 @@ void bossArmydilloStep(void) {
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x174, 0xC8, 0x7F, 1, 0x1E, 0.3f, 0);
                 pieceAnim->endSfxPlayed = 1;
             }
-            if ((gGameMode != 1) || (currentActorTestClearFlag() != 0)) {
+            if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 gCurrentActor->subState = 2;
             }
             break;
@@ -701,7 +701,7 @@ void bossArmydilloStep(void) {
             }
             break;
         case 4:
-            if ((gGameMode != 1) || (currentActorTestClearFlag() != 0)) {
+            if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 gCurrentActor->state = scriptData[state->scriptPos++];
                 gCurrentActor->subState = 0;
             }
@@ -786,7 +786,7 @@ void bossArmydilloStep(void) {
                 playSfx = 1;
                 gCurrentActor->speedY = 100.0f;
             }
-            if ((gGameMode != 1) || (currentActorTestClearFlag() != 0)) {
+            if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 if (gCurrentActor->state == 0x2F) {
                     gCurrentActor->state = scriptData[state->scriptPos++];
                     gCurrentActor->subState = 0;

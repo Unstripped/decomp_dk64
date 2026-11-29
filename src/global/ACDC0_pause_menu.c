@@ -25,6 +25,31 @@
 #include "proto/global/F9450_grid_nodes.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum PauseIconKind {
+    PAUSE_ICON_FADE = 0,
+    PAUSE_ICON_FLY_IN = 1,
+    PAUSE_ICON_FLY_IN_CAROUSEL = 2,
+    PAUSE_ICON_ORBIT = 3,
+    PAUSE_ICON_GROW_FADE = 4,
+    PAUSE_ICON_ORBIT_SHADED = 5,
+    PAUSE_ICON_WANDER = 6,
+    PAUSE_ICON_FLY_IN_BOB = 7,
+    PAUSE_ICON_ORBIT_BOB = 8,
+    PAUSE_ICON_FLY_IN_BOB_MIRRORED = 9,
+    PAUSE_ICON_CAROUSEL_SLOT = 10,
+    PAUSE_ICON_LABEL_LEFT = 11,
+    PAUSE_ICON_LABEL_RIGHT = 12,
+    PAUSE_ICON_CHECK_FLY_IN = 13,
+    PAUSE_ICON_CHECK_ORBIT = 14,
+    PAUSE_ICON_ORBIT_PULSE = 15
+};
+
+enum PauseCounterFormat {
+    PAUSE_COUNTER_PLAIN = 0,
+    PAUSE_COUNTER_TWO_DIGIT = 1,
+    PAUSE_COUNTER_CENTERED = 2
+};
+
 typedef struct HudTextEntry {
     /* 0x00 */ f32 flyX;
     /* 0x04 */ f32 flyY;
@@ -39,6 +64,13 @@ typedef struct HudTextEntry {
 typedef struct HudTextList {
     /* 0x00 */ HudTextEntry entries[10];
 } HudTextList; // size = 0xF0
+
+enum PausePage {
+    PAUSE_PAGE_INVENTORY = 0,
+    PAUSE_PAGE_KONG_LEVEL = 1,
+    PAUSE_PAGE_LEVEL_TOTALS = 2,
+    PAUSE_PAGE_COLLECTIBLE_TOTALS = 3
+};
 
 typedef struct HudEntry {
     /* 0x00 */ f32 fade;
@@ -164,14 +196,14 @@ void hudPauseMenuUpdate(void) {
 
     hud = gCurrentActor->customState;
     switch (gCurrentMap) {
-        case 0x6:
-        case 0xE:
-        case 0x1B:
-        case 0x27:
-        case 0x37:
-        case 0x52:
-        case 0x6A:
-        case 0xB9:
+        case MAP_JUNGLE_JAPES_MINECART:
+        case MAP_ANGRY_AZTEC_RACE:
+        case MAP_FRANTIC_FACTORY_RACE:
+        case MAP_GLOOMY_GALLEON_RACE:
+        case MAP_FUNGI_FOREST_MINECART:
+        case MAP_CRYSTAL_CAVES_RACE:
+        case MAP_CREEPY_CASTLE_MINECART:
+        case MAP_CREEPY_CASTLE_RACE:
             gPauseMenuMode = 1;
             break;
         default:
@@ -201,7 +233,7 @@ void hudPauseMenuUpdate(void) {
             sPauseLastLevelSlot--;
         }
         sPauseLastLevelSlot++;
-        hud->page = 0;
+        hud->page = PAUSE_PAGE_INVENTORY;
         hud->menuRow = 0;
         hud->fadeDir = -1;
         hud->fade = 1.0f;
@@ -239,7 +271,7 @@ void hudPauseMenuUpdate(void) {
         if (moved == 0 && hud->carouselProgress == 0.0f && sPauseCarouselIndex == sPauseCarouselTarget) {
             if (buttons & 0x5000) {
                 sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
-                if (hud->page == 0 && hud->menuRow == 3) {
+                if (hud->page == PAUSE_PAGE_INVENTORY && hud->menuRow == 3) {
                     hud->menuRow = 2;
                 } else {
                     hud->fadeDir = 1;
@@ -271,7 +303,7 @@ void hudPauseMenuUpdate(void) {
             }
         }
         switch (hud->page) {
-            case 0:
+            case PAUSE_PAGE_INVENTORY:
                 if (hud->menuRow != 3) {
                     stickY = gCurrentContPad->stick_y;
                     if (stickY < -0x32) {
@@ -325,9 +357,9 @@ void hudPauseMenuUpdate(void) {
                         } else if (mapIsLobby(gCurrentMap) == 0) {
                             if ((gGlobalOverlayFlags & 1) && hubWorld == 8) {
                                 flagSet(0x5C, 1, 2);
-                                mapRequestTransition(0x22, 0xC);
+                                mapRequestTransition(MAP_DK_ISLES, 0xC);
                             } else if ((gGlobalOverlayFlags & 1) && gCurrentMap != 0x3C) {
-                                mapRequestTransition(0x2A, 2);
+                                mapRequestTransition(MAP_TROFF_N_SCOFF, 2);
                             } else {
                                 mapTransitionToWorldHub(hubWorld);
                             }
@@ -343,7 +375,7 @@ void hudPauseMenuUpdate(void) {
                     }
                 }
                 break;
-            case 1:
+            case PAUSE_PAGE_KONG_LEVEL:
                 hud->carouselAngle = sPauseKongTables.carouselAngle[sPauseCarouselKong] + (s16)(sPauseCarouselTimer * 0.5f * sPauseCarouselTurnDelta);
                 hud->carouselAngle &= 0xFFF;
                 if (sPauseCarouselTimer == 0.0f) {
@@ -394,12 +426,12 @@ void hudPauseMenuUpdate(void) {
                 }
                 hudPauseMenuSlidePage(hud, moved, buttons);
                 break;
-            case 2:
+            case PAUSE_PAGE_LEVEL_TOTALS:
                 hud->carouselAngle += 0x28;
                 hud->carouselAngle &= 0xFFF;
                 hudPauseMenuSlidePage(hud, moved, buttons);
                 break;
-            case 3:
+            case PAUSE_PAGE_COLLECTIBLE_TOTALS:
                 diff = step = -mathAngleSignedDistance(sPauseCarouselTarget * sPauseCarouselSpacing, hud->carouselAngle);
                 flag = sPauseCarouselSpacing / 10; // FAKE: step limit reuses flag (a0, move a0,t5 at 0xc94); a dedicated s32 limit local grows frame 0x58->0x60 (credits holds the freed word)
                 if (diff > 0) {
@@ -604,7 +636,7 @@ Gfx *hudPauseMenuRender(Gfx *dl, Actor *actor) {
 
     if (list == NULL) {} // FAKE: keeps list in memory
     switch (hud->page) {
-        case 0:
+        case PAUSE_PAGE_INVENTORY:
             centerX = tab->melons * 0x34 - 0x34;
             pips = tab->health;
             y0 = 0xA0;
@@ -688,7 +720,7 @@ Gfx *hudPauseMenuRender(Gfx *dl, Actor *actor) {
                 dl = hudDrawScaledText(dl, 0x280, 0x238, 1.0, buf);
             }
             break;
-        case 1:
+        case PAUSE_PAGE_KONG_LEVEL:
             for (i = 0; i < 2; i++) {
                 s32 angv;
                 s32 slide;
@@ -742,7 +774,7 @@ Gfx *hudPauseMenuRender(Gfx *dl, Actor *actor) {
                 sPauseCarouselFrame = 0;
             }
             break;
-        case 2:
+        case PAUSE_PAGE_LEVEL_TOTALS:
             for (i = 0; i < 2; i++) {
                 off = hud->slideY[i] * 4; // FAKE: reuses the loop-1 x local off ($s0) for the case-2 slide; a dedicated s32 slide (block or function scope, shared with case 1, or in the slotBase word) re-colours loop 1 (lh v1,8(v0) for lh s0,8(v0) at 0x1318, list in s8): 66-213
                 if (off < 0x3B6 && off >= -0x3B5) {
@@ -768,7 +800,7 @@ Gfx *hudPauseMenuRender(Gfx *dl, Actor *actor) {
                 }
             }
             break;
-        case 3:
+        case PAUSE_PAGE_COLLECTIBLE_TOTALS:
             dl = hudDrawScaledText(hudDrawScaledText(dl, 0x280, 0x74, 0.5f, sPauseMenuStrings[sPauseCollectibleSlots[sPauseCarouselIndex] + 18]), 0x280, 0x3C, 0.65, sPauseMenuStrings[6]);
             {
                 f32 fb;
@@ -887,53 +919,53 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
     }
     sPauseIconList = 1;
     switch (hud->page) {
-    case 0:
+    case PAUSE_PAGE_INVENTORY:
         gPlayerCharacterId[0] = saved;
         idx = mapGetHubWorldIndex(gCurrentWorldId, 1);
         if (idx >= 9) {
             idx = 7;
         }
         if (idx != 7 && flagGet(0x18B, 0)) {
-            hudPauseMenuAddCounter(hud, 0x1E, 0x1E, 0xC, -0xA, playerKong->coloredBananas[idx], 1, 0);
-            hudPauseMenuSpawnIcon(hud, 0, 0x1E, 0x1E, 0.75f, 2, 1);
+            hudPauseMenuAddCounter(hud, 0x1E, 0x1E, 0xC, -0xA, playerKong->coloredBananas[idx], 1, PAUSE_COUNTER_PLAIN);
+            hudPauseMenuSpawnIcon(hud, SLOT_COLORED_BANANAS, 0x1E, 0x1E, 0.75f, 2, PAUSE_ICON_FLY_IN);
         }
         if (flagGet(0x184, 0)) {
-            hudPauseMenuAddCounter(hud, 0x1E, 0x5A, 0xC, -0xA, gPlayerInventoryTable[0].throwAmmo, 1, 1);
-            hudPauseMenuSpawnIcon(hud, 4, 0x1E, 0x5A, 0.75f, 2, 1);
+            hudPauseMenuAddCounter(hud, 0x1E, 0x5A, 0xC, -0xA, gPlayerInventoryTable[0].throwAmmo, 1, PAUSE_COUNTER_TWO_DIGIT);
+            hudPauseMenuSpawnIcon(hud, SLOT_THROW_AMMO, 0x1E, 0x5A, 0.75f, 2, PAUSE_ICON_FLY_IN);
         }
         if (playerKong->weaponFlags != 0) {
-            hudPauseMenuAddCounter(hud, 0x1E, 0x7D, 0xC, -0xA, gPlayerInventoryTable[0].ammo, 1, 1);
-            hudPauseMenuSpawnIcon(hud, 2, 0x1E, 0x7D, 0.65f, 2, 1);
+            hudPauseMenuAddCounter(hud, 0x1E, 0x7D, 0xC, -0xA, gPlayerInventoryTable[0].ammo, 1, PAUSE_COUNTER_TWO_DIGIT);
+            hudPauseMenuSpawnIcon(hud, SLOT_AMMO, 0x1E, 0x7D, 0.65f, 2, PAUSE_ICON_FLY_IN);
         }
         if (kongUsesAbilityEnergy(gPlayerCharacterId[0])) {
-            f = slotQueueGetCountStep(5);
-            hudPauseMenuAddCounter(hud, 0x1E, 0xA0, 0xC, -0xA, (s32)floatCeil(gPlayerInventoryTable[0].abilityEnergy / f), 1, 1);
-            hudPauseMenuSpawnIcon(hud, 5, 0x1E, 0xA0, 0.65f, 2, 1);
+            f = slotQueueGetCountStep(SLOT_ABILITY_ENERGY);
+            hudPauseMenuAddCounter(hud, 0x1E, 0xA0, 0xC, -0xA, (s32)floatCeil(gPlayerInventoryTable[0].abilityEnergy / f), 1, PAUSE_COUNTER_TWO_DIGIT);
+            hudPauseMenuSpawnIcon(hud, SLOT_ABILITY_ENERGY, 0x1E, 0xA0, 0.65f, 2, PAUSE_ICON_FLY_IN);
         }
         if (flagGet(0x18C, 0)) {
             hudPauseMenuAddCounter(hud, 0x122, 0x5A, -0xF, -0xA, playerKong->coins, 1, 0x80);
-            hudPauseMenuSpawnIcon(hud, 1, 0x122, 0x5A, 0.75f, 2, 1);
+            hudPauseMenuSpawnIcon(hud, SLOT_COINS, 0x122, 0x5A, 0.75f, 2, PAUSE_ICON_FLY_IN);
         }
         if (pageKong->instrumentFlags & 1) {
             hudPauseMenuAddCounter(hud, 0x122, 0x7D, -0xC, -0xA, pageKong->instrumentEnergy, 2, 0x81);
-            hudPauseMenuSpawnIcon(hud, 7, 0x122, 0x7D, 0.75f, 2, 7);
+            hudPauseMenuSpawnIcon(hud, SLOT_INSTRUMENT_ENERGY, 0x122, 0x7D, 0.75f, 2, PAUSE_ICON_FLY_IN_BOB);
         }
         if (flagGet(0x179, 0)) {
             hudPauseMenuAddCounter(hud, 0x122, 0xA0, -0xC, -0xA, gPlayerInventoryTable[0].cameraFilm, 1, 0x81);
-            hudPauseMenuSpawnIcon(hud, 6, 0x122, 0xA0, 0.65f, 2, 1);
+            hudPauseMenuSpawnIcon(hud, SLOT_CAMERA_FILM, 0x122, 0xA0, 0.65f, 2, PAUSE_ICON_FLY_IN);
         }
         if (gPauseCollectibleCounts[0] > 0) {
-            hudPauseMenuAddCounter(hud, 0x91, 0xBE, 0xF, -0xA, gPauseCollectibleCounts[0], 1, 0);
-            hudPauseMenuSpawnIcon(hud, 9, 0x91, 0xBE, 1.0f, 2, 1);
+            hudPauseMenuAddCounter(hud, 0x91, 0xBE, 0xF, -0xA, gPauseCollectibleCounts[0], 1, PAUSE_COUNTER_PLAIN);
+            hudPauseMenuSpawnIcon(hud, SLOT_GOLDEN_BANANA_TOTAL, 0x91, 0xBE, 1.0f, 2, PAUSE_ICON_FLY_IN);
         }
         gPlayerCharacterId[0] = hud->kong;
         break;
-    case 1:
+    case PAUSE_PAGE_KONG_LEVEL:
         if (idx != 7) {
             i = idx;
             if (idx != 8) {
-                hudPauseMenuAddCounter(hud, 0x1E, 0x2A, 0xC, -0xA, pageKong->coloredBananas[idx] + pageKong->bananasDelivered[idx], 2, 0);
-                hudPauseMenuSpawnIcon(hud, 0, 0x1E, 0x2A, 0.75f, 2, 2);
+                hudPauseMenuAddCounter(hud, 0x1E, 0x2A, 0xC, -0xA, pageKong->coloredBananas[idx] + pageKong->bananasDelivered[idx], 2, PAUSE_COUNTER_PLAIN);
+                hudPauseMenuSpawnIcon(hud, SLOT_COLORED_BANANAS, 0x1E, 0x2A, 0.75f, 2, PAUSE_ICON_FLY_IN_CAROUSEL);
             } else {
                 i = 7;
             }
@@ -943,9 +975,9 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
                 } else {
                     sPauseIconList = flagGridSumRows(0x225, i, i, gPlayerCharacterId[0]);
                 }
-                hudPauseMenuSpawnIcon(hud, 0xA, 0x113, 0x7D, 0.75f, 2, 2);
+                hudPauseMenuSpawnIcon(hud, SLOT_BANANA_MEDALS, 0x113, 0x7D, 0.75f, 2, PAUSE_ICON_FLY_IN_CAROUSEL);
                 if (flagGridSumRows(0x225, i, i, gPlayerCharacterId[0])) {
-                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, 0x113, 0x7D, 0.35f, 2, 0xD);
+                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, 0x113, 0x7D, 0.35f, 2, PAUSE_ICON_CHECK_FLY_IN);
                 }
             }
         }
@@ -956,12 +988,12 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
                 } else {
                     kongIcon = &gEffectSpriteQuestionMark;
                 }
-                hudPauseMenuSpawnIcon(hud, (s32)kongIcon, i, i, 0.75f, 2, 0xA);
-                hudPauseMenuSpawnIcon(hud, (s32)kongIcon, i + 5, i + 5, 0.75f, 2, 0xA);
+                hudPauseMenuSpawnIcon(hud, (s32)kongIcon, i, i, 0.75f, 2, PAUSE_ICON_CAROUSEL_SLOT);
+                hudPauseMenuSpawnIcon(hud, (s32)kongIcon, i + 5, i + 5, 0.75f, 2, PAUSE_ICON_CAROUSEL_SLOT);
             }
         }
         if (idx != 8) {
-            hudPauseMenuSpawnIcon(hud, 9, 0x91, 0xCB, 1.0f, 2, 2);
+            hudPauseMenuSpawnIcon(hud, SLOT_GOLDEN_BANANA_TOTAL, 0x91, 0xCB, 1.0f, 2, PAUSE_ICON_FLY_IN_CAROUSEL);
             sum = 0;
             for (i = 0; i < 5; i++) {
                 if (flagGridSumRows(0x1D5, 0, 7, i)) {
@@ -971,22 +1003,22 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
             if (sum) {
                 i = idx;
                 sPauseIconList = flagGet(flagGridIndex(0x1D5, i, gPlayerCharacterId[0]), 0);
-                hudPauseMenuSpawnIcon(hud, 0xC, 0x26, 0x7D, 0.75f, 2, 2);
+                hudPauseMenuSpawnIcon(hud, SLOT_BLUEPRINTS, 0x26, 0x7D, 0.75f, 2, PAUSE_ICON_FLY_IN_CAROUSEL);
                 if (flagGet(flagGridIndex(0x1FD, i, gPlayerCharacterId[0]), 0)) {
-                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, 0x26, 0x7D, 0.35f, 2, 0xD);
+                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, 0x26, 0x7D, 0.35f, 2, PAUSE_ICON_CHECK_FLY_IN);
                 }
             }
         }
         if (refresh == 0) {
             hud->carouselAngle = sPauseKongTables.carouselAngle[hud->kong];
-            hudPauseMenuSpawnIcon(hud, (s32)&gControlStickSprite, 0xA0, 0x78, 0.75f, 2, 0);
+            hudPauseMenuSpawnIcon(hud, (s32)&gControlStickSprite, 0xA0, 0x78, 0.75f, 2, PAUSE_ICON_FADE);
             if (sPauseLastLevelSlot > 0) {
-                hudPauseMenuSpawnIcon(hud, (s32)&gCUpButtonSprite, 0xA0, 0x19, 0.5f, 2, 0xB);
-                hudPauseMenuSpawnIcon(hud, (s32)&gCDownButtonSprite, 0xA0, 0x19, 0.5f, 2, 0xC);
+                hudPauseMenuSpawnIcon(hud, (s32)&gCUpButtonSprite, 0xA0, 0x19, 0.5f, 2, PAUSE_ICON_LABEL_LEFT);
+                hudPauseMenuSpawnIcon(hud, (s32)&gCDownButtonSprite, 0xA0, 0x19, 0.5f, 2, PAUSE_ICON_LABEL_RIGHT);
             }
         }
         break;
-    case 2:
+    case PAUSE_PAGE_LEVEL_TOTALS:
         sum = 0;
         goldenSum = 0;
         for (i = 0; i < 5; i++) {
@@ -1009,8 +1041,8 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
         if (idx != 7) {
             j = idx;
             if (idx != 8) {
-                hudPauseMenuAddCounter(hud, 0x24, 0x2A, 0xC, -0xA, sum, 1, 0);
-                hudPauseMenuSpawnIcon(hud, (s32)&gEffectSpriteBananaBunchRainbow, 0x24, 0x2A, 0.75f, 2, 1);
+                hudPauseMenuAddCounter(hud, 0x24, 0x2A, 0xC, -0xA, sum, 1, PAUSE_COUNTER_PLAIN);
+                hudPauseMenuSpawnIcon(hud, (s32)&gEffectSpriteBananaBunchRainbow, 0x24, 0x2A, 0.75f, 2, PAUSE_ICON_FLY_IN);
             } else {
                 j = 7;
             }
@@ -1021,48 +1053,48 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
                 } else {
                     sPauseIconList = flagGridSumRows(0x225, j, j, i);
                 }
-                hudPauseMenuSpawnIcon(hud, 0xA, sPauseKongTables.carouselAngle[i], 0, 0.75f, 2, 3);
+                hudPauseMenuSpawnIcon(hud, SLOT_BANANA_MEDALS, sPauseKongTables.carouselAngle[i], 0, 0.75f, 2, PAUSE_ICON_ORBIT);
                 if (flagGridSumRows(0x225, j, j, i)) {
-                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, sPauseKongTables.carouselAngle[i], 0, 0.35f, 2, 0xE);
+                    hudPauseMenuSpawnIcon(hud, (s32)&gCheckMarkSprite, sPauseKongTables.carouselAngle[i], 0, 0.35f, 2, PAUSE_ICON_CHECK_ORBIT);
                 }
             }
             if (gPauseCollectibleCounts[1] > 0) {
                 sPauseIconList = flagGet(sPauseCrownFlags[idx], 0);
-                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x78, 1.0f, 2, 4);
+                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x78, 1.0f, 2, PAUSE_ICON_GROW_FADE);
             }
             if (flagGet(0x179, 0)) {
                 sPauseIconList = found[0];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x3C, 0x78, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x3C, 0x78, 1.0f, 2, PAUSE_ICON_WANDER);
                 sPauseIconList = found[1];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x104, 0x78, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x104, 0x78, 1.0f, 2, PAUSE_ICON_WANDER);
             }
         } else {
             if (gPauseCollectibleCounts[1] > 0) {
                 sPauseIconList = flagGet(sPauseCrownFlags[idx], 0);
-                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x55, 1.0f, 2, 4);
+                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x55, 1.0f, 2, PAUSE_ICON_GROW_FADE);
                 sPauseIconList = flagGet(sPauseCrownFlags[9], 0);
-                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x91, 1.0f, 2, 4);
+                hudPauseMenuSpawnIcon(hud, (s32)&gCrownSprite, 0xA0, 0x91, 1.0f, 2, PAUSE_ICON_GROW_FADE);
             }
             if (flagGet(0x179, 0)) {
                 sPauseIconList = found[0];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x3C, 0x5A, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x3C, 0x5A, 1.0f, 2, PAUSE_ICON_WANDER);
                 sPauseIconList = found[1];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x46, 0x96, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x46, 0x96, 1.0f, 2, PAUSE_ICON_WANDER);
                 sPauseIconList = found[2];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x104, 0x5A, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0x104, 0x5A, 1.0f, 2, PAUSE_ICON_WANDER);
                 sPauseIconList = found[3];
-                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0xFA, 0x96, 1.0f, 2, 6);
+                hudPauseMenuSpawnIcon(hud, (s32)&gFairySprite, 0xFA, 0x96, 1.0f, 2, PAUSE_ICON_WANDER);
             }
         }
         if (idx != 8) {
-            hudPauseMenuSpawnIcon(hud, 9, 0x91, 0xCB, 1.0f, 2, 2);
+            hudPauseMenuSpawnIcon(hud, SLOT_GOLDEN_BANANA_TOTAL, 0x91, 0xCB, 1.0f, 2, PAUSE_ICON_FLY_IN_CAROUSEL);
         }
         if (refresh == 0 && sPauseLastLevelSlot > 0) {
-            hudPauseMenuSpawnIcon(hud, (s32)&gCUpButtonSprite, 0xA0, 0x19, 0.5f, 2, 0xB);
-            hudPauseMenuSpawnIcon(hud, (s32)&gCDownButtonSprite, 0xA0, 0x19, 0.5f, 2, 0xC);
+            hudPauseMenuSpawnIcon(hud, (s32)&gCUpButtonSprite, 0xA0, 0x19, 0.5f, 2, PAUSE_ICON_LABEL_LEFT);
+            hudPauseMenuSpawnIcon(hud, (s32)&gCDownButtonSprite, 0xA0, 0x19, 0.5f, 2, PAUSE_ICON_LABEL_RIGHT);
         }
         break;
-    case 3:
+    case PAUSE_PAGE_COLLECTIBLE_TOTALS:
         sPauseCarouselCount = 0;
         for (i = 0; i < 8; i++) {
             if (gPauseCollectibleCounts[i] > 0) {
@@ -1088,12 +1120,12 @@ void hudPauseMenuBuildPage(HudEntry *hud, s32 refresh) {
             }
         }
         hud->carouselAngle = sPauseCarouselSpacing * sPauseCarouselIndex;
-        hudPauseMenuSpawnIcon(hud, (s32)&gControlStickSprite, 0xA0, 0x78, 0.75f, 2, 0);
+        hudPauseMenuSpawnIcon(hud, (s32)&gControlStickSprite, 0xA0, 0x78, 0.75f, 2, PAUSE_ICON_FADE);
         break;
     }
     if (refresh == 0 && gPauseCollectibleCounts[0] > 0) {
-        hudPauseMenuSpawnIcon(hud, (s32)&gZButtonSprite, 0x2D, 0xC8, 1.0f, 2, 1);
-        hudPauseMenuSpawnIcon(hud, (s32)&gRButtonSprite, 0x113, 0xC8, 1.0f, 2, 1);
+        hudPauseMenuSpawnIcon(hud, (s32)&gZButtonSprite, 0x2D, 0xC8, 1.0f, 2, PAUSE_ICON_FLY_IN);
+        hudPauseMenuSpawnIcon(hud, (s32)&gRButtonSprite, 0x113, 0xC8, 1.0f, 2, PAUSE_ICON_FLY_IN);
     }
     gPlayerCharacterId[0] = saved;
 }
@@ -1119,13 +1151,13 @@ void hudPauseMenuSpawnIcon(HudEntry *hud, s32 sprite, s32 x, s32 y, f32 scale, u
         obj = effectCreateAtPosition(slotQueueGetSpriteAsset(sprite), scale, fy, (f32)y, -10.0f);
     }
     sprite = 7;
-    if (kind == 6) {
+    if (kind == PAUSE_ICON_WANDER) {
         sprite = 10;
     }
     buf = heapAlloc(sprite * 4);
     obj->allocation = buf;
-    if (kind == 9) {
-        kind = 7;
+    if (kind == PAUSE_ICON_FLY_IN_BOB_MIRRORED) {
+        kind = PAUSE_ICON_FLY_IN_BOB;
         obj->scaleX = -obj->scaleX;
     }
     buf[0] = kind;
@@ -1133,24 +1165,24 @@ void hudPauseMenuSpawnIcon(HudEntry *hud, s32 sprite, s32 x, s32 y, f32 scale, u
     buf[2] = obj->x;
     buf[3] = obj->y;
     switch (kind) {
-    case 1:
-    case 2:
-    case 7:
-    case 13:
+    case PAUSE_ICON_FLY_IN:
+    case PAUSE_ICON_FLY_IN_CAROUSEL:
+    case PAUSE_ICON_FLY_IN_BOB:
+    case PAUSE_ICON_CHECK_FLY_IN:
         dx = 640.0f - buf[2];
         dy = 480.0f - buf[3];
         len = sqrtf(dx * dx + dy * dy);
         buf[4] = -(dx / len) * (1040.0f - len);
         buf[5] = -(dy / len) * (1040.0f - len);
         buf[6] = obj->scaleY;
-        if (kind == 13) {
+        if (kind == PAUSE_ICON_CHECK_FLY_IN) {
             buf[0] = 2.0f;
             obj->blue = 0;
             obj->green = 0;
             obj->red = 0xFF;
         }
         break;
-    case 6:
+    case PAUSE_ICON_WANDER:
         buf[4] = 0.0f;
         buf[5] = 0.0f;
         buf[6] = 0.0f;
@@ -1161,10 +1193,10 @@ void hudPauseMenuSpawnIcon(HudEntry *hud, s32 sprite, s32 x, s32 y, f32 scale, u
         }
         buf[9] = 0.0f;
         break;
-    case 10:
+    case PAUSE_ICON_CAROUSEL_SLOT:
         buf[2] = fy;
         break;
-    case 14:
+    case PAUSE_ICON_CHECK_ORBIT:
         buf[0] = 3.0f;
         obj->blue = 0;
         obj->green = 0;
@@ -1200,10 +1232,10 @@ void hudPauseMenuAddCounter(HudEntry *hud, s16 x, s16 y, s16 dx, s16 dy, s32 val
         format &= ~0x80;
     }
     switch (format) {
-    case 1:
+    case PAUSE_COUNTER_TWO_DIGIT:
         _sprintf(buf, "%02d", value);
         break;
-    case 2:
+    case PAUSE_COUNTER_CENTERED:
         _sprintf(buf, "%d", value);
         dx -= textGetStringWidth(1, buf) >> 1;
         break;
@@ -1244,7 +1276,7 @@ Gfx *hudDrawItemLabel(Gfx *dl, HudEntry *entry, s32 itemIndex) {
 
     y = entry->slideY[itemIndex] * 4;
     label = sPauseLevelNames[sPauseLevelOrder[entry->worldIndex[itemIndex]]];
-    if (entry->page == 1) {
+    if (entry->page == PAUSE_PAGE_KONG_LEVEL) {
         kong = entry->kong;
     } else {
         kong = 5;
@@ -1416,10 +1448,10 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
         bounceStep = src->slideY[(s32)item->buffer] * 4.0;
         type = (s32)item->kind;
         switch (type) {
-        case 0:
-        case 4:
-        case 11:
-        case 12:
+        case PAUSE_ICON_FADE:
+        case PAUSE_ICON_GROW_FADE:
+        case PAUSE_ICON_LABEL_LEFT:
+        case PAUSE_ICON_LABEL_RIGHT:
             t = 1.0 - src->fade;
             if (t < 0.0f) {
                 t = 0.0f;
@@ -1428,37 +1460,37 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
                 t = 1.0f;
             }
             effect->alpha = (s32)(t * 255.0f);
-            if (type == 4) {
+            if (type == PAUSE_ICON_GROW_FADE) {
                 effect->scaleX = item->baseScale * t * 4.0;
                 effect->scaleY = effect->scaleX;
             }
             effect->x = item->startX;
             effect->y = item->startY + bounceStep;
-            if (type == 0xB) {
+            if (type == PAUSE_ICON_LABEL_LEFT) {
                 effect->x = 600.0 - sPauseLevelLabelHalfWidth;
             }
-            if (type == 0xC) {
+            if (type == PAUSE_ICON_LABEL_RIGHT) {
                 effect->x = sPauseLevelLabelHalfWidth + 680.0;
             }
             t = 0.0f;
             break;
-        case 1:
-        case 2:
-        case 7:
-            if (type != 1) {
+        case PAUSE_ICON_FLY_IN:
+        case PAUSE_ICON_FLY_IN_CAROUSEL:
+        case PAUSE_ICON_FLY_IN_BOB:
+            if (type != PAUSE_ICON_FLY_IN) {
                 t += src->carouselProgress;
             }
-            if (type == 7) {
+            if (type == PAUSE_ICON_FLY_IN_BOB) {
                 ang = (gFrameCounter * 0x78) & 0xFFF;
                 effect->scaleY = mathSinF(ang) * 0.35 + item->baseScaleY;
             }
             effect->x = item->offsetX * t + item->startX;
             effect->y = item->offsetY * t + item->startY + bounceStep;
             break;
-        case 3:
-        case 5:
-        case 8:
-        case 15:
+        case PAUSE_ICON_ORBIT:
+        case PAUSE_ICON_ORBIT_SHADED:
+        case PAUSE_ICON_ORBIT_BOB:
+        case PAUSE_ICON_ORBIT_PULSE:
             t = 1.0 - src->fade;
             if (t < 0.0f) {
                 t = 0.0f;
@@ -1468,7 +1500,7 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
             }
             ang = (s32)(item->startX * 0.25) - src->carouselAngle;
             tmp = 180.0f;
-            if (type != 3) {
+            if (type != PAUSE_ICON_ORBIT) {
                 tmp = 240.0f;
             }
             tmp *= t;
@@ -1477,17 +1509,17 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
             t = 0.0;
             effect->x = mathSinF(ang) * tmp + 640.0;
             effect->y = (480.0 - mathCosF(ang) * tmp) + bounceStep;
-            if (type == 8) {
+            if (type == PAUSE_ICON_ORBIT_BOB) {
                 ang = (gFrameCounter * 0x78) & 0xFFF;
                 tmp = mathSinF(ang);
                 effect->y += tmp * 10.0f;
             }
-            if (type == 0xF) {
+            if (type == PAUSE_ICON_ORBIT_PULSE) {
                 ang = (gFrameCounter * 0x78) & 0xFFF;
                 tmp = mathSinF(ang);
                 effect->scaleY = effect->scaleY * (1.0 + tmp * 0.2);
             }
-            if (type == 5 || type == 8 || type == 0xF) {
+            if (type == PAUSE_ICON_ORBIT_SHADED || type == PAUSE_ICON_ORBIT_BOB || type == PAUSE_ICON_ORBIT_PULSE) {
                 n = 0xFF - (s32)((effect->y - 240.0) * 1.5);
                 if (n < 0x5F) {
                     n = 0x5F;
@@ -1500,7 +1532,7 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
                 effect->blue = n;
             }
             break;
-        case 6:
+        case PAUSE_ICON_WANDER:
             tmp = (item->offsetY - item->wanderTargetY) * (item->offsetY - item->wanderTargetY) + (item->offsetX - item->wanderTargetX) * (item->offsetX - item->wanderTargetX);
             if (tmp < 400.0f) {
                 item->wanderPause = item->wanderPause - 1.0;
@@ -1538,7 +1570,7 @@ void hudPauseMenuIconUpdate(EffectNode *effect, u8 *done) {
             effect->y = mathSinF(ang) * 10.0f + (item->startY + item->offsetY + bounceStep + 960.0f * t);
             t = 0.0f;
             break;
-        case 10:
+        case PAUSE_ICON_CAROUSEL_SLOT:
             n = (s32)item->startX;
             effect->x = sPauseCarouselSlotX[n];
             effect->y = sPauseCarouselSlotY[n];

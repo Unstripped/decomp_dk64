@@ -3,6 +3,26 @@
 
 #include "ultra64.h"
 
+enum TransitionPhase {
+    TRANSITION_PHASE_OUT = 1,
+    TRANSITION_PHASE_IN = 2,
+    TRANSITION_PHASE_DONE = 3
+};
+
+enum PlayerInputSource {
+    INPUT_SOURCE_PAD = 0,
+    INPUT_SOURCE_DEMO = 2,
+    INPUT_SOURCE_WAYPOINT_PATH = 3
+};
+
+enum GameMode {
+    GAME_MODE_PLAY = 0,
+    GAME_MODE_CAM_PATH = 1,
+    GAME_MODE_ARCADE = 3,
+    GAME_MODE_JETPAC = 4,
+    GAME_MODE_TRANSITION = 6
+};
+
 f32 mathSinF(s16);
 f32 mathCosF(s16);
 s32 mathAsinFixed(s32);

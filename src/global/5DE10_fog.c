@@ -13,7 +13,7 @@ extern s16 gFogFar;
 
 void fogSetParams(u8 enable) {
     gFogEnabled = enable;
-    if (gCurrentMap == 0x26) {
+    if (gCurrentMap == MAP_ANGRY_AZTEC) {
         gFogColorR = 0x8A;
         gFogColorG = 0x52;
         gFogColorB = 0x16;

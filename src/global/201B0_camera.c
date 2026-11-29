@@ -225,7 +225,7 @@ typedef struct CamPathData {
 } CamPathData;
 
 extern u8 gGameMode;
-extern u8 gDemoPlaybackState;
+extern u8 gPlayerInputSource;
 extern u8 gSplitScreenMode;
 extern s32 gCurrentMap;
 extern u8 gScreenRenderFlags;
@@ -451,7 +451,7 @@ u8 camFloorSnap(Actor *camActor, CamState *camState, f32 posX, f32 *outHeight, f
             }
         }
         bonus = 15.0f;
-        if (gCurrentMap == 0x30 && gFrameCounter > 0x3C) {
+        if (gCurrentMap == MAP_FUNGI_FOREST && gFrameCounter > 0x3C) {
             ramp = CAM_MIN(1.0, (gFrameCounter - 0x3C) * 0.01);
             bonus += 10.0 * ramp;
         }
@@ -472,7 +472,7 @@ u8 camFloorSnap(Actor *camActor, CamState *camState, f32 posX, f32 *outHeight, f
                 camState->flags |= 0x800;
                 ret = 2;
             } else if (!(camState->flags & 0x82000) && !snapMode && !(gGlobalOverlayFlags & 1) &&
-                       ((floorActor->speedY < -300.0f && floorActor->state != 0x59) || floorActor->state == 0x15 || floorActor->state == 0x16)) {
+                       ((floorActor->speedY < -300.0f && floorActor->state != PLAYER_STATE_MAP_PATH_HANG) || floorActor->state == PLAYER_STATE_SLOPE_SLIDE || floorActor->state == PLAYER_STATE_SLOPE_SLIDE_BACKWARD)) {
                 camFindClearYaw(camActor, -2.0f, camState->orbitYaw + 0x800, 0);
             } else if ((gGlobalOverlayFlags & 1) || sCamFloorHitCount < 2 || (camState->flags & 0x80000)) {
                 ret = 0;
@@ -496,7 +496,7 @@ u8 camFloorSnap(Actor *camActor, CamState *camState, f32 posX, f32 *outHeight, f
         if (!(gGlobalCutsceneFlags & 0x20) && camState->snapBehindFrames == 0) {
             u8 ceilMargin;
 
-            if (floorActor->state == 0x63) {
+            if (floorActor->state == PLAYER_STATE_THRUST_FLIGHT) {
                 ceilMargin = 0x14;
             } else {
                 ceilMargin = 10;
@@ -507,7 +507,7 @@ u8 camFloorSnap(Actor *camActor, CamState *camState, f32 posX, f32 *outHeight, f
                 }
             }
         }
-        if (floorActor->state == 0x44 || floorActor->state == 0x57 || floorActor->state == 0x59) {
+        if (floorActor->state == PLAYER_STATE_LAUNCHED || floorActor->state == PLAYER_STATE_SWING_HANG || floorActor->state == PLAYER_STATE_MAP_PATH_HANG) {
             camState->ceilingY = -32768.0f;
         } else {
             camState->ceilingY = ceilY;
@@ -527,14 +527,14 @@ u8 camFloorSnap(Actor *camActor, CamState *camState, f32 posX, f32 *outHeight, f
 void camUpdatePlayerYaw(CamState *st) {
     gPlayerSlots[st->playerIndex].camYaw = mathAngleBetweenPointsRad(gPlayerSlots[st->playerIndex].camX, gPlayerSlots[st->playerIndex].camZ, gPlayerSlots[st->playerIndex].focusX, gPlayerSlots[st->playerIndex].focusZ);
     st->camYaw = gPlayerSlots[st->playerIndex].camYaw;
-    switch (gDemoPlaybackState) {
-        case 0:
+    switch (gPlayerInputSource) {
+        case INPUT_SOURCE_PAD:
             gPlayerSlots[st->playerIndex].camYawInt = st->camYaw * 4096.0 / 6.2831855f;
             break;
-        case 2:
+        case INPUT_SOURCE_DEMO:
             demoPlaybackReadCamYaw(&gPlayerSlots[st->playerIndex].camYawInt);
             break;
-        case 3:
+        case INPUT_SOURCE_WAYPOINT_PATH:
             gPlayerSlots[st->playerIndex].camYawInt = st->camYaw * 4096.0 / 6.2831855f;
             break;
     }
@@ -559,10 +559,10 @@ void camClearFlags(Actor *cam, s32 flags) {
 void camSetFixedView(Actor *cam, f32 eyeX, f32 eyeY, f32 eyeZ, f32 focusX, f32 focusY, f32 focusZ, u8 force) {
     CamState *s = cam->customState;
 
-    if (gGameMode == 1 && force) {
+    if (gGameMode == GAME_MODE_CAM_PATH && force) {
         camEndPath(cam);
     }
-    if (gGameMode != 1 || force) {
+    if (gGameMode != GAME_MODE_CAM_PATH || force) {
         s->flags |= 0x80000000;
     }
     s->fixedEyeX = eyeX;
@@ -616,7 +616,7 @@ void camSetTarget(Actor *camActor, Actor *targetActor, u8 mode, s16 eyeYaw, s16 
 void camSetTargetCutsceneUnscaled(Actor *camActor, Actor *targetActor, u8 mode, s16 eyeYaw, s16 eyeDist, s16 focusYaw, s16 focusDist, s16 eyeHeight, s16 focusHeight, s16 duration, f32 stepRatio) {
     f32 saved = targetActor->sub4->scaleY;
 
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         camEndPath(camActor);
     }
     gLetterboxRetractTimer = 0;
@@ -628,7 +628,7 @@ void camSetTargetCutsceneUnscaled(Actor *camActor, Actor *targetActor, u8 mode, 
 }
 
 void camSetTargetCutscene(Actor *camActor, Actor *targetActor, u8 mode, s16 eyeYaw, s16 eyeDist, s16 focusYaw, s16 focusDist, s16 eyeHeight, s16 focusHeight, s16 duration, f32 stepRatio) {
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         camEndPath(camActor);
     }
     gLetterboxRetractTimer = 0;
@@ -755,7 +755,7 @@ u8 camIsPathPaused(void) {
 }
 
 u8 camIsCutsceneActive(void) {
-    return gGameMode == 1 || (gScreenRenderFlags & 0x10) != 0;
+    return gGameMode == GAME_MODE_CAM_PATH || (gScreenRenderFlags & 0x10) != 0;
 }
 
 u8 camIsPathFlag4Active(void) {
@@ -763,7 +763,7 @@ u8 camIsPathFlag4Active(void) {
 }
 
 u8 camIsPlayingPath(u8 pathIndex) {
-    return gGameMode == 1 && pathIndex == gCamPathStartIndex;
+    return gGameMode == GAME_MODE_CAM_PATH && pathIndex == gCamPathStartIndex;
 }
 
 void camRestartPath(void) {
@@ -790,7 +790,7 @@ void func_80029140(s16 *);
 u16 camStartPath(Actor *actor, s16 pathIndex, u8 flags) {
     u16 ret = 0;
 
-    if (gGameMode == 1 && (gCamPathFlags & 0x80)) {
+    if (gGameMode == GAME_MODE_CAM_PATH && (gCamPathFlags & 0x80)) {
         return 0;
     }
     if ((flags & 4) && gCurrentMap != 0) {
@@ -814,7 +814,7 @@ u16 camStartPath(Actor *actor, s16 pathIndex, u8 flags) {
     } else {
         gCamPathLookActor = gPlayerSlots->actor;
     }
-    gGameMode = 1;
+    gGameMode = GAME_MODE_CAM_PATH;
     if (!(flags & 8)) {
         gScreenRenderFlags |= 0x10;
         gLetterboxRetractTimer = 0;
@@ -835,7 +835,7 @@ u16 camStartPath(Actor *actor, s16 pathIndex, u8 flags) {
     gGlobalPauseFlags |= 0x2000;
     gGlobalPauseFlags &= ~0x1001;
     gPrimaryPlayerActor->speedXZ = 0.0f;
-    if (gPlayerCharacterId[0] == 7) {
+    if (gPlayerCharacterId[0] == CHARACTER_ENGUARDE) {
         gPrimaryPlayerActor->speedY = 0.0f;
     }
     gPrimaryPlayerActor->flags |= 0x400;
@@ -904,7 +904,7 @@ void camUpdateFollowHeight(CamState *cam) {
         if (cam->flags & 0x100) {
             cam->targetFloorY = cam->followBaseY = actor->y;
             gGlobalPauseFlags |= 0x2000;
-        } else if (actor->state == 0x59) {
+        } else if (actor->state == PLAYER_STATE_MAP_PATH_HANG) {
             cam->targetFloorY = actor->meshFloorY;
         } else {
             cam->targetFloorY = actor->floorY;
@@ -912,38 +912,38 @@ void camUpdateFollowHeight(CamState *cam) {
     }
     switch (actor->state) {
         case 0x00:
-        case 0x15:
-        case 0x16:
-        case 0x1E:
-        case 0x20:
+        case PLAYER_STATE_SLOPE_SLIDE:
+        case PLAYER_STATE_SLOPE_SLIDE_BACKWARD:
+        case PLAYER_STATE_FALL:
+        case PLAYER_STATE_LONG_FALL:
         case 0x22:
-        case 0x2A:
-        case 0x31:
+        case PLAYER_STATE_AIR_ATTACK:
+        case PLAYER_STATE_HURT_DAMAGE:
         case 0x35:
-        case 0x59:
-        case 0x5B:
-        case 0x5C:
-        case 0x63:
-        case 0x6E:
+        case PLAYER_STATE_MAP_PATH_HANG:
+        case PLAYER_STATE_LEDGE_HANG:
+        case PLAYER_STATE_LEDGE_CLIMB:
+        case PLAYER_STATE_THRUST_FLIGHT:
+        case PLAYER_STATE_TWIRL:
             cam->followBaseY = cam->targetAnchorY;
             break;
-        case 0x17:
-        case 0x19:
-        case 0x1C:
-        case 0x1D:
-        case 0x29:
-        case 0x3E:
-        case 0x41:
-        case 0x4C:
-        case 0x61:
+        case PLAYER_STATE_JUMP:
+        case PLAYER_STATE_BOOSTED_JUMP:
+        case PLAYER_STATE_GROUND_POUND:
+        case PLAYER_STATE_CROUCH_LEAP:
+        case PLAYER_STATE_RUN_ATTACK:
+        case PLAYER_STATE_CROUCH_HIGH_JUMP:
+        case PLAYER_STATE_SPRINT_JUMP:
+        case PLAYER_STATE_HOLD_JUMP:
+        case PLAYER_STATE_GUN_JUMP:
             if (cam->targetFloorY < cam->followBaseY && actor->peakY - actor->y > 50.0f) {
                 cam->followBaseY += (cam->targetFloorY - cam->followBaseY) * 0.3;
             }
             break;
-        case 0x44:
-        case 0x52:
-        case 0x53:
-        case 0x54:
+        case PLAYER_STATE_LAUNCHED:
+        case PLAYER_STATE_WARP_PAD:
+        case PLAYER_STATE_WARP_FADE:
+        case PLAYER_STATE_WARP_SHRINK:
             cam->followBaseY = cam->targetFloorY;
             break;
         default:
@@ -1011,12 +1011,12 @@ void camUpdateFollowTargetDistance(Actor *camActor) {
 void camEndPath(Actor *camActor) {
     CamState *cam = camActor->customState;
 
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         if (gCamPathFlags & 4) {
             gCamActivePaths = &gCamMapPaths;
         }
         sfxSetMode(0);
-        gGameMode = 0;
+        gGameMode = GAME_MODE_PLAY;
         gScreenRenderFlags &= ~0x10;
         if (!(gCamPathFlags & 8)) {
             gLetterboxRetractTimer = 0xFF;
@@ -1186,7 +1186,7 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
     camActor->roll = mathAngleEaseToward(camActor->roll, target->roll, 20.0f);
     camUpdatePlayerYaw(st);
     switch (gGameMode) {
-    case 0:
+    case GAME_MODE_PLAY:
         if (!(st->flags & 0x100)) {
             if (gScreenFadeRate > 0.0f && menuIsTransitionType3Or4() == 0) {
                 return;
@@ -1194,22 +1194,22 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
             if (st->mode == CAM_MODE_HOLD) {
                 return;
             }
-            if (target->state == 0x54 && target->subState < 3) {
+            if (target->state == PLAYER_STATE_WARP_SHRINK && target->subState < 3) {
                 return;
             }
-            if (target->state == 0x52 && target->subState < 8) {
+            if (target->state == PLAYER_STATE_WARP_PAD && target->subState < 8) {
                 return;
             }
-            if (target->state == 0x53 && target->subState < 3) {
+            if (target->state == PLAYER_STATE_WARP_FADE && target->subState < 3) {
                 return;
             }
-            if (target->state == 0x42) {
+            if (target->state == PLAYER_STATE_LAUNCH_WAIT) {
                 if (gActivePlayerState->hitActorType != 0x11 && gActivePlayerState->hitActorType != 0x60 &&
                     gActivePlayerState->hitActorType != 0x49) {
                     return;
                 }
             }
-            if (target->state == 0x43) {
+            if (target->state == PLAYER_STATE_LAUNCH_WAIT_SWIM) {
                 return;
             }
         }
@@ -1240,7 +1240,7 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
             }
         }
         break;
-    case 1:
+    case GAME_MODE_CAM_PATH:
         now = osGetTime();
         gCamPathTimeDelta = now - gCamPathLastTime;
         gCamPathLastTime = now;
@@ -1349,7 +1349,7 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                     }
                 }
             } while (done != 0);
-            if (gGameMode != 0) {
+            if (gGameMode != GAME_MODE_PLAY) {
                 gCamPathStepFrames = CAM_PATH_STEP_LIST.frames[gCamPathStep - 1];
                 if (gCamPathStepFrames != 1.0f) {
                     gCamPathStepProgress = (gCamPathFramesLeft - 1) / (gCamPathStepFrames - 1.0f);
@@ -1444,7 +1444,7 @@ void camResetPlayer(Actor *player, u8 playerIndex) {
     st->followActor = player;
     st->playerIndex = playerIndex;
     st->followAccel = 5.0f;
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         camEndPath(cam);
     }
     st->orbitYaw = (cam->savedYaw != 0) ? (cam->savedYaw / 255.0) * 4095.0 : player->yaw;
@@ -1452,7 +1452,7 @@ void camResetPlayer(Actor *player, u8 playerIndex) {
     gGlobalPauseFlags |= 0x2000;
     st->mode = CAM_MODE_FOLLOW;
     st->lookAheadYaw = player->yaw;
-    camSetZoomLevel(cam, gCurrentMap == 0x9A ? 1 : ((gGlobalOverlayFlags & 1) ? 3 : 2));
+    camSetZoomLevel(cam, gCurrentMap == MAP_FRANTIC_FACTORY_BOSS ? 1 : ((gGlobalOverlayFlags & 1) ? 3 : 2));
     st->preferredZoomLevel = st->zoomLevel;
     st->followDist = st->followDistGoal;
     cam->distToFloor = st->followHeightGoal;
@@ -1506,7 +1506,7 @@ void camStartShakeFromPoint(Actor *cam, u8 frames, u16 strength, f32 srcX, f32 s
 void camStartShake(Actor *camActor, u8 frames, u16 strength) {
     CamState *cam = camActor->customState;
 
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         strength >>= 2;
     }
     if (frames >= cam->shakeFrames) {
@@ -1717,9 +1717,9 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                                         if ((e->flags & 0x20) && !(st->flags & 0x40000)) {
                                             break;
                                         }
-                                        if ((e->flags & 0x10) && !((tgt->state == 0x54 && tgt->subState >= 3) ||
-                                                                   (tgt->state == 0x52 && tgt->subState >= 8) ||
-                                                                   (tgt->state == 0x53 && tgt->subState >= 3))) {
+                                        if ((e->flags & 0x10) && !((tgt->state == PLAYER_STATE_WARP_SHRINK && tgt->subState >= 3) ||
+                                                                   (tgt->state == PLAYER_STATE_WARP_PAD && tgt->subState >= 8) ||
+                                                                   (tgt->state == PLAYER_STATE_WARP_FADE && tgt->subState >= 3))) {
                                             break;
                                         }
                                         if ((e->flags & 2) && (e->flags & 4)) {
@@ -1794,7 +1794,7 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
         }
         switch (type) {
             case CAM_ZONE_CIRCLE:
-                if (tgt->state != 0x20) {
+                if (tgt->state != PLAYER_STATE_LONG_FALL) {
                     ang1 = mathAngleBetweenPoints2D(best->centerX, best->centerZ, tgt->x, tgt->z);
                     *eyeX = best->centerX - mathSinF(ang1) * best->u.circleRadius;
                     *eyeZ = best->centerZ - mathCosF(ang1) * best->u.circleRadius;
@@ -1851,7 +1851,7 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
         }
         if (!(st->flags & 0x8000) && ret != 0 && (bestIdx != st->activeZone || st->mode != CAM_MODE_ZONE) &&
             (linkId == 0xFF || (linkId != 0xFF && (linkId != st->activeZoneLink || st->mode != CAM_MODE_ZONE) && !(gGlobalPauseFlags & 0x2000)))) {
-            if (gDemoPlaybackState == 3) {
+            if (gPlayerInputSource == INPUT_SOURCE_WAYPOINT_PATH) {
                 gGlobalPauseFlags |= 0x2000;
             } else if (!(st->flags & 0x100)) {
                 camStartBlendRampToEye(camActor, *eyeX, *eyeY, *eyeZ);
@@ -1941,7 +1941,7 @@ void camFindClearYaw(Actor *camActor, f32 unused, s16 yaw, u8 failCount) {
     if (cam->clearYawFails >= 4) {
         return;
     }
-    if (tgt->actorType == 5) {
+    if (tgt->actorType == ACTOR_PLAYER_TINY) {
         if (gPlayerSlots[cam->playerIndex].sizeMode != 1) {
             f = 0.333f;
         }
@@ -2104,7 +2104,7 @@ s32 camHandleOcclusion(Actor *camActor, u8 allowNudge, u8 requireSide) {
         st->occludedFrames++;
         if (pastRetry && st->occludedFrames >= 0x15) {
             st->occludedFrames = 0;
-            if (st->followActor->speedXZ != 0.0f && st->followActor->state != 0x59) {
+            if (st->followActor->speedXZ != 0.0f && st->followActor->state != PLAYER_STATE_MAP_PATH_HANG) {
                 camFindClearYaw(camActor, 0.0f, st->orbitYaw, 1);
             } else {
                 camFindClearYaw(camActor, 0.0f, st->followActor->yaw, 1);
@@ -2121,7 +2121,7 @@ s32 camHandleOcclusion(Actor *camActor, u8 allowNudge, u8 requireSide) {
 extern s8 gCamAutoRotate; // ORIG: this TU reads it signed (lb v1 at 0x5d8c for the == 1 test); 450.c defines it u8 (menu/3E10 lbu)
 
 u8 camShouldAutoRotate(Actor *camActor, CamState *st, Actor *target) {
-    return target->state == 0x5B
+    return target->state == PLAYER_STATE_LEDGE_HANG
         || ((gGlobalOverlayFlags & 0x4000004) && target->speedXZ != 0.0f)
         || (gGlobalOverlayFlags & 0x8000000)
         || (st->flags & 4)
@@ -2132,8 +2132,8 @@ u8 camShouldAutoRotate(Actor *camActor, CamState *st, Actor *target) {
         || st->mode == CAM_MODE_SWIM
         || st->mode == CAM_MODE_PATH_ATTACHED
         || (st->wallCollisionMode != 0 && target->speedXZ != 0.0f)
-        || target->state == 0x6E
-        || target->actorType == 8;
+        || target->state == PLAYER_STATE_TWIRL
+        || target->actorType == ACTOR_PLAYER_RAMBI;
 }
 
 extern u8 gViewportCount;
@@ -2183,8 +2183,8 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
         }
     } else {
         switch (target->state) {
-            case 0x57:
-            case 0x58:
+            case PLAYER_STATE_SWING_HANG:
+            case PLAYER_STATE_SWING_LEAP:
                 actorGetNodePos(target, 0xC, &nodeAX, &nodeAY, &nodeAZ);
                 actorGetNodePos(target, 1, &nodeBX, &nodeBY, &nodeBZ);
                 nodeYaw = mathAngleBetweenPoints2D(nodeAX, nodeAZ, nodeBX, nodeBZ) & 0xFE00;
@@ -2205,7 +2205,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
                 }
                 turnSpeed = 5;
                 break;
-            case 0x5B:
+            case PLAYER_STATE_LEDGE_HANG:
                 turnSpeed = 0x64;
                 targetYaw = target->yaw;
                 break;
@@ -2221,17 +2221,17 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
     }
     if (lookAhead >= 0.0f && cam->mode != CAM_MODE_ZONE) {
         if (gViewportCount == 1) {
-            if (target->state == 0x4F) {
+            if (target->state == PLAYER_STATE_UNDERWATER_SWIM) {
                 camHandleOcclusion(camActor, 0, 1);
-            } else if (target->state == 0x59 || target->state == 0x4E || target->state == 0x6E) {
+            } else if (target->state == PLAYER_STATE_MAP_PATH_HANG || target->state == PLAYER_STATE_SURFACE_SWIM || target->state == PLAYER_STATE_TWIRL) {
                 camHandleOcclusion(camActor, 0, 0);
             } else if (hudCanRender() != 0 && cam->repositionFrames == 0) {
-                if (target->actorType != 8 && target->actorType != 9 && gPlayerSlots->sizeMode != 2) {
-                    if (target->state != 0xE && target->state != 0x42 && target->state != 0x57 && target->state != 0x48 &&
-                        target->state != 0x49 && target->state != 0x4C && target->state != 0x47 && target->state != 0x3E &&
-                        !(cam->flags & 0x12000) && !(gGlobalCutsceneFlags & 2) && target->state != 0x58 && target->state != 0x63 &&
-                        target->state != 0x52 && target->state != 0x54 && target->state != 0x53 && target->state != 0x40 &&
-                        target->state != 0x4F) {
+                if (target->actorType != ACTOR_PLAYER_RAMBI && target->actorType != ACTOR_PLAYER_ENGUARDE && gPlayerSlots->sizeMode != 2) {
+                    if (target->state != PLAYER_STATE_SKID_TURN && target->state != PLAYER_STATE_LAUNCH_WAIT && target->state != PLAYER_STATE_SWING_HANG && target->state != PLAYER_STATE_HOLD_IDLE &&
+                        target->state != PLAYER_STATE_HOLD_MOVE && target->state != PLAYER_STATE_HOLD_JUMP && target->state != PLAYER_STATE_HOLD_PICKUP && target->state != PLAYER_STATE_CROUCH_HIGH_JUMP &&
+                        !(cam->flags & 0x12000) && !(gGlobalCutsceneFlags & 2) && target->state != PLAYER_STATE_SWING_LEAP && target->state != PLAYER_STATE_THRUST_FLIGHT &&
+                        target->state != PLAYER_STATE_WARP_PAD && target->state != PLAYER_STATE_WARP_SHRINK && target->state != PLAYER_STATE_WARP_FADE && target->state != PLAYER_STATE_SPRINT_MOVE &&
+                        target->state != PLAYER_STATE_UNDERWATER_SWIM) {
                         camHandleOcclusion(camActor, target->speedXZ != 0.0f ? 1 : 0, 0);
                     }
                 }
@@ -2257,30 +2257,30 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
         camTurnYawToward(cam, turnSpeed, targetYaw);
     }
     switch (target->state) {
-        case 0x63:
+        case PLAYER_STATE_THRUST_FLIGHT:
             if (gGlobalCutsceneFlags & 2) {
                 dist = 100.0f;
                 y += target->y + 30.0f + (target->y - target->floorY) * 0.5;
             } else {
         case 0x0:
-        case 0x1A:
-        case 0x1B:
+        case PLAYER_STATE_FLAP_GLIDE:
+        case PLAYER_STATE_HOVER:
         case 0x22:
-        case 0x2A:
-        case 0x31:
+        case PLAYER_STATE_AIR_ATTACK:
+        case PLAYER_STATE_HURT_DAMAGE:
         case 0x35:
-        case 0x3E:
-        case 0x57:
-        case 0x58:
-        case 0x5A:
-        case 0x5B:
-        case 0x5C:
-        case 0x6E:
-        case 0x6F:
+        case PLAYER_STATE_CROUCH_HIGH_JUMP:
+        case PLAYER_STATE_SWING_HANG:
+        case PLAYER_STATE_SWING_LEAP:
+        case PLAYER_STATE_MAP_PATH_JUMP_OFF:
+        case PLAYER_STATE_LEDGE_HANG:
+        case PLAYER_STATE_LEDGE_CLIMB:
+        case PLAYER_STATE_TWIRL:
+        case PLAYER_STATE_FLOAT:
                 y += target->y + camActor->distToFloor;
             }
             break;
-        case 0x59:
+        case PLAYER_STATE_MAP_PATH_HANG:
             if (gGlobalCutsceneFlags & 2) {
                 y += cam->followBaseY + camActor->distToFloor;
             } else if ((cam->flags & 0x2000) && !(target->contactFlags & 0x80)) {
@@ -2289,41 +2289,41 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
                 y += target->prevY + 10.0f;
             }
             break;
-        case 0x4E:
-        case 0x7E:
-        case 0x80:
-        case 0x82:
+        case PLAYER_STATE_SURFACE_SWIM:
+        case PLAYER_STATE_SWIM_ANIMAL_SURFACE:
+        case PLAYER_STATE_SWIM_ANIMAL_SURFACE_CHARGE:
+        case PLAYER_STATE_SWIM_ANIMAL_LEAP:
             y += target->y + (camActor->distToFloor < 30.0f ? 30.0f : camActor->distToFloor);
             break;
-        case 0x37:
-        case 0x43:
-        case 0x4F:
-        case 0x7F:
-        case 0x81:
+        case PLAYER_STATE_HURT_SWIM:
+        case PLAYER_STATE_LAUNCH_WAIT_SWIM:
+        case PLAYER_STATE_UNDERWATER_SWIM:
+        case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER:
+        case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER_CHARGE:
             y += target->y;
             if ((gGlobalOverlayFlags & 0x20) && gCamTargetWaterDepth >= 0xC9) {
                 y += 80.0f * mathSinF(camActor->roll);
             }
             break;
-        case 0x21:
+        case PLAYER_STATE_FELL_OUT:
             y += target->prevPeakY;
             break;
-        case 0x19:
+        case PLAYER_STATE_BOOSTED_JUMP:
             if (targetState->stateFlags & 0x800000) {
                 y += target->y + camActor->distToFloor;
             } else {
-        case 0x15:
-        case 0x16:
-        case 0x17:
-        case 0x1C:
-        case 0x1D:
-        case 0x1E:
-        case 0x20:
-        case 0x29:
-        case 0x41:
-        case 0x42:
-        case 0x4C:
-        case 0x61:
+        case PLAYER_STATE_SLOPE_SLIDE:
+        case PLAYER_STATE_SLOPE_SLIDE_BACKWARD:
+        case PLAYER_STATE_JUMP:
+        case PLAYER_STATE_GROUND_POUND:
+        case PLAYER_STATE_CROUCH_LEAP:
+        case PLAYER_STATE_FALL:
+        case PLAYER_STATE_LONG_FALL:
+        case PLAYER_STATE_RUN_ATTACK:
+        case PLAYER_STATE_SPRINT_JUMP:
+        case PLAYER_STATE_LAUNCH_WAIT:
+        case PLAYER_STATE_HOLD_JUMP:
+        case PLAYER_STATE_GUN_JUMP:
                 if (target->peakY - target->y > 50.0f) {
                     baseY = cam->targetAnchorY;
                 }
@@ -2371,7 +2371,7 @@ void camComputeFocusPos(CamState *st, f32 *outX, f32 *outY, f32 *outZ) {
     f32 y;
     s16 idx;
 
-    f = (actor->state == 0x5B || actor->state == 0x59 || actor->state == 0x57 || actor->state == 0x58 || actor->state == 0x3E) ? 0.11 : 0.17;
+    f = (actor->state == PLAYER_STATE_LEDGE_HANG || actor->state == PLAYER_STATE_MAP_PATH_HANG || actor->state == PLAYER_STATE_SWING_HANG || actor->state == PLAYER_STATE_SWING_LEAP || actor->state == PLAYER_STATE_CROUCH_HIGH_JUMP) ? 0.11 : 0.17;
     y = 0.0f;
     if (actor->eyeHeight > 0x14) {
         idx = 0x14;
@@ -2412,11 +2412,11 @@ u8 camSetZoomLevel(Actor *cam, s16 level) {
     if ((gGlobalOverlayFlags & 0x10) && level > 1) {
         level = 1;
     }
-    if (gCurrentMap == 0x9A) {
+    if (gCurrentMap == MAP_FRANTIC_FACTORY_BOSS) {
         zoomSet = 0;
     } else if (gGlobalCutsceneFlags & 2) {
         zoomSet = 2;
-    } else if ((gGlobalOverlayFlags & 1) && gCurrentMap != 0x6F) {
+    } else if ((gGlobalOverlayFlags & 1) && gCurrentMap != MAP_GLOOMY_GALLEON_BOSS) {
         zoomSet = 3;
     } else if (gGlobalOverlayFlags & 0x80) {
         zoomSet = 4;
@@ -2441,11 +2441,11 @@ void camSetZoomForDistance(Actor *cam, s16 distance) {
 
     zoomSet = gPlayerCharacterId[st->playerIndex] * 2 + (gPlayerSlots[st->playerIndex].sizeMode != 1) + 7;
     best = 1;
-    if (gCurrentMap == 0x9A) {
+    if (gCurrentMap == MAP_FRANTIC_FACTORY_BOSS) {
         zoomSet = 0;
     } else if (gGlobalCutsceneFlags & 2) {
         zoomSet = 2;
-    } else if ((gGlobalOverlayFlags & 1) && gCurrentMap != 0x6F) {
+    } else if ((gGlobalOverlayFlags & 1) && gCurrentMap != MAP_GLOOMY_GALLEON_BOSS) {
         zoomSet = 3;
     } else if (gGlobalOverlayFlags & 0x80) {
         zoomSet = 4;
@@ -2519,13 +2519,13 @@ void camComputeTargetEyePos(Actor *camActor, f32 *outX, f32 *outY, f32 *outZ) {
     angle = (p->eyeActor->yaw + p->eyeYaw) & 0xFFF;
     targetState = st->followActor->customState;
     mult = 1;
-    if (st->followActor->state == 0x21 || st->followActor->state == 0x38) {
+    if (st->followActor->state == PLAYER_STATE_FELL_OUT || st->followActor->state == 0x38) {
         return;
     }
     *outX = mathSinF(angle) * p->eyeDist + p->eyeActor->x;
     *outZ = mathCosF(angle) * p->eyeDist + p->eyeActor->z;
     *outY = p->eyeActor->y + p->eyeHeight;
-    if (gCurrentMap == 6 || gCurrentMap == 0xE || gCurrentMap == 0x37 || gCurrentMap == 0x6A) {
+    if (gCurrentMap == MAP_JUNGLE_JAPES_MINECART || gCurrentMap == MAP_ANGRY_AZTEC_RACE || gCurrentMap == MAP_FUNGI_FOREST_MINECART || gCurrentMap == MAP_CREEPY_CASTLE_MINECART) {
         if (targetState->stateFlags & 0x10000002) {
             mult = -1;
         }
@@ -2563,10 +2563,10 @@ void camComputeFirstPersonEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *e
     s32 h;
 
     *eyeX = tgt->x;
-    if (tgt->state == 3 || tgt->state == 5) {
+    if (tgt->state == PLAYER_STATE_FIRST_PERSON_SWIM || tgt->state == PLAYER_STATE_FAIRY_CAMERA_SWIM) {
         h = tgt->eyeHeight < 0xF ? 0xF : tgt->eyeHeight;
         *eyeY = h + tgt->y;
-    } else if (gCurrentMap == 0x30) {
+    } else if (gCurrentMap == MAP_FUNGI_FOREST) {
         h = tgt->eyeHeight < 0x16 ? 0x16 : tgt->eyeHeight;
         *eyeY = h + tgt->y;
     } else {
@@ -2657,7 +2657,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
     savedX = *eyeX;
     savedY = *eyeY;
     savedZ = *eyeZ;
-    if (gGameMode == 1 && (p->type == CAM_POINT_SPLINE_LOOK || p->type == CAM_POINT_SPLINE)) {
+    if (gGameMode == GAME_MODE_CAM_PATH && (p->type == CAM_POINT_SPLINE_LOOK || p->type == CAM_POINT_SPLINE)) {
         count = (p->u.spline.keyCount - 1 < 0) ? 0 : p->u.spline.keyCount - 1;
         target->splineT = LERP(count, 0, gCamPathStepProgress);
         target->yawSpeed = target->splineT;
@@ -2669,45 +2669,45 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
     idx[1] = target->yawSpeed;
     idx[2] = (target->yawSpeed + 1 >= count) ? count : target->yawSpeed + 1;
     idx[3] = (target->yawSpeed + 2 >= count) ? count : target->yawSpeed + 2;
-    if (gGameMode != 1) {
+    if (gGameMode != GAME_MODE_CAM_PATH) {
         if (cam->mode == CAM_MODE_FIRST_PERSON || cam->mode == CAM_MODE_FAIRY_CAMERA) {
-            if (target->state != 2 && target->state != 3 && target->state != 4 && target->state != 5 &&
-                target->state != 0x64 && target->state != 0x65) {
+            if (target->state != PLAYER_STATE_FIRST_PERSON && target->state != PLAYER_STATE_FIRST_PERSON_SWIM && target->state != PLAYER_STATE_FAIRY_CAMERA && target->state != PLAYER_STATE_FAIRY_CAMERA_SWIM &&
+                target->state != PLAYER_STATE_FAIRY_PHOTO && target->state != PLAYER_STATE_FAIRY_PHOTO_SWIM) {
                 camExitFirstPerson(camActor);
                 gGlobalPauseFlags |= 0x2000;
             }
         } else {
             switch (target->state) {
-                case 0x36:
+                case PLAYER_STATE_DEATH:
                     if (gPlayerCount >= 2 && gSplitScreenMode != 0) { // ORIG: the target loads gPlayerCount and gSplitScreenMode and tests both into an empty body (lbu/slti/bnezl/lbu/beqzl at 0x7904-0x7928)
                     }
                     break;
-                case 0x57:
-                case 0x58:
+                case PLAYER_STATE_SWING_HANG:
+                case PLAYER_STATE_SWING_LEAP:
                     if (cam->mode == CAM_MODE_FOLLOW) {
                         camStartBlendRamp(cam, 0x50);
                         cam->mode = CAM_MODE_PATH_ATTACHED;
                         camSetZoomLevel(camActor, 2);
                     }
                     break;
-                case 0x43:
-                case 0x4E:
-                case 0x4F:
-                case 0x7F:
-                case 0x81:
+                case PLAYER_STATE_LAUNCH_WAIT_SWIM:
+                case PLAYER_STATE_SURFACE_SWIM:
+                case PLAYER_STATE_UNDERWATER_SWIM:
+                case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER:
+                case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER_CHARGE:
                     if (cam->mode == CAM_MODE_FOLLOW || cam->mode == CAM_MODE_PATH_ATTACHED) {
                         camStartBlendRamp(cam, 0x50);
                         cam->mode = CAM_MODE_SWIM;
                         cam->flags |= 0x40;
                     }
                     break;
-                case 0x63:
+                case PLAYER_STATE_THRUST_FLIGHT:
                     if (cam->mode != CAM_MODE_THRUST_FLIGHT && cam->mode != CAM_MODE_ZONE) {
                         cam->mode = CAM_MODE_THRUST_FLIGHT;
                         camStartBlendRamp(cam, 0x1E);
                     }
                     break;
-                case 0x62:
+                case PLAYER_STATE_GUN_CROUCH:
                     if (!(gGlobalOverlayFlags & 0x80) && cam->mode != CAM_MODE_GUN_CROUCH && cam->mode != CAM_MODE_ZONE) {
                         cam->mode = CAM_MODE_GUN_CROUCH;
                         camStartBlendRamp(cam, 0x1E);
@@ -2723,7 +2723,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     break;
             }
         }
-        if (cam->mode != CAM_MODE_TARGET_LOCKED && cam->mode != CAM_MODE_HOLD && (!(gScreenRenderFlags & 0x10) || gDemoPlaybackState == 3) &&
+        if (cam->mode != CAM_MODE_TARGET_LOCKED && cam->mode != CAM_MODE_HOLD && (!(gScreenRenderFlags & 0x10) || gPlayerInputSource == INPUT_SOURCE_WAYPOINT_PATH) &&
             cam->mode != CAM_MODE_TARGET_EYE && cam->mode != CAM_MODE_FIXED_EYE && cam->zoomLevel != 0) {
             if (camEvaluateZones(camActor, eyeX, eyeY, eyeZ, focusX, focusY, focusZ) != 0) {
                 cam->mode = CAM_MODE_ZONE;
@@ -2733,14 +2733,14 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 camReturnToFollow(camActor, target);
             } else if (cam->mode == CAM_MODE_SWIM) {
                 switch (target->state) {
-                    case 0x37:
-                    case 0x43:
-                    case 0x4E:
-                    case 0x4F:
-                    case 0x51:
-                    case 0x7F:
-                    case 0x81:
-                    case 0x82:
+                    case PLAYER_STATE_HURT_SWIM:
+                    case PLAYER_STATE_LAUNCH_WAIT_SWIM:
+                    case PLAYER_STATE_SURFACE_SWIM:
+                    case PLAYER_STATE_UNDERWATER_SWIM:
+                    case PLAYER_STATE_WATER_JUMP:
+                    case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER:
+                    case PLAYER_STATE_SWIM_ANIMAL_UNDERWATER_CHARGE:
+                    case PLAYER_STATE_SWIM_ANIMAL_LEAP:
                         break;
                     default:
                         camSetZoomForDistance(camActor, gCamTargetDist);
@@ -2754,7 +2754,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
         cam->flags &= ~0x40000;
     }
     switch (gGameMode) {
-        case 1:
+        case GAME_MODE_CAM_PATH:
             type = p->type;
             if (type == CAM_POINT_BLEND_NEXT) {
                 list = gCamActivePaths->pathLists[gCamPathIndex].nodes;
@@ -2915,7 +2915,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 *focusZ = lookZ;
             }
             break;
-        case 0:
+        case GAME_MODE_PLAY:
             switch (cam->mode) {
                 case CAM_MODE_TARGET:
                 case CAM_MODE_TARGET_LOCKED:
@@ -2957,8 +2957,8 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 case CAM_MODE_PATH_ATTACHED:
                     *focusX = target->x;
                     *focusZ = target->z;
-                    if ((target->state == 0x37 || target->state == 0x43 || target->state == 0x4F || target->state == 0x7F ||
-                         target->state == 0x81) &&
+                    if ((target->state == PLAYER_STATE_HURT_SWIM || target->state == PLAYER_STATE_LAUNCH_WAIT_SWIM || target->state == PLAYER_STATE_UNDERWATER_SWIM || target->state == PLAYER_STATE_SWIM_ANIMAL_UNDERWATER ||
+                         target->state == PLAYER_STATE_SWIM_ANIMAL_UNDERWATER_CHARGE) &&
                         (gGlobalOverlayFlags & 0x20) && gCamTargetWaterDepth >= 0xC9) {
                         *focusY = mathSinF(camActor->roll) * -20.0f + target->y;
                     } else {
@@ -2976,17 +2976,17 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     zoom = 0.0f;
                     yOffset = 0.0f;
                     switch (target->state) {
-                        case 0x3E:
+                        case PLAYER_STATE_CROUCH_HIGH_JUMP:
                             break;
-                        case 0x6E:
-                        case 0x6F:
+                        case PLAYER_STATE_TWIRL:
+                        case PLAYER_STATE_FLOAT:
                             yOffset = gCurrentActor->eyeHeight;
                             break;
-                        case 0x52:
-                        case 0x54:
+                        case PLAYER_STATE_WARP_PAD:
+                        case PLAYER_STATE_WARP_SHRINK:
                             yOffset = gCurrentActor->eyeHeight;
                             break;
-                        case 0x59:
+                        case PLAYER_STATE_MAP_PATH_HANG:
                             if (gGlobalCutsceneFlags & 2) {
                                 goto check_target;
                             }
@@ -3014,7 +3014,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     cam->lookAheadDist += (zoom - cam->lookAheadDist) * 0.1;
                     camComputeFocusPosOffset(cam, focusX, focusY, focusZ, cam->lookAheadDist);
                     camComputeFollowPos(camActor, target, eyeX, eyeY, eyeZ, cam->lookAheadDist);
-                    if (gCurrentMap == 0x57) {
+                    if (gCurrentMap == MAP_CREEPY_CASTLE) {
                         camApplySway(cam, eyeX, eyeY, eyeZ, 3.0f, 5.0f, 40.0f, 60.0f);
                     }
                     *focusY += yOffset;
@@ -3042,8 +3042,8 @@ void camTurnYawToward(CamState *st, s16 speed, s16 targetYaw) {
     dist = diff > 0 ? diff : -diff;
     wrap = dist >= 0x801 ? 0x1000 - dist : dist;
     limit = speed / 3000.0f * wrap + 5.7f;
-    if ((((st->flags & 4) || st->followActor->actorType == 8) && !(569.0f <= dist && dist <= 3527.0f)) ||
-        (gGlobalOverlayFlags & 0x8000) || st->followActor->state == 0x82) {
+    if ((((st->flags & 4) || st->followActor->actorType == ACTOR_PLAYER_RAMBI) && !(569.0f <= dist && dist <= 3527.0f)) ||
+        (gGlobalOverlayFlags & 0x8000) || st->followActor->state == PLAYER_STATE_SWIM_ANIMAL_LEAP) {
         scale = gCamFastTurnScale;
     } else {
         switch (st->mode) {
@@ -3124,26 +3124,26 @@ void camUpdateFollowBlend(Actor *camActor) {
             break;
         case CAM_MODE_ZONE:
             gCamEyeBlendRate = 0.3f;
-            if (target->state == 0x62) {
+            if (target->state == PLAYER_STATE_GUN_CROUCH) {
                 gCamFocusBlendRate = 0.05f;
             } else if (!(st->flags & 0x80)) {
                 gCamFocusBlendRate = 0.3f;
             }
             break;
         case CAM_MODE_FOLLOW:
-            if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == 0x27 || st->fastBlendFrames != 0) {
+            if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == MAP_GLOOMY_GALLEON_RACE || st->fastBlendFrames != 0) {
                 gCamEyeBlendRate = 0.3f;
                 gCamFocusBlendRate = 0.3f;
             } else if (st->settleFrames != 0) {
                 gCamEyeBlendRate = 0.2f;
                 gCamFocusBlendRate = 0.2f;
-            } else if ((st->flags & 4) || target->actorType == 8) {
+            } else if ((st->flags & 4) || target->actorType == ACTOR_PLAYER_RAMBI) {
                 gCamEyeBlendRate = 0.1f;
                 gCamFocusBlendRate = 0.2f;
             } else if (target->state == 0x22) {
                 gCamEyeBlendRate = 0.4f;
                 gCamFocusBlendRate = 0.2f;
-            } else if (target->state == 0xE || target->state == 0x59) {
+            } else if (target->state == PLAYER_STATE_SKID_TURN || target->state == PLAYER_STATE_MAP_PATH_HANG) {
                 gCamEyeBlendRate = 0.1f;
                 gCamFocusBlendRate = 0.08f;
             } else {
@@ -3157,9 +3157,9 @@ void camUpdateFollowBlend(Actor *camActor) {
                 if (st->unkF8 != 0) {
                     speedRatio += (1.0 - speedRatio) * (--st->unkF8 / 30.0);
                 }
-                if ((targetState->stateFlags & 0x800000) || target->state == 0x1E || target->state == 0x1C ||
-                    target->state == 0x20 || target->state == 0x1B || target->state == 0x1A || target->state == 0x6E ||
-                    target->state == 0x3E) {
+                if ((targetState->stateFlags & 0x800000) || target->state == PLAYER_STATE_FALL || target->state == PLAYER_STATE_GROUND_POUND ||
+                    target->state == PLAYER_STATE_LONG_FALL || target->state == PLAYER_STATE_HOVER || target->state == PLAYER_STATE_FLAP_GLIDE || target->state == PLAYER_STATE_TWIRL ||
+                    target->state == PLAYER_STATE_CROUCH_HIGH_JUMP) {
                     if (!(target->contactFlags & 1)) {
                         base = 0.3f;
                     }
@@ -3258,7 +3258,7 @@ void camUpdateFollow(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
     }
     camActor->moveYaw = mathAngleBetweenPoints2D(camActor->x, camActor->z, st->eyeGoalX, st->eyeGoalZ);
     camActor->yaw = camActor->moveYaw;
-    if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == 0x27 || st->fastBlendFrames != 0 || st->blendRampFramesLeft != 0 ||
+    if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == MAP_GLOOMY_GALLEON_RACE || st->fastBlendFrames != 0 || st->blendRampFramesLeft != 0 ||
         (st->flags & 0x100) || st->mode != CAM_MODE_FOLLOW) {
         st->followBlendRate = blend = gCamEyeBlendRate;
     } else {
@@ -3509,7 +3509,7 @@ void camInit(void *mapPathSrc) {
         case 0xBC:
             gCamFreezeBelowY = 0x12C;
             break;
-        case 0x27:
+        case MAP_GLOOMY_GALLEON_RACE:
             gCamFastTurnScale = 10.0f;
             break;
         case 0x2D:

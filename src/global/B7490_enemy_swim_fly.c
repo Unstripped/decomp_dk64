@@ -22,6 +22,30 @@
 #include "proto/global/B7490_enemy_swim_fly.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum SwimDyingStep {
+    SWIM_DYING_LEVEL = 0,
+    SWIM_DYING_FADE = 1,
+    SWIM_DYING_GONE = 2
+};
+
+enum SwellBurstStep {
+    SWELL_STEP_START = 0,
+    SWELL_STEP_GROW = 1,
+    SWELL_STEP_GONE = 5
+};
+
+enum FlySwoopStep {
+    SWOOP_STEP_AIM = 0,
+    SWOOP_STEP_DIVE = 1
+};
+
+enum AirPatrolStep {
+    AIR_PATROL_START = 0,
+    AIR_PATROL_FLY = 1,
+    AIR_PATROL_CLIMB = 2,
+    AIR_PATROL_SWOOP = 3
+};
+
 // Per-type view: 0x178 is this actor type's second component pointer (see Actor).
 typedef struct B7490Actor {
     /* 0x000 */ Actor base;
@@ -44,30 +68,30 @@ void behaviourSwimLungeUpdate(void) {
     s32 st;
 
     behaviourFrameBegin();
-    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != 0x37)) {
+    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != ENEMY_DYING)) {
         behaviourCalculateDamageForce(gActorGlobalState.targetActor, 0x2E1);
         gBehaviourAnimState->flags |= 8;
     }
     effectSpawnSparks(0x1F, 0);
     st = gCurrentActor->state;
     switch (st) {
-        case 0x27:
+        case ENEMY_ATTACK:
             flag = 0;
             switch (gCurrentActor->subState) {
-                case 0:
+                case ACTION_STEP_START:
                     actorScriptStart(gCurrentActor, 0x2E0);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = ACTION_STEP_WINDUP;
                     break;
-                case 2:
+                case ACTION_STEP_ACTIVE:
                     flag = 1;
                     gCurrentActor->speedXZ = 150.0f;
                     gCurrentActor->interactionType = 2;
                     break;
-                case 3:
+                case ACTION_STEP_RECOVER:
                     gCurrentActor->interactionType = 1;
                     flag = 1;
                     break;
-                case 4:
+                case ACTION_STEP_END:
                     actorSetDefaultState(0x2DE);
                     break;
             }
@@ -76,38 +100,38 @@ void behaviourSwimLungeUpdate(void) {
                 actorSetPitchVelocity(st, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 100.0f, 0x2240);
             }
             break;
-        case 1:
+        case ENEMY_WANDER:
             gCurrentActor->pitch += 800.0f * mathSinF(gBehaviourWorkState->stepCount * 10);
             if (((randomNonNegative() >> 15) % 1000) >= 0x3D5) {
                 behaviourPickRandomTargetY();
             }
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourTargetActor->x, gBehaviourWorkState->targetY, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, 0x2040);
             break;
-        case 0x10:
-        case 0x23:
+        case ENEMY_FLEE:
+        case ENEMY_CHASE:
             gCurrentActor->pitch += 800.0f * mathSinF(gBehaviourWorkState->stepCount * 15);
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourTargetActor->x, ((gCurrentActor->waterY - gCurrentActor->eyeHeight) < gBehaviourTargetActor->y) ? (gCurrentActor->waterY - gCurrentActor->eyeHeight) : gBehaviourTargetActor->y, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, 0x2040);
             if (gActorGlobalState.bossFightPhase == 2) {
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = ENEMY_ATTACK;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 2:
-        case 3:
-        case 7:
-        case 0x35:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
+        case ENEMY_FLEE_TO_POINT:
+        case ENEMY_SEARCH:
             actorPitchEaseTowardPoint(st, 0, gBehaviourWorkState->targetX, (gBehaviourWorkState->targetY < (gCurrentActor->waterY - gCurrentActor->eyeHeight)) ? gBehaviourWorkState->targetY : (gCurrentActor->waterY - gCurrentActor->eyeHeight), gBehaviourWorkState->targetZ, 0x1E, 3.3f, 100.0f, 0x2040);
             break;
-        case 0x37:
+        case ENEMY_DYING:
             switch (gCurrentActor->subState) {
-                case 0:
+                case SWIM_DYING_LEVEL:
                     gCurrentActor->pitch = mathAngleEaseToward(gCurrentActor->pitch, 0, 7.0f);
                     break;
-                case 1:
+                case SWIM_DYING_FADE:
                     behaviourFadeOutWithinZone(0x14);
                     break;
-                case 2:
-                    gCurrentActor->state = 0x40;
+                case SWIM_DYING_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     break;
             }
             break;
@@ -117,12 +141,12 @@ void behaviourSwimLungeUpdate(void) {
     }
     st = gCurrentActor->state;
     switch (st) {
-        case 0x31:
-        case 0x37:
-        case 0x40:
+        case ENEMY_KNOCKBACK:
+        case ENEMY_DYING:
+        case ENEMY_DEAD:
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             patrolPathStep(gCurrentActor->state, 1);
         default:
             enemyAggroStateUpdate(0x6400, 0x2DE, 0x2DE);
@@ -137,44 +161,44 @@ void actorEmptyStub(void) {
 void behaviourSwimShooterUpdate(void) {
     behaviourFrameBegin();
     effectSpawnSparks(0x1F, 2);
-    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != 0x37)) {
+    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != ENEMY_DYING)) {
         gBehaviourAnimState->flags |= 8;
         behaviourCalculateDamageForce(gActorGlobalState.targetActor, 0x2E7);
     } else if (gActorGlobalState.bossFightPhase == 4) {
-        behaviourSpawnExplosionAndSound(0x2E5, 0x31, gActorGlobalState.targetActor);
+        behaviourSpawnExplosionAndSound(0x2E5, ENEMY_KNOCKBACK, gActorGlobalState.targetActor);
         gCurrentActor->speedXZ = 0.0f;
     }
     switch (gCurrentActor->state) {
-        case 0x31:
+        case ENEMY_KNOCKBACK:
             effectSpawnSparks(0x1F, 2);
             if ((gCurrentActor->subState != 0) || (gCurrentActor->sub4->model->speed == 0.0f)) {
                 actorSetDefaultState(0x2E2);
             }
             break;
-        case 0x27:
+        case ENEMY_ATTACK:
             switch (gCurrentActor->subState) {
-                case 0:
+                case ACTION_STEP_START:
                     actorScriptStart(gCurrentActor, 0x2E6);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = ACTION_STEP_WINDUP;
                     break;
-                case 2:
+                case ACTION_STEP_ACTIVE:
                     gCurrentActor->interactionType = 2;
                     break;
-                case 3:
+                case ACTION_STEP_RECOVER:
                     gCurrentActor->interactionType = 1;
                     break;
-                case 4:
+                case ACTION_STEP_END:
                     actorSetDefaultState(0x2E2);
                     break;
             }
             break;
-        case 0x25:
+        case ENEMY_SHOOT:
             switch (gCurrentActor->subState) {
-                case 0:
+                case ACTION_STEP_START:
                     actorScriptStart(gCurrentActor, 0x2E4);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = ACTION_STEP_WINDUP;
                     break;
-                case 2:
+                case ACTION_STEP_ACTIVE:
                     projectileGetTargetCoords(gCurrentActor, 1);
                     projectileSpawnNodeEntry(0x112, 0, 0.3f, gCurrentActor->yaw, 300.0f, mathSinF(gCurrentActor->roll) * 300.0f, gCurrentActor);
                     effectSpawnSparks(1, 1);
@@ -184,7 +208,7 @@ void behaviourSwimShooterUpdate(void) {
                     break;
             }
             break;
-        case 1:
+        case ENEMY_WANDER:
             actorEmptyStub();
             gCurrentActor->pitch += 800.0f * mathSinF(gBehaviourWorkState->stepCount * 10);
             if (((randomNonNegative() >> 15) % 1000) >= 0x3D5) {
@@ -192,33 +216,33 @@ void behaviourSwimShooterUpdate(void) {
             }
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourTargetActor->x, gBehaviourWorkState->targetY, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, 0x2040);
             break;
-        case 0x10:
-        case 0x23:
+        case ENEMY_FLEE:
+        case ENEMY_CHASE:
             actorEmptyStub();
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourTargetActor->x, ((gCurrentActor->waterY - gCurrentActor->eyeHeight) < gBehaviourTargetActor->y) ? (gCurrentActor->waterY - gCurrentActor->eyeHeight) : gBehaviourTargetActor->y, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, 0x2040);
             if (gActorGlobalState.bossFightPhase == 2) {
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = ENEMY_ATTACK;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             gCurrentActor->interactionType = 2;
-        case 7:
-        case 0x35:
+        case ENEMY_FLEE_TO_POINT:
+        case ENEMY_SEARCH:
             actorEmptyStub();
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourWorkState->targetX, (gBehaviourWorkState->targetY < (gCurrentActor->waterY - gCurrentActor->eyeHeight)) ? gBehaviourWorkState->targetY : (gCurrentActor->waterY - gCurrentActor->eyeHeight), gBehaviourWorkState->targetZ, 0x1E, 3.3f, 100.0f, 0x2040);
             break;
-        case 0x37:
+        case ENEMY_DYING:
             switch (gCurrentActor->subState) {
-                case 0:
+                case SWIM_DYING_LEVEL:
                     gCurrentActor->pitch = mathAngleEaseToward(gCurrentActor->pitch, 0, 7.0f);
                     break;
-                case 1:
+                case SWIM_DYING_FADE:
                     behaviourFadeOutWithinZone(0x14);
                     break;
-                case 2:
-                    gCurrentActor->state = 0x40;
+                case SWIM_DYING_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     break;
             }
             break;
@@ -227,12 +251,12 @@ void behaviourSwimShooterUpdate(void) {
             break;
     }
     switch (gCurrentActor->state) {
-        case 0x31:
-        case 0x37:
-        case 0x40:
+        case ENEMY_KNOCKBACK:
+        case ENEMY_DYING:
+        case ENEMY_DEAD:
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             patrolPathStep(gCurrentActor->state, 1);
             break;
         default:
@@ -315,7 +339,7 @@ void actorSwellBurstUpdate(void) {
 
     rangeSq = gCurrentActor->sub4->scaleY * 800.0f;
     scaleMultiplier = 1.1f;
-    if (gCurrentMap == 0xC7) {
+    if (gCurrentMap == MAP_CREEPY_CASTLE_BOSS) {
         if (!(gPrimaryPlayerActor->contactFlags & 4)) {
             rangeSq = 0.0f;
             scaleMultiplier = 0.4f;
@@ -330,36 +354,36 @@ void actorSwellBurstUpdate(void) {
         gCurrentActor->renderFlags |= 4;
         actorUpdatePrevContactFlags(gCurrentActor);
     }
-    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != 0x27)) {
-        gCurrentActor->state = 0x27;
+    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != ENEMY_ATTACK)) {
+        gCurrentActor->state = ENEMY_ATTACK;
         gCurrentActor->subState = 0;
-    } else if (gCurrentActor->state != 0x27) {
+    } else if (gCurrentActor->state != ENEMY_ATTACK) {
         dx = gBehaviourTargetActor->x - gCurrentActor->x;
         if (dx * dx + (gBehaviourTargetActor->y - gCurrentActor->y) * (gBehaviourTargetActor->y - gCurrentActor->y) + (gBehaviourTargetActor->z - gCurrentActor->z) * (gBehaviourTargetActor->z - gCurrentActor->z) < rangeSq) {
-            gCurrentActor->state = 0x27;
+            gCurrentActor->state = ENEMY_ATTACK;
             gCurrentActor->subState = 0;
         }
     }
     effectSpawnSparks(0x1F, 0);
     switch (gCurrentActor->state) {
-        case 4:
-            actorMoveWithinZone(0, 0.0f, 0.0f, 2, 0.0f);
+        case ENEMY_LURK:
+            actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 2, 0.0f);
             if (gCurrentActor->y < gCurrentActor->waterY) {
                 gCurrentActor->y = gCurrentActor->waterY;
                 gCurrentActor->speedY = gCurrentActor->accelY;
             }
             /* fallthrough */
-        case 0:
+        case ENEMY_STAND:
             actorTurnTowardActorYaw(0xA, gBehaviourTargetActor);
             break;
-        case 0x27:
+        case ENEMY_ATTACK:
             switch (gCurrentActor->subState) {
-                case 0:
+                case SWELL_STEP_START:
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1C2, 0xFF, 0x7F, 0);
                     gBehaviourWorkState->scale = 2.0 * gCurrentActor->sub4->scaleY;
                     gCurrentActor->subState++;
                     /* fallthrough */
-                case 1:
+                case SWELL_STEP_GROW:
                     if (gBehaviourWorkState->scale > gCurrentActor->sub4->scaleY) {
                         actorSetUniformScale(gCurrentActor, gCurrentActor->sub4->scaleY * 1.01);
                     } else {
@@ -380,15 +404,15 @@ void actorSwellBurstUpdate(void) {
                         gCurrentActor->subState++;
                     }
                     break;
-                case 5:
-                    gCurrentActor->state = 0x40;
+                case SWELL_STEP_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     break;
                 default:
                     gCurrentActor->subState++;
             }
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             actorPitchEaseTowardPoint(gCurrentActor->state, 0, gBehaviourWorkState->targetX, (gBehaviourWorkState->targetY < (gCurrentActor->waterY - gCurrentActor->eyeHeight)) ? gBehaviourWorkState->targetY : (gCurrentActor->waterY - gCurrentActor->eyeHeight), gBehaviourWorkState->targetZ, 0x1E, 3.3f, 100.0f, 0x2040);
             break;
         default:
@@ -396,7 +420,7 @@ void actorSwellBurstUpdate(void) {
             break;
     }
     st = gCurrentActor->state;
-    if (st == 2 || st == 3) {
+    if (st == ENEMY_PATROL_LOOP || st == ENEMY_PATROL_PINGPONG) {
         patrolPathStep(st, 1);
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -415,15 +439,15 @@ void projectileAimAtTargetFromActor(void) {
 
 void projectileSpawnScriptedInRange(void) {
     switch (gCurrentActor->subState) {
-        case 0:
+        case ACTION_STEP_START:
             if (behaviourIsTargetWithinRadiusAndAngle(0x96, 0x96)) {
                 actorScriptStart(gCurrentActor, 0x253);
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = ACTION_STEP_WINDUP;
             }
             break;
-        case 2:
+        case ACTION_STEP_ACTIVE:
             projectileSpawnFromActorNode(2);
-            gCurrentActor->subState = 3;
+            gCurrentActor->subState = ACTION_STEP_RECOVER;
             break;
     }
 }
@@ -456,7 +480,7 @@ void behaviourCheckZoneReachAndSpawn(void) {
         return;
     }
     if (zoneCanReachPoint(gCurrentActor, gBehaviourTargetActor->x, gBehaviourTargetActor->y, gBehaviourTargetActor->z, gBehaviourZone) && behaviourIsTargetWithinRadiusAndAngle(0x96, 0x96)) {
-        gCurrentActor->state = 0x26;
+        gCurrentActor->state = ENEMY_SWOOP;
         gCurrentActor->subState = 0;
     }
 }
@@ -464,7 +488,7 @@ void behaviourCheckZoneReachAndSpawn(void) {
 
 void behaviourRandomZoneWander(void) {
     if (((randomNonNegative() >> 15) % 1000) >= 0x3E4) {
-        gCurrentActor->state = 0x1C;
+        gCurrentActor->state = ENEMY_PERCH;
         gCurrentActor->subState = 0;
     }
 }
@@ -494,7 +518,7 @@ void actorSpawnPeriodicBoneEffect(void) {
     f32 f;
     u32 period;
 
-    switch (gCurrentActor->health) {
+    switch (gCurrentActor->health) { // NUMERIC: remaining health: the lower it is the faster and darker the smoke
         case 2:
             col = 0xC8;
             period = 0x20;
@@ -532,7 +556,7 @@ void behaviourFlyPatrolWithCallback(void (*callback)(void), u16 animId1, u16 ani
     s16 targetZ;
 
     patrol = B7490A->typeState;
-    if (sfxId != 0 && gCurrentActor->state != 0x37 && gCurrentActor->soundSlots[0] == -1) {
+    if (sfxId != 0 && gCurrentActor->state != ENEMY_DYING && gCurrentActor->soundSlots[0] == -1) {
         sfxPlayActorSound(gCurrentActor, sfxId, 0, 0, 0, 0xFF, 1.0f, 0);
     }
     if (!(gCurrentActor->flags & 0x10)) {
@@ -541,7 +565,7 @@ void behaviourFlyPatrolWithCallback(void (*callback)(void), u16 animId1, u16 ani
             gBehaviourExtraState->climbRate = 0x28;
         }
     }
-    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != 0x37) {
+    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != ENEMY_DYING) {
         behaviourCalculateDamageForce(gActorGlobalState.targetActor, animId1);
         gCurrentActor->speedY = 300.0f;
         patrol->hoverHeight = 0;
@@ -550,16 +574,16 @@ void behaviourFlyPatrolWithCallback(void (*callback)(void), u16 animId1, u16 ani
     targetX = gBehaviourWorkState->targetX;
     targetZ = gBehaviourWorkState->targetZ;
     switch (gCurrentActor->state) {
-        case 1:
-        case 0x10:
-        case 0x23:
+        case ENEMY_WANDER:
+        case ENEMY_FLEE:
+        case ENEMY_CHASE:
             targetX = gBehaviourTargetActor->x;
             targetZ = gBehaviourTargetActor->z;
             /* fallthrough */
-        case 2:
-        case 3:
-        case 7:
-        case 0x35:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
+        case ENEMY_FLEE_TO_POINT:
+        case ENEMY_SEARCH:
             if (gCurrentActor->y < gBehaviourExtraState->y + patrol->hoverHeight) {
                 gCurrentActor->y += gBehaviourExtraState->climbRate * 0.03125;
             } else if (camIsCutsceneActive() == 0 && callback != NULL) {
@@ -568,65 +592,65 @@ void behaviourFlyPatrolWithCallback(void (*callback)(void), u16 animId1, u16 ani
             actorMoveWithinZone(gCurrentActor->state, targetX, targetZ, 0x2C1, 0.0f);
             gCurrentActor->roll = mathAngleEaseToward(gCurrentActor->roll, 0, 5.0f);
             break;
-        case 0x26:
+        case ENEMY_SWOOP:
             switch (gCurrentActor->subState) {
-                case 0:
+                case SWOOP_STEP_AIM:
                     gBehaviourWorkState->targetX = gBehaviourTargetActor->x;
                     gBehaviourWorkState->targetY = gBehaviourTargetActor->y;
                     gBehaviourWorkState->targetZ = gBehaviourTargetActor->z;
                     gCurrentActor->subState++;
                     gBehaviourWorkState->timer = 0x64;
                     /* fallthrough */
-                case 1:
-                    if ((actorFlyTowardPosition(gBehaviourWorkState, 0x23) & 1) || gCurrentActor->y < gBehaviourWorkState->targetY + 0xF) {
+                case SWOOP_STEP_DIVE:
+                    if ((actorFlyTowardPosition(gBehaviourWorkState, ENEMY_CHASE) & 1) || gCurrentActor->y < gBehaviourWorkState->targetY + 0xF) {
                         gCurrentActor->state = gBehaviourExtraState->actorState;
                         gCurrentActor->subState = 0;
                     }
                     break;
             }
             break;
-        case 0x37:
+        case ENEMY_DYING:
             gCurrentActor->yaw += gBehaviourWorkState->timer;
             gBehaviourWorkState->timer = ((gBehaviourWorkState->timer - 0x11) < 0) ? 0 : (gBehaviourWorkState->timer - 0x11);
             if (gBehaviourWorkState->timer == 0) {
                 sfxStopSlotSound(gCurrentActor, 0);
             }
             switch (gCurrentActor->subState) {
-                case 0:
-                    actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x200, 0.0f);
+                case DEATH_HOP_SLIDE:
+                    actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x200, 0.0f);
                     break;
-                case 1:
+                case DEATH_HOP_DROP:
                     sfxSpawnTableNodes(gCurrentActor);
                     if (gCurrentActor->actorType == 0x11D) {
-                        gCurrentActor->subState = 3;
+                        gCurrentActor->subState = DEATH_HOP_FADE;
                         break;
                     }
                     gCurrentActor->speedY = 50.0f;
                     gCurrentActor->subState++;
                     /* fallthrough */
-                case 2:
-                    actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x222, 0.0f);
+                case DEATH_HOP_FALL:
+                    actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x222, 0.0f);
                     break;
-                case 3:
+                case DEATH_HOP_FADE:
                     behaviourFadeOutWithinZone(0xA);
                     break;
-                case 4:
-                    gCurrentActor->state = 0x40;
+                case DEATH_HOP_GONE:
+                    gCurrentActor->state = ENEMY_DEAD;
                     break;
             }
             break;
-        case 0x40:
+        case ENEMY_DEAD:
             break;
         default:
             behaviourUpdateContactAndState(animId2);
             break;
     }
     switch (gCurrentActor->state) {
-        case 0x37:
-        case 0x40:
+        case ENEMY_DYING:
+        case ENEMY_DEAD:
             break;
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             patrolPathStep(gCurrentActor->state, 1);
             break;
     }
@@ -655,7 +679,7 @@ void behaviourFlyPatrolState3(void) {
 void behaviourFlyPatrolState4(void) {
     behaviourFrameBegin();
     behaviourFlyPatrolWithCallback(behaviourCheckZoneReachAndSpawn, 0x251, 0x250, 0x10E);
-    if (gCurrentActor->state != 0x37) {
+    if (gCurrentActor->state != ENEMY_DYING) {
         projectileAimAndSpawnWithTimer();
     }
 }
@@ -677,20 +701,20 @@ void actorAirPatrolStep(u8 action, s16 animId1, s16 animId2) {
         gCurrentActor->accelY = gAirPatrolAccelY;
     }
     targetHeight = gBehaviourExtraState->y + patrol->hoverHeight;
-    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (action != 0x37)) {
-        gCurrentActor->state = 0x37;
+    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (action != ENEMY_DYING)) {
+        gCurrentActor->state = ENEMY_DYING;
         gCurrentActor->subState = 0;
     }
     switch (action) {
-        case 2:
-        case 3:
-            if (gCurrentActor->subState == 0) {
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
+            if (gCurrentActor->subState == AIR_PATROL_START) {
                 actorScriptStart(gCurrentActor, animId1);
                 gCurrentActor->subState++;
             }
             actorMoveWithinZone(action, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0xE1, 0.0f);
             if (gCurrentActor->y < targetHeight) {
-                if (gCurrentActor->subState == 2) {
+                if (gCurrentActor->subState == AIR_PATROL_CLIMB) {
                     gCurrentActor->y += (f32) gBehaviourExtraState->climbRate * 0.03125;
                 } else {
                     gCurrentActor->y += (f32) gBehaviourExtraState->climbRate * 0.015625;
@@ -698,36 +722,36 @@ void actorAirPatrolStep(u8 action, s16 animId1, s16 animId2) {
             }
             gCurrentActor->roll = mathAngleEaseToward(gCurrentActor->roll, 0, 5.0f);
             break;
-        case 0x26:
+        case ENEMY_SWOOP:
             switch (gCurrentActor->subState) {
-                case 0:
-                case 1:
-                case 2:
+                case AIR_PATROL_START:
+                case AIR_PATROL_FLY:
+                case AIR_PATROL_CLIMB:
                     actorScriptStart(gCurrentActor, animId2);
-                    gCurrentActor->subState = 3;
-                case 3:
-                    actorFlyTowardPosition(gBehaviourWorkState, 0x26);
+                    gCurrentActor->subState = AIR_PATROL_SWOOP;
+                case AIR_PATROL_SWOOP:
+                    actorFlyTowardPosition(gBehaviourWorkState, ENEMY_SWOOP);
                     break;
             }
             break;
-        case 0x37:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x22, 0.0f);
+        case ENEMY_DYING:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x22, 0.0f);
             if (gCurrentActor->contactFlags & 1) {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             }
             break;
-        case 0x40:
+        case ENEMY_DEAD:
             break;
         default:
             behaviourUpdateContactAndState(animId1);
             break;
     }
     switch (action) {
-        case 2:
-        case 3:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_PATROL_PINGPONG:
             patrolPathStep(action, 1);
             break;
-        case 0x26:
+        case ENEMY_SWOOP:
             if (patrolPathStep(action, 1) != 0) {
                 gCurrentActor->state = gBehaviourExtraState->actorState;
                 gCurrentActor->subState = 0;
@@ -754,15 +778,15 @@ void behaviourEnemyBatUpdate(void) {
     }
     deltaHeight = gBehaviourWorkState->targetY - gBehaviourExtraState->y;
     patrol->hoverHeight = (deltaHeight < 0) ? 0 : deltaHeight;
-    if ((gActorGlobalState.bossFightPhase == 9) && (gCurrentActor->state != 0x37)) {
-        gCurrentActor->state = 0x37;
+    if ((gActorGlobalState.bossFightPhase == 9) && (gCurrentActor->state != ENEMY_DYING)) {
+        gCurrentActor->state = ENEMY_DYING;
         gCurrentActor->subState = 0;
         actorScriptStart(gCurrentActor, 0x248);
         actorAttachChildCallbacks();
         sfxAllocateChannel(0x14, 1.0f);
         csModelStateSetFirstByte(0x7F, 0xA);
     }
-    if ((gCurrentActor->state != 0x37) && (gCurrentActor->state != 0x40)) {
+    if ((gCurrentActor->state != ENEMY_DYING) && (gCurrentActor->state != ENEMY_DEAD)) {
         actorPlaceAttachedChildren(-0x1E);
     }
     actorSetUniformScale(gCurrentActor, (gBehaviourWorkState->scale - gCurrentActor->sub4->scaleX) * 0.05 + gCurrentActor->sub4->scaleX);
@@ -858,7 +882,7 @@ void behaviourEnemyFlySwoop(void) {
     case 0x37:
         gCurrentActor->alpha -= gCurrentActor->alphaStep;
         if (gCurrentActor->alpha < 0) {
-            gCurrentActor->state = 0x3C;
+            gCurrentActor->state = ENEMY_DESPAWN_RESET;
             gCurrentActor->alpha = 0;
         }
         break;
@@ -894,10 +918,10 @@ void behaviourEnemyFlyReturn(void) {
 
     state = B7490A->typeState;
     behaviourFrameBegin();
-    if ((gCurrentActor->state != 0x40) && (gCurrentActor->state != 0x37) && ((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0))) {
+    if ((gCurrentActor->state != ENEMY_DEAD) && (gCurrentActor->state != ENEMY_DYING) && ((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0))) {
         sfxStopSlotSound(gCurrentActor, 0);
         actorScriptStart(gCurrentActor, 0x331);
-        gCurrentActor->state = 0x37;
+        gCurrentActor->state = ENEMY_DYING;
         gCurrentActor->subState = 0;
         sfxPlayFromActorWithAltitudeCheck(gPrimaryPlayerActor, 0x16, 0xFF, 0x7F, 0x1E);
     }
@@ -915,11 +939,11 @@ void behaviourEnemyFlyReturn(void) {
         state->homeY = gCurrentActor->y;
         state->chaseTimer = (randomLcgNext() & 0xFF) + 0x78;
     }
-    if ((gCurrentActor->state != 0x37) && (gCurrentActor->soundSlots[0] == -1)) {
+    if ((gCurrentActor->state != ENEMY_DYING) && (gCurrentActor->soundSlots[0] == -1)) {
         sfxPlayActorSound(gCurrentActor, 0x10E, 0, 0, 0, 0xFF, 1.0f, 0);
     }
     switch (gCurrentActor->state) {
-        case 0x26:
+        case ENEMY_SWOOP:
             state->targetX = gPrimaryPlayerActor->x;
             state->targetY = gPrimaryPlayerActor->y;
             state->targetZ = gPrimaryPlayerActor->z;
@@ -942,7 +966,7 @@ void behaviourEnemyFlyReturn(void) {
                 state->chaseTimer--;
                 if (state->chaseTimer <= 0) {
                     state->retargetTimer = 0x3C;
-                    gCurrentActor->state = 0x26;
+                    gCurrentActor->state = ENEMY_SWOOP;
                 }
             }
             zoneY = (state->targetY - gCurrentActor->y) * 0.0625; // ORIG: zoneY's home (sp+100, a3 into zoneEntryGetPosition at 0x2fb0) also holds the clamped climb step (swc1 at 0x311c/0x313c/0x3164, lwc1 at 0x31a0)
@@ -956,13 +980,13 @@ void behaviourEnemyFlyReturn(void) {
             gCurrentActor->y += zoneY;
             gCurrentActor->z += mathCosF(gCurrentActor->yaw) * 8.0;
             break;
-        case 0x37:
+        case ENEMY_DYING:
             gCurrentActor->flags &= 0xFFFF7FFF;
             gCurrentActor->alpha -= 8;
             gCurrentActor->y -= 10.0;
             if (gCurrentActor->alpha < 0) {
                 gCurrentActor->alpha = 0;
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
                 gCurrentActor->subState = 0;
                 gCurrentActor->collisionMode = 1;
                 if (gCurrentMap == 0xA7) {

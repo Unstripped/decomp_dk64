@@ -56,7 +56,7 @@ u8 bananaDeliveryNpcBeginFrame(void) {
     actorApplyVelocity(gCurrentActor);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-        if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+        if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             return gActorGlobalState.volumeTriggerQueueId[i][1];
         }
     }
@@ -124,7 +124,7 @@ void bananaDeliveryNpcUpdate(void) {
     idx = mapGetHubWorldIndex(gCurrentWorldId, 0);
     ratio = (f32)gLevelCollectibleCounts[idx] / (f32)gWorldBananaDeliveryGoals[idx];
     if (bananaDeliveryNpcBeginFrame() == 1) {
-        gBehaviourWorkState->timer = slotQueueGetValue(0, 0);
+        gBehaviourWorkState->timer = slotQueueGetValue(SLOT_COLORED_BANANAS, 0);
         if (gBehaviourWorkState->timer != 0) {
             gCurrentActor->state = 0x12;
             gCurrentActor->subState = 0;
@@ -159,19 +159,19 @@ void bananaDeliveryNpcUpdate(void) {
                 if (!(gFrameCounter & 3)) {
                     row = &gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]];
                     gBehaviourWorkState->timer--;
-                    slotQueueAddValue(0, 0, -1);
+                    slotQueueAddValue(SLOT_COLORED_BANANAS, 0, -1);
                     row->bananasDelivered[idx] += 1;
                     sum = 0;
                     for (i = 0; i < 5; i++) sum += gPlayerInventoryTable[0].kong[i].bananasDelivered[idx]; // LAYOUT: body on the for line keeps as1 emitting the unrolled i=1 address add (v0) before the i=0 one (t3)
                     if (sum >= gWorldBananaDeliveryGoals[idx]) {
                         gBehaviourWorkState->timer = 0;
-                        slotQueueCancel(0, 0);
+                        slotQueueCancel(SLOT_COLORED_BANANAS, 0);
                     }
                     effectSetCallback(effectConvergeOnNodeUpdate);
                     effectSetDuration(-1);
                     effectSetDepth(1);
                     effectSetSpeed((s32)gCurrentActor);
-                    effectCreateAtActorBone(slotQueueGetSpriteAsset(0), 0.3f, gPrimaryPlayerActor, 4, 0);
+                    effectCreateAtActorBone(slotQueueGetSpriteAsset(SLOT_COLORED_BANANAS), 0.3f, gPrimaryPlayerActor, 4, 0);
                 }
             } else if (gBehaviourWorkState->countdown == 0) {
                 gBehaviourWorkState->timer = 0x1E;
@@ -446,7 +446,7 @@ void actorTargetCourseHostUpdate(void) {
                 }
             }
             for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-                if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+                if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                     gCurrentActor->state = 0x28;
                     gCurrentActor->subState = 0;
                 }

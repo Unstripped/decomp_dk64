@@ -130,7 +130,7 @@ void raceCompetitorMotionUpdate(void) {
             manager = participant->actor;
             managerData = manager->customState;
             if (participant->statusStep == 0) {
-                slotQueueUpdate(0xB, 1, 0);
+                slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
                 participant->statusStep++;
             }
             if (managerData->phaseTimer == 0x3C) {
@@ -156,7 +156,7 @@ void raceCompetitorMotionUpdate(void) {
     } else if (status == 5 && participant->statusStep == 0) {
         gCurrentActor->flags &= ~4;
         gCurrentActor->speedXZ = 0.0f;
-        slotQueueCancel(0xB, 0);
+        slotQueueCancel(SLOT_MINIGAME_COINS, 0);
         participant->statusStep++;
         for (i = 0; i < 2; i++) {
             if (gCurrentActor->soundSlots[i] != -1) {

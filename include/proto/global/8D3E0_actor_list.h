@@ -100,14 +100,14 @@ f32 playerGetMinSquaredDist3D(f32, f32, f32);
 #ifndef PROTO_SKIP_actorListSpawnAlways
 s32 actorListSpawnAlways(struct ActorListNode *);
 #endif
-#ifndef PROTO_SKIP_actorListSpawnIfNearOrBossChunkVisible
-s32 actorListSpawnIfNearOrBossChunkVisible(struct ActorListNode *);
+#ifndef PROTO_SKIP_actorListSpawnIfNearOrChunkVisible
+s32 actorListSpawnIfNearOrChunkVisible(struct ActorListNode *);
 #endif
-#ifndef PROTO_SKIP_actorListDespawnIfFarOrBossChunkHidden
-u8 actorListDespawnIfFarOrBossChunkHidden(struct ActorListNode *);
+#ifndef PROTO_SKIP_actorListDespawnIfFarOrChunkHidden
+u8 actorListDespawnIfFarOrChunkHidden(struct ActorListNode *);
 #endif
-#ifndef PROTO_SKIP_mapIsBossArena
-s32 mapIsBossArena(void);
+#ifndef PROTO_SKIP_mapUsesChunkCulling
+s32 mapUsesChunkCulling(void);
 #endif
 #ifndef PROTO_SKIP_actorListSpawnIfNear
 u8 actorListSpawnIfNear(struct ActorListNode *);

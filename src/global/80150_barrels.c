@@ -44,6 +44,96 @@
 #include "proto/global/F56F0_player_weapon.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum TransformBarrelPhase {
+    TRANSFORM_BARREL_IDLE = 0,
+    TRANSFORM_BARREL_WOBBLE = 1,
+    TRANSFORM_BARREL_PAUSE = 2,
+    TRANSFORM_BARREL_BURST = 3,
+    TRANSFORM_BARREL_EFFECT_ACTIVE = 4,
+    TRANSFORM_BARREL_RESPAWN_DELAY = 5,
+    TRANSFORM_BARREL_HIDDEN = 20,
+    TRANSFORM_BARREL_FADE_IN = 21
+};
+
+enum ThrowableBarrelPhase {
+    THROWABLE_BARREL_REST = 0,
+    THROWABLE_BARREL_HELD = 1,
+    THROWABLE_BARREL_DROPPED = 2,
+    THROWABLE_BARREL_THROWN = 3,
+    THROWABLE_BARREL_BREAK = 4,
+    THROWABLE_BARREL_FLOAT = 5,
+    THROWABLE_BARREL_SINK = 6,
+    THROWABLE_BARREL_SUNK = 7,
+    THROWABLE_BARREL_DESTROY = 8,
+    THROWABLE_BARREL_EXPLODE = 9
+};
+
+enum RocketbarrelPhase {
+    ROCKETBARREL_IDLE = 0,
+    ROCKETBARREL_ENTER = 1,
+    ROCKETBARREL_MOUNT = 2,
+    ROCKETBARREL_IN_USE = 3,
+    ROCKETBARREL_HIDDEN = 20,
+    ROCKETBARREL_FADE_IN = 21
+};
+
+enum MovingLaunchBarrelPhase {
+    MOVING_LAUNCH_BARREL_IDLE = 0,
+    MOVING_LAUNCH_BARREL_AIM = 1,
+    MOVING_LAUNCH_BARREL_COOLDOWN = 2,
+    MOVING_LAUNCH_BARREL_HIDDEN = 20,
+    MOVING_LAUNCH_BARREL_FADE_IN = 21
+};
+
+enum LaunchBarrelPhase {
+    LAUNCH_BARREL_IDLE = 0,
+    LAUNCH_BARREL_LOADED = 1,
+    LAUNCH_BARREL_FIRE = 2,
+    LAUNCH_BARREL_COOLDOWN = 3,
+    LAUNCH_BARREL_HIDDEN = 20,
+    LAUNCH_BARREL_FADE_IN = 21
+};
+
+enum KongSwapBarrelStep {
+    KONG_SWAP_STEP_WAIT = 0,
+    KONG_SWAP_STEP_ENTER = 1,
+    KONG_SWAP_STEP_INTRO_PENDING = 10,
+    KONG_SWAP_STEP_INTRO = 11
+};
+
+enum KongSwapBarrelPhase {
+    KONG_SWAP_BARREL_IDLE = 0,
+    KONG_SWAP_BARREL_SELECT = 1,
+    KONG_SWAP_BARREL_EXIT = 2
+};
+
+enum CannonPhase {
+    CANNON_IDLE = 0,
+    CANNON_AWAIT_RIDER = 1,
+    CANNON_FIRING = 2,
+    CANNON_EXIT = 3
+};
+
+enum BonusBarrelPhase {
+    BONUS_BARREL_IDLE = 0,
+    BONUS_BARREL_ENTER = 1,
+    BONUS_BARREL_WARP = 2,
+    BONUS_BARREL_GROW = 10,
+    BONUS_BARREL_EJECT = 11,
+    BONUS_BARREL_BREAK = 12,
+    BONUS_BARREL_HIDDEN = 20,
+    BONUS_BARREL_FADE_IN = 21,
+    BONUS_BARREL_REARM = 30
+};
+
+enum BarrelGeneratorPhase {
+    BARREL_GENERATOR_IDLE = 0,
+    BARREL_GENERATOR_SPAWN = 10,
+    BARREL_GENERATOR_CHILD_OUT = 11,
+    BARREL_GENERATOR_CHILD_GONE = 20,
+    BARREL_GENERATOR_RESPAWN_DELAY = 21
+};
+
 typedef struct ActorMapFlag {
     u16 map;
     u8 listId;
@@ -179,22 +269,22 @@ void launchBarrelUpdate(void) {
         sub->camPath = ((LaunchBarrelConfig *)gCurrentActor->spawnData)->camPath;
         if (((LaunchBarrelConfig *)gCurrentActor->spawnData)->hidden == 1) {
             if (tagBarrelIsSpecial(gCurrentActor) == 0) {
-                gCurrentActor->state = 0x14;
+                gCurrentActor->state = LAUNCH_BARREL_HIDDEN;
                 gCurrentActor->collisionMode = 1;
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->alpha = 0;
             }
         }
-        if (gCurrentMap == 0x22) {
+        if (gCurrentMap == MAP_DK_ISLES) {
             gCurrentActor->flags |= 0x400;
         }
-        if (gCurrentMap == 0xC7) {
+        if (gCurrentMap == MAP_CREEPY_CASTLE_BOSS) {
             gCurrentActor->drawDistance = 0x226;
         }
     }
     if (gActorGlobalState.bossFightPhase == 4) {
         sub->rider = gActorGlobalState.targetActor;
-        gCurrentActor->state = 1;
+        gCurrentActor->state = LAUNCH_BARREL_LOADED;
         if (0) {} // FAKE: empty branch steers uopt web colouring (gActorGlobalState address takes v1 not v0)
         sub->timer = 0xA;
         gCurrentActor->collisionMode = 1;
@@ -202,23 +292,23 @@ void launchBarrelUpdate(void) {
         camStartPath(NULL, sub->camPath, 1);
     }
     switch (gCurrentActor->state) {
-        case 1:
+        case LAUNCH_BARREL_LOADED:
             if (--sub->timer == 6) {
                 scriptSetActorRampTarget(gCurrentActor, 1.0f, 0);
                 controllerAnimSetState(gCurrentActor, 0x346, 0, 0.0f);
             }
             if (sub->timer == 0) {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = LAUNCH_BARREL_FIRE;
             }
             break;
-        case 2:
+        case LAUNCH_BARREL_FIRE:
             actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, 0);
             riderState = sub->rider->customState;
             riderState->launchTargetX = sub->targetX;
             riderState->launchTargetY = sub->targetY;
             riderState->launchTargetZ = sub->targetZ;
             actorAppendPlayerLaunch(gCurrentActor, sub->rider, gCurrentActor->yaw, 0.0f, sub->launchSpeed);
-            actorQueueDelayedCallback(gCurrentActor, gCurrentActor, 0x800, 2, 0, 0, 0xA);
+            actorQueueDelayedCallback(gCurrentActor, gCurrentActor, ACTOR_CB_COLLISION_MODE, 2, 0, 0, 0xA);
             effectSetFrameDelay(2);
             effectSetDepth(1);
             effectCreateAtActorBone(&gEffectSpriteBlast, 2.0f, gCurrentActor, 1, 2);
@@ -226,32 +316,32 @@ void launchBarrelUpdate(void) {
             gCurrentActor->state++;
             sub->timer = 4;
             break;
-        case 3:
+        case LAUNCH_BARREL_COOLDOWN:
             if (sub->timer-- == 0) {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = LAUNCH_BARREL_IDLE;
             }
             break;
-        case 0:
+        case LAUNCH_BARREL_IDLE:
         default:
             break;
-        case 20:
+        case LAUNCH_BARREL_HIDDEN:
             for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
                 if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
                     gCurrentActor->collisionMode = 2;
-                    gCurrentActor->state = 0x15;
+                    gCurrentActor->state = LAUNCH_BARREL_FADE_IN;
                 }
             }
             if (tagBarrelIsSpecial(gCurrentActor) != 0) {
                 gCurrentActor->alpha = 0xFF;
                 gCurrentActor->flags |= 0x8000;
-                gCurrentActor->state = 0;
+                gCurrentActor->state = LAUNCH_BARREL_IDLE;
             }
             break;
-        case 21:
+        case LAUNCH_BARREL_FADE_IN:
             gCurrentActor->alpha += 10;
             if (gCurrentActor->alpha >= 0xF1) {
                 gCurrentActor->flags |= 0x8000;
-                gCurrentActor->state = 0;
+                gCurrentActor->state = LAUNCH_BARREL_IDLE;
             }
             break;
     }
@@ -275,9 +365,9 @@ void tagBarrelAnimSetSpeed(s32 spawnType) {
         animSetLoopLimit(gCurrentActor, 0, -1);
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case BARREL_GENERATOR_IDLE:
             break;
-        case 10:
+        case BARREL_GENERATOR_SPAWN:
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x31, 0xFF, 0x7F, 1);
             effectSetDepth(0);
             effectSetDuration(1);
@@ -285,22 +375,22 @@ void tagBarrelAnimSetSpeed(s32 spawnType) {
             actorListSpawnNodeEntryDefault(spawnType, gCurrentActor->x, gCurrentActor->y + 8.3, gCurrentActor->z, 0, 1.0f, gCurrentActor);
             gCurrentActor->state++;
             break;
-        case 11:
+        case BARREL_GENERATOR_CHILD_OUT:
             if (gActorGlobalState.childFreed != 0) {
-                gCurrentActor->state = 0x14;
+                gCurrentActor->state = BARREL_GENERATOR_CHILD_GONE;
             }
             break;
-        case 20:
+        case BARREL_GENERATOR_CHILD_GONE:
             if (spawnType == 0x95) {
                 gCurrentActor->yawSpeed = 0x1E;
-                gCurrentActor->state = 0x15;
+                gCurrentActor->state = BARREL_GENERATOR_RESPAWN_DELAY;
             }
             break;
-        case 21:
+        case BARREL_GENERATOR_RESPAWN_DELAY:
             if (gCurrentActor->yawSpeed != 0) {
                 gCurrentActor->yawSpeed--;
             } else {
-                gCurrentActor->state = 0xA;
+                gCurrentActor->state = BARREL_GENERATOR_SPAWN;
             }
             break;
     }
@@ -650,7 +740,7 @@ void throwableBarrelUpdate(void) {
         gCurrentActor->arcSpeedCap = 0x270F;
         state->prevState = 0;
         state->released = 0;
-        if (gCurrentActor->actorType == 0x1A) {
+        if (gCurrentActor->actorType == ACTOR_TNT_BARREL) {
             gCurrentActor->flags |= 0x1000;
             effectSetDepth(1);
             effectSetDuration(-1);
@@ -661,7 +751,7 @@ void throwableBarrelUpdate(void) {
         gCurrentActor->floorY = 99999.0f;
         actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
         if (actorHasActiveMovementFlags(gCurrentActor)) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = THROWABLE_BARREL_DROPPED;
             gCurrentActor->flags2 |= 1;
             state->settleTimer = 0x1E;
             gCurrentActor->collisionMode = 2;
@@ -674,7 +764,7 @@ void throwableBarrelUpdate(void) {
     if (gActorGlobalState.pickupReceived != 0) {
         if (state->released == 0) {
             state->holder = gActorGlobalState.holderActor;
-            gCurrentActor->state = 1;
+            gCurrentActor->state = THROWABLE_BARREL_HELD;
             state->pitch = 360.0f;
             actorCallbackMaskDisable(gCurrentActor, 0x8000);
             actorCollisionEventsCancel(state->holder, 1);
@@ -686,14 +776,14 @@ void throwableBarrelUpdate(void) {
     }
 
     if (gActorGlobalState.releaseReceived != 0) {
-        gCurrentActor->state = 2;
+        gCurrentActor->state = THROWABLE_BARREL_DROPPED;
         state->settleTimer = 0x1E;
         gCurrentActor->collisionMode = 0x3C;
         actorCallbackMaskEnable(gCurrentActor, 0x8000);
     }
 
     if (((gActorGlobalState.damaged != 0) || (gActorGlobalState.bossFightPhase == 9)) && (state->released == 0)) {
-        gCurrentActor->state = 4;
+        gCurrentActor->state = THROWABLE_BARREL_BREAK;
         actorReleaseFromPlayerHold(gCurrentActor);
     }
 
@@ -702,7 +792,7 @@ void throwableBarrelUpdate(void) {
     }
 
     if (gActorGlobalState.launchReceived != 0) {
-        gCurrentActor->state = 3;
+        gCurrentActor->state = THROWABLE_BARREL_THROWN;
         gCurrentActor->collisionMode = 0x3C;
         actorCallbackMaskEnable(gCurrentActor, 0x8000);
         gCurrentActor->yaw = gActorGlobalState.launchYaw;
@@ -717,7 +807,7 @@ void throwableBarrelUpdate(void) {
 
     actorUpdatePrevContactFlags(gCurrentActor);
     switch (gCurrentActor->state) {
-    case 0:
+    case THROWABLE_BARREL_REST:
         gCurrentActor->collisionMode = 2;
         state->pitch = 360.0f;
         state->spin = 0.0f;
@@ -725,7 +815,7 @@ void throwableBarrelUpdate(void) {
         actorSetTriangleEnableById(gCurrentActor, 1, 0);
         gCurrentActor->flags2 |= 1;
         break;
-    case 1:
+    case THROWABLE_BARREL_HELD:
         actorSetTriangleEnableById(gCurrentActor, 0, 0);
         actorSetTriangleEnableById(gCurrentActor, 1, 0);
         holderState = state->holder->customState;
@@ -736,11 +826,11 @@ void throwableBarrelUpdate(void) {
         state->holdYaw = state->holder->yaw / 4095.0 * 360.0;
         gCurrentActor->flags2 &= ~1;
         break;
-    case 2:
+    case THROWABLE_BARREL_DROPPED:
         actorSetTriangleEnableById(gCurrentActor, 0, 1);
         actorSetTriangleEnableById(gCurrentActor, 1, 0);
         if (--state->settleTimer == 0) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = THROWABLE_BARREL_REST;
         } else if (actorHasActiveMovementFlags(gCurrentActor)) {
             state->settleTimer = 0x1E;
         }
@@ -752,7 +842,7 @@ void throwableBarrelUpdate(void) {
         gCurrentActor->speedXZ = 0.0f;
         gCurrentActor->flags2 |= 1;
         break;
-    case 3:
+    case THROWABLE_BARREL_THROWN:
         actorSetTriangleEnableById(gCurrentActor, 0, 1);
         actorSetTriangleEnableById(gCurrentActor, 1, 1);
         gCurrentActor->speedY += gCarryGravity;
@@ -763,15 +853,15 @@ void throwableBarrelUpdate(void) {
         if (gCurrentActor->hasArcBounds != 0 && actorAngleInArc(gCurrentActor, gCurrentActor->yaw) == 0) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x23, 0xFF, 0x7F, 1);
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x17, 0xFF, 0x7F, 1);
-            gCurrentActor->state = 8;
+            gCurrentActor->state = THROWABLE_BARREL_DESTROY;
         }
         gCurrentActor->flags2 &= ~1;
         break;
-    case 4:
+    case THROWABLE_BARREL_BREAK:
         state->released = 1;
-        gCurrentActor->state = 8;
+        gCurrentActor->state = THROWABLE_BARREL_DESTROY;
         break;
-    case 5:
+    case THROWABLE_BARREL_FLOAT:
         actorSetTriangleEnableById(gCurrentActor, 0, 1);
         actorSetTriangleEnableById(gCurrentActor, 1, 1);
         state->floatPitch -= 3.0;
@@ -797,7 +887,7 @@ void throwableBarrelUpdate(void) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x55, 0xFF, 0xA7 - state->timer * 2, 0);
         }
         if (state->timer == 0 || gCurrentActor->waterY < gCurrentActor->floorY) {
-            gCurrentActor->state = 6;
+            gCurrentActor->state = THROWABLE_BARREL_SINK;
             if (sinApprox((f32)state->floatFrame / 9.34) > 0.0) {
                 state->tipDir = 1;
             } else {
@@ -821,7 +911,7 @@ void throwableBarrelUpdate(void) {
             gCurrentActor->moveYaw = gCurrentActor->arcMoveYaw;
         }
         break;
-    case 6:
+    case THROWABLE_BARREL_SINK:
         if ((randomLcgNext() / 100000 % 3) == 0) {
             effectSetDepth(1);
             effectSetDuration(-1);
@@ -852,28 +942,28 @@ void throwableBarrelUpdate(void) {
         gCurrentActor->speedY = -state->sinkSpeed;
         gCurrentActor->speedXZ = 0.0f;
         if (gCurrentActor->distToFloor < 0.5) {
-            gCurrentActor->state = 7;
+            gCurrentActor->state = THROWABLE_BARREL_SUNK;
             state->timer = 0x78;
         }
         gCurrentActor->flags2 &= ~1;
         break;
-    case 7:
+    case THROWABLE_BARREL_SUNK:
         gCurrentActor->y -= 0.15;
         if (--state->timer == 0) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = THROWABLE_BARREL_BREAK;
         }
         gCurrentActor->flags2 &= ~1;
         break;
-    case 8:
+    case THROWABLE_BARREL_DESTROY:
         if ((gGlobalOverlayFlags & 1) && camIsCutsceneActive()) {
             actorDespawn(gCurrentActor);
         } else {
             switch (gCurrentActor->actorType) {
-            case 0x1A:
+            case ACTOR_TNT_BARREL:
                 tagBarrelSpawnActorSmokePuffs(1, 1);
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->alpha = 0;
-                gCurrentActor->state = 9;
+                gCurrentActor->state = THROWABLE_BARREL_EXPLODE;
                 state->fadeTimer = 0x14;
                 if (!(gGlobalOverlayFlags & 1)) {
                     actorSetNodeFlag(gCurrentActor, 3);
@@ -898,7 +988,7 @@ void throwableBarrelUpdate(void) {
             }
         }
         break;
-    case 9:
+    case THROWABLE_BARREL_EXPLODE:
         if (state->fadeTimer == 0) {
             actorDespawn(gCurrentActor);
         } else {
@@ -913,41 +1003,41 @@ void throwableBarrelUpdate(void) {
         break;
     }
 
-    if (gCurrentActor->state == 2 || gCurrentActor->state == 3 || gCurrentActor->state == 5 || gCurrentActor->state == 6) {
-        if (gCurrentActor->state != 5) {
+    if (gCurrentActor->state == THROWABLE_BARREL_DROPPED || gCurrentActor->state == THROWABLE_BARREL_THROWN || gCurrentActor->state == THROWABLE_BARREL_FLOAT || gCurrentActor->state == THROWABLE_BARREL_SINK) {
+        if (gCurrentActor->state != THROWABLE_BARREL_FLOAT) {
             gCurrentActor->moveYaw = gCurrentActor->yaw;
         }
         actorApplyVelocity(gCurrentActor);
         actorUpdateFloorContactAndTilt(gCurrentActor, 7.0f);
-        if (gCurrentActor->state == 2 && state->pitch == 360.0f && (gCurrentActor->y - gCurrentActor->prevY) < -2.0f && (gGlobalOverlayFlags & 1)) {
+        if (gCurrentActor->state == THROWABLE_BARREL_DROPPED && state->pitch == 360.0f && (gCurrentActor->y - gCurrentActor->prevY) < -2.0f && (gGlobalOverlayFlags & 1)) {
             actorReleaseFromPlayerHold(gCurrentActor);
-            gCurrentActor->state = 4;
+            gCurrentActor->state = THROWABLE_BARREL_BREAK;
             state->released = 1;
         }
-        if (gCurrentActor->state == 3 && gCurrentActor->actorType == 0x1A && gKongBarrelThrowMaxFrames[gCurrentCharacterIndex] < gFrameCounter - state->throwFrame) {
-            gCurrentActor->state = 4;
+        if (gCurrentActor->state == THROWABLE_BARREL_THROWN && gCurrentActor->actorType == ACTOR_TNT_BARREL && gKongBarrelThrowMaxFrames[gCurrentCharacterIndex] < gFrameCounter - state->throwFrame) {
+            gCurrentActor->state = THROWABLE_BARREL_BREAK;
         }
-        if (gCurrentActor->state == 3 && (gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
+        if (gCurrentActor->state == THROWABLE_BARREL_THROWN && (gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
             gCurrentActor->speedY = 140.0f;
             state->groundBounces++;
-            if ((gCurrentActor->actorType == 0x1A && state->groundBounces == 4) || (gCurrentActor->actorType == 0x95 && state->groundBounces == 2)) {
-                gCurrentActor->state = 4;
+            if ((gCurrentActor->actorType == ACTOR_TNT_BARREL && state->groundBounces == 4) || (gCurrentActor->actorType == 0x95 && state->groundBounces == 2)) {
+                gCurrentActor->state = THROWABLE_BARREL_BREAK;
             }
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x32, 0xFF, 0x7F, 1);
         }
-        if (gCurrentActor->state == 2 && (gCurrentActor->contactFlags & 4)) {
-            gCurrentActor->state = 5;
+        if (gCurrentActor->state == THROWABLE_BARREL_DROPPED && (gCurrentActor->contactFlags & 4)) {
+            gCurrentActor->state = THROWABLE_BARREL_FLOAT;
             gCurrentActor->y = gCurrentActor->waterY;
             state->timer = 1000;
             state->floatBaseY = gCurrentActor->y - 1.5;
             state->floatFrame = 0;
             state->floatPitch = state->pitch;
         }
-        if (gCurrentActor->state == 5) {
+        if (gCurrentActor->state == THROWABLE_BARREL_FLOAT) {
             state->floatBaseY = gCurrentActor->waterY;
         }
-        if (gCurrentActor->state == 3 && (gCurrentActor->contactFlags & 4) && state->bounceCooldown == 0) {
-            switch (state->waterBounces) {
+        if (gCurrentActor->state == THROWABLE_BARREL_THROWN && (gCurrentActor->contactFlags & 4) && state->bounceCooldown == 0) {
+            switch (state->waterBounces) { // NUMERIC: water bounces so far (waterBounces: reset on throw, incremented after each bounce)
             case 0:
                 gCurrentActor->speedY = 180.0f;
                 break;
@@ -958,7 +1048,7 @@ void throwableBarrelUpdate(void) {
                 gCurrentActor->speedY = 100.0f;
                 break;
             default:
-                gCurrentActor->state = 5;
+                gCurrentActor->state = THROWABLE_BARREL_FLOAT;
                 gCurrentActor->y = gCurrentActor->waterY;
                 state->timer = 1000;
                 state->floatBaseY = gCurrentActor->y - 1.5;
@@ -980,7 +1070,7 @@ void throwableBarrelUpdate(void) {
     }
 
     state->prevState = gCurrentActor->state;
-    if (gCurrentActor->state != 9) {
+    if (gCurrentActor->state != THROWABLE_BARREL_EXPLODE) {
         billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0xC, 0xC, 1, 0x64, 0x78, 0, 1.0f);
     }
     guScaleF(mtx, gCurrentActor->sub4->scaleX, gCurrentActor->sub4->scaleY, gCurrentActor->sub4->scaleZ);
@@ -993,7 +1083,7 @@ void throwableBarrelUpdate(void) {
     guRotateF(rot, (state->holdYaw + 90.0f) - gActorGlobalState.heldAlignYaw, 0.0f, 1.0f, 0.0f);
     guMtxCatF(mtx, rot, mtx);
 
-    if (gCurrentActor->state == 3) {
+    if (gCurrentActor->state == THROWABLE_BARREL_THROWN) {
         if (gCurrentActor->floorSlopePitch < 1000) {
             guRotateF(rot, -(gCurrentActor->floorSlopeYaw / 4095.0 * 360.0), 0.0f, 1.0f, 0.0f);
             guMtxCatF(mtx, rot, mtx);
@@ -1033,7 +1123,7 @@ void tagBarrelDespawnEffects(void) {
         effectSetCallback(effectTumbleBounceUpdate);
         effectSetFrameDelay(2);
         effectSetSpeed(2);
-        switch (kind) {
+        switch (kind) { // NUMERIC: random debris sprite (kind = randomLcgNext() / 10000 % 3)
         case 0:
             effectCreateAtPosition(&gEffectSpriteBarrelDebrisDark, scale * 0.25, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
             break;
@@ -1127,18 +1217,18 @@ void tagBarrelResetMovement(void) {
     state->wobbleFrame = 0;
     state->spinSpeed = 0;
     state->scale = state->baseScale;
-    gCurrentActor->state = 0;
+    gCurrentActor->state = TRANSFORM_BARREL_IDLE;
     gCurrentActor->collisionMode = 2;
     gCurrentActor->flags &= ~0x200000;
 }
 
 void tagBarrelTriggerRecoil(void) {
     tagBarrelResetMovement();
-    gCurrentActor->state = 0x14;
+    gCurrentActor->state = TRANSFORM_BARREL_HIDDEN;
     gCurrentActor->collisionMode = 1;
     gCurrentActor->flags &= ~0x8000;
     gCurrentActor->alpha = 0;
-    slotQueueCancel(5, 0);
+    slotQueueCancel(SLOT_ABILITY_ENERGY, 0);
 }
 
 void tagBarrelCheckRecoil(void) {
@@ -1153,7 +1243,7 @@ void tagBarrelCheckRecoil(void) {
 
 void tagBarrelUpdateRecoilState0(void) {
     transformBarrelUpdate();
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == TRANSFORM_BARREL_IDLE) {
         tagBarrelCheckRecoil();
     }
 }
@@ -1167,7 +1257,7 @@ void transformBarrelInitScale(void) {
         gCurrentActor->sub4->scaleZ *= 1.5;
         gCurrentActor->drawDistance = 0x7D0;
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == TRANSFORM_BARREL_IDLE) {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
                 effectSetDepth(0);
@@ -1246,7 +1336,7 @@ void transformBarrelUpdate(void) {
 
         if (*(s32 *)gCurrentActor->spawnData == 1) {
             if (tagBarrelIsSpecial(gCurrentActor) == 0) {
-                gCurrentActor->state = 0x14;
+                gCurrentActor->state = TRANSFORM_BARREL_HIDDEN;
                 gCurrentActor->collisionMode = 1;
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->alpha = 0;
@@ -1260,13 +1350,13 @@ void transformBarrelUpdate(void) {
         state->wobbleFrame = 0;
         state->spinSpeed = 0;
         state->baseY = gCurrentActor->y;
-        if (gCurrentActor->actorType == 0x12 || gCurrentActor->actorType == 0x81) {
+        if (gCurrentActor->actorType == ACTOR_RAMBI_CRATE || gCurrentActor->actorType == ACTOR_ENGUARDE_CRATE) {
             state->setsFlag = ((s32 *)gCurrentActor->spawnData)[1];
         }
     }
     actorUpdatePrevContactFlags(gCurrentActor);
 
-    if (gCurrentActor->state == 0 && gActorGlobalState.bossFightPhase == 4) {
+    if (gCurrentActor->state == TRANSFORM_BARREL_IDLE && gActorGlobalState.bossFightPhase == 4) {
         playerState = gPrimaryPlayerActor->customState;
 
         sfxStopChannel(0x6B, 1);
@@ -1276,9 +1366,9 @@ void transformBarrelUpdate(void) {
         if (state->setsFlag != 0) {
             s32 flag = -1;
 
-            if (gCurrentActor->actorType == 0x12) {
+            if (gCurrentActor->actorType == ACTOR_RAMBI_CRATE) {
                 flag = 0xF;
-            } else if (gCurrentActor->actorType == 0x81) {
+            } else if (gCurrentActor->actorType == ACTOR_ENGUARDE_CRATE) {
                 flag = 0x10;
             }
             if (flag >= 0) {
@@ -1293,7 +1383,7 @@ void transformBarrelUpdate(void) {
             case 0x60:
                 state->timer = 0x32;
                 break;
-            case 0x38:
+            case ACTOR_LANKY_SPEED_BARREL:
                 state->timer = 0x1E;
                 break;
             default:
@@ -1306,10 +1396,10 @@ void transformBarrelUpdate(void) {
             s32 step = slotQueueGetCountStep(5) * state->refillCount;
 
             if (queued < step) {
-                slotQueueAddValue(5, playerState->playerIndex, step - queued);
+                slotQueueAddValue(SLOT_ABILITY_ENERGY, playerState->playerIndex, step - queued);
             }
         }
-        gCurrentActor->state = 1;
+        gCurrentActor->state = TRANSFORM_BARREL_WOBBLE;
         gCurrentActor->collisionMode = 1;
         state->player = gActorGlobalState.targetActor;
         gCurrentActor->flags |= 0x200000;
@@ -1335,28 +1425,28 @@ void transformBarrelUpdate(void) {
             itemCount = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].moveLevel;
         }
         player = gPrimaryPlayerActor;
-        if (player->actorType == 5 && gCurrentActor->actorType == 0x28 && itemCount > 0) {
+        if (player->actorType == ACTOR_PLAYER_TINY && gCurrentActor->actorType == ACTOR_TINY_SIZE_BARREL && itemCount > 0) {
             allowed = 1;
         }
-        if (player->actorType == 6 && gCurrentActor->actorType == 0x19 && itemCount > 0) {
+        if (player->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == ACTOR_CHUNKY_SIZE_BARREL && itemCount > 0) {
             allowed = 1;
         }
-        if (player->actorType == 6 && gCurrentActor->actorType == 0x60 && itemCount > 0) {
+        if (player->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == 0x60 && itemCount > 0) {
             allowed = 1;
         }
-        if (player->actorType == 4 && gCurrentActor->actorType == 0x38 && itemCount >= 3) {
+        if (player->actorType == ACTOR_PLAYER_LANKY && gCurrentActor->actorType == ACTOR_LANKY_SPEED_BARREL && itemCount >= 3) {
             allowed = 1;
         }
-        if (player->actorType == 2 && gCurrentActor->actorType == 0x39 && itemCount >= 2) {
+        if (player->actorType == ACTOR_PLAYER_DONKEY && gCurrentActor->actorType == ACTOR_DK_INVINCIBILITY_BARREL && itemCount >= 2) {
             allowed = 1;
         }
-        if (player->actorType == 4 && gCurrentActor->actorType == 0x81) {
+        if (player->actorType == ACTOR_PLAYER_LANKY && gCurrentActor->actorType == ACTOR_ENGUARDE_CRATE) {
             allowed = 1;
         }
-        if (gCurrentActor->actorType == 0x12) {
+        if (gCurrentActor->actorType == ACTOR_RAMBI_CRATE) {
             allowed = 1;
         }
-        if (gCurrentActor->actorType == 0x84 && player->actorType == 9) {
+        if (gCurrentActor->actorType == ACTOR_BOAT_CRATE && player->actorType == ACTOR_PLAYER_ENGUARDE) {
             activePlayerState = player->customState;
             if (activePlayerState->actor == NULL) {
                 allowed = 1;
@@ -1378,8 +1468,8 @@ void transformBarrelUpdate(void) {
     }
 
     switch (gCurrentActor->state) {
-    case 0:
-        if (gCurrentActor->actorType != 0x12 && gCurrentActor->actorType != 0x81 && gCurrentActor->actorType != 0x84) {
+    case TRANSFORM_BARREL_IDLE:
+        if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE && gCurrentActor->actorType != ACTOR_BOAT_CRATE) {
             animSetSpeed(gCurrentActor, 0, 0.5f);
             animSetLoopMode(gCurrentActor, 0, 0);
             animSetEndFrame(gCurrentActor, 0, 9);
@@ -1387,27 +1477,27 @@ void transformBarrelUpdate(void) {
         }
         break;
 
-    case 1:
+    case TRANSFORM_BARREL_WOBBLE:
         if (state->timer < 0x1E) {
             switch (gCurrentActor->actorType) {
-            case 0x19:
+            case ACTOR_CHUNKY_SIZE_BARREL:
             case 0x60:
-                state->scale += (gCurrentActor->actorType == 0x19) ? 0.004 : 0.008;
+                state->scale += (gCurrentActor->actorType == ACTOR_CHUNKY_SIZE_BARREL) ? 0.004 : 0.008;
                 gCurrentActor->y += 0.6;
                 if ((gCurrentActor->y - state->baseY) > 25.0f) {
                     gCurrentActor->y = state->baseY + 25.0f;
                 }
                 break;
-            case 0x28:
+            case ACTOR_TINY_SIZE_BARREL:
                 state->scale -= 0.001;
                 gCurrentActor->y += 0.6;
                 if ((gCurrentActor->y - state->baseY) > 25.0f) {
                     gCurrentActor->y = state->baseY + 25.0f;
                 }
                 break;
-            case 0x12:
-            case 0x81:
-            case 0x84:
+            case ACTOR_RAMBI_CRATE:
+            case ACTOR_ENGUARDE_CRATE:
+            case ACTOR_BOAT_CRATE:
                 state->scale += 0.006;
                 break;
             }
@@ -1416,7 +1506,7 @@ void transformBarrelUpdate(void) {
         gCurrentActor->sub4->scaleY = sinApprox(state->wobbleFrame * 0.2352) * 0.1 + state->scale;
         gCurrentActor->sub4->scaleZ = sinApprox(state->wobbleFrame * 0.176) * 0.1 + state->scale;
         state->wobbleFrame++;
-        if (gCurrentActor->actorType != 0x12 && gCurrentActor->actorType != 0x81 && gCurrentActor->actorType != 0x84) {
+        if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE && gCurrentActor->actorType != ACTOR_BOAT_CRATE) {
             gCurrentActor->yaw += state->spinSpeed;
             state->spinSpeed += 10;
             if (state->spinSpeed >= 0x65) {
@@ -1427,43 +1517,43 @@ void transformBarrelUpdate(void) {
         state->timer--;
         if (state->timer == 0) {
             state->timer = 0xC;
-            gCurrentActor->state = 2;
-            if (gCurrentActor->actorType != 0x12 && gCurrentActor->actorType != 0x81 && gCurrentMap != 0x52 && !(gGlobalOverlayFlags & 1)) {
-                slotQueueUpdate(5, 1, 0);
+            gCurrentActor->state = TRANSFORM_BARREL_PAUSE;
+            if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE && gCurrentMap != MAP_CRYSTAL_CAVES_RACE && !(gGlobalOverlayFlags & 1)) {
+                slotQueueUpdate(SLOT_ABILITY_ENERGY, 1, 0);
             }
         }
         break;
 
-    case 2:
+    case TRANSFORM_BARREL_PAUSE:
         state->timer--;
         if (state->timer == 0) {
-            gCurrentActor->state = 3;
+            gCurrentActor->state = TRANSFORM_BARREL_BURST;
         }
         break;
 
-    case 3: {
+    case TRANSFORM_BARREL_BURST: {
         s16 sound = 0;
         switch (gCurrentActor->actorType) {
-        case 0x28:
+        case ACTOR_TINY_SIZE_BARREL:
             sound = 0x10;
             sfxPlayOnFreeSlot(0x1A5, 0x58EF, 63.0f, 1.0f, 0, 0);
             break;
-        case 0x19:
+        case ACTOR_CHUNKY_SIZE_BARREL:
             sound = 0x11;
             sfxPlayOnFreeSlot(0xC7, 0x7FFF, 63.0f, 1.0f, 0, 0);
             break;
-        case 0x12:
+        case ACTOR_RAMBI_CRATE:
             sound = 0x24;
             sfxPlayOnFreeSlot(0x2EC, 0x7FFF, 63.0f, 1.0f, 0, 0);
             gGlobalPauseFlags |= 0x400;
             break;
-        case 0x39:
+        case ACTOR_DK_INVINCIBILITY_BARREL:
             sound = 0x47;
             break;
-        case 0x38:
+        case ACTOR_LANKY_SPEED_BARREL:
             sound = 0x49;
             break;
-        case 0x81:
+        case ACTOR_ENGUARDE_CRATE:
             sound = 0x7C;
             gGlobalPauseFlags |= 0x400;
             break;
@@ -1471,8 +1561,8 @@ void transformBarrelUpdate(void) {
         if (sound != 0 && !(gGlobalCutsceneFlags & 2)) {
             switch (gCurrentMap) {
             case 3:
-            case 0x11:
-            case 0x52:
+            case MAP_HIDEOUT_HELM:
+            case MAP_CRYSTAL_CAVES_RACE:
             case 0xD1:
                 break;
             default:
@@ -1482,7 +1572,7 @@ void transformBarrelUpdate(void) {
         }
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x9C, 0xFF, 0x7F, 0);
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x9D, 0xFF, 0x7F, 0);
-        if (gCurrentActor->actorType != 0x12 && gCurrentActor->actorType != 0x81 && gCurrentActor->actorType != 0x84) {
+        if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE && gCurrentActor->actorType != ACTOR_BOAT_CRATE) {
             animResetEndFrame(gCurrentActor, 0);
             animSetFrameAndSubframe(gCurrentActor, 0, 0xA, 0.0f);
         }
@@ -1490,7 +1580,7 @@ void transformBarrelUpdate(void) {
         actorAppendCallback(state->player, gCurrentActor, 0x40, 1, 0, NULL);
         {
             s16 angle;
-            if (gCurrentActor->actorType == 0x12) {
+            if (gCurrentActor->actorType == ACTOR_RAMBI_CRATE) {
                 angle = gPlayerSlots->camYawInt & 0xFFF;
             } else {
                 angle = state->player->yaw;
@@ -1499,49 +1589,49 @@ void transformBarrelUpdate(void) {
         }
         actorSetInteractionTimer(state->player);
         tagBarrelDespawnEffects();
-        gCurrentActor->state = 4;
-        if (gCurrentActor->actorType == 0x39) {
+        gCurrentActor->state = TRANSFORM_BARREL_EFFECT_ACTIVE;
+        if (gCurrentActor->actorType == ACTOR_DK_INVINCIBILITY_BARREL) {
             sfxPlayOnFreeSlot(0x231, 0x58EF, 63.0f, 1.0f, 0, 0);
         }
-        if (gCurrentActor->actorType == 0x38) {
+        if (gCurrentActor->actorType == ACTOR_LANKY_SPEED_BARREL) {
             sfxPlayOnFreeSlot(0xD4, 0x58EF, 63.0f, 1.0f, 0, 0);
         }
         break;
     }
 
-    case 4: {
+    case TRANSFORM_BARREL_EFFECT_ACTIVE: {
         playerState = state->player->customState;
         hide = 0;
 
         switch (gCurrentActor->actorType) {
-        case 0x19:
-        case 0x28:
+        case ACTOR_CHUNKY_SIZE_BARREL:
+        case ACTOR_TINY_SIZE_BARREL:
         case 0x60:
             if (gPlayerSlots[playerState->playerIndex].sizeMode != 1) {
                 hide = 1;
             }
             break;
-        case 0x39:
+        case ACTOR_DK_INVINCIBILITY_BARREL:
             if (playerState->stateFlags & 0x10) {
                 hide = 1;
             }
             break;
-        case 0x38:
+        case ACTOR_LANKY_SPEED_BARREL:
             if (playerState->stateFlags & 0x20) {
                 hide = 1;
             }
             break;
-        case 0x12:
-            if (gPrimaryPlayerActor->actorType == 8) {
+        case ACTOR_RAMBI_CRATE:
+            if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_RAMBI) {
                 hide = 1;
             }
             break;
-        case 0x81:
-            if (gPrimaryPlayerActor->actorType == 9) {
+        case ACTOR_ENGUARDE_CRATE:
+            if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_ENGUARDE) {
                 hide = 1;
             }
             break;
-        case 0x84:
+        case ACTOR_BOAT_CRATE:
             if (playerState->actor != NULL) {
                 hide = 1;
             }
@@ -1556,30 +1646,30 @@ void transformBarrelUpdate(void) {
             if (gCurrentActor->actorType != 0x60) {
                 channel = 0;
                 switch (gCurrentActor->actorType) {
-                case 0x38:
+                case ACTOR_LANKY_SPEED_BARREL:
                     channel = 0x49;
                     break;
-                case 0x81:
+                case ACTOR_ENGUARDE_CRATE:
                     channel = 0x7C;
                     break;
-                case 0x39:
+                case ACTOR_DK_INVINCIBILITY_BARREL:
                     channel = 0x47;
                     break;
-                case 0x12:
+                case ACTOR_RAMBI_CRATE:
                     channel = 0x24;
                     break;
-                case 0x19:
+                case ACTOR_CHUNKY_SIZE_BARREL:
                     channel = 0x11;
                     break;
-                case 0x28:
+                case ACTOR_TINY_SIZE_BARREL:
                     channel = 0x10;
                     break;
                 }
                 sfxStopChannel(channel, 0);
                 sfxAllocateChannel(0xF, 1.0f);
             }
-            gCurrentActor->state = 5;
-            if ((gGlobalCutsceneFlags & 2) && gCurrentActor->actorType == 0x19) {
+            gCurrentActor->state = TRANSFORM_BARREL_RESPAWN_DELAY;
+            if ((gGlobalCutsceneFlags & 2) && gCurrentActor->actorType == ACTOR_CHUNKY_SIZE_BARREL) {
                 state->timer = 1;
             } else {
                 state->timer = 0x5A;
@@ -1588,7 +1678,7 @@ void transformBarrelUpdate(void) {
         break;
     }
 
-    case 5:
+    case TRANSFORM_BARREL_RESPAWN_DELAY:
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0;
         state->timer--;
@@ -1598,8 +1688,8 @@ void transformBarrelUpdate(void) {
             } else {
                 tagBarrelResetMovement();
             }
-            if (gCurrentActor->actorType != 0x12 && gCurrentActor->actorType != 0x81) {
-                slotQueueCancel(5, 0);
+            if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE) {
+                slotQueueCancel(SLOT_ABILITY_ENERGY, 0);
             }
             if (gCurrentActor->actorType == 0x60) {
                 actorDespawn(gCurrentActor);
@@ -1607,20 +1697,20 @@ void transformBarrelUpdate(void) {
         }
         break;
 
-    case 20:
+    case TRANSFORM_BARREL_HIDDEN:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1 && *gActorGlobalState.volumeTriggerQueueId[i] != 0xFF) {
                 gCurrentActor->collisionMode = 2;
-                gCurrentActor->state = 0x15;
+                gCurrentActor->state = TRANSFORM_BARREL_FADE_IN;
             }
         }
         break;
 
-    case 21:
+    case TRANSFORM_BARREL_FADE_IN:
         gCurrentActor->alpha += 10;
         if (gCurrentActor->alpha >= 0xF1) {
             gCurrentActor->flags |= 0x8000;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = TRANSFORM_BARREL_IDLE;
         }
         break;
     }
@@ -1649,6 +1739,14 @@ typedef struct MovingLaunchBarrelSpawnData {
     s32 hidden;
 } MovingLaunchBarrelSpawnData;
 
+
+enum MovingLaunchBarrelMode {
+    MOVING_LAUNCH_MODE_BOB_ABOVE = 0,
+    MOVING_LAUNCH_MODE_SWAY = 1,
+    MOVING_LAUNCH_MODE_SPIN = 2,
+    MOVING_LAUNCH_MODE_AUTO_FIRE = 3,
+    MOVING_LAUNCH_MODE_BOB = 4
+};
 
 typedef struct MovingLaunchBarrelState {
     Actor *rider;
@@ -1693,13 +1791,13 @@ void movingLaunchBarrelUpdate(void) {
         sub->baseYaw = gCurrentActor->yaw;
         gCurrentActor->floorY = 99999.0f;
         collisionCheckGroundAtPoint(gCurrentActor->x, gCurrentActor->z, &gCurrentActor->floorY);
-        if (sub->mode == 3) {
+        if (sub->mode == MOVING_LAUNCH_MODE_AUTO_FIRE) {
             gCurrentActor->interactionType = 2;
         } else {
             gCurrentActor->interactionType = 1;
         }
         if (((MovingLaunchBarrelSpawnData *)gCurrentActor->spawnData)->hidden == 1) {
-            gCurrentActor->state = 0x14;
+            gCurrentActor->state = MOVING_LAUNCH_BARREL_HIDDEN;
             gCurrentActor->collisionMode = 1;
             gCurrentActor->flags &= ~0x8000;
             gCurrentActor->alpha = 0;
@@ -1707,26 +1805,26 @@ void movingLaunchBarrelUpdate(void) {
     }
     if (gActorGlobalState.bossFightPhase == 4) {
         sub->rider = gActorGlobalState.targetActor;
-        gCurrentActor->state = 1;
+        gCurrentActor->state = MOVING_LAUNCH_BARREL_AIM;
         gCurrentActor->collisionMode = 1;
         gCurrentActor->flags |= 0x400;
         sub->animDelay = 2;
-        if (sub->mode == 3) {
+        if (sub->mode == MOVING_LAUNCH_MODE_AUTO_FIRE) {
             sub->launchDelay = 1;
         } else {
             sub->launchDelay = 2;
         }
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case MOVING_LAUNCH_BARREL_IDLE:
         tagBarrelDespawnOnKongDeselect();
         break;
-    case 1:
+    case MOVING_LAUNCH_BARREL_AIM:
         gCurrentActor->flags |= 0x8000;
         switch (sub->mode) {
-        case 0:
-        case 4:
-            if (sub->mode == 0) {
+        case MOVING_LAUNCH_MODE_BOB_ABOVE:
+        case MOVING_LAUNCH_MODE_BOB:
+            if (sub->mode == MOVING_LAUNCH_MODE_BOB_ABOVE) {
                 gCurrentActor->y = sinApprox(sub->phase * sub->frequency) * sub->amplitude + (sub->baseY + sub->amplitude);
             } else {
                 gCurrentActor->y = sinApprox(sub->phase * sub->frequency) * sub->amplitude + sub->baseY;
@@ -1735,16 +1833,16 @@ void movingLaunchBarrelUpdate(void) {
             viewYaw = gCurrentActor->yaw;
             sub->phase++;
             break;
-        case 2:
+        case MOVING_LAUNCH_MODE_SPIN:
             gCurrentActor->yaw = (gCurrentActor->yaw + (s32)(sub->frequency * 200.0f)) & 0xFFF;
             viewYaw = (gCurrentActor->yaw + (s32)(sub->frequency * 200.0f)) & 0xFFF;
             break;
-        case 1:
+        case MOVING_LAUNCH_MODE_SWAY:
             gCurrentActor->yaw = ((s16)(sinApprox(sub->phase * sub->frequency) * ((sub->amplitude * 4096.0f) / 360.0f)) + sub->baseYaw) & 0xFFF;
             sub->phase++;
             viewYaw = ((s16)(sinApprox(sub->phase * sub->frequency) * ((sub->amplitude * 4096.0f) / 360.0f)) + sub->baseYaw) & 0xFFF;
             break;
-        case 3:
+        case MOVING_LAUNCH_MODE_AUTO_FIRE:
             viewYaw = gCurrentActor->yaw;
             break;
         }
@@ -1759,31 +1857,31 @@ void movingLaunchBarrelUpdate(void) {
         if (sub->launchDelay) {
             sub->launchDelay--;
         }
-        if (((gPlayerPadState[0].pressedButtons & 0xE000) || sub->mode == 3) && sub->launchDelay == 0) {
+        if (((gPlayerPadState[0].pressedButtons & 0xE000) || sub->mode == MOVING_LAUNCH_MODE_AUTO_FIRE) && sub->launchDelay == 0) {
             PlayerState *riderState;
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x18, 0xFF, 0x7F, 1);
             riderState = sub->rider->customState;
             controllerAnimFreeStateAsset(gCurrentActor);
             if (!(gGlobalCutsceneFlags & 2)) {
-                camSetTargetScaled(riderState->camActor, sub->rider, CAM_MODE_TARGET, 0x800, (sub->mode == 3) ? 0x64 : 0x32, 0, 0, 0x1E, 0x14, 0x50, 0.3f);
+                camSetTargetScaled(riderState->camActor, sub->rider, CAM_MODE_TARGET, 0x800, (sub->mode == MOVING_LAUNCH_MODE_AUTO_FIRE) ? 0x64 : 0x32, 0, 0, 0x1E, 0x14, 0x50, 0.3f);
             }
             gActivePlayerActor->yaw = gCurrentActor->yaw;
             gActivePlayerActor->moveYaw = gCurrentActor->yaw;
             actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, 0);
             actorAppendPlayerLaunch(gCurrentActor, sub->rider, gCurrentActor->yaw, 0.0f, (gGlobalCutsceneFlags & 2) ? 0x1F4 : 0x2BC);
-            actorQueueDelayedCallback(gCurrentActor, gCurrentActor, 0x800, 2, 0, 0, 0xA);
+            actorQueueDelayedCallback(gCurrentActor, gCurrentActor, ACTOR_CB_COLLISION_MODE, 2, 0, 0, 0xA);
             effectSetFrameDelay(2);
             effectCreateAtActorBone(&gEffectSpriteBlast, 1.6f, gCurrentActor, 1, 2);
             gCurrentActor->flags &= ~0x400;
-            gCurrentActor->state = 2;
+            gCurrentActor->state = MOVING_LAUNCH_BARREL_COOLDOWN;
             gCurrentActor->subState = 0x1E;
         } else {
             cam = ((PlayerState *)sub->rider->customState)->camActor;
             switch (sub->mode) {
-            case 0:
+            case MOVING_LAUNCH_MODE_BOB_ABOVE:
                 camY = sinApprox(sub->phase * sub->frequency) * sub->amplitude + (sub->baseY + sub->amplitude);
                 break;
-            case 4:
+            case MOVING_LAUNCH_MODE_BOB:
                 camY = sinApprox(sub->phase * sub->frequency) * sub->amplitude + sub->baseY;
                 break;
             default:
@@ -1810,29 +1908,29 @@ void movingLaunchBarrelUpdate(void) {
             }
         }
         break;
-    case 2:
+    case MOVING_LAUNCH_BARREL_COOLDOWN:
         tagBarrelDespawnOnKongDeselect();
         gCurrentActor->subState--;
         if (gCurrentActor->subState == 0) {
             gCurrentActor->y = sub->baseY;
             sub->phase = (sub->frequency != 0.0) ? 4.71238899230957031 / sub->frequency : 0;
             gCurrentActor->yaw = sub->baseYaw;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = MOVING_LAUNCH_BARREL_IDLE;
         }
         break;
-    case 20:
+    case MOVING_LAUNCH_BARREL_HIDDEN:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1 && *gActorGlobalState.volumeTriggerQueueId[i] == 0) {
                 gCurrentActor->collisionMode = 2;
-                gCurrentActor->state = 0x15;
+                gCurrentActor->state = MOVING_LAUNCH_BARREL_FADE_IN;
             }
         }
         break;
-    case 21:
+    case MOVING_LAUNCH_BARREL_FADE_IN:
         gCurrentActor->alpha += 10;
         if (gCurrentActor->alpha >= 0xF1) {
             gCurrentActor->flags |= 0x8000;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = MOVING_LAUNCH_BARREL_IDLE;
         }
         break;
     }
@@ -1878,7 +1976,7 @@ u8 tagBarrelGetKongType(void) {
     u8 ret = 0x64;
 
     switch (gCurrentMap) {
-    case 0x1A:
+    case MAP_FRANTIC_FACTORY:
         if (actorListFindIdByActor(gCurrentActor) == 0xD || actorListFindIdByActor(gCurrentActor) == 0xF) {
             ret = 2;
         }
@@ -1888,12 +1986,12 @@ u8 tagBarrelGetKongType(void) {
             ret = 2;
         }
         break;
-    case 0x30:
+    case MAP_FUNGI_FOREST:
         if (actorListFindIdByActor(gCurrentActor) == 0x12) {
             ret = 2;
         }
         break;
-    case 0xAD:
+    case MAP_ANGRY_AZTEC_LOBBY:
     case 0xC3:
         ret = 2;
         break;
@@ -1961,7 +2059,7 @@ void tagBarrelActorUpdate(void) {
         sub->destMap = ((TagBarrelSpawnParams *)gCurrentActor->spawnData)->destMap;
         sub->flagIndex = ((TagBarrelSpawnParams *)gCurrentActor->spawnData)->flagIndex;
         sub->riseTimer = 0;
-        if (gCurrentActor->actorType == 0x1C) {
+        if (gCurrentActor->actorType == ACTOR_BONUS_BARREL) {
             flag = flagLookupIdByIndex(sub->flagIndex);
             if (flagGet(flag, 0)) {
                 actorDespawn(gCurrentActor);
@@ -1969,7 +2067,7 @@ void tagBarrelActorUpdate(void) {
         }
         gCurrentActor->interactionType = 1;
         if (((TagBarrelSpawnParams *)gCurrentActor->spawnData)->appearMode == 1.0 || ((TagBarrelSpawnParams *)gCurrentActor->spawnData)->appearMode == 2.0) {
-            gCurrentActor->state = 0xA;
+            gCurrentActor->state = BONUS_BARREL_GROW;
             sub->timer = 0x14;
             gCurrentActor->sub4->scaleX = 0.02f;
             gCurrentActor->sub4->scaleY = 0.02f;
@@ -1980,12 +2078,12 @@ void tagBarrelActorUpdate(void) {
                 sub->spawnsKong = 0;
             }
         } else if (((TagBarrelSpawnParams *)gCurrentActor->spawnData)->hidden == 1) {
-            gCurrentActor->state = 0x14;
+            gCurrentActor->state = BONUS_BARREL_HIDDEN;
             gCurrentActor->collisionMode = 1;
             gCurrentActor->flags &= ~0x8000;
             gCurrentActor->alpha = 0;
         } else {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BONUS_BARREL_IDLE;
         }
         scaleFactor -= 1.0;
         if (scaleFactor < 0.0) {
@@ -2010,11 +2108,11 @@ void tagBarrelActorUpdate(void) {
         sub->baseY += 1.0;
         actorListSetPosByActor(gCurrentActor, gCurrentActor->x, sub->baseY, gCurrentActor->z);
     }
-    if (gCurrentActor->state != 0x14 && gCurrentActor->state != 0x15) {
+    if (gCurrentActor->state != BONUS_BARREL_HIDDEN && gCurrentActor->state != BONUS_BARREL_FADE_IN) {
         tagBarrelCheckPlayerCollision();
     }
-    if (gCurrentMap == 0xAA) {
-        if (gCurrentActor->state != 0xA && gCurrentActor->state != 0xB && gCurrentActor->state != 0xC && gCurrentActor->state != 0x1E) {
+    if (gCurrentMap == MAP_HIDEOUT_HELM_LOBBY) {
+        if (gCurrentActor->state != BONUS_BARREL_GROW && gCurrentActor->state != BONUS_BARREL_EJECT && gCurrentActor->state != BONUS_BARREL_BREAK && gCurrentActor->state != BONUS_BARREL_REARM) {
             if (gActivePlayerState->stateFlags & 0x40) {
                 gCurrentActor->collisionMode = 2;
                 gCurrentActor->flags |= 0x8000;
@@ -2026,7 +2124,7 @@ void tagBarrelActorUpdate(void) {
             }
         }
     }
-    if ((gCurrentActor->flags & 0x100) && (gCurrentActor->state == 0 || gCurrentActor->state == 1 || (gCurrentActor->state >= 0xA && gCurrentActor->state < 0xD)) && hidden == 0) {
+    if ((gCurrentActor->flags & 0x100) && (gCurrentActor->state == BONUS_BARREL_IDLE || gCurrentActor->state == BONUS_BARREL_ENTER || (gCurrentActor->state >= 0xA && gCurrentActor->state < 0xD)) && hidden == 0) {
         dist = (gPlayerSlots->camZ - gCurrentActor->z) * (gPlayerSlots->camZ - gCurrentActor->z) +
                ((gPlayerSlots->camX - gCurrentActor->x) * (gPlayerSlots->camX - gCurrentActor->x) +
                 (gPlayerSlots->camY - gCurrentActor->y) * (gPlayerSlots->camY - gCurrentActor->y));
@@ -2037,7 +2135,7 @@ void tagBarrelActorUpdate(void) {
             effectZ = (randomNonNegative() >> 15) % (s32)(30.0f * sizeScale) - 15.0 * sizeScale + gCurrentActor->z;
             effectSetDepth(1);
             effectSetFlags(4);
-            if (gCurrentActor->state == 0) {
+            if (gCurrentActor->state == BONUS_BARREL_IDLE) {
                 effectSetCallback(effectZSpinMatrixUpdate);
                 effectCreateAtPosition(&gEffectSpriteSparklePurple, 0.5f, effectX, effectY, effectZ);
             } else {
@@ -2049,9 +2147,9 @@ void tagBarrelActorUpdate(void) {
     }
     actorUpdatePrevContactFlags(gCurrentActor);
     switch (gCurrentActor->state) {
-    case 0:
+    case BONUS_BARREL_IDLE:
         if (gActorGlobalState.bossFightPhase == 4) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = BONUS_BARREL_ENTER;
             gCurrentActor->collisionMode = 1;
             sub->spinSpeed = 0;
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x261, 0xFF, 0x64, 1);
@@ -2064,7 +2162,7 @@ void tagBarrelActorUpdate(void) {
         } else {
             for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
                 if (gActorGlobalState.volumeTriggerQueueOp[i] == 1 && *gActorGlobalState.volumeTriggerQueueId[i] == 1) {
-                    gCurrentActor->state = 0x14;
+                    gCurrentActor->state = BONUS_BARREL_HIDDEN;
                     gCurrentActor->collisionMode = 1;
                     gCurrentActor->flags &= ~0x8000;
                     gCurrentActor->alpha = 0;
@@ -2072,7 +2170,7 @@ void tagBarrelActorUpdate(void) {
             }
         }
         break;
-    case 1:
+    case BONUS_BARREL_ENTER:
         sub->spinSpeed += 0x1E;
         if (sub->spinSpeed >= 0x191) {
             sub->spinSpeed = 0x190;
@@ -2083,18 +2181,18 @@ void tagBarrelActorUpdate(void) {
             gCurrentActor->sub4->scaleY -= 0.005;
             gCurrentActor->sub4->scaleZ -= 0.005;
             if (gCurrentActor->sub4->scaleX < 0.02) {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = BONUS_BARREL_WARP;
             }
         }
         break;
-    case 2:
+    case BONUS_BARREL_WARP:
         actorSetCustomFloat(gCurrentActor, 7, 1.0f);
-        if (!(gScreenRenderFlags & 1) || gCurrentActor->actorType != 0x6B) {
+        if (!(gScreenRenderFlags & 1) || gCurrentActor->actorType != ACTOR_HIDEOUT_BONUS) {
             mapSaveSlotAndTransition(sub->destMap, 0, 0, 3);
         }
         actorDespawn(gCurrentActor);
         break;
-    case 10:
+    case BONUS_BARREL_GROW:
         if (sub->timer != 0) {
             sub->timer -= 1;
         }
@@ -2109,14 +2207,14 @@ void tagBarrelActorUpdate(void) {
             gCurrentActor->sub4->scaleY += 0.005;
             gCurrentActor->sub4->scaleZ += 0.005;
             if (gCurrentActor->sub4->scaleX >= 0.15) {
-                gCurrentActor->state = 0xB;
+                gCurrentActor->state = BONUS_BARREL_EJECT;
             }
             growthLeft = (0.15 - gCurrentActor->sub4->scaleX) / 0.13;
             sub->spinSpeed = growthLeft * 400.0f;
             gCurrentActor->yaw += sub->spinSpeed;
         }
         break;
-    case 11:
+    case BONUS_BARREL_EJECT:
         sub->timer = 0x32;
         sub->spinSpeed = 0;
         actorAppendCallback(gPrimaryPlayerActor, gCurrentActor, 0x40, 1, 0, NULL);
@@ -2137,16 +2235,16 @@ void tagBarrelActorUpdate(void) {
         actorSetCustomFloat(gCurrentActor, 1, 0.0f);
         actorSetCustomInt(gCurrentActor, 7, 0);
         if (sub->spawnsKong != 0) {
-            gCurrentActor->state = 0xC;
+            gCurrentActor->state = BONUS_BARREL_BREAK;
             if (tagBarrelGetKongType() == 2) {
                 camStartPath(gPrimaryPlayerActor, 0x26, 5);
             }
         } else {
             gCurrentActor->interactionType = 1;
-            gCurrentActor->state = 0x1E;
+            gCurrentActor->state = BONUS_BARREL_REARM;
         }
         break;
-    case 12:
+    case BONUS_BARREL_BREAK:
         sub->timer--;
         if (sub->timer < 0x28) {
             offset.x = (randomLcgNext() / 1000 % 50 - 25.0) / 5.0;
@@ -2170,7 +2268,7 @@ void tagBarrelActorUpdate(void) {
                 break;
             default:
                 yOffset = -8.0f;
-                if (gCurrentMap == 0xAD) {
+                if (gCurrentMap == MAP_ANGRY_AZTEC_LOBBY) {
                     yOffset = -10.0f;
                 }
                 actorSpawnNodeEntryScaled(0x2D, gCurrentActor->x, gCurrentActor->y + yOffset, gCurrentActor->z, 0, kong, spawnFlag, NULL);
@@ -2180,31 +2278,31 @@ void tagBarrelActorUpdate(void) {
             }
         }
         break;
-    case 20:
+    case BONUS_BARREL_HIDDEN:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1 && *gActorGlobalState.volumeTriggerQueueId[i] == 0) {
                 gCurrentActor->collisionMode = 2;
-                gCurrentActor->state = 0x15;
+                gCurrentActor->state = BONUS_BARREL_FADE_IN;
                 sfxAllocateChannel(0x28, 1.0f);
             }
         }
         break;
-    case 21:
+    case BONUS_BARREL_FADE_IN:
         gCurrentActor->alpha += 0xA;
         if (gCurrentActor->alpha >= 0xF1) {
             gCurrentActor->flags |= 0x8000;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BONUS_BARREL_IDLE;
         }
         break;
-    case 30:
+    case BONUS_BARREL_REARM:
         sub->timer--;
         if (sub->timer == 0) {
             gCurrentActor->collisionMode = 2;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BONUS_BARREL_IDLE;
         }
         break;
     }
-    if (gCurrentActor->state != 0x14) {
+    if (gCurrentActor->state != BONUS_BARREL_HIDDEN) {
         billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0xC, 0xC, 1, 0x64, 0x78, 0, 1.0f);
     }
     gCurrentActor->yaw += 0x50;
@@ -2225,7 +2323,7 @@ void tagBarrelCheckDespawn(void) {
         }
     }
     tagBarrelActorUpdate();
-    if (gCurrentActor->state == 0xC && sub->timer < 3) {
+    if (gCurrentActor->state == BONUS_BARREL_BREAK && sub->timer < 3) {
         flagSet(gTagBarrelDoneFlags[sub->flagIndex], 1, 2);
         tagBarrelDespawnEffects();
         actorDespawn(gCurrentActor);
@@ -2240,14 +2338,14 @@ void tagBarrelUpdateStateCheck(void) {
 
     tagBarrelActorUpdate();
     if (flagGet(0x17F, 0) == 0) {
-        gCurrentActor->state = 0x14;
+        gCurrentActor->state = BONUS_BARREL_HIDDEN;
         gCurrentActor->collisionMode = 1;
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0;
     } else {
         if (flagGet(0x187, 0) == 0) {
             count = 0;
-            if (gCurrentActor->state == 0xB) {
+            if (gCurrentActor->state == BONUS_BARREL_EJECT) {
                 i = 0;
                 do {
                     count += (flagGet(i + 0x182, 0) != 0);
@@ -2259,34 +2357,34 @@ void tagBarrelUpdateStateCheck(void) {
             }
         }
         switch (sub->destMap) {
-        case 0xB1:
+        case MAP_DIVE_CHALLENGE:
             flag = 0x182;
             break;
-        case 0xB6:
+        case MAP_VINE_CHALLENGE:
             flag = 0x183;
             break;
-        case 0xB4:
+        case MAP_ORANGE_CHALLENGE:
             flag = 0x184;
             break;
-        case 0xB5:
+        case MAP_BARREL_CHALLENGE:
             flag = 0x185;
             break;
         }
         if (flagGet(flag, 0) != 0) {
             sub->spawnsKong = 1;
             sub->flagIndex = 0;
-            if (gCurrentActor->state == 0) {
-                gCurrentActor->state = 0x14;
+            if (gCurrentActor->state == BONUS_BARREL_IDLE) {
+                gCurrentActor->state = BONUS_BARREL_HIDDEN;
                 gCurrentActor->collisionMode = 1;
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->alpha = 0;
             }
-        } else if (gCurrentActor->state == 0x14) {
+        } else if (gCurrentActor->state == BONUS_BARREL_HIDDEN) {
             gCurrentActor->collisionMode = 2;
-            gCurrentActor->state = 0x15;
+            gCurrentActor->state = BONUS_BARREL_FADE_IN;
         }
     }
-    if (gCurrentActor->state == 0xC && sub->timer < 3) {
+    if (gCurrentActor->state == BONUS_BARREL_BREAK && sub->timer < 3) {
         tagBarrelDespawnEffects();
         actorDespawn(gCurrentActor);
     }
@@ -2311,21 +2409,21 @@ void rocketbarrelUpdate(void) {
         collisionCheckGroundAtPoint(gCurrentActor->x, gCurrentActor->z, &gCurrentActor->floorY);
         if (*(s32 *)gCurrentActor->spawnData == 1) {
             if (tagBarrelIsSpecial(gCurrentActor) == 0) {
-                gCurrentActor->state = 0x14;
+                gCurrentActor->state = ROCKETBARREL_HIDDEN;
                 gCurrentActor->collisionMode = 1;
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->alpha = 0;
             }
         }
     }
-    if ((gCurrentActor->state == 0) && (gActorGlobalState.bossFightPhase == 4)) {
+    if ((gCurrentActor->state == ROCKETBARREL_IDLE) && (gActorGlobalState.bossFightPhase == 4)) {
         state->timer = 0xA;
-        gCurrentActor->state = 1;
+        gCurrentActor->state = ROCKETBARREL_ENTER;
         gCurrentActor->collisionMode = 1;
         state->rider = gActorGlobalState.targetActor;
         gCurrentActor->flags |= 0x200000;
         switch (gCurrentMap) {
-        case 0x11:
+        case MAP_HIDEOUT_HELM:
         case 0xC9:
         case 0xCC:
             break;
@@ -2335,12 +2433,12 @@ void rocketbarrelUpdate(void) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0: {
+    case ROCKETBARREL_IDLE: {
         s32 itemCount;
         if (gPlayerCharacterId[0] < 5) {
             itemCount = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].moveLevel;
         }
-        if (gPrimaryPlayerActor->actorType == 3 && itemCount >= 2) {
+        if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_DIDDY && itemCount >= 2) {
             gCurrentActor->flags |= 0x8000;
             gCurrentActor->interactionType = 1;
         } else {
@@ -2351,15 +2449,15 @@ void rocketbarrelUpdate(void) {
         billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0xC, 0xC, 1, 0x64, 0x78, 0, 1.0f);
         break;
     }
-    case 1:
+    case ROCKETBARREL_ENTER:
         state->timer--;
         if (state->timer == 0) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1C6, 0xFF, 0x7F, 0);
-            gCurrentActor->state = 2;
-            slotQueueUpdate(5, (gGlobalCutsceneFlags & 2) ? 0 : 1, 0);
+            gCurrentActor->state = ROCKETBARREL_MOUNT;
+            slotQueueUpdate(SLOT_ABILITY_ENERGY, (gGlobalCutsceneFlags & 2) ? 0 : 1, 0);
         }
         break;
-    case 2:
+    case ROCKETBARREL_MOUNT:
         tagBarrelDespawnEffects();
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0;
@@ -2367,14 +2465,14 @@ void rocketbarrelUpdate(void) {
         actorAppendPlayerLaunch(gCurrentActor, state->rider, state->rider->yaw, gBarrelMountLaunchSpeedY, 0);
         playerMountBarrel(state->rider, gCurrentActor);
         gActivePlayerState->isHoldingObject = 1;
-        gCurrentActor->state = 3;
+        gCurrentActor->state = ROCKETBARREL_IN_USE;
         break;
-    case 3:
+    case ROCKETBARREL_IN_USE:
         if (gActorGlobalState.notifyReceived != 0) {
             gCurrentActor->flags |= 0x8000;
             gCurrentActor->collisionMode = 2;
             gCurrentActor->flags &= ~0x200000;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = ROCKETBARREL_IDLE;
         }
         break;
     case 4:
@@ -2394,21 +2492,21 @@ void rocketbarrelUpdate(void) {
     case 18:
     case 19:
         break;
-    case 20: {
+    case ROCKETBARREL_HIDDEN: {
         s16 i;
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
                 gCurrentActor->collisionMode = 2;
-                gCurrentActor->state = 0x15;
+                gCurrentActor->state = ROCKETBARREL_FADE_IN;
             }
         }
         break;
     }
-    case 21:
+    case ROCKETBARREL_FADE_IN:
         gCurrentActor->alpha += 10;
         if (gCurrentActor->alpha >= 0xF1) {
             gCurrentActor->flags |= 0x8000;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = ROCKETBARREL_IDLE;
         }
         break;
     }
@@ -2452,7 +2550,7 @@ void cannonUpdate(void) {
         sub->resetTimer = 0;
         sub->used = 0;
     }
-    if (gCurrentActor->state == 2 || gCurrentActor->state == 3) {
+    if (gCurrentActor->state == CANNON_FIRING || gCurrentActor->state == CANNON_EXIT) {
         cam = ((PlayerState *)sub->rider->customState)->camActor;
         sub->aimYaw -= gPlayerPadState[0].stickX * 0.08 * gCannonYawStickScale * 4096.0 / 360.0;
         sub->aimYaw &= 0xFFF;
@@ -2498,10 +2596,10 @@ void cannonUpdate(void) {
     }
     if (resetFlag != 0 || latchFlag != 0) {
         sub->active = 0;
-        if (gCurrentActor->state == 2 || gCurrentActor->state == 3) {
-            gCurrentActor->state = 3;
+        if (gCurrentActor->state == CANNON_FIRING || gCurrentActor->state == CANNON_EXIT) {
+            gCurrentActor->state = CANNON_EXIT;
         } else {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = CANNON_IDLE;
             gCurrentActor->collisionMode = 2;
         }
         child = gCurrentActor->parentActor;
@@ -2516,16 +2614,16 @@ void cannonUpdate(void) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case CANNON_IDLE:
         gCurrentActor->interactionType = 1;
         if (gActorGlobalState.bossFightPhase == 5 && sub->used == 0) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = CANNON_AWAIT_RIDER;
             gCurrentActor->interactionType = 2;
         }
         break;
-    case 1:
+    case CANNON_AWAIT_RIDER:
         if (gActorGlobalState.bossFightPhase == 4) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = CANNON_FIRING;
             sub->shotsLeft = 6;
             sub->rider = gActorGlobalState.targetActor;
             if (sub->active == 0) {
@@ -2539,7 +2637,7 @@ void cannonUpdate(void) {
             gCurrentActor->collisionMode = 1;
         }
         break;
-    case 2:
+    case CANNON_FIRING:
         if ((gPlayerPadState[0].pressedButtons & 0x2000) && actorCountOwnedByClass(gCurrentActor, 4, 0) == 0 && sub->shotsLeft != 0) {
             projectileSetTargetCoords(gCurrentActor->x, gCurrentActor->y + gCannonEyeHeight, gCurrentActor->z);
             dz = gPlayerSlots->focusZ - gPlayerSlots->camZ;
@@ -2551,18 +2649,18 @@ void cannonUpdate(void) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x17, 0xFF, 0x7F, 0x19);
             sub->shotsLeft--;
             if (sub->shotsLeft == 0) {
-                gCurrentActor->state = 3;
+                gCurrentActor->state = CANNON_EXIT;
             }
         }
         break;
-    case 3:
+    case CANNON_EXIT:
         if (actorCountOwnedByClass(gCurrentActor, 4, 0) == 0) {
             actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, NULL);
             actorAppendMoveTarget3D(gCurrentActor, sub->rider, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z - 42.0f, 2, 1);
             sub->rider->flags &= ~8;
             playerResumeLocomotion(sub->rider);
             gCurrentActor->flags |= 4;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = CANNON_IDLE;
             gCurrentActor->collisionMode = 2;
         }
         break;
@@ -2735,13 +2833,13 @@ void tagBarrelInteractiveUpdate(void) {
         heapClearBlock(gCurrentActor->sub4->boneRotations);
         kongChainInit(0, ((TagBarrelWeaponActor *)gCurrentActor)->chains, extra->kind);
         switch (extra->kind) {
-        case 2:
+        case ACTOR_PLAYER_DONKEY:
             extra->callback = playerWeaponAimTarget;
             break;
-        case 3:
+        case ACTOR_PLAYER_DIDDY:
             extra->callback = kongChainUpdateDiddy;
             break;
-        case 5:
+        case ACTOR_PLAYER_TINY:
             extra->callback = playerWeaponSpawnProjectile;
             break;
         }
@@ -2754,7 +2852,7 @@ void tagBarrelInteractiveUpdate(void) {
     gCurrentActor->tintA = gCurrentActor->orbitGlow;
     gCurrentActor->yaw = mathAngleBetweenPoints2D(gPlayerSlots->camX, gPlayerSlots->camZ, gCurrentActor->x, gCurrentActor->z);
     if (currentActorAnimTryIdleVariant(0, &extra->lastFrame) != 0) {
-        if (extra->kind == 3 || extra->kind == 5) {
+        if (extra->kind == ACTOR_PLAYER_DIDDY || extra->kind == ACTOR_PLAYER_TINY) {
             currentActorAnimTryIdleVariant(0x81, &extra->lastFrame);
         }
     }
@@ -2776,12 +2874,12 @@ s32 tagBarrelCheckKongFlag(s32 kongType, s32 setFlag) {
     switch (gCurrentMap) {
     default:
         return 0;
-    case 7:
-    case 26:
-    case 30:
-    case 38:
-    case 42:
-    case 48:
+    case MAP_JUNGLE_JAPES:
+    case MAP_FRANTIC_FACTORY:
+    case MAP_GLOOMY_GALLEON:
+    case MAP_ANGRY_AZTEC:
+    case MAP_TROFF_N_SCOFF:
+    case MAP_FUNGI_FOREST:
         info.found = playerGetActorTypeFlag(&info.value);
         if (info.found != 0) {
             info.isSet = flagGet(info.value, 0);
@@ -2789,7 +2887,7 @@ s32 tagBarrelCheckKongFlag(s32 kongType, s32 setFlag) {
                 flagSet(info.value, 1, 0);
                 camStartPath(gPrimaryPlayerActor, 0x19, 4);
                 gCurrentActor->collisionMode = 1;
-                gCurrentActor->subState = 0xB;
+                gCurrentActor->subState = KONG_SWAP_STEP_INTRO;
             }
         }
         ret = p->found != 0; // FAKE: alias p: found read as a uilod through p (lw v0,0x28(sp) at 0x7f60) is not copy-propagated into the test, so ret stays a candidate coloured $v0 (move v0,t3 at 0x7f6c); info.found propagates ret away (lw t3; sltu t4; beqzl t4)
@@ -2810,24 +2908,24 @@ void tagBarrelStartSelection(TagBarrelData *data) {
     s32 light;
 
     switch (gCurrentActor->subState) {
-    case 0xB:
+    case KONG_SWAP_STEP_INTRO:
         if (camIsCutsceneActive() == 0) {
             gCurrentActor->collisionMode = 2;
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
         }
         break;
-    case 0:
-    case 0xA:
+    case KONG_SWAP_STEP_WAIT:
+    case KONG_SWAP_STEP_INTRO_PENDING:
         if (gActorGlobalState.bossFightPhase == 4) {
             data->player = gActorGlobalState.targetActor;
             data->player->collisionMode = 1;
             ((PlayerState *)data->player->customState)->stateFlags |= 0x20000000;
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = KONG_SWAP_STEP_ENTER;
             data->timer = 2;
             data->frames = 0;
         }
         break;
-    case 1:
+    case KONG_SWAP_STEP_ENTER:
         if (data->timer != 0) {
             data->timer--;
         } else {
@@ -2850,7 +2948,7 @@ void tagBarrelStartSelection(TagBarrelData *data) {
                 data->selected++;
             }
             data->previous = data->selected;
-            if (gCurrentMap != 0x11) {
+            if (gCurrentMap != MAP_HIDEOUT_HELM) {
                 sfxAllocateChannel(0x65, 1.0f);
                 sfxSetChannelParam(0x65, 0x7E - gTagBarrelKongChannelMasks[data->selected], 1);
             }
@@ -2863,8 +2961,8 @@ void tagBarrelStartSelection(TagBarrelData *data) {
             camStartPath(gCurrentActor, 0xE, 0xC);
             camSetHoldMode(playerState->camActor);
             slotQueueClearAllFlags();
-            gCurrentActor->state = 1;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = KONG_SWAP_BARREL_SELECT;
+            gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
         }
         break;
     }
@@ -2946,8 +3044,8 @@ void tagBarrelUpdateSelection(TagBarrelData *data) {
                         actorDespawn(data->kongs[i]);
                         data->kongs[i] = NULL;
                     }
-                    gCurrentActor->state = 2;
-                    gCurrentActor->subState = 0;
+                    gCurrentActor->state = KONG_SWAP_BARREL_EXIT;
+                    gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
                     data->timer = 30;
                     playerState->stateFlags &= ~0x20000000;
                     kong = gTagBarrelKongs[data->selected].kongIndex;
@@ -3014,7 +3112,7 @@ Gfx *tagBarrelRenderSelectionHud(Gfx *gfx, Actor *actor) {
 
     data = actor->customState;
     textY = (gScreenHeight - 0x1E) * 4.0;
-    if (actor->state != 1) {
+    if (actor->state != KONG_SWAP_BARREL_SELECT) {
         return gfx;
     }
     gSPDisplayList(gfx++, &D_1000118);
@@ -3108,7 +3206,7 @@ void tagBarrelUpdate(void) {
         effectSetMaxDistance(0x3E8);
         effectSetFlags(4);
         effectCreateAtPosition(&gEffectSpriteSparkleYellow, 1.3f, gCurrentActor->x, gCurrentActor->y + 13.0, gCurrentActor->z);
-        if (mapIsBossArena()) {
+        if (mapUsesChunkCulling()) {
             gCurrentActor->drawDistance = 0x7D0;
         } else {
             gCurrentActor->drawDistance = 0x15E;
@@ -3122,7 +3220,7 @@ void tagBarrelUpdate(void) {
     tagBarrelUpdateInteractable();
     actorUpdatePrevContactFlags(gCurrentActor);
     switch (gCurrentActor->state) {
-    case 0:
+    case KONG_SWAP_BARREL_IDLE:
         if (sub->timer != 0) {
             sub->timer--;
             if (sub->timer == 0) {
@@ -3131,36 +3229,36 @@ void tagBarrelUpdate(void) {
         } else {
             tagBarrelStartSelection(sub);
         }
-        if (gCurrentActor->subState == 0xA) {
+        if (gCurrentActor->subState == KONG_SWAP_STEP_INTRO_PENDING) {
             if (gPrimaryPlayerActor->contactFlags & 4 || playerKongHasWorldGoldenBanana() != 0) {
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
             } else if (gPrimaryPlayerActor->attachMode != 1 && (gPrimaryPlayerActor->contactFlags & gPrimaryPlayerActor->prevContactFlags & 1)) {
                 tagBarrelCheckKongFlag(gPrimaryPlayerActor->actorType, 1);
             }
         }
         break;
-    case 1:
+    case KONG_SWAP_BARREL_SELECT:
         tagBarrelUpdateSelection(sub);
         renderCallbacksRegister(tagBarrelRenderSelectionHud, gCurrentActor, 3);
         break;
-    case 2:
+    case KONG_SWAP_BARREL_EXIT:
         if (sub->timer != 0) {
             sub->timer--;
         } else {
             actorAppendPlayerLaunch(gCurrentActor, sub->player, sub->playerYaw, 180.0f, 0x46);
             actorAppendCallback(sub->player, gCurrentActor, 0x40, 1, 0, 0);
             slotQueuePopActiveMask();
-            gCurrentActor->state = 0;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = KONG_SWAP_BARREL_IDLE;
+            gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
             if (tagBarrelCheckKongFlag(gPrimaryPlayerActor->actorType, 0) != 0) {
-                gCurrentActor->subState = 0xA;
+                gCurrentActor->subState = KONG_SWAP_STEP_INTRO_PENDING;
             }
             sub->timer = 0x1E;
         }
         break;
     }
     billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0x1E, 0x1E, 1, 0x64, 0x78, 0, 1.0f);
-    if (gCurrentActor->state != 1) {
+    if (gCurrentActor->state != KONG_SWAP_BARREL_SELECT) {
         gCurrentActor->yaw += 0x32;
         gCurrentActor->yaw &= 0xFFF;
         gCurrentActor->y = mathSinF(sub->bobPhase) * 5.0f + sub->baseY;

@@ -207,7 +207,7 @@ void mountedBarrelUpdate(void) {
         buf->rotZ = 0;
         buf[1].weight = 0;
         gCurrentActor->yaw = 0;
-        if (owner->actorType == 0xC5) {
+        if (owner->actorType == ACTOR_NPC_DIDDY) {
             gCurrentActor->tintR = 0xFF;
             gCurrentActor->tintG = 0xFF;
             gCurrentActor->tintB = 0xFF;
@@ -221,12 +221,12 @@ void mountedBarrelUpdate(void) {
         playerState = owner->customState;
         buf->rotX = playerState->aimPitch;
         if ((owner->contactFlags & 5) || playerState->attachmentExitTimer == 1 || (owner->state == 0x42 && playerState->hitActorType != 0x31) || owner->state == 0x87) {
-            actorAppendCallback(link->notifyActor, gCurrentActor, 0x2000000, 0, 0, 0);
+            actorAppendCallback(link->notifyActor, gCurrentActor, ACTOR_CB_NOTIFY, 0, 0, 0);
             playerState->isHoldingObject = 0;
             actorDespawn(gCurrentActor);
             sfxStopChannel(0x48, 0);
             sfxStopSlotSound(gActivePlayerActor, 0);
-            slotQueueCancel(5, 0);
+            slotQueueCancel(SLOT_ABILITY_ENERGY, 0);
             playerState->attachmentExitTimer = 0;
             if (!(playerState->stateFlags2 & 4)) {
                 playerKongHolsterGun(owner);
@@ -498,7 +498,7 @@ void actorInitAnimations(Actor *actor, Actor *owner) {
     volume = 0;
     ownerState = owner->customState;
     playerStateQueueCallback(0x4C, actor, ownerState->playerIndex);
-    if (gCurrentMap == 0x6F) {
+    if (gCurrentMap == MAP_GLOOMY_GALLEON_BOSS) {
         volume = 0x3C;
     }
     sfxPlayActorSound(actor, 0x115, volume, 1, 0, 0xFF, 1.0f, 0);
@@ -601,7 +601,7 @@ void actorUpdatePlayerInteraction(void) {
     resetting = gCurrentActor->contactFlags & 1;
     vehicle->raceStatus = 2;
     vehicleUpdateEngineSound(vehicle, motion);
-    if (gGameMode == 0 && camState->mode != CAM_MODE_TARGET) {
+    if (gGameMode == GAME_MODE_PLAY && camState->mode != CAM_MODE_TARGET) {
         camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0xA0, 0, 6, 0x12C, 0x8F, 0, 0.2f);
     }
     vehicleUpdateMotion(vehicle, motion, 1, 1);
@@ -1301,7 +1301,7 @@ void projectileDespawnOrExplode(void) {
     arcBounds = gCurrentActor->hasArcBounds;
     if (arcBounds != 0 || (gCurrentActor->contactFlags & 1) || gActorGlobalState.damaged != 0 || gActorGlobalState.bossFightPhase == 9) {
         parent = gCurrentActor->parentActor;
-        if (parent == NULL || parent->actorType != 0x2E || (parent->actorType == 0x2E && (arcBounds != 0 || (gCurrentActor->contactFlags & 1)))) {
+        if (parent == NULL || parent->actorType != ACTOR_SNAKE_BONUS_BARREL_GUN || (parent->actorType == ACTOR_SNAKE_BONUS_BARREL_GUN && (arcBounds != 0 || (gCurrentActor->contactFlags & 1)))) {
             effectSetDepth(0);
             effectSetDuration(1);
             effectSetCallback(effectLifetimeCountdownUpdate);
@@ -2318,7 +2318,7 @@ void projectileFallBounceUpdate(void) {
     }
     if (gActorGlobalState.bossFightPhase == 5) {
         sub = gActorGlobalState.targetActor->customState;
-        if (sub->actor != NULL && (sub->actor->actorType == 0x1D || sub->actor->actorType == 0x50)) {
+        if (sub->actor != NULL && (sub->actor->actorType == ACTOR_MINECART || sub->actor->actorType == ACTOR_CHUNKY_MINECART)) {
             camStartShake(sub->camActor, 0xA, 0x14);
             playerStateQueueCallback(0x34, gCurrentActor, 0);
             effectSpawnScatterRandom(&sEffectSparkConfig, 0, 1.0f, 4, 0x14, 0x96, (s32)gCurrentActor->x, (s32)gCurrentActor->y, (s32)gCurrentActor->z);
@@ -2379,7 +2379,7 @@ void projectileChaseTargetUpdate(void) {
 
     state = gCurrentActor->customState;
     projectileRotatingLightUpdate(15.0f, 0);
-    if (gCurrentMap == 0x6F) {
+    if (gCurrentMap == MAP_GLOOMY_GALLEON_BOSS) {
         if (gCurrentActor->y < gCurrentActor->waterY) {
             gCurrentActor->y = gCurrentActor->waterY;
             gCurrentActor->speedY = gCurrentActor->accelY;
@@ -2416,7 +2416,7 @@ void projectileChaseTargetUpdate(void) {
         sfxStopSlotSound(gCurrentActor, 0);
         actorDespawn(gCurrentActor);
         parent = gCurrentActor->parentActor;
-        if (parent != NULL && parent->actorType == 0xB9 && parent->state != 0x37) {
+        if (parent != NULL && parent->actorType == ACTOR_ARMYDILLO && parent->state != 0x37) {
             parent->subState++;
         }
     }
@@ -2502,7 +2502,7 @@ void actorAppendActiveCallback8(void) {
         Actor *actor = gActiveActors[i].actor;
 
         if (actor->collisionFlags & 4) {
-            actorAppendCallback(actor, gCurrentActor, 8, 0, 0, NULL);
+            actorAppendCallback(actor, gCurrentActor, ACTOR_CB_DAMAGE_REACTION, 0, 0, NULL);
         }
     }
 }

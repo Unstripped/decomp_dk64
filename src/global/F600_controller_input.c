@@ -121,7 +121,7 @@ void controllerGetReadData(OSContPad *pad) {
     gContReadPending = 0;
 }
 
-extern u8 gDemoPlaybackState;
+extern u8 gPlayerInputSource;
 extern u8 gScreenRenderFlags;
 
 void controllerUpdate(void) {
@@ -154,12 +154,12 @@ void controllerUpdate(void) {
             gWaitPointId = 0;
             rumbleUpdate();
         }
-        switch (gDemoPlaybackState) {
-        case 0:
+        switch (gPlayerInputSource) {
+        case INPUT_SOURCE_PAD:
             controllerFilterInput(gInputContPads);
             controllerLatchPad(gInputContPads);
             break;
-        case 2:
+        case INPUT_SOURCE_DEMO:
             controllerFilterInput(gPhysicalContPads);
             controllerLatchPad(gPhysicalContPads);
             demoPlaybackReadPad(gInputContPads);
@@ -169,7 +169,7 @@ void controllerUpdate(void) {
                 }
             }
             break;
-        case 3:
+        case INPUT_SOURCE_WAYPOINT_PATH:
             controllerFilterInput(gPhysicalContPads);
             controllerLatchPad(gPhysicalContPads);
             playerStateWaypointAimUpdate(gInputContPads, gPhysicalContPads);
@@ -198,7 +198,7 @@ void controllerUpdate(void) {
             mask = gControllerConnectedMask & (1 << i);
             padIdx = i;
         }
-        if (i == 0 && gDemoPlaybackState == 2) {
+        if (i == 0 && gPlayerInputSource == INPUT_SOURCE_DEMO) {
             mask |= 1;
         }
         if (mask != 0) {
@@ -206,7 +206,7 @@ void controllerUpdate(void) {
             pressedOut = &gPadPressedButtons[padIdx];
             curButtons = pad->button;
             buttons = curButtons; pressed = BUTTONS_PRESSED(curButtons, gPadHeldButtons[padIdx]); gPadHeldButtons[padIdx] = pad->button; // LAYOUT: one line lets as1 put move a3,a2 after sh a2,0(t0) in the bnez delay slot
-            if (gDemoPlaybackState == 0 && (gScreenRenderFlags & 0x11)) {
+            if (gPlayerInputSource == INPUT_SOURCE_PAD && (gScreenRenderFlags & 0x11)) {
                 pad->button &= 0x1000;
                 pad->stick_x = 0;
                 pad->stick_y = 0;

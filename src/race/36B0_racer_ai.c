@@ -493,7 +493,7 @@ void raceOpponentCarBehaviorUpdate(void) {
         case 2:
             if (!(gCurrentActor->flags & 0x02000000)) {
                 camResumePath();
-                if ((state->place == 0) || (slotQueueGetValue(0xB, 0) < 0xA)) {
+                if ((state->place == 0) || (slotQueueGetValue(SLOT_MINIGAME_COINS, 0) < 0xA)) {
                     state->statusStep = 3;
                 }
                 state->statusStep++;

@@ -1251,7 +1251,7 @@ void effectFollowParentUpdate(EffectNode *effect, u8 *isDone) {
             guMtxF2L(mtx0, effect->allocation);
             effect->alpha = 0xC8;
         }
-        if ((parent->actorType == 0xC5) && ((f64) effect->scaleX < 0.5)) {
+        if ((parent->actorType == ACTOR_NPC_DIDDY) && ((f64) effect->scaleX < 0.5)) {
             trig = mathSinF(parent->moveYaw);
             effect->x = (f32) ((f64) effect->x - ((10.0 * (f64) effect->scaleX) * (f64) trig));
             trig = mathCosF(parent->moveYaw);
@@ -1556,7 +1556,7 @@ void timedLightPulse(EffectNode *effect, u8 *isDone) {
     f32 elapsed;
     f32 frac;
 
-    if (gCurrentMap == 0xAA) {
+    if (gCurrentMap == MAP_HIDEOUT_HELM_LOBBY) {
         color[0] = 0xFF; color[1] = 0x46; // LAYOUT: one line lets as1 store color[1] (0x46) before color[0]
         color[2] = 0;
     } else {
@@ -1602,7 +1602,7 @@ void effectFallingSparkUpdate(EffectNode *effect, u8 *isDone) {
         effect->allocation = newState;
         *newState = 6.0f;
     }
-    if (gCurrentMap == 0xAA) {
+    if (gCurrentMap == MAP_HIDEOUT_HELM_LOBBY) {
         color[0] = 0xFF; color[1] = 0x46; color[2] = 0; // LAYOUT: one line lets as1 store color[1] before color[0]
     } else {
         color[0] = 0xFF; color[1] = 0xFF; color[2] = 0xFF; // LAYOUT: one line keeps as1's color[2], [0], [1] store order

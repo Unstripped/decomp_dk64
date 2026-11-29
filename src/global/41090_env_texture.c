@@ -194,13 +194,13 @@ Gfx *envTextureDrawDualScroll(Gfx *g) {
     }
     gDPSetCombine(g++, 0xFFFE41, 0xFFFFFFD3);
     switch (gCurrentMap) {
-        case 1:
+        case MAP_FUNKYS_STORE:
             gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 0xB4);
             break;
         case 0:
         case 4:
-        case 7:
-        case 14:
+        case MAP_JUNGLE_JAPES:
+        case MAP_ANGRY_AZTEC_RACE:
             gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 0x50);
             break;
         case 16:
@@ -363,7 +363,7 @@ Gfx *envTextureDrawSingleScroll(Gfx *g) {
     gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
     gDPSetCombine(g++, 0x121803, 0xFF0FFFFF);
     switch (gCurrentMap) {
-        case 0x22:
+        case MAP_DK_ISLES:
         case 0xBB:
             alpha = 0xFF;
             break;

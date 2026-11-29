@@ -291,17 +291,17 @@ void kongChainInit(s32 mode, KongChain *chains, u32 kind) {
     KongChainNode *node;
 
     switch (kind) {
-    case 3:
+    case ACTOR_PLAYER_DIDDY:
         count = 1;
         n = 11;
         offsets = tbl11.offsetX;
         break;
-    case 5:
+    case ACTOR_PLAYER_TINY:
         count = 2;
         n = 8;
         offsets = tbl8.offsetX;
         break;
-    case 2:
+    case ACTOR_PLAYER_DONKEY:
         count = 1;
         n = 4;
         offsets = tbl4.offsetX;
@@ -343,8 +343,8 @@ void playerSetupCharacterForSlot(s32 spawnIndex, u8 playerIndex) {
     if (gPlayerCount >= 2) {
         gPlayerCharacterId[slot] = gPlayerCharacterId[controllerGetPort(slot)];
     }
-    if (slot == 0 && gCurrentMap == 0x50) {
-        gPlayerCharacterId[0] = 0;
+    if (slot == 0 && gCurrentMap == MAP_MAIN_MENU) {
+        gPlayerCharacterId[0] = CHARACTER_DONKEY;
     }
     row = &gKongCharacterTable[gPlayerCharacterId[slot]];
     actorSpawn(row->actorType, row->model);
@@ -430,33 +430,33 @@ void playerSpawnMapHelpers(void) {
     f32 scale = -1.0f; // unset: the first case reached picks the factor, then falls through to apply it
 
     switch (gCurrentMap) {
-    case 0x50:
+    case MAP_MAIN_MENU:
         actorSpawn(0x146, 0);
         return;
-    case 0xF:
+    case MAP_SNIDES_HQ:
         actorSpawn(0x14F, 0);
         return;
-    case 0xB1:
-    case 0xB4:
-    case 0xB5:
-    case 0xB6:
+    case MAP_DIVE_CHALLENGE:
+    case MAP_ORANGE_CHALLENGE:
+    case MAP_BARREL_CHALLENGE:
+    case MAP_VINE_CHALLENGE:
         actorSpawn(0x150, 0);
         return;
-    case 0xB8:
-    case 0xBF:
+    case MAP_ENGUARDE_BONUS:
+    case MAP_RAMBI_BONUS:
         actorSpawn(0x153, 0);
         return;
-    case 0x27:
+    case MAP_GLOOMY_GALLEON_RACE:
         if (scale < 0.0f) {
             scale = 0.8f;
         }
         /* fallthrough */
-    case 0x5:
+    case MAP_CRANKYS_LAB:
         if (scale < 0.0f) {
             scale = 1.8f;
         }
         /* fallthrough */
-    case 0x1:
+    case MAP_FUNKYS_STORE:
         if (scale < 0.0f) {
             scale = 1.6f;
         }
@@ -479,7 +479,7 @@ void playerSpawnMapHelpers(void) {
         gSpawnedActor->parentActor = gActivePlayerActor;
         gActivePlayerState->actor = gSpawnedActor;
         return;
-    case 0x6:
+    case MAP_JUNGLE_JAPES_MINECART:
         playerSpawnMinecart(0x1D, 0, gActivePlayerActor);
         return;
     case 0x20:
@@ -495,9 +495,9 @@ void playerSpawnMapHelpers(void) {
         commandSetParameters(0x320, 0x82, 0, 0xFF, 0xFF, 0xFF);
         func_80028840();
         /* fallthrough */
-    case 0x28:
+    case MAP_STARTUP:
     case 0x51:
-        gActivePlayerActor->state = 0x77;
+        gActivePlayerActor->state = PLAYER_STATE_PARKED;
         gActivePlayerActor->subState = 0;
         return;
     case 0x4E:
@@ -505,7 +505,7 @@ void playerSpawnMapHelpers(void) {
     case 0x83:
         playerKongDrawGun(gActivePlayerActor);
         gActivePlayerState->turnRate = gKongCrouchTurnRate[gCurrentCharacterIndex];
-        gActivePlayerActor->state = 0x62;
+        gActivePlayerActor->state = PLAYER_STATE_GUN_CROUCH;
         gActivePlayerActor->subState = 0;
         actorScriptStartByIndex(gActivePlayerActor, 0x52);
         return;
@@ -514,15 +514,15 @@ void playerSpawnMapHelpers(void) {
         gActivePlayerActor->subState = 0;
         actorScriptStartByIndex(gActivePlayerActor, 0x4B);
         return;
-    case 0x53:
+    case MAP_FUNGI_FOREST_BOSS:
     case 0x99:
-    case 0xC5:
+    case MAP_ANGRY_AZTEC_BOSS:
     case 0xD0:
     case 0xD5:
-        gActivePlayerActor->state = 0x77;
+        gActivePlayerActor->state = PLAYER_STATE_PARKED;
         gActivePlayerActor->subState = 0;
         return;
-    case 0x6F:
+    case MAP_GLOOMY_GALLEON_BOSS:
         actorSpawnChildActor(gActivePlayerActor);
         return;
     }
@@ -550,7 +550,7 @@ s32 playerGetResolvedKongId(s32 playerIndex) {
     PlayerState *ps;
 
     kong = gPlayerCharacterId[playerIndex];
-    if (kong == 6 || kong == 7) {
+    if (kong == CHARACTER_RAMBI || kong == CHARACTER_ENGUARDE) {
         actor = gPlayerSlots[playerIndex].actor;
         ps = (&actor->customState)[playerIndex]; // ORIG: the target reads component pointer playerIndex of the slot actor (lw v1,372(t0) at 0x1334, t0 = actor + playerIndex * 4), not always the first
         kong = playerLookupKongByActorType(ps->savedActorType);
@@ -564,7 +564,7 @@ void playerSetKongByActorType(s16 actorType) {
     u8 i;
 
     found = 0;
-    i = gPlayerCharacterId[gCurrentPlayerIndex] = 0;
+    i = gPlayerCharacterId[gCurrentPlayerIndex] = CHARACTER_DONKEY;
     do {
         if (actorType == gKongCharacterTable[i].actorType) {
             found = 1;
@@ -615,7 +615,7 @@ void playerWarpToSpawnPoint(s32 spawnIndex) {
     gGlobalPauseFlags &= ~0x400;
     switch (spawn->spawnKind) {
     case 2:
-        gActivePlayerActor->state = 0x4F;
+        gActivePlayerActor->state = PLAYER_STATE_UNDERWATER_SWIM;
         gActivePlayerActor->subState = 3;
         scriptSetActorRampTarget(gActivePlayerActor, 0.5f, 0.0f);
         ps->idleDelay = 1;

@@ -871,7 +871,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
         }
         break;
     case CS_COND_CAM_PATH_RUNNING:
-        if (gGameMode == 1) {
+        if (gGameMode == GAME_MODE_CAM_PATH) {
             ret = 1;
         } else {
             ret = 0;
@@ -1291,7 +1291,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         for (; i < gActiveActorCount; i++) {
             actor = gActiveActors[i].actor;
             if (!(actor->flags & 0x2000) && actor->attachMode == 1 && actor->cutsceneId == csId) {
-                actorAppendCallback(actor, 0, 8, 0, 0, 0);
+                actorAppendCallback(actor, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0);
             }
         }
         break;
@@ -1507,7 +1507,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         break;
     case CS_CMD_MAP_THROW_HELD_SAVE_SLOT:
         playerThrowHeldActor(gActivePlayerActor);
-        mapSaveSlotAndTransition(0x2A, 0, cmd->a, 2);
+        mapSaveSlotAndTransition(MAP_TROFF_N_SCOFF, 0, cmd->a, 2);
         break;
     case CS_CMD_MAP_EXIT_TO_PREVIOUS:
         mapTransitionToPreviousOrExit();
@@ -1731,7 +1731,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         gCsCmdTable[cmd->a](cs, csId, cmd->b, cmd->c);
         break;
     case CS_CMD_PLAYER_FORCED_CONTACT:
-        actorAppendCallback(gPlayerSlots->actor, 0, 0x400000, cmd->a, 0, 0);
+        actorAppendCallback(gPlayerSlots->actor, 0, ACTOR_CB_FORCED_CONTACT_SPEED, cmd->a, 0, 0);
         break;
     case CS_CMD_PLAYER_QUEUE_STATE:
         playerStateQueueCallback(cmd->a, 0, 0);
@@ -1912,7 +1912,7 @@ void csSendMsgByActorType(s16 actorType, s16 msgParam) {
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
         if (actor->actorType == actorType) {
-            actorAppendCallbackMemcpy8(0, actor, 0x01000000, 1, msgPayload, 0);
+            actorAppendCallbackMemcpy8(0, actor, ACTOR_CB_VOLUME_TRIGGER, 1, msgPayload, 0);
         }
     }
 }
@@ -1927,7 +1927,7 @@ void csSendActorMessagePayload(s16 paramA, s16 paramB) {
     msgPayload[1] = paramA;
     msgPayload[0] = paramB;
     actorFindActiveByType(0xE, &targetActor);
-    actorAppendCallbackMemcpy8(0, targetActor, 0x01000000, 1, msgPayload, 0);
+    actorAppendCallbackMemcpy8(0, targetActor, ACTOR_CB_VOLUME_TRIGGER, 1, msgPayload, 0);
 }
 
 s32 csModelStateTrySetByte(s16 modelIndex, s16 val, s16 byteOffset) {
@@ -1962,8 +1962,8 @@ void csSetObjectTrackParam(CsState *cs, s16 mode, s16 value) {
 s32 csIsPlayerInCutsceneState(void) {
     PlayerState *playerState = gPlayerSlots->actor->customState;
 
-    if ((gPrimaryPlayerActor->state == 0x42 && (playerState->hitActorType == 0x62 || playerState->hitActorType == 0x88 || playerState->hitActorType == 0x17)) || gPrimaryPlayerActor->state == 0x52 ||
-        gPrimaryPlayerActor->state == 0x67 || gPlayerSlots->queuedState == 0x1C || gPlayerSlots->queuedState == 0x53) {
+    if ((gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT && (playerState->hitActorType == 0x62 || playerState->hitActorType == 0x88 || playerState->hitActorType == 0x17)) || gPrimaryPlayerActor->state == PLAYER_STATE_WARP_PAD ||
+        gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT || gPlayerSlots->queuedState == 0x1C || gPlayerSlots->queuedState == 0x53) {
         return 0;
     }
     return 1;
@@ -2022,7 +2022,7 @@ void csSetActorScaleFadeByType(s16 actorType, s16 mode, s16 csId) {
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
         if (!(actor->flags & 0x2000) && actor->actorType == actorType && actor->cutsceneId == csId) {
-            actorAppendCallback(actor, 0, 0x800, fadeArg, 0, 0);
+            actorAppendCallback(actor, 0, ACTOR_CB_COLLISION_MODE, fadeArg, 0, 0);
         }
     }
 }

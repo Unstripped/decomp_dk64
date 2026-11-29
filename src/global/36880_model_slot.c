@@ -2518,19 +2518,19 @@ Gfx *renderModelAnimatedSlot(ModelType1RenderView *obj, Gfx *gfx, f32 camX, f32 
         if (obj->id != -1) {
             u8 fl = gModelSlots[slotIdx].flags;
             if (fl != 0) {
-                if ((gModelSlots[slotIdx].flags & 0x8) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 2) {
+                if ((gModelSlots[slotIdx].flags & 0x8) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
                     alpha = 0x64;
                 }
-                if ((gModelSlots[slotIdx].flags & 0x2) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 3) {
+                if ((gModelSlots[slotIdx].flags & 0x2) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
                     alpha = 0x64;
                 }
-                if ((gModelSlots[slotIdx].flags & 0x4) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 5) {
+                if ((gModelSlots[slotIdx].flags & 0x4) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
                     alpha = 0x64;
                 }
-                if ((gModelSlots[slotIdx].flags & 0x1) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 6) {
+                if ((gModelSlots[slotIdx].flags & 0x1) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
                     alpha = 0x64;
                 }
-                if ((gModelSlots[slotIdx].flags & 0x10) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 4) {
+                if ((gModelSlots[slotIdx].flags & 0x10) && gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
                     alpha = 0x64;
                 }
             }
@@ -2774,77 +2774,77 @@ void modelKongVisibilityCheck(s16 type, u8 *visibleOut, s16 *alphaOut) {
 
     switch (type) {
     case 0x24:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 3) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
     case 0x1D:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 2) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
     case 0x1C:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 5) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
     case 0x23:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 4) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
     case 0x27:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 6) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;
     case 0xD:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 2) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
     case 0xA:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 3) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
     case 0x16:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 5) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
     case 0x1E:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 4) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
     case 0x1F:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 6) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;
     case 0x2B:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 2) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
     case 0x208:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 3) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
     case 0x207:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 5) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
     case 0x205:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 4) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
     case 0x206:
-        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 6) {
+        if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;

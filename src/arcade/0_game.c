@@ -67,7 +67,7 @@ void arcadeRunFrame(void) {
         arcadeBuildDisplayList(gGfxCurrentFrameBuffer, &glist);
     }
     glist = screenFadeUpdate(glist, 0);
-    if (gGameMode != 3) {
+    if (gGameMode != GAME_MODE_ARCADE) {
         subList = gGfxCurrentFrameBuffer->subDisplayList;
         gfxEndDisplayList(glist, gGfxBufferIndex, &gGfxListCommandCount, 0);
         gfxEndSubDisplayList(subList, gGfxCurrentFrameBuffer, &gGfxSubListCommandCount, 1);
@@ -341,7 +341,7 @@ void arcadeExit(void) {
         if (gArcadeAdventureMode != 0) {
             mapTransitionToPreviousOrExit();
         } else {
-            mapRequestTransition(0x50, 0);
+            mapRequestTransition(MAP_MAIN_MENU, 0);
         }
         gArcadeExitRequested = 1;
     }

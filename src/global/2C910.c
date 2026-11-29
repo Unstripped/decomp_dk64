@@ -308,7 +308,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             mapRequestTransition(gPreviousMap, 0);
             return;
         case 0x3E:
-            mapRequestTransition(0x22, 0xC);
+            mapRequestTransition(MAP_DK_ISLES, 0xC);
             return;
         case CAM_PATH_CMD_MENU_TRANSITION_CREDITS:
             menuTransitionToCreditsOrMap28(0);
@@ -427,15 +427,15 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             screenWipeStart(hi & 0xFF);
             return;
         case 0xC:
-            actorAppendCallbackMemcpy8(gCamActor, camTarget, 0x01000000, 1, params, 0);
+            actorAppendCallbackMemcpy8(gCamActor, camTarget, ACTOR_CB_VOLUME_TRIGGER, 1, params, 0);
             return;
         case 0xD:
-            actorAppendCallbackMemcpy8(gCamActor, camTarget, 0x01000000, 0x10, params, 0);
+            actorAppendCallbackMemcpy8(gCamActor, camTarget, ACTOR_CB_VOLUME_TRIGGER, 0x10, params, 0);
             params[3] = -1;
-            actorAppendCallbackMemcpy8(gCamActor, camTarget, 0x01000000, 0xE, params, 0);
+            actorAppendCallbackMemcpy8(gCamActor, camTarget, ACTOR_CB_VOLUME_TRIGGER, 0xE, params, 0);
             return;
         case 0x12:
-            actorAppendCallbackMemcpy8(gCamActor, camTarget, 0x01000000, 0x14, params, 0);
+            actorAppendCallbackMemcpy8(gCamActor, camTarget, ACTOR_CB_VOLUME_TRIGGER, 0x14, params, 0);
             return;
         case CAM_PATH_CMD_SET_LIGHT_PARAMETERS:
             if (d != 0) {

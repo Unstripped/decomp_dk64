@@ -92,27 +92,27 @@ void bossPufftossNotifyLaser(u8 targetIndex) {
     case 0:
         target = actorFindByType(0x61);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, 0x01000000, 1, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         break;
     case 1:
         target = actorFindByType(0x60);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, 0x01000000, 1, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         target = actorFindByType(0x61);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, 0x01000000, 3, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 3, targetPos, 0);
         }
         break;
     case 2:
         target = actorFindByType(0x60);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, 0x01000000, 1, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         target = actorFindByType(0x61);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, 0x01000000, 2, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 2, targetPos, 0);
         }
         break;
     }
@@ -193,13 +193,13 @@ void bossPufftossStep(void) {
 
     state = ((BossPufftossActor *)gCurrentActor)->scriptState;
     swing = ((BossPufftossActor *)gCurrentActor)->swing;
-    scriptData = sPufftossStateScripts[(gCurrentMap == 0xC5) ? 0 : 1][state->phase];
+    scriptData = sPufftossStateScripts[(gCurrentMap == MAP_ANGRY_AZTEC_BOSS) ? 0 : 1][state->phase];
     prevY = gCurrentActor->y;
     updateY = checkFloor = 1;
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         camSetSecondTarget(gCamActor, 0, 0);
-        slotQueueSetDisplayMode(5, 0, 1);
+        slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
         currentActorClearFlag();
         playerSetLargeModeScale(1.2f);
         loadModelAssetTable();
@@ -242,7 +242,7 @@ void bossPufftossStep(void) {
             state->scriptPos = 0;
             state->phase++;
             scriptData = sPufftossStateScripts[1][state->phase];
-            if ((state->phase == 3) && (gCurrentMap == 0xC5)) {
+            if ((state->phase == 3) && (gCurrentMap == MAP_ANGRY_AZTEC_BOSS)) {
                 camStartPath(gCurrentActor, 8, 1);
             } else {
                 camStartPath(gCurrentActor, 2, 1);
@@ -288,7 +288,7 @@ void bossPufftossStep(void) {
         state->flags |= 1;
         state->phase = 4;
         state->scriptPos = 0;
-        scriptData = sPufftossStateScripts[(gCurrentMap == 0xC5) ? 0 : 1][state->phase];
+        scriptData = sPufftossStateScripts[(gCurrentMap == MAP_ANGRY_AZTEC_BOSS) ? 0 : 1][state->phase];
         gCurrentActor->state = scriptData[state->scriptPos++];
         gCurrentActor->subState = 0;
     }
@@ -348,8 +348,8 @@ void bossPufftossStep(void) {
         updateY = 0;
         switch (gCurrentActor->subState) {
         case 0:
-            if ((gCurrentMap == 0xC5) || (flagGet(0x69, 2) != 0)) {
-                if (gCurrentMap == 0xC5) {
+            if ((gCurrentMap == MAP_ANGRY_AZTEC_BOSS) || (flagGet(0x69, 2) != 0)) {
+                if (gCurrentMap == MAP_ANGRY_AZTEC_BOSS) {
                     gCurrentActor->flags &= ~4;
                 } else {
                     actorScriptStart(gCurrentActor, 0x2C6);
@@ -574,14 +574,14 @@ void bossPufftossStep(void) {
                 gCurrentActor->subState = 3;
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0xC, 0xFF, 0x50, 0, 0, 0, 0);
             }
-            if ((gCurrentMap == 0xC5) && (state->phase == 3) && (currentActorTestClearFlag() != 0)) {
+            if ((gCurrentMap == MAP_ANGRY_AZTEC_BOSS) && (state->phase == 3) && (currentActorTestClearFlag() != 0)) {
                 bossSpawnParticleRing(0x4A, gBehaviourZone->entries[16].x, gBehaviourZone->entries[16].y + 0x14, gBehaviourZone->entries[16].z, 0x5DC, 4);
             }
             break;
         case 3:
             checkFloor = 0;
             if (currentActorTestClearFlag() != 0) {
-                if ((gCurrentMap == 0xC5) && (state->phase == 3)) {
+                if ((gCurrentMap == MAP_ANGRY_AZTEC_BOSS) && (state->phase == 3)) {
                     gCurrentActor->state = 0x37;
                     gCurrentActor->subState = 1;
                 } else {

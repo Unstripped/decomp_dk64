@@ -132,7 +132,7 @@ void bananaDeliveryDoorLockUpdate(void) {
         modelSlotOrFlags(7, 0x10);
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-        if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+        if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             gCurrentActor->state = gActorGlobalState.volumeTriggerQueueId[i][1];
             gCurrentActor->subState = 0;
         }

@@ -30,7 +30,6 @@ extern u8 gCurrentWorldId;
 extern u8 gScreenRenderFlags;
 extern s16 gScreenWidth;
 extern s16 gScreenHeight;
-extern u8 gNextGameMode;
 extern u8 gGfxBufferIndex;
 
 
@@ -64,6 +63,13 @@ typedef struct SlotQueueLabel {
     Mtx mtx[2];
 } SlotQueueLabel;
 
+
+enum SlotState {
+    SLOT_STATE_HIDDEN = 0,
+    SLOT_STATE_FADE_IN = 1,
+    SLOT_STATE_COUNT = 2,
+    SLOT_STATE_FADE_OUT = 3
+};
 
 /* One queue entry; gSlotQueue holds 15 per player (0x2D0 bytes). */
 typedef struct SlotQueueSlot {
@@ -129,7 +135,7 @@ void slotQueueAnglesToViewPoint(f32 pitch, f32 yaw, f32 *outX, f32 *outY, f32 *o
 void slotQueueGetPosition(s32 slot, f32 *x, f32 *y, f32 *z) {
     if (slot < 0) {
         slotQueueAnglesToViewPoint(16.5f, 0.0f, x, y, z);
-    } else if (slot == 8) {
+    } else if (slot == SLOT_GOLDEN_BANANAS) {
         slotQueueAnglesToViewPoint(1.5 - gSlotQueue[slot].shown * 7, 26.0f, x, y, z);
     } else {
         *x = gSlotQueue[slot].worldX;
@@ -193,114 +199,114 @@ void slotQueueInit(s32 reset) {
         do {
             kongInv = &inv->kong[playerGetResolvedKongId(i)];
             base = slotQueueGetAddress(i);
-            for (j = 0; j < 15; j++) {
+            for (j = SLOT_COLORED_BANANAS; j < 15; j++) {
                 flag = 0;
                 if (reset != 0) {
-                    base[j].state = 0;
+                    base[j].state = SLOT_STATE_HIDDEN;
                     base[j].timer = 0;
                     base[j].showArg = 0;
                     base[j].visible = 0;
                     base[j].nodes = NULL;
-                    base[j].displayMode = 0;
+                    base[j].displayMode = SLOT_DISPLAY_VALUE;
                 }
                 if (menuIsTransitionType3Or4() != 0) {
-                    base[j].displayMode = 1;
+                    base[j].displayMode = SLOT_DISPLAY_INFINITE;
                 }
                 switch (j) {
-                case 0:
+                case SLOT_COLORED_BANANAS:
                     base[j].value = &kongInv->coloredBananas[world];
                     base[j].x = 0x1E; base[j].y = 0x26; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(15.5f, 26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 13:
+                case SLOT_DELIVERED_BANANAS:
                     base[j].value = NULL;
                     base[j].x = 0x122; base[j].y = 0x26; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-5.5f, -26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 8:
+                case SLOT_GOLDEN_BANANAS:
                     base[j].value = &kongInv->goldenBananas[world];
                     base[j].x = 0x1E; base[j].y = 0x48; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(1.5f, 26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 12:
+                case SLOT_BLUEPRINTS:
                     base[j].value = NULL;
                     base[j].x = 0xC2; base[j].y = 0xD0; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-26.5f, 26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 10:
+                case SLOT_BANANA_MEDALS:
                     base[j].value = NULL;
                     base[j].x = 0x52; base[j].y = 0xD0; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-26.5f, 26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 9:
+                case SLOT_GOLDEN_BANANA_TOTAL:
                     base[j].value = NULL;
                     base[j].x = 0x7A; base[j].y = 0xD0; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     break;
-                case 5:
+                case SLOT_ABILITY_ENERGY:
                     if (shownMask & 0x20) {
-                        inv->abilityEnergy = slotQueueGetMaxValue(5, i);
+                        inv->abilityEnergy = slotQueueGetMaxValue(SLOT_ABILITY_ENERGY, i);
                         flag = 1;
                     }
                     base[j].value = &inv->abilityEnergy;
                     base[j].x = 0x122; base[j].y = 0x8C; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-5.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 2:
+                case SLOT_AMMO:
                     base[j].value = &inv->ammo;
                     base[j].x = 0x122; base[j].y = 0x48; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(8.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 3:
+                case SLOT_HOMING_AMMO:
                     if (shownMask & 0x4) {
-                        inv->homingAmmo = slotQueueGetMaxValue(3, i);
+                        inv->homingAmmo = slotQueueGetMaxValue(SLOT_HOMING_AMMO, i);
                         flag = 1;
                     }
                     base[j].value = &inv->homingAmmo;
                     base[j].x = 0x122; base[j].y = 0x48; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(8.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 4:
+                case SLOT_THROW_AMMO:
                     if (shownMask & 0x8) {
-                        inv->throwAmmo = slotQueueGetMaxValue(4, i);
+                        inv->throwAmmo = slotQueueGetMaxValue(SLOT_THROW_AMMO, i);
                         flag = 1;
                     }
                     base[j].value = &inv->throwAmmo;
                     base[j].x = 0x122; base[j].y = 0x6A; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(1.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 6:
+                case SLOT_CAMERA_FILM:
                     if (shownMask & 0x10) {
-                        inv->cameraFilm = slotQueueGetMaxValue(6, i);
+                        inv->cameraFilm = slotQueueGetMaxValue(SLOT_CAMERA_FILM, i);
                         flag = 1;
                     }
                     base[j].value = &inv->cameraFilm;
                     base[j].x = 0x122; base[j].y = 0xD0; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-19.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 11:
+                case SLOT_MINIGAME_COINS:
                     base[j].value = &gMinigameCoinCount;
                     base[j].x = 0x122; base[j].y = 0x26; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(16.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 1:
+                case SLOT_COINS:
                     if (shownMask & 0x2) {
-                        kongInv->coins = slotQueueGetMaxValue(1, i);
+                        kongInv->coins = slotQueueGetMaxValue(SLOT_COINS, i);
                         flag = 1;
                     }
                     base[j].value = &kongInv->coins;
                     base[j].x = 0x122; base[j].y = 0x26; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(16.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 7:
+                case SLOT_INSTRUMENT_ENERGY:
                     if (shownMask & 0x40) {
-                        kongInv->instrumentEnergy = slotQueueGetMaxValue(7, i);
+                        kongInv->instrumentEnergy = slotQueueGetMaxValue(SLOT_INSTRUMENT_ENERGY, i);
                         flag = 1;
                     }
                     base[j].value = &kongInv->instrumentEnergy;
                     base[j].x = 0x122; base[j].y = 0xAE; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(-12.5f, -19.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
                     break;
-                case 14:
+                case SLOT_TEXT_NUMBER:
                     base[j].value = &gTextNumberArg;
                     base[j].x = 0x1E; base[j].y = 0x26; // LAYOUT: one line lets as1 store y (sw +12) before x (sw +8)
                     slotQueueAnglesToViewPoint(15.5f, 26.0f, &base[j].worldX, &base[j].worldY, &base[j].worldZ);
@@ -308,7 +314,7 @@ void slotQueueInit(s32 reset) {
                 }
                 base[j].locked = flag;
                 if (base[j].locked) {
-                    base[j].displayMode = 1;
+                    base[j].displayMode = SLOT_DISPLAY_INFINITE;
                 }
                 if (base[j].value != NULL) {
                     base[j].shown = *base[j].value;
@@ -319,8 +325,8 @@ void slotQueueInit(s32 reset) {
             inv++;
         } while (i < gPlayerCount);
     }
-    if (gCurrentMap == 0x11 || gCurrentMap == 0x52) {
-        slotQueueSetDisplayMode(5, 0, 1);
+    if (gCurrentMap == MAP_HIDEOUT_HELM || gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
+        slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
     }
 }
 
@@ -340,15 +346,15 @@ s32 slotQueueGetValue(u8 index, u8 player) {
     value = 0;
     slot = slotQueueGetAddress(player) + index;
     switch (slot->displayMode) {
-    case 0:
+    case SLOT_DISPLAY_VALUE:
         if (slot->value != NULL) {
             counter = slot->value;
             value = *counter;
         } else {
             kong = playerGetResolvedKongId(player);
             world = mapGetHubWorldIndex(gCurrentWorldId, 1);
-            if (index != 0xA) {
-                if (index == 0xC) {
+            if (index != SLOT_BANANA_MEDALS) {
+                if (index == SLOT_BLUEPRINTS) {
                     value = flagGridSumRows(0x1D5, world, world, kong);
                 }
             } else {
@@ -356,10 +362,10 @@ s32 slotQueueGetValue(u8 index, u8 player) {
             }
         }
         break;
-    case 1:
+    case SLOT_DISPLAY_INFINITE:
         value = 0x14;
         break;
-    case 2:
+    case SLOT_DISPLAY_UNAVAILABLE:
         break;
     }
     return value;
@@ -367,19 +373,19 @@ s32 slotQueueGetValue(u8 index, u8 player) {
 
 void slotQueueUpdate(s32 slot, u8 show, s32 delay) {
     if ((gPlayerCount < 2) && (menuIsTransitionType3Or4() == 0)) {
-        if (slot == 8) {
-            slotQueueUpdate(9, show, delay + 0xA);
-            if (gCurrentMap == 0xF) {
+        if (slot == SLOT_GOLDEN_BANANAS) {
+            slotQueueUpdate(SLOT_GOLDEN_BANANA_TOTAL, show, delay + 0xA);
+            if (gCurrentMap == MAP_SNIDES_HQ) {
                 return;
             }
         }
         gSlotQueue[slot].showArg = show;
-        if (gSlotQueue[slot].state == 0) {
+        if (gSlotQueue[slot].state == SLOT_STATE_HIDDEN) {
             gSlotQueue[slot].timer = delay;
         } else {
             gSlotQueue[slot].timer = 0;
         }
-        gSlotQueue[slot].state = 1;
+        gSlotQueue[slot].state = SLOT_STATE_FADE_IN;
         if (gSlotQueue[slot].visible == 0) {
             gSlotQueue[slot].visible = show != 0;
         }
@@ -391,7 +397,7 @@ void slotQueueStaggerNodeDelays(s32 slot) {
     s32 delay;
     SlotQueueNode *node;
 
-    if (slot == 8) {
+    if (slot == SLOT_GOLDEN_BANANAS) {
         node = gSlotQueue[slot].nodes;
         delay = 0;
         while (node != NULL) {
@@ -409,8 +415,8 @@ u8 unused;
 {
     gSlotQueue[slot].timer = 0;
     gSlotQueue[slot].visible = 0;
-    if (slot == 8) {
-        slotQueueCancel(9, 0);
+    if (slot == SLOT_GOLDEN_BANANAS) {
+        slotQueueCancel(SLOT_GOLDEN_BANANA_TOTAL, 0);
     }
 }
 
@@ -438,9 +444,9 @@ void slotQueueSetIconAlpha(u8 *alpha, s32 count, s32 slot) {
     world = mapGetHubWorldIndex(gCurrentWorldId, 1);
     kong = playerGetResolvedKongId(0);
     *alpha = 0x7F;
-    if (slot != 8) {
-        if (slot != 0xA) {
-            if ((slot == 0xC) && (flagGridSumRows(0x1D5, world, world, kong) != 0)) {
+    if (slot != SLOT_GOLDEN_BANANAS) {
+        if (slot != SLOT_BANANA_MEDALS) {
+            if ((slot == SLOT_BLUEPRINTS) && (flagGridSumRows(0x1D5, world, world, kong) != 0)) {
                 *alpha = 0xFF;
             }
         } else if (flagGridSumRows(0x225, world, world, kong) != 0) {
@@ -467,23 +473,23 @@ u16 slotQueueGetMaxValue(s32 slot, s32 player) {
     kong = playerGetResolvedKongId(player);
     max = 0x64;
     switch (slot) {
-    case 1:
+    case SLOT_COINS:
         max = 0x3E7;
         break;
-    case 2:
+    case SLOT_AMMO:
         max = (1 << gPlayerInventoryTable[player].kong[kong].ammoBeltLevel) * 0x32;
         break;
-    case 3:
+    case SLOT_HOMING_AMMO:
         if (gPlayerCount >= 2) {
             max = 0xA;
         } else {
             max = (1 << gPlayerInventoryTable[player].kong[kong].ammoBeltLevel) * 0x32;
         }
         break;
-    case 4:
+    case SLOT_THROW_AMMO:
         max = (gPlayerInventoryTable[player].kong[kong].ammoBeltLevel * 5) + 0x14;
         break;
-    case 5:
+    case SLOT_ABILITY_ENERGY:
         if (gPlayerCount >= 2) {
             max = 0xBB8;
         } else if (anyKongUsesAbilityEnergy() != 0) {
@@ -492,7 +498,7 @@ u16 slotQueueGetMaxValue(s32 slot, s32 player) {
             max = 0;
         }
         break;
-    case 7:
+    case SLOT_INSTRUMENT_ENERGY:
         if (gPlayerCount >= 2) {
             max = 0x14;
         } else {
@@ -510,14 +516,14 @@ u16 slotQueueGetMaxValue(s32 slot, s32 player) {
             }
         }
         break;
-    case 6:
+    case SLOT_CAMERA_FILM:
         if (flagGet(0x179, 0) != 0) {
             max = countBananaFairies() + 0xA;
         } else {
             max = 0;
         }
         break;
-    case 9:
+    case SLOT_GOLDEN_BANANA_TOTAL:
         max = 0xC8;
         break;
     }
@@ -539,10 +545,10 @@ void slotQueueAddValue(s32 slot, u8 player, s16 delta) {
     kong = playerGetResolvedKongId(player);
     kongInv = &gPlayerInventoryTable[player].kong[kong];
     slots = slotQueueGetAddress(player);
-    if (((slots[slot].locked == 0) || (delta >= 0)) && (slots[slot].displayMode == 0)) {
+    if (((slots[slot].locked == 0) || (delta >= 0)) && (slots[slot].displayMode == SLOT_DISPLAY_VALUE)) {
         switch (slot) {
-        case 0xA:
-        case 0xC:
+        case SLOT_BANANA_MEDALS:
+        case SLOT_BLUEPRINTS:
             break;
         default:
             if ((*slots[slot].value + delta) < 0) {
@@ -553,10 +559,10 @@ void slotQueueAddValue(s32 slot, u8 player, s16 delta) {
                 if (max < *slots[slot].value) {
                     *slots[slot].value = max;
                 }
-                if ((slot == 8) && (playerGetActorTypeFlag(&flag) != 0)) {
+                if ((slot == SLOT_GOLDEN_BANANAS) && (playerGetActorTypeFlag(&flag) != 0)) {
                     flagSet(flag, 1, 0);
                 }
-                if ((delta > 0) && (slot == 0)) {
+                if ((delta > 0) && (slot == SLOT_COLORED_BANANAS)) {
                     world = mapGetHubWorldIndex(gCurrentWorldId, 1);
                     total = kongInv->coloredBananas[world] + kongInv->bananasDelivered[world];
                     if ((total >= 0x4B) && ((total - delta) < 0x4B)) {
@@ -570,7 +576,7 @@ void slotQueueAddValue(s32 slot, u8 player, s16 delta) {
             }
             break;
         }
-        if (slot == 8) {
+        if (slot == SLOT_GOLDEN_BANANAS) {
             slotQueueUpdateGoldenBananaTotal(player);
         }
     }
@@ -598,7 +604,7 @@ void slotQueueNormalizeSpriteScale(EffectNode *effect, s32 slot) {
 
     size = effect->grid->height * effect->grid->cellH;
     scale = 32.0f / size;
-    if (slot == 9) {
+    if (slot == SLOT_GOLDEN_BANANA_TOTAL) {
         scale *= 1.2;
     }
     effect->scaleX *= scale;
@@ -613,7 +619,7 @@ void slotQueueReleaseSlot(s32 slot) {
     SlotQueueEffectNode *effectNode;
 
     link = &gSlotQueue[slot].nodes;
-    gSlotQueue[slot].state = 0;
+    gSlotQueue[slot].state = SLOT_STATE_HIDDEN;
     while (*link != NULL) {
         next = &(*link)->next;
         if ((*link)->type == 1) {
@@ -665,14 +671,14 @@ void effectSetDirection(SlotQueueNode *node, u32 slot) {
     dy = 0;
     node->delay = 0;
     switch (slot) {
-    case 0:
-    case 13:
-    case 14:
+    case SLOT_COLORED_BANANAS:
+    case SLOT_DELIVERED_BANANAS:
+    case SLOT_TEXT_NUMBER:
         dx = -1;
         break;
-    case 9:
-    case 10:
-    case 12:
+    case SLOT_GOLDEN_BANANA_TOTAL:
+    case SLOT_BANANA_MEDALS:
+    case SLOT_BLUEPRINTS:
         dy = 1;
         break;
     default:
@@ -693,7 +699,7 @@ void effectSpawnSprite(SlotQueueNode *node, s32 slot, f32 x, f32 y, s32 param) {
     mode = 2;
     effectSetScreenSpace();
     effectSetDuration(-1);
-    if (slot == 0xE) {
+    if (slot == SLOT_TEXT_NUMBER) {
         mode = 1;
     }
     effectSetFrameDelay(mode);
@@ -701,12 +707,12 @@ void effectSpawnSprite(SlotQueueNode *node, s32 slot, f32 x, f32 y, s32 param) {
     effectSetSpeed((s32)node);
     effectSetCallback(effectWaveMotionUpdate);
     effectSetFlags(0x21);
-    if (slot == 3) {
+    if (slot == SLOT_HOMING_AMMO) {
         effectSetColor(0xFF, 0, 0, 0xFF);
     }
     effectNode->effect = effectCreateAtPosition(slotQueueGetSpriteAsset(slot), 1.0f, x, y, -10.0f);
     effectNode->phase = 0;
-    if (slot == 7) {
+    if (slot == SLOT_INSTRUMENT_ENERGY) {
         effectNode->wave = 1;
     } else {
         effectNode->wave = 0;
@@ -736,23 +742,23 @@ void slotQueueSpawnNodes(s32 slot) {
     effectNode->alpha = 0xFF;
     (*link)->fade = 0;
     switch (gCurrentMap) {
-    case 0x2A:
-        if (slot == 0xD) {
+    case MAP_TROFF_N_SCOFF:
+        if (slot == SLOT_DELIVERED_BANANAS) {
             icon = 0x10;
         }
         break;
-    case 1:
-        if (slot == 0xE) {
+    case MAP_FUNKYS_STORE:
+        if (slot == SLOT_TEXT_NUMBER) {
             icon = 0x11;
         }
-    case 5:
-        if ((icon == -1) && (slot == 0xE)) {
+    case MAP_CRANKYS_LAB:
+        if ((icon == -1) && (slot == SLOT_TEXT_NUMBER)) {
             icon = 0x13;
         }
-    case 0x19:
-        if ((icon == -1) && (slot == 0xE)) {
+    case MAP_CANDYS_MUSIC_SHOP:
+        if ((icon == -1) && (slot == SLOT_TEXT_NUMBER)) {
             icon = 0x12;
-        } else if (slot == 1) {
+        } else if (slot == SLOT_COINS) {
             icon = gPlayerCharacterId[0] + 0x14;
         }
         break;
@@ -857,16 +863,16 @@ Gfx *slotQueueDrawLabel(s32 slot, SlotQueueNode *node, Gfx *gfx) {
     gSPMatrix(gfx++, &D_2000080, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     guTranslate(&label->mtx[gGfxBufferIndex], node->dirX * (1.0f - scale), node->dirY * (1.0f - scale), 0.0f);
     switch (gSlotQueue[slot].displayMode) {
-    case 1:
+    case SLOT_DISPLAY_INFINITE:
         _sprintf(text, "o");
         break;
-    case 2:
-        if (gSlotQueue[slot].displayMode == 0) { // FAKE: dead reference
+    case SLOT_DISPLAY_UNAVAILABLE:
+        if (gSlotQueue[slot].displayMode == SLOT_DISPLAY_VALUE) { // FAKE: dead reference
         }
         _sprintf(text, "NA");
         break;
     default:
-        _sprintf(text, "%d", (slot == 5) ? (s32)floatCeil(gSlotQueue[slot].shown * 0.006666667f) : gSlotQueue[slot].shown);
+        _sprintf(text, "%d", (slot == SLOT_ABILITY_ENERGY) ? (s32)floatCeil(gSlotQueue[slot].shown * 0.006666667f) : gSlotQueue[slot].shown);
         break;
     }
     gSPMatrix(gfx++, &label->mtx[gGfxBufferIndex], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
@@ -945,12 +951,12 @@ Gfx *slotQueueDrawPlayerLabels(s32 slot, SlotQueueNode *node, Gfx *gfx) {
 
 Gfx *slotQueueNodeUpdate(s32 slot, SlotQueueNode *node, s32 index, Gfx *gfx) {
     if (node->type == 0) {
-        if (slot != 8) {
+        if (slot != SLOT_GOLDEN_BANANAS) {
             gfx = slotQueueDrawLabel(slot, node, gfx);
         } else {
             gfx = slotQueueDrawPlayerLabels(slot, node, gfx);
         }
-    } else if ((slot == 8) || (slot == 0xA) || (slot == 0xC)) {
+    } else if ((slot == SLOT_GOLDEN_BANANAS) || (slot == SLOT_BANANA_MEDALS) || (slot == SLOT_BLUEPRINTS)) {
         slotQueueSetIconAlpha(node->data, index, slot);
     }
     return gfx;
@@ -975,11 +981,11 @@ Gfx *slotQueueStateFadeIn(s32 slot, Gfx *gfx) {
     }
     if (node == NULL) {
         switch (slot) {
-        case 8:
+        case SLOT_GOLDEN_BANANAS:
             slotQueueInitEffectSprites(slot);
             break;
-        case 10:
-        case 12:
+        case SLOT_BANANA_MEDALS:
+        case SLOT_BLUEPRINTS:
             slotQueueSpawnSingleNode(slot);
             break;
         default:
@@ -1009,12 +1015,12 @@ Gfx *slotQueueStateFadeIn(s32 slot, Gfx *gfx) {
         node = node->next;
     }
     if (done == count) {
-        if ((slot == 8) || (slot == 9)) {
+        if ((slot == SLOT_GOLDEN_BANANAS) || (slot == SLOT_GOLDEN_BANANA_TOTAL)) {
             gSlotQueue[slot].timer = 0x5A;
         } else {
             gSlotQueue[slot].timer = 0x1E;
         }
-        gSlotQueue[slot].state = 2;
+        gSlotQueue[slot].state = SLOT_STATE_COUNT;
     }
     return gfx;
 }
@@ -1025,7 +1031,7 @@ s32 slotQueueGetCountStep(slot)
     s32 step;
 
     step = 1;
-    if (slot == 5) {
+    if (slot == SLOT_ABILITY_ENERGY) {
         step = 0x96;
     }
     return step;
@@ -1072,10 +1078,10 @@ Gfx *slotQueueStateMoveToTarget(s32 slot, Gfx *gfx) {
         reached = *gSlotQueue[slot].value == gSlotQueue[slot].shown;
     }
     if ((gSlotQueue[slot].timer == 0) && (reached != 0)) {
-        gSlotQueue[slot].state = 3;
+        gSlotQueue[slot].state = SLOT_STATE_FADE_OUT;
         slotQueueStaggerNodeDelays(slot);
-        if (slot == 8) {
-            slotQueueCancel(9, 5);
+        if (slot == SLOT_GOLDEN_BANANAS) {
+            slotQueueCancel(SLOT_GOLDEN_BANANA_TOTAL, 5);
         }
         return gfx;
     } else if ((gSlotQueue[slot].timer != 0) && (gSlotQueue[slot].visible == 0)) {
@@ -1122,7 +1128,7 @@ Gfx *slotQueueStateFadeOut(s32 slot, Gfx *gfx) {
             node = node->next;
         }
         if (count == done) {
-            gSlotQueue[slot].state = 0;
+            gSlotQueue[slot].state = SLOT_STATE_HIDDEN;
         }
     }
     return gfx;
@@ -1139,16 +1145,16 @@ Gfx *slotQueueBuildDisplayList(Gfx *gfx) {
     gSPMatrix(gfx++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     for (i = 0; i != 0xF; i++) {
         switch (gSlotQueue[i].state) {
-        case 0:
+        case SLOT_STATE_HIDDEN:
             slotQueueReleaseSlot(i);
             break;
-        case 1:
+        case SLOT_STATE_FADE_IN:
             gfx = slotQueueStateFadeIn(i, gfx);
             break;
-        case 2:
+        case SLOT_STATE_COUNT:
             gfx = slotQueueStateMoveToTarget(i, gfx);
             break;
-        case 3:
+        case SLOT_STATE_FADE_OUT:
             gfx = slotQueueStateFadeOut(i, gfx);
             break;
         }
@@ -1173,132 +1179,132 @@ void *slotQueueGetSpriteAsset(s32 slot) {
 
     result = NULL;
     kong = playerGetResolvedKongId(0);
-    if (slot == 13) {
+    if (slot == SLOT_DELIVERED_BANANAS) {
         kong = gSlotQueueResourceKong;
     }
     switch (slot) {
-    case 0:
-    case 13:
+    case SLOT_COLORED_BANANAS:
+    case SLOT_DELIVERED_BANANAS:
         switch (kong) {
-        case 1:
+        case CHARACTER_DIDDY:
             result = &gEffectSpriteBananaRed;
             break;
-        case 0:
+        case CHARACTER_DONKEY:
             result = &gEffectSpriteBananaYellow;
             break;
-        case 3:
+        case CHARACTER_TINY:
             result = &gEffectSpriteBananaPurple;
             break;
-        case 2:
+        case CHARACTER_LANKY:
             result = &gEffectSpriteBananaBlue;
             break;
-        case 4:
-        case 5:
+        case CHARACTER_CHUNKY:
+        case CHARACTER_KRUSHA:
             result = &gEffectSpriteBananaGreen;
             break;
         }
         break;
-    case 6:
+    case SLOT_CAMERA_FILM:
         result = &gEffectSpriteFilm;
         break;
-    case 4:
+    case SLOT_THROW_AMMO:
         result = &gEffectSpriteOrange;
         break;
-    case 2:
-    case 3:
+    case SLOT_AMMO:
+    case SLOT_HOMING_AMMO:
         switch (kong) {
-        case 1:
+        case CHARACTER_DIDDY:
             result = &gEffectSpritePeanut;
             break;
-        case 0:
+        case CHARACTER_DONKEY:
             result = &gEffectSpriteCoconut;
             break;
-        case 3:
+        case CHARACTER_TINY:
             result = &gEffectSpriteFeather;
             break;
-        case 2:
+        case CHARACTER_LANKY:
             result = &gEffectSpriteGrape;
             break;
-        case 4:
+        case CHARACTER_CHUNKY:
             result = &gEffectSpritePineapple;
             break;
-        case 5:
+        case CHARACTER_KRUSHA:
             result = &gEffectSpriteOrangeGrenade;
             break;
         }
         break;
-    case 1:
-    case 14:
+    case SLOT_COINS:
+    case SLOT_TEXT_NUMBER:
         switch (kong) {
-        case 1:
+        case CHARACTER_DIDDY:
             result = &gEffectSpriteCoinRed;
             break;
-        case 0:
+        case CHARACTER_DONKEY:
             result = &gEffectSpriteCoinYellow;
             break;
-        case 3:
+        case CHARACTER_TINY:
             result = &gEffectSpriteCoinPurple;
             break;
-        case 2:
+        case CHARACTER_LANKY:
             result = &gEffectSpriteCoinBlue;
             break;
-        case 4:
-        case 5:
+        case CHARACTER_CHUNKY:
+        case CHARACTER_KRUSHA:
             result = &gEffectSpriteCoinGreen;
             break;
         }
         break;
-    case 11:
+    case SLOT_MINIGAME_COINS:
         result = &gEffectSpriteDkCoin;
         break;
-    case 7:
+    case SLOT_INSTRUMENT_ENERGY:
         switch (kong) {
-        case 1:
+        case CHARACTER_DIDDY:
             result = &gEffectSpriteGuitar;
             break;
-        case 0:
+        case CHARACTER_DONKEY:
             result = &gEffectSpriteBongos;
             break;
-        case 3:
+        case CHARACTER_TINY:
             result = &gEffectSpriteSaxophone;
             break;
-        case 2:
+        case CHARACTER_LANKY:
             result = &gEffectSpriteTrombone;
             break;
-        case 4:
-        case 5:
+        case CHARACTER_CHUNKY:
+        case CHARACTER_KRUSHA:
             result = &gEffectSpriteTriangle;
             break;
         }
         break;
-    case 5:
+    case SLOT_ABILITY_ENERGY:
         result = &gEffectSpriteCrystal;
         break;
-    case 8:
+    case SLOT_GOLDEN_BANANAS:
         result = &gEffectSpriteGoldenBanana;
         break;
-    case 9:
+    case SLOT_GOLDEN_BANANA_TOTAL:
         result = &gEffectSpriteGoldenBanana;
         break;
-    case 10:
+    case SLOT_BANANA_MEDALS:
         result = &gEffectSpriteBananaMedal;
         break;
-    case 12:
+    case SLOT_BLUEPRINTS:
         switch (kong) {
-        case 1:
+        case CHARACTER_DIDDY:
             result = &gEffectSpriteBlueprintRed;
             break;
-        case 0:
+        case CHARACTER_DONKEY:
             result = &gEffectSpriteBlueprintYellow;
             break;
-        case 3:
+        case CHARACTER_TINY:
             result = &gEffectSpriteBlueprintPurple;
             break;
-        case 2:
+        case CHARACTER_LANKY:
             result = &gEffectSpriteBlueprintBlue;
             break;
-        case 4:
-        case 5:
+        case CHARACTER_CHUNKY:
+        case CHARACTER_KRUSHA:
             result = &gEffectSpriteBlueprintGreen;
             break;
         }
@@ -1306,28 +1312,28 @@ void *slotQueueGetSpriteAsset(s32 slot) {
     case 16:
         result = &D_8072145C;
         break;
-    case 17:
+    case SLOT_ICON_FUNKY_HEAD:
         result = &gEffectSpriteFunkyHead;
         break;
-    case 18:
+    case SLOT_ICON_CANDY_HEAD:
         result = &gEffectSpriteCandyHead;
         break;
-    case 19:
+    case SLOT_ICON_CRANKY_HEAD:
         result = &gEffectSpriteCrankyHead;
         break;
-    case 20:
+    case SLOT_ICON_DK_HEAD:
         result = &gEffectSpriteDkHead;
         break;
-    case 21:
+    case SLOT_ICON_DIDDY_HEAD:
         result = &gEffectSpriteDiddyHead;
         break;
-    case 22:
+    case SLOT_ICON_LANKY_HEAD:
         result = &gEffectSpriteLankyHead;
         break;
-    case 23:
+    case SLOT_ICON_TINY_HEAD:
         result = &gEffectSpriteTinyHead;
         break;
-    case 24:
+    case SLOT_ICON_CHUNKY_HEAD:
         result = &gEffectSpriteChunkyHead;
         break;
     }
@@ -1348,7 +1354,7 @@ void slotQueuePushActiveMask(void) {
     *link = alloc;
     heapClearBlock(alloc);
     for (i = 0; i < 15; i++) {
-        if ((gSlotQueue[i].state == 1 || gSlotQueue[i].state == 2) && gSlotQueue[i].visible != 0) {
+        if ((gSlotQueue[i].state == SLOT_STATE_FADE_IN || gSlotQueue[i].state == SLOT_STATE_COUNT) && gSlotQueue[i].visible != 0) {
             (*link)->flags |= 1 << i;
         }
     }

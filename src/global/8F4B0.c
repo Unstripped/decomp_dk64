@@ -256,37 +256,37 @@ void actorCutsceneDispatchEvents(void) {
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         eventData = gActorGlobalState.volumeTriggerQueueId[i];
         switch (gActorGlobalState.volumeTriggerQueueOp[i]) {
-        case 0xFF:
+        case CS_EVENT_WEATHER_RESET:
             state->fadeTimer = 0;
             state->weatherMode = 0xFF;
             break;
-        case 0xF:
+        case CS_EVENT_LIGHT_OVERRIDE_COLOR:
             lightSetOverrideColor(eventData[0] / 255.0, eventData[1] / 255.0, eventData[2] / 255.0);
             break;
-        case 0xE:
+        case CS_EVENT_LIGHT_SET_FADE_TARGET:
             state->colorR = eventData[0] / 255.0;
             state->colorG = eventData[1] / 255.0;
             state->colorB = eventData[2] / 255.0;
             state->mapChunk = eventData[3];
             break;
-        case 0x10:
+        case CS_EVENT_LIGHT_FADE_START:
             state->fadeDuration = eventData[3];
             state->fadeTimer = state->fadeDuration;
             break;
-        case 0x1:
-            if ((gCurrentMap != 0x30) || !(gActivePlayerState->stateFlags & 0x200000)) {
+        case CS_EVENT_WEATHER_START:
+            if ((gCurrentMap != MAP_FUNGI_FOREST) || !(gActivePlayerState->stateFlags & 0x200000)) {
                 state->weatherMode = eventData[0];
                 state->mapChunk = eventData[1];
                 state->density = (f32)eventData[2] / 100.0;
                 state->windAngle = eventData[3];
             }
             break;
-        case 0x2:
-            if ((gCurrentMap != 0x30) || !(gActivePlayerState->stateFlags & 0x200000)) {
+        case CS_EVENT_WEATHER_STOP:
+            if ((gCurrentMap != MAP_FUNGI_FOREST) || !(gActivePlayerState->stateFlags & 0x200000)) {
                 state->weatherMode = 0xFF;
             }
             break;
-        case 0x3:
+        case CS_EVENT_MAP_TRANSITION:
             if (!(gGlobalPauseFlags & 0x400)) {
                 if (eventData[2] != 0) {
                     transitionSetState(2);
@@ -302,12 +302,12 @@ void actorCutsceneDispatchEvents(void) {
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             }
             break;
-        case 0x15:
+        case CS_EVENT_MAP_TRANSITION_FAST:
             if (!(gGlobalPauseFlags & 0x400)) {
                 mapRequestTransitionFast(eventData[0], eventData[1]);
             }
             break;
-        case 0x4:
+        case CS_EVENT_SAVE_AND_TRANSITION:
             if (!(gGlobalPauseFlags & 0x400)) {
                 mode = eventData[2];
                 if (mode != 0) {
@@ -320,43 +320,43 @@ void actorCutsceneDispatchEvents(void) {
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             }
             break;
-        case 0x5:
+        case CS_EVENT_EXIT_CURRENT_MAP:
             if (!(gGlobalPauseFlags & 0x400)) {
                 mapTransitionExitCurrent(eventData[0], eventData[1]);
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             }
             break;
-        case 0x6:
+        case CS_EVENT_PLAYER_RESPAWN:
             gActivePlayerState->respawnTimer = 1;
             playerRespawnResetPhysics(eventData[0]);
             break;
-        case 0x7:
+        case CS_EVENT_SAVE_AND_TRANSITION_EXTRA:
             if (!(gGlobalPauseFlags & 0x400)) {
                 mapSaveSlotAndTransition(eventData[0], eventData[1], eventData[2], 2);
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             }
             break;
-        case 0x8:
+        case CS_EVENT_RETURN_PREVIOUS_MAP:
             if (!(gGlobalPauseFlags & 0x400)) {
                 mapTransitionToPreviousOrExit();
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             }
             break;
-        case 0x19:
+        case CS_EVENT_MENU_OR_PREVIOUS_MAP:
             mapTransitionToMenuOrPrevious();
             break;
-        case 0x9:
+        case CS_EVENT_SET_TRANSITION_COUNTER:
             mapSetTransitionExtraCounter(eventData[0]);
             break;
         case 0xA:
             ((PlayerState *)gPlayerSlots->actor->customState)->stateFlags |= 0x40000800;
             break;
-        case 0xB:
+        case CS_EVENT_BOSS_MAP_TRANSITION:
             hubWorld = mapGetHubWorldIndex(gCurrentWorldId, 0);
             mapRequestTransition(gWorldBossMaps[hubWorld], gHubReturnExit);
             playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
             break;
-        case 0xC:
+        case CS_EVENT_PLAYER_WAYPOINT_PATH:
             if (eventData[1] != 0) {
                 pathFlag = 0;
             } else {
@@ -364,18 +364,18 @@ void actorCutsceneDispatchEvents(void) {
             }
             playerWaypointPathStartPacked(gPrimaryPlayerActor, 0, eventData[0] + pathFlag, 0);
             break;
-        case 0xD:
+        case CS_EVENT_PLAY_SFX_IF_FAST:
             if (gPrimaryPlayerActor->speedXZ > 250.0f) {
                 sfxPlayFromActorWithAltitudeCheck(gPrimaryPlayerActor, eventData[0], 0xFF, 0x7F, 0x1E);
             }
             break;
-        case 0x16:
+        case CS_EVENT_PLAY_SFX_CHANNEL:
             sfxAllocateChannel(eventData[0], 1.0f);
             break;
-        case 0x17:
+        case CS_EVENT_STOP_SFX_CHANNEL:
             sfxStopChannel(eventData[0], 0);
             break;
-        case 0x11:
+        case CS_EVENT_SET_PLAYER_GRAVITY:
             gActivePlayerActor->accelY = eventData[0] / 10.0;
             break;
         case 0x12:
@@ -384,7 +384,7 @@ void actorCutsceneDispatchEvents(void) {
         case 0x13:
             gActivePlayerActor->contactFlags &= 0xFDFF;
             break;
-        case 0x14:
+        case CS_EVENT_CUTSCENE_LIGHT:
             gCutsceneLightIndex = eventData[0];
             gCutsceneLightFlickerMode = eventData[1];
             if (gCutsceneLightFlickerMode != 0) {
@@ -392,17 +392,17 @@ void actorCutsceneDispatchEvents(void) {
                 commandSetParameters(0x320, 0x82, 0, 0x64, 0x64, 0x64);
             }
             break;
-        case 0x18:
+        case CS_EVENT_WORLD_HUB_TRANSITION:
             hubWorld = mapGetHubWorldIndex(gCurrentWorldId, 0);
             mapTransitionToWorldHub(hubWorld);
             break;
-        case 0x1C:
+        case CS_EVENT_CAPTURE_PRESSED_BUTTONS:
             gVolumeTriggerPressedButtons = gPadPressedButtons[0];
             break;
         case 0x1A:
             ((PlayerState *)gPlayerSlots->actor->customState)->stateFlags |= 0x80000000;
             break;
-        case 0x1B:
+        case CS_EVENT_REQUEST_CHUNK_STREAMING:
             mapChunkRequestStreaming(eventData[1]);
             break;
         }
@@ -451,11 +451,11 @@ void actorCutsceneDispatchEvents(void) {
                 lightSetColor(1.0f, 1.0f, 1.0f, state->mapChunk);
                 if ((gWeatherThunderMuted == 0) && (state->sfxCooldown == 0)) {
                     sfxVolume = 0x46;
-                    if (gCurrentMap == 0x57) {
+                    if (gCurrentMap == MAP_CREEPY_CASTLE) {
                         sfxVolume = 0x2D;
                     }
                     sfxPlayWithRandomPan(0x9C, sfxVolume, 0x7F, 0x1E, (randomNonNegative() >> 15) % 3);
-                    if (gCurrentMap == 0x6F) {
+                    if (gCurrentMap == MAP_GLOOMY_GALLEON_BOSS) {
                         state->sfxCooldown = 0x50;
                     } else {
                         state->sfxCooldown = 0x32;
@@ -568,11 +568,11 @@ void volumeHookCameraLightUpdate(void) {
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         ptr = gActorGlobalState.volumeTriggerQueueId[i];
         switch ((u32)gActorGlobalState.volumeTriggerQueueOp[i]) {
-        case 1:
+        case VOLUME_HOOK_CAM_PATH:
             flags = (ptr[1] != 0) ? 4 : 0;
             camStartPath(0, ptr[0], flags | 1);
             break;
-        case 2:
+        case VOLUME_HOOK_LIGHT_EASE:
             lightEasePlayerTarget(ptr[0], ptr[1], ptr[2], ptr[3]);
             break;
         case 3:
@@ -657,7 +657,7 @@ void playerCameraUpdateFromTarget(void) {
         swayPhase &= 0xFFF;
         return;
     }
-    if (gGameMode != 1) {
+    if (gGameMode != GAME_MODE_CAM_PATH) {
         stateVal = camState->followActor->state;
         switch (stateVal) {
         case 0x63:

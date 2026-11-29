@@ -57,7 +57,7 @@ u8 actorCollisionGetNodeHitPoint(Actor *self, Actor *other, f32 *outX, f32 *outZ
     otherZ = other->z;
 
     while (cb != NULL && !foundCb) {
-        if (cb->eventType == 0x8000 && cb->source == other) {
+        if (cb->eventType == ACTOR_CB_COLLISION_HIT && cb->source == other) {
             hit = cb->payload;
             for (j = 0; j < cb->payloadCount; j++, hit++) {
                 hitDist = hit->dist;
@@ -241,7 +241,7 @@ void collisionHitRecordsFlush(Actor *self, Actor *otherActor) {
         heapFree(node);
         node = next;
     }
-    actorAppendCallback(otherActor, self, 0x8000, 0, gCollisionHitCount, records);
+    actorAppendCallback(otherActor, self, ACTOR_CB_COLLISION_HIT, 0, gCollisionHitCount, records);
 }
 
 void collisionNodeLocalToWorldXZ(Actor *owner, CollisionHitRecord *record, f32 *outWorldX, f32 *outWorldZ) {

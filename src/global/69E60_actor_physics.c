@@ -150,7 +150,7 @@ void actorUpdateFloorContactAndTilt(Actor *actor, f32 floorYOffset) {
     actor->contactFlags &= ~1;
     actor->distToFloor = heightAboveFloor - floorYOffset;
     if ((heightAboveFloor <= floorYOffset) || ((actor->prevContactFlags & 1) && (actor->speedY < 0.0f))) {
-        if ((gCurrentActor->contactFlags & 0x200) || (gCurrentMap == 0x27) || (gCurrentMap == 0x6F) || (gCurrentMap == 0xB9)) {
+        if ((gCurrentActor->contactFlags & 0x200) || (gCurrentMap == MAP_GLOOMY_GALLEON_RACE) || (gCurrentMap == MAP_GLOOMY_GALLEON_BOSS) || (gCurrentMap == MAP_CREEPY_CASTLE_RACE)) {
             if (actor->distToFloor < 0.5) {
                 if (actor->sub4 != NULL) {
                     scale = actor->sub4->scaleY;
@@ -185,10 +185,10 @@ void actorUpdateFloorContactAndTilt(Actor *actor, f32 floorYOffset) {
     targetTiltYaw = actor->floorTiltYaw;
     tiltEntry = &sActorTiltTable[actor->floorSlopeType];
     switch (gCurrentMap) {
-    case 0x52:
+    case MAP_CRYSTAL_CAVES_RACE:
         gActivePlayerState->traction = 0x14;
         /* fallthrough */
-    case 0xE:
+    case MAP_ANGRY_AZTEC_RACE:
         if (actor->contactFlags & 0x200) {
             tiltEntry = &sActorTiltTable[10];
         }

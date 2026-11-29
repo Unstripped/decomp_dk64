@@ -30,7 +30,7 @@ InputRecord *sDemoInputBuffer = NULL;
 s16 sDemoFrameIndex = 0;
 s16 sDemoFrameCount = 0;
 u16 sDemoButtons = 0;
-u8 gDemoPlaybackState = 0;
+u8 gPlayerInputSource = 0;
 
 void demoApplyPositionRecord(Actor *target, PositionRecord *record) {
     target->x = record->x;
@@ -43,7 +43,7 @@ void demoApplyPositionRecord(Actor *target, PositionRecord *record) {
 extern PositionRecord sDemoStartRecord;
 
 s16 demoPlaybackStart(Actor *target, s32 unused) {
-    gDemoPlaybackState = 2;
+    gPlayerInputSource = INPUT_SOURCE_DEMO;
     demoApplyPositionRecord(target, &sDemoStartRecord);
     return sDemoFrameCount;
 }
@@ -69,7 +69,7 @@ void demoPlaybackReadCamYaw(s16 *outCamYaw) {
         sDemoInputCursor++;
         sDemoFrameIndex++;
     } else {
-        gDemoPlaybackState = 0;
+        gPlayerInputSource = INPUT_SOURCE_PAD;
     }
 }
 
@@ -111,7 +111,7 @@ void demoPlaybackReset(void) {
     sDemoFrameIndex = 0;
     sDemoFrameCount = 0;
     sDemoButtonCount = 0;
-    gDemoPlaybackState = 0;
+    gPlayerInputSource = INPUT_SOURCE_PAD;
 }
 
 

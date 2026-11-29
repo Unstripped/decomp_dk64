@@ -1385,10 +1385,10 @@ void actorQueueCollisionCallbacks(Actor *actor) {
             PlayerState *player = actor->customState;
             if (player->surfaceTimer == 0) {
                 if (sDamageSurfaceContact & 1) {
-                    actorQueueDelayedCallback(actor, 0, 8, 0, 0, 0, 1);
+                    actorQueueDelayedCallback(actor, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0, 1);
                 }
                 if (sDamageSurfaceContact & 2) {
-                    actorQueueDelayedCallback(actor, 0, 8, 0, 0, 0, 1);
+                    actorQueueDelayedCallback(actor, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0, 1);
                 }
             }
         }
@@ -1577,20 +1577,20 @@ void actorReflectCollisionAngle(Actor *actor, CollisionBox *box, ActorSub140 *co
 
 s32 actorGetCollisionThreshold(Actor *actor) {
     switch (actor->actorType) {
-    case 5: {
+    case ACTOR_PLAYER_TINY: {
         PlayerState *sub = actor->customState;
         if (gPlayerSlots[sub->playerIndex].sizeMode == 1) {
             return 0x32;
         }
         return 0x14;
     }
-    case 3:
+    case ACTOR_PLAYER_DIDDY:
         return 0x32;
-    case 2:
+    case ACTOR_PLAYER_DONKEY:
         return 0x32;
-    case 4:
+    case ACTOR_PLAYER_LANKY:
         return 0x32;
-    case 21:
+    case ACTOR_CRATE:
         return 0x12C;
     default:
         return 0x32;
@@ -2188,15 +2188,15 @@ s32 actorGetPlayerThreshold(Actor *actor) {
     PlayerState *player;
 
     switch (actor->actorType) {
-    case 5:
+    case ACTOR_PLAYER_TINY:
         player = actor->customState; // type 5: the player actor's state
         if (gPlayerSlots[player->playerIndex].sizeMode != 1) {
             return 0x14;
         }
         return 0x32;
-    case 3:
+    case ACTOR_PLAYER_DIDDY:
         return 0x32;
-    case 2:
+    case ACTOR_PLAYER_DONKEY:
         return 0x32;
     default:
         return 0x32;

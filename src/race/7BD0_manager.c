@@ -592,17 +592,17 @@ void racePlayStartRaceMusic(void) {
 
     vol = 1.0f;
     switch (gCurrentMap) {
-    case 0xE:
+    case MAP_ANGRY_AZTEC_RACE:
         soundId = 0x13;
         vol = 0.6f;
         break;
-    case 0x27:
+    case MAP_GLOOMY_GALLEON_RACE:
         soundId = 0x3D;
         break;
-    case 0x52:
+    case MAP_CRYSTAL_CAVES_RACE:
         soundId = 0x66;
         break;
-    case 0x1B:
+    case MAP_FRANTIC_FACTORY_RACE:
     default:
         soundId = 0x1B;
         break;
@@ -725,7 +725,7 @@ void raceManagerBehaviorUpdate(void) {
         raceUpdateStandings();
         break;
     case 3:
-        if (gCurrentMap == 0xE || gCurrentMap == 0x52) {
+        if (gCurrentMap == MAP_ANGRY_AZTEC_RACE || gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
             raceSetAllParticipantsStatus(4);
             managerData->phaseTimer = 0x32;
         } else {
@@ -752,7 +752,7 @@ void raceManagerBehaviorUpdate(void) {
                     scale = 1.0f;
                     playerActor->alpha = 0xFF;
                     playerActor->flags |= 0x8000;
-                    if (gCurrentMap == 0xB9) {
+                    if (gCurrentMap == MAP_CREEPY_CASTLE_RACE) {
                         scale = 0.3f;
                     }
                     for (axis = 0; axis < 3; axis++) {
@@ -1174,7 +1174,7 @@ s32 raceCheckLapCompletionThreshold(RaceParticipant *participant, RaceParticipan
     if (other->eliminated != 0) {
         ret = 0;
     } else if (participant->place != 0) {
-        if (slotQueueGetValue(11, 0) >= threshold) {
+        if (slotQueueGetValue(SLOT_MINIGAME_COINS, 0) >= threshold) {
             ret = 1;
         } else {
             ret = 3;

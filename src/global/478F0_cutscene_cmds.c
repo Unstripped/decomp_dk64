@@ -492,7 +492,7 @@ void csCmdStormLightningRain(CsState *cs, s16 csId, s16 b, s16 c) {
         dx = gPlayerSlots->camX - gCsPosX;
         dy = gPlayerSlots->camY - gCsPosY;
         dist = sqrtf(dz * dz + (dx * dx + dy * dy));
-        if (gPlayerSlots->camChunk == 0xE && gGameMode != 1) {
+        if (gPlayerSlots->camChunk == 0xE && gGameMode != GAME_MODE_CAM_PATH) {
             fade = 1.0f;
         } else if (gPlayerSlots->camChunk == 7) {
             fade = 0.0f;
@@ -774,12 +774,12 @@ void csCmdInterpolateFloatPair(CsState *cs, s16 csId, s16 b, s16 c) {
     effectSetMaxDistance(0x7D0);
     effectCreateAtPosition(&gEffectSpriteGlintBlue, 2.5f, (*gMinecartTrackPoints)[idx].x, (*gMinecartTrackPoints)[idx].y, (*gMinecartTrackPoints)[idx].z);
     if (c != 0) {
-        if (gPrimaryPlayerActor->state == 0x42) {
+        if (gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT) {
             p->a = gPrimaryPlayerActor->y;
         }
         f = gPrimaryPlayerActor->y;
         if ((p->a - f > 200.0 || f < 10.0f) && p->b == 0.0) {
-            mapSaveSlotAndTransition(0x48, 0x1C, 0, 0);
+            mapSaveSlotAndTransition(MAP_CRYSTAL_CAVES, 0x1C, 0, 0);
             p->b = 1.0f;
         }
     }
@@ -1752,7 +1752,7 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
         q->level = 0.0f;
     }
     q = cs->data;
-    if (gCurrentMap == 0x26) {
+    if (gCurrentMap == MAP_ANGRY_AZTEC) {
         flag = 1;
     } else {
         flag = 0;
@@ -1799,7 +1799,7 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
             }
             break;
     }
-    if ((gPrimaryPlayerActor->state == 0x42 && gActivePlayerState->hitActorType == 0x62) || gPrimaryPlayerActor->state == 0x67) {
+    if ((gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT && gActivePlayerState->hitActorType == 0x62) || gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT) {
         q->phase = 0;
         q->timer = 0x190;
         q->level = 0.0f;
@@ -2440,7 +2440,7 @@ s32 csCondSyncActorAnim(CsState *cs, s16 csId, s16 b, s16 c) {
 
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
-        if (!(actor->flags & 0x2000) && actor->actorType == 4 && actor->attachMode == 1 && csId == actor->cutsceneId) {
+        if (!(actor->flags & 0x2000) && actor->actorType == ACTOR_PLAYER_LANKY && actor->attachMode == 1 && csId == actor->cutsceneId) {
             if (b != actor->attachPartId && actor->attachPartId != 0) {
                 modelAnimEntryStart(csId, actor->attachPartId, 2);
                 csSendActorMessagePayload(actor->attachPartId + 4, 0);
@@ -2520,7 +2520,7 @@ void csCmdStepMultiModelAnimations(CsState *cs, s16 csId, s16 b, s16 c) {
     }
     if (p->cool == 0) {
         pl = gPlayerSlots->actor;
-        if (pl->state == 0x1C && pl->subState < 7 && gPlayerCharacterId[0] == 0 && pl->attachMode == 1) {
+        if (pl->state == PLAYER_STATE_GROUND_POUND && pl->subState < 7 && gPlayerCharacterId[0] == CHARACTER_DONKEY && pl->attachMode == 1) {
             if (csId == pl->cutsceneId) {
                 bestD = 100000.0f;
                 best = -1;
@@ -2649,9 +2649,9 @@ void csCmdPosFromNode(CsState *cs, s16 csId, s16 b, s16 c) {
 void csCmdSlotQueueSelectPlayer(CsState *cs, s16 csId, s16 b, s16 c) {
     slotQueueSelectPlayerResource(b);
     if (c != 0) {
-        slotQueueCancel(0xD, 0);
+        slotQueueCancel(SLOT_DELIVERED_BANANAS, 0);
     } else {
-        slotQueueUpdate(0xD, 1, 0);
+        slotQueueUpdate(SLOT_DELIVERED_BANANAS, 1, 0);
     }
 }
 
@@ -2858,9 +2858,9 @@ s32 csCondDepositItem(CsState *cs, s16 csId, s16 b, s16 c) {
     if (idx < 0) {
         return 0;
     }
-    if (slotQueueGetValue(1, idx)) {
-        slotQueueAddValue(7, idx, 1);
-        q = (f32)slotQueueGetValue(7, idx) / (f32)gMpSettings.limit;
+    if (slotQueueGetValue(SLOT_COINS, idx)) {
+        slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, idx, 1);
+        q = (f32)slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, idx) / (f32)gMpSettings.limit;
         q = LERP(0.5f, 1.0f, q); // sfx pitch rises from 0.5 to 1.0 with the deposit count
         sfxPlayOnFreeSlot(0x2A1, 0x7FFF, 63.0f, q, 5, 0);
         return 1;
@@ -3546,7 +3546,7 @@ void csCmdFindNearestActorToCamera(CsState *cs, s16 csId, s16 b, s16 c) {
             }
         }
         if (best != NULL) {
-            actorAppendCallback(best, 0, 8, 0, 0, NULL);
+            actorAppendCallback(best, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, NULL);
         }
         if (b == 0 && best != NULL && best->actorType == 0x55) {
             ps->stateFlags &= 0xFFDFFFFF;
@@ -3773,9 +3773,9 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
 
 
 void csCmdSlotQueuePurchaseFlag(CsState *cs, s16 csId, s16 b, s16 c) {
-    if (slotQueueGetValue(1, 0) >= 2) {
-        slotQueueUpdate(1, 0, 0);
-        slotQueueAddValue(1, 0, -2);
+    if (slotQueueGetValue(SLOT_COINS, 0) >= 2) {
+        slotQueueUpdate(SLOT_COINS, 0, 0);
+        slotQueueAddValue(SLOT_COINS, 0, -2);
         flagSet(0x83, 1, 0);
     }
 }
@@ -3950,7 +3950,7 @@ void csCmdSpawnActorAtPoint(CsState *cs, s16 csId, s16 b, s16 c) {
     gSpawnedActor->y = gCsPosY;
     gSpawnedActor->z = gCsPosZ;
     gSpawnedActor->yaw = gCsRotY * 4096.0f / 360.0f;
-    if (gCurrentMap == 0xB2 || (gCurrentMap == 0xAD && b == 4)) {
+    if (gCurrentMap == MAP_FUNGI_FOREST_LOBBY || (gCurrentMap == MAP_ANGRY_AZTEC_LOBBY && b == 4)) {
         gSpawnedActor->yaw += 0x800;
     }
     camStartPath(gSpawnedActor, 0x22, 5);

@@ -102,7 +102,7 @@ Gfx *playerViewDrawCrosshair(Gfx *gfx, Actor *actor) {
 
     player = ((PlayerState *)actor->customState)->playerIndex;
     dl = playerViewGfxSetup(gfx, player);
-    if ((gCurrentKongInventory->weaponFlags & 2) && slotQueueGetValue(3, player) &&
+    if ((gCurrentKongInventory->weaponFlags & 2) && slotQueueGetValue(SLOT_HOMING_AMMO, player) &&
         projectileFindHomingTarget(2, &target, actor, 1, 0, 0, &targetX, &targetY, &targetZ)) {
         gDPSetPrimColor(dl++, 0, 0, 0, 0xC8, 0, 0xFF);
     } else {
@@ -188,7 +188,7 @@ Gfx *playerViewDrawScopeCrosshair(Gfx *dl, Actor *actor) {
     dl = renderRotatedSprite(dl, 0x3A, 3, 1, 0x40, 0x40, 0xE0, 0x60, 3.0f, 3.0f, 0x5A, 0.0f);
     dl = renderRotatedSprite(dl, 0x3A, 3, 1, 0x40, 0x40, 0xE0, 0x90, 3.0f, 3.0f, 0xB4, 0.0f);
     dl = renderRotatedSprite(dl, 0x3A, 3, 1, 0x40, 0x40, 0x60, 0x90, 3.0f, 3.0f, 0x10E, 0.0f);
-    if (slotQueueGetValue(3, player) && projectileFindHomingTarget(targetKind, &target, actor, 1, 0, 0, &targetX, &targetY, &targetZ)) {
+    if (slotQueueGetValue(SLOT_HOMING_AMMO, player) && projectileFindHomingTarget(targetKind, &target, actor, 1, 0, 0, &targetX, &targetY, &targetZ)) {
         gDPSetPrimColor(dl++, 0, 0, 0, 0xC8, 0, 0xFF);
     } else {
         gDPSetPrimColor(dl++, 0, 0, 0xC8, 0, 0, 0xFF);
@@ -590,7 +590,7 @@ Gfx *underwaterTintBuildDisplayList(Gfx *dl) {
     case 0x2F:
     case 0xB3:
         return dl;
-    case 0x1E:
+    case MAP_GLOOMY_GALLEON:
         if ((gPlayerSlots[0].camChunk == 9 || gPlayerSlots[0].camChunk == 0xA) && flagGet(0x9C, 0) != 0) {
             return dl;
         }
@@ -624,14 +624,14 @@ Gfx *underwaterTintBuildDisplayList(Gfx *dl) {
                 gDPSetCombineMode(dl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
                 depthDiff = gPlayerSlots[i].camWaterY - gPlayerSlots[i].eyeY;
                 switch (gCurrentMap) {
-                case 0x1E:
+                case MAP_GLOOMY_GALLEON:
                     depthDiff = depthDiff * 0.07;
                     break;
                 case 0x2C:
                     alphaBase = 0x32;
                     depthDiff = depthDiff * 0.07;
                     break;
-                case 0x6F:
+                case MAP_GLOOMY_GALLEON_BOSS:
                     alphaBase = 0x32;
                 default:
                     depthDiff = depthDiff * 0.4;

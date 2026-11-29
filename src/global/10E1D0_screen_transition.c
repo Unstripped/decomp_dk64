@@ -16,7 +16,7 @@
 extern u8 gScreenRenderFlags;
 extern s16 gScreenWidth;
 extern s16 gScreenHeight;
-extern u8 gNextGameMode;
+extern u8 gTransitionPhase;
 extern u8 gGfxBufferIndex;
 extern u8 gGameMode;
 extern u8 gPrevGameMode;
@@ -34,16 +34,16 @@ u8 mode;
     case 2:
         sTransitionSoundPitch.f = 1.0f;
         sTransitionStarted = 0;
-        gNextGameMode = 1;
-        gGameMode = 6;
+        gTransitionPhase = TRANSITION_PHASE_OUT;
+        gGameMode = GAME_MODE_TRANSITION;
         break;
     case 3:
         sTransitionSoundPitch.f = 0.5f;
         sTransitionStarted = 0;
-        gNextGameMode = 2;
-        gGameMode = 6;
+        gTransitionPhase = TRANSITION_PHASE_IN;
+        gGameMode = GAME_MODE_TRANSITION;
         sTransitionRenderDelay = 2;
-        if (gPrevGameMode == 1 && (gGlobalOverlayFlags & 1)) {
+        if (gPrevGameMode == GAME_MODE_CAM_PATH && (gGlobalOverlayFlags & 1)) {
             timerQueueCancel(0);
         }
         break;
@@ -414,14 +414,14 @@ void transitionRunFrame(s32 map, s32 exit) {
     } else {
         transitionBeginDisplayList(gGfxCurrentFrameBuffer, &dl);
         if (transitionRender(&dl, sTransitionMeshAsset, sTransitionFramebufferCopy) != 0) {
-            switch (gNextGameMode) {
-            case 1:
+            switch (gTransitionPhase) {
+            case TRANSITION_PHASE_OUT:
                 osViBlack(1);
                 mapRequestTransition(map, exit);
                 gScreenFadeProgress = 31.0f;
-                gNextGameMode = 2;
+                gTransitionPhase = TRANSITION_PHASE_IN;
                 break;
-            case 2:
+            case TRANSITION_PHASE_IN:
                 heapFreeDeferred(sTransitionFramebufferCopy);
                 heapFreeDeferred(sTransitionMesh->vertices);
                 heapFreeDeferred(gFbTileTable);
@@ -429,10 +429,10 @@ void transitionRunFrame(s32 map, s32 exit) {
                 heapFreeDeferred(sTransitionMesh->screenVerts[1]);
                 assetFreeBuffer(sTransitionMeshAsset, 0x24B, 0x4A);
                 gGameMode = gPrevGameMode;
-                if ((gGameMode == 1) && (gGlobalOverlayFlags & 1)) {
+                if ((gGameMode == GAME_MODE_CAM_PATH) && (gGlobalOverlayFlags & 1)) {
                     camRestartPath();
                 }
-                gNextGameMode = 3;
+                gTransitionPhase = TRANSITION_PHASE_DONE;
                 gScreenFadeProgress = 0.0f;
                 break;
             }
@@ -444,7 +444,7 @@ void transitionRunFrame(s32 map, s32 exit) {
             gScreenRenderFlags |= 2;
         }
     }
-    if ((gGfxSubListEnabled != 0) && (gGameMode != 6)) {
+    if ((gGfxSubListEnabled != 0) && (gGameMode != GAME_MODE_TRANSITION)) {
         gfxEndDisplayList(dl, gGfxBufferIndex, &gGfxListCommandCount, 0);
         gfxEndSubDisplayList(subDl, gGfxCurrentFrameBuffer, &gGfxSubListCommandCount, 1);
         return;
@@ -490,12 +490,12 @@ extern AnimTable *sTransitionAnim;
 extern u16 *gFramebuffers[];
 
 void transitionInit(void) {
-    switch (gNextGameMode) {
-    case 1:
+    switch (gTransitionPhase) {
+    case TRANSITION_PHASE_OUT:
         gTransitionProgress = 0;
         sTransitionMeshOffsetY = 0;
         break;
-    case 2:
+    case TRANSITION_PHASE_IN:
         gTransitionProgress = 120;
         break;
     }
@@ -610,7 +610,7 @@ u8 transitionRender(Gfx **gdl, void *asset, u16 *framebuffer) {
     f32 progress;
 
     out = *gdl;
-    if (gNextGameMode == 1) {
+    if (gTransitionPhase == TRANSITION_PHASE_OUT) {
         delta = 3;
     } else {
         delta = -4;
@@ -620,7 +620,7 @@ u8 transitionRender(Gfx **gdl, void *asset, u16 *framebuffer) {
     heapFreeDeferred(glist);
     start = glist;
     if (sTransitionSound != NULL) {
-        if (gNextGameMode == 1) {
+        if (gTransitionPhase == TRANSITION_PHASE_OUT) {
             fromPeak = gTransitionProgress - 20.0;
             sTransitionSoundPitch.f = 0.9 / (fromPeak * 0.001 * fromPeak + 1.0) + 0.6;
             if (gTransitionProgress < 60) {
@@ -641,7 +641,7 @@ u8 transitionRender(Gfx **gdl, void *asset, u16 *framebuffer) {
         n_alSndpPostEvent(sTransitionSound, 8, volume);
     }
     progress = gTransitionProgress / 120.0;
-    transitionSetAudioVolume(1.0f - progress, gNextGameMode == 1, channels.ids);
+    transitionSetAudioVolume(1.0f - progress, gTransitionPhase == TRANSITION_PHASE_OUT, channels.ids);
     gDPSetCycleType(glist++, G_CYC_1CYCLE);
     gSPClearGeometryMode(glist++, 0xFFFFFF);
     gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);

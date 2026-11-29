@@ -165,7 +165,7 @@ ActorListSpawnEntry gActorListSpawnTable[128] = {
     { 93, 191, 0, 800, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, actorListDespawnNever, "", 0 },
     { 97, 123, 0, 2000, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Dragon barrel generator", 1 },
     { 96, 119, 0, 2000, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "", 0 },
-    { 98, 193, 0, 550, { 0 }, actorListSpawnIfNearOrBossChunkVisible, (ActorListSpawnFn)actorListDespawnIfFarOrBossChunkHidden, "Kong swap barrel", 1 },
+    { 98, 193, 0, 550, { 0 }, actorListSpawnIfNearOrChunkVisible, (ActorListSpawnFn)actorListDespawnIfFarOrChunkHidden, "Kong swap barrel", 1 },
     { 99, 0, 0, 2000, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, actorListDespawnNever, "", 0 },
     { 100, 198, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Script barrel gen", 1 },
     { 101, 199, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Script barrel gen 2", 1 },
@@ -198,7 +198,7 @@ ActorListSpawnEntry gActorListSpawnTable[128] = {
     { 133, 121, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFarAndIdle, "trn-throw barrel", 1 },
     { 134, 231, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Training barrel", 1 },
     { 135, 100, 878, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "DK's radio", 1 },
-    { 136, 193, 0, 550, { 0 }, actorListSpawnIfNearOrBossChunkVisible, (ActorListSpawnFn)actorListDespawnIfFarOrBossChunkHidden, "World k swap barrel", 1 },
+    { 136, 193, 0, 550, { 0 }, actorListSpawnIfNearOrChunkVisible, (ActorListSpawnFn)actorListDespawnIfFarOrChunkHidden, "World k swap barrel", 1 },
     { 137, 193, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Troff k swap barrel", 1 },
     { 107, 228, 0, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Hideout bonus", 1 },
     { 138, 101, 926, 550, { 0 }, (ActorListSpawnFn)actorListSpawnIfNear, (ActorListSpawnFn)actorListDespawnIfFar, "Banana sign", 1 },
@@ -832,7 +832,7 @@ void actorListDispatchEvent(s16 targetId, void *eventData) {
     }
     if (found) {
         if (node->actor != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, node->actor, 0x1000000, 1, eventData, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, node->actor, ACTOR_CB_VOLUME_TRIGGER, 1, eventData, 0);
         }
     }
 }
@@ -932,31 +932,31 @@ s32 actorListSpawnAlways(ActorListNode *node) {
     return 1;
 }
 
-s32 actorListSpawnIfNearOrBossChunkVisible(ActorListNode *node) {
-    if (mapIsBossArena()) {
+s32 actorListSpawnIfNearOrChunkVisible(ActorListNode *node) {
+    if (mapUsesChunkCulling()) {
         return mapChunkIsVisible(node->chunkIndex);
     }
     return actorListSpawnIfNear(node);
 }
 
-u8 actorListDespawnIfFarOrBossChunkHidden(ActorListNode *node) {
-    if (mapIsBossArena()) {
+u8 actorListDespawnIfFarOrChunkHidden(ActorListNode *node) {
+    if (mapUsesChunkCulling()) {
         return mapChunkIsVisible(node->actor->chunkIndex) == 0;
     }
     return actorListDespawnIfFar(node);
 }
 
-s32 mapIsBossArena(void) {
+s32 mapUsesChunkCulling(void) {
     switch (gCurrentMap) {
-        case 0x2A:
-        case 0xA9:
-        case 0xAA:
-        case 0xAD:
-        case 0xAE:
-        case 0xAF:
-        case 0xB2:
-        case 0xC1:
-        case 0xC2:
+        case MAP_TROFF_N_SCOFF:
+        case MAP_JUNGLE_JAPES_LOBBY:
+        case MAP_HIDEOUT_HELM_LOBBY:
+        case MAP_ANGRY_AZTEC_LOBBY:
+        case MAP_GLOOMY_GALLEON_LOBBY:
+        case MAP_FRANTIC_FACTORY_LOBBY:
+        case MAP_FUNGI_FOREST_LOBBY:
+        case MAP_CREEPY_CASTLE_LOBBY:
+        case MAP_CRYSTAL_CAVES_LOBBY:
         case 0xC3:
             return 1;
         default:

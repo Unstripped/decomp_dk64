@@ -181,7 +181,7 @@ void bonusReelGameUpdate(void) {
     case 0:
         switch (gCurrentActor->subState) {
         case 0:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 resQueueAttachActor(gCurrentActor, 0, 3);
                 gCurrentActor->subState += 1;
             }

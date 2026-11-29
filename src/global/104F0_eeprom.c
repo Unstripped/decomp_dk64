@@ -771,24 +771,24 @@ void eepromRefillHalfConsumables(void) {
     s32 i;
 
     if (anyKongUsesAbilityEnergy() != 0) {
-        gPlayerInventoryTable[0].abilityEnergy = slotQueueGetMaxValue(5, 0) * 0.5;
+        gPlayerInventoryTable[0].abilityEnergy = slotQueueGetMaxValue(SLOT_ABILITY_ENERGY, 0) * 0.5;
     }
     if (flagGet(0x184, 0) != 0) {
-        gPlayerInventoryTable[0].throwAmmo = slotQueueGetMaxValue(4, 0) * 0.5;
+        gPlayerInventoryTable[0].throwAmmo = slotQueueGetMaxValue(SLOT_THROW_AMMO, 0) * 0.5;
     }
     if (flagGet(0x179, 0) != 0) {
-        gPlayerInventoryTable[0].cameraFilm = slotQueueGetMaxValue(6, 0) * 0.5;
+        gPlayerInventoryTable[0].cameraFilm = slotQueueGetMaxValue(SLOT_CAMERA_FILM, 0) * 0.5;
     }
     if (D_807FC952 != 0) {
-        gPlayerInventoryTable[0].ammo = slotQueueGetMaxValue(2, 0) * 0.5;
+        gPlayerInventoryTable[0].ammo = slotQueueGetMaxValue(SLOT_AMMO, 0) * 0.5;
     }
     for (i = 0; i < 5; i++) {
         gPlayerCharacterId[0] = i;
         if (gPlayerInventoryTable[0].kong[i].instrumentFlags != 0) {
-            gPlayerInventoryTable[0].kong[i].instrumentEnergy = slotQueueGetMaxValue(7, 0) * 0.5;
+            gPlayerInventoryTable[0].kong[i].instrumentEnergy = slotQueueGetMaxValue(SLOT_INSTRUMENT_ENERGY, 0) * 0.5;
         }
     }
-    gPlayerCharacterId[0] = 0;
+    gPlayerCharacterId[0] = CHARACTER_DONKEY;
 }
 
 extern u8 gActivePlayerCount;
@@ -808,7 +808,7 @@ void eepromLoadPlayerData(u8 slot, s32 fromCopy) {
     playerResetSpawnGlobals();
     memcpy(sEepromSlotBuffer, sEepromImage, 0x800);
     gEepromCurrentSlot = slot;
-    gPlayerCharacterId[0] = 0;
+    gPlayerCharacterId[0] = CHARACTER_DONKEY;
     if (eepromGetField(0xD, 0, 0, slot) == 0) {
         eepromClearSlotData(slot & 0xFF, 0);  // ORIG: the target re-masks the u8 slot for this unprototyped (K&R) call, andi a0,s5,0xff at 0x24e0
     }
@@ -838,7 +838,7 @@ void eepromLoadPlayerData(u8 slot, s32 fromCopy) {
     if (fromCopy != 0) {
         eepromRefillHalfConsumables();
     }
-    gPlayerCharacterId[0] = 0;
+    gPlayerCharacterId[0] = CHARACTER_DONKEY;
 }
 
 void eepromRequestSaveRecords(void) {

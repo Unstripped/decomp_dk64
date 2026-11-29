@@ -55,7 +55,7 @@ Gfx *bonusRenderScoreHud(Gfx *gdl, Actor *actor) {
         hud->rollTimer -= 2;
     }
     switch (gCurrentMap) {
-    case 0xBF:
+    case MAP_RAMBI_BONUS:
         if (actor->state == 2) {
             y = 0x1E0 - (sHitCount * 3 << 4);
             for (i = -1; i < sHitCount; i++) {
@@ -71,7 +71,7 @@ Gfx *bonusRenderScoreHud(Gfx *gdl, Actor *actor) {
             }
         }
         break;
-    case 0xB8:
+    case MAP_ENGUARDE_BONUS:
         if (hud->lapBonusTimer != 0) {
             hud->lapBonusTimer -= 1;
             if ((hud->lapBonusTimer & 0x1F) < 0x14) {
@@ -106,13 +106,13 @@ void bonusScoreHudUpdate(void) {
     }
     switch (gCurrentActor->state) {
     case 0:
-        if (gGameMode == 1) {
+        if (gGameMode == GAME_MODE_CAM_PATH) {
             if (camIsPathPaused()) {
                 switch (gCurrentMap) {
-                case 0xBF:
+                case MAP_RAMBI_BONUS:
                     actionParam = 0x1F;
                     break;
-                case 0xB8:
+                case MAP_ENGUARDE_BONUS:
                     actionParam = 0x20;
                     break;
                 }
@@ -141,7 +141,7 @@ void bonusScoreHudUpdate(void) {
             hud->exitTimer = 0x78;
         }
         switch (gCurrentMap) {
-        case 0xBF:
+        case MAP_RAMBI_BONUS:
             sComboTimer -= 1;
             if (sComboTimer <= 0) {
                 sComboTimer = 0;
@@ -157,7 +157,7 @@ void bonusScoreHudUpdate(void) {
                 }
             }
             break;
-        case 0xB8:
+        case MAP_ENGUARDE_BONUS:
             if (sPendingScore != 0) {
                 hud->score += sPendingScore;
                 if (sPendingScore >= 0x33) {
@@ -172,7 +172,7 @@ void bonusScoreHudUpdate(void) {
         gCurrentActor->parentActor->state = 1;
         hud->exitTimer -= 1;
         if (hud->exitTimer == 0) {
-            mapRequestTransition(0x50, 0);
+            mapRequestTransition(MAP_MAIN_MENU, 0);
             gCurrentActor->state = 4;
         }
         break;

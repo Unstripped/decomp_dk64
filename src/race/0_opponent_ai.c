@@ -56,7 +56,7 @@ void raceOpponentFollowWaypoints(void) {
     s16 yawDiff;
 
     routeRowIdx = gBehaviourWorkState->routeRow;
-    if (gCurrentMap == 0x52) {
+    if (gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
         routeRows = sRaceRouteEventsMap52;
     } else {
         routeRows = sRaceRouteEventsDefault;
@@ -177,7 +177,7 @@ void raceOpponentBehaviourUpdate(void) {
     config = ((RaceCoinRacerActor *)gCurrentActor)->config;
     manager = controller->actor;
     managerData = NULL;
-    if (gCurrentMap == 0x52) {
+    if (gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
         routeRows = sRaceRouteEventsMap52;
     } else {
         routeRows = sRaceRouteEventsDefault;
@@ -201,7 +201,7 @@ void raceOpponentBehaviourUpdate(void) {
         gBehaviourWorkState->timer = 0;
         gBehaviourWorkState->routeRow = 0;
         gCurrentActor->flags2 &= ~0x40;
-        if (gCurrentMap == 0x52) {
+        if (gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
             config->requiredCoins = gTextNumberArg = 0x32;
             config->rewardFlag = 0x103;
             flag = 0x65;
@@ -252,7 +252,7 @@ void raceOpponentBehaviourUpdate(void) {
         break;
     case 1:
         if (controller->raceStatus == 2) {
-            if (gCurrentMap == 0x52) {
+            if (gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
                 actorSetTargetSpeed(gCurrentActor, 0x10E);
             } else {
                 actorSetTargetSpeed(gCurrentActor, 0xAA);
@@ -358,7 +358,7 @@ void raceOpponentBehaviourUpdate(void) {
         raceOpponentFollowWaypoints();
         break;
     case 7:
-        if (gCurrentMap == 0xE) {
+        if (gCurrentMap == MAP_ANGRY_AZTEC_RACE) {
             actorSetTargetSpeed(gCurrentActor, 0xB4);
         }
         raceOpponentFollowWaypoints();
@@ -424,7 +424,7 @@ void raceOpponentBehaviourUpdate(void) {
         break;
     case 1:
         if (controller->statusStep == 0) {
-            slotQueueUpdate(0xB, 1, 0);
+            slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             controller->statusStep++;
         }
         break;
@@ -440,7 +440,7 @@ void raceOpponentBehaviourUpdate(void) {
         break;
     case 4:
         if (controller->statusStep == 0) {
-            slotQueueCancel(0xB, 0);
+            slotQueueCancel(SLOT_MINIGAME_COINS, 0);
             controller->unkD0 = 0;
             if (flagGet(config->rewardFlag, 0) == 0) {
                 pathId = raceResultCamPathIds[raceCheckLapCompletionThreshold(controller, config->rival, config->requiredCoins)];
@@ -487,7 +487,7 @@ void raceOpponentBehaviourUpdate(void) {
         case 3:
             if (currentActorTestClearFlag() != 0) {
                 currentActorClearFlag();
-                if (gCurrentMap == 0xE) {
+                if (gCurrentMap == MAP_ANGRY_AZTEC_RACE) {
                     csModelStateSetFirstByte(0x48, 0xA);
                 } else {
                     csModelStateSetFirstByte(1, 0xA);

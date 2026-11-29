@@ -142,7 +142,7 @@ void actorAttachChildCallbacks(void) {
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
         if (actor->parentActor == gCurrentActor) {
-            actorAppendCallback(actor, gCurrentActor, 0x2000000, 1, 0, NULL);
+            actorAppendCallback(actor, gCurrentActor, ACTOR_CB_NOTIFY, 1, 0, NULL);
         }
     }
 }
@@ -309,7 +309,7 @@ void actorLightPulseUpdate(void) {
             for (i = 0; i < gPlayerCount; i++) {
                 target = gPlayerSlots[i].actor;
                 if (isAttached &&
-                    (i == hostState->playerIndex || target->state == 0x84)) {
+                    (i == hostState->playerIndex || target->state == PLAYER_STATE_MP_ELIMINATED)) {
                     continue;
                 }
                 if (actorIsTargetInRange(target, target->eyeHeight, rangeSq) != 0) {
@@ -368,7 +368,7 @@ void actorShockwaveUpdate(void) {
 
     height = (gCurrentActor->movePitch == 0xBB) ? 0x28 : 0x23;
     radius = (gCurrentActor->movePitch == 0x6A) ? 0x78 : 0x190;
-    if (gGameMode == 1) {
+    if (gGameMode == GAME_MODE_CAM_PATH) {
         actorDespawn(gCurrentActor);
     }
     if (!(gCurrentActor->flags & 0x10)) {
@@ -911,7 +911,7 @@ void actorSetGroupState(u8 group, u8 state) {
 
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
-        if (actor->actorType == 0x94 && actor->formationIndex / 3 == group) {
+        if (actor->actorType == ACTOR_RING_ROPE && actor->formationIndex / 3 == group) {
             actor->state = state;
             actor->subState = 0;
         }

@@ -66,12 +66,12 @@ f32 cameraStepAspectScale(void) {
     s32 flag;
 
     target = 1.0f;
-    if (gGameModeLastFrame != 1 && gGameMode == 1) {
+    if (gGameModeLastFrame != GAME_MODE_CAM_PATH && gGameMode == GAME_MODE_CAM_PATH) {
         step = 999.0f;
     } else {
         step = 0.02f;
     }
-    flag = gGameMode == 1 && gCurrentMap != 0x50;
+    flag = gGameMode == GAME_MODE_CAM_PATH && gCurrentMap != MAP_MAIN_MENU;
     if (gWidescreenEnabled != 0 && !flag) {
         target = target * 1.2;
     }

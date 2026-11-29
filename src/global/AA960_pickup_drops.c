@@ -302,19 +302,19 @@ void actorKongDropUpdate(void) {
     actorDropBounceExpireUpdate(4.5f);
     if (!(gCurrentActor->flags & 0x10)) {
         switch (gPrimaryPlayerActor->actorType) {
-        case 3:
+        case ACTOR_PLAYER_DIDDY:
             anim = &gEffectSpriteCoinRed;
             break;
-        case 2:
+        case ACTOR_PLAYER_DONKEY:
             anim = &gEffectSpriteCoinYellow;
             break;
-        case 4:
+        case ACTOR_PLAYER_LANKY:
             anim = &gEffectSpriteCoinBlue;
             break;
-        case 6:
+        case ACTOR_PLAYER_CHUNKY:
             anim = &gEffectSpriteCoinGreen;
             break;
-        case 5:
+        case ACTOR_PLAYER_TINY:
             anim = &gEffectSpriteCoinPurple;
             break;
         }
@@ -340,19 +340,19 @@ void actorKongDropPersistentUpdate(void) {
     actorDropBounceExpireUpdate(4.5f);
     if (!(gCurrentActor->flags & 0x10)) {
         switch (gPrimaryPlayerActor->actorType) {
-        case 3:
+        case ACTOR_PLAYER_DIDDY:
             anim = &gEffectSpriteBananaBunchRed;
             break;
-        case 2:
+        case ACTOR_PLAYER_DONKEY:
             anim = &gEffectSpriteBananaBunchYellow;
             break;
-        case 4:
+        case ACTOR_PLAYER_LANKY:
             anim = &gEffectSpriteBananaBunchBlue;
             break;
-        case 6:
+        case ACTOR_PLAYER_CHUNKY:
             anim = &gEffectSpriteBananaBunchGreen;
             break;
-        case 5:
+        case ACTOR_PLAYER_TINY:
             anim = &gEffectSpriteBananaBunchPurple;
             break;
         }
@@ -607,7 +607,7 @@ void actorBounceFadeInSpinUpdate(u8 fadeAlpha) {
                 }
                 break;
             }
-            if (gCurrentActor->actorType == 0x48) {
+            if (gCurrentActor->actorType == ACTOR_DK_KEY) {
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x2A1, volume, 0x7F, 0, 0, 0.0f, 0);
             }
             state->bounceCount++;
@@ -679,7 +679,7 @@ void actorPathCollectibleUpdate(void *spriteAsset) {
 
     state = gCurrentActor->customState;
     if (!(gCurrentActor->flags & 0x10)) {
-        if (gCurrentActor->actorType == 0x93) {
+        if (gCurrentActor->actorType == ACTOR_KROOL_BANANA_BALLOON) {
             state->collectedFlag = -1;
         } else {
             state->collectedFlag = actorListLookupEntry(actorListFindIdByActor(gCurrentActor));
@@ -710,16 +710,16 @@ void actorPathCollectibleUpdate(void *spriteAsset) {
         state->bobAngle = (state->bobAngle + 0x50) & 0xFFF;
         if (gGameFrameCounter % 0x18 == 0) {
             switch (gCurrentActor->actorType) {
-            case 0x5B:
+            case ACTOR_DIDDY_BANANA_BALLOON:
                 unlockFlag = 6;
                 break;
-            case 0x6F:
+            case ACTOR_CHUNKY_BANANA_BALLOON:
                 unlockFlag = 0x75;
                 break;
-            case 0x70:
+            case ACTOR_TINY_BANANA_BALLOON:
                 unlockFlag = 0x42;
                 break;
-            case 0x71:
+            case ACTOR_LANKY_BANANA_BALLOON:
                 unlockFlag = 0x46;
                 break;
             default:
@@ -730,17 +730,17 @@ void actorPathCollectibleUpdate(void *spriteAsset) {
             if (unlocked != 0) {
                 effectSetDepth(1);
                 otherKong = 1;
-                if (gCurrentActor->actorType == 0x93) {
+                if (gCurrentActor->actorType == ACTOR_KROOL_BANANA_BALLOON) {
                     otherKong = 0;
-                } else if (gPrimaryPlayerActor->actorType == 3 && gCurrentActor->actorType == 0x5B) {
+                } else if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_DIDDY && gCurrentActor->actorType == ACTOR_DIDDY_BANANA_BALLOON) {
                     otherKong = 0;
-                } else if (gPrimaryPlayerActor->actorType == 6 && gCurrentActor->actorType == 0x6F) {
+                } else if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == ACTOR_CHUNKY_BANANA_BALLOON) {
                     otherKong = 0;
-                } else if (gPrimaryPlayerActor->actorType == 5 && gCurrentActor->actorType == 0x70) {
+                } else if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_TINY && gCurrentActor->actorType == ACTOR_TINY_BANANA_BALLOON) {
                     otherKong = 0;
-                } else if (gPrimaryPlayerActor->actorType == 4 && gCurrentActor->actorType == 0x71) {
+                } else if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_LANKY && gCurrentActor->actorType == ACTOR_LANKY_BANANA_BALLOON) {
                     otherKong = 0;
-                } else if (gPrimaryPlayerActor->actorType == 2 && gCurrentActor->actorType == 0x72) {
+                } else if (gPrimaryPlayerActor->actorType == ACTOR_PLAYER_DONKEY && gCurrentActor->actorType == ACTOR_DONKEY_BANANA_BALLOON) {
                     otherKong = 0;
                 }
                 if (otherKong != 0) {
@@ -761,14 +761,14 @@ void actorPathCollectibleUpdate(void *spriteAsset) {
             effectSpawnBurstParticleCluster(gCurrentActor);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x2BF, 0xFF, 0x7F, 0x1E, 0, 0.0f, 0);
             actorDespawn(gCurrentActor);
-            if (gCurrentActor->actorType == 0x93) {
+            if (gCurrentActor->actorType == ACTOR_KROOL_BANANA_BALLOON) {
                 spawnNodesSendVolumeTrigger(3, 1, 0x27, 0, 0);
             } else {
                 if (state->collectedFlag != -1) {
                     flagSet(state->collectedFlag, 1, 0);
                 }
-                slotQueueUpdate(0, 0, 0);
-                slotQueueAddValue(0, 0, 0xA);
+                slotQueueUpdate(SLOT_COLORED_BANANAS, 0, 0);
+                slotQueueAddValue(SLOT_COLORED_BANANAS, 0, 0xA);
             }
         }
     }
@@ -833,8 +833,8 @@ void effectActorSparkleTick(void) {
         effectSetSpeed(100);
         effectCreateAtActorBone(table.sprites[idx], 0.2f, gCurrentActor, 1, 0);
         sfxAllocateChannel(0x7F, 1.0f);
-        slotQueueUpdate(7, 0, 0);
-        slotQueueAddValue(7, 0, slotQueueGetMaxValue(7, 0));
+        slotQueueUpdate(SLOT_INSTRUMENT_ENERGY, 0, 0);
+        slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, 0, slotQueueGetMaxValue(SLOT_INSTRUMENT_ENERGY, 0));
     }
     if (!(gFrameCounter & 0xF)) {
         effectSetDepth(1);

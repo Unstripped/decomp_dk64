@@ -155,7 +155,7 @@ u8 bossScriptStep(const u8 *script, u16 turnSpeed, f32 fwdSpeed) {
         camStartPath(gCurrentActor, script[scriptState->scriptPos++], 1);
         break;
     case 0x5E:
-        if (gGameMode == 1) {
+        if (gGameMode == GAME_MODE_CAM_PATH) {
             camEndPath(playerData->camActor);
         }
         gLetterboxRetractTimer = 0;
@@ -453,10 +453,10 @@ void bossRoundFrame(const u8 *script) {
         effectCreateAtPosition(&gEffectSpriteStarBurst, 1.0f, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y, gPrimaryPlayerActor->z);
     }
     if (!(BOSS_ACTOR->base.flags & 0x10)) {
-        slotQueueSetDisplayMode(5, 0, 1);
-        slotQueueSetDisplayMode(2, 0, 1);
+        slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
+        slotQueueSetDisplayMode(SLOT_AMMO, 0, SLOT_DISPLAY_INFINITE);
         BOSS_ACTOR->base.flags &= ~0x20000;
-        if ((scriptState->phase == 0) || (BOSS_ACTOR->base.actorType != 0x126)) {
+        if ((scriptState->phase == 0) || (BOSS_ACTOR->base.actorType != ACTOR_DOGADON)) {
             if (flagGet(0x5A, 2) == 0) {
                 healthRefill(0);
             }
@@ -490,7 +490,7 @@ void bossRoundFrame(const u8 *script) {
     case 0x6C:
         scriptState->flags |= 1;
         bossStartCountdownTimer();
-        if ((scriptState->phase != 0) && (BOSS_ACTOR->base.actorType == 0x126)) {
+        if ((scriptState->phase != 0) && (BOSS_ACTOR->base.actorType == ACTOR_DOGADON)) {
             hudCountdownTimerResume(BOSS_ACTOR->base.parentActor);
         }
         BOSS_ACTOR->base.state = script[scriptState->scriptPos++];

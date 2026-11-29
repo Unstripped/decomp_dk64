@@ -135,13 +135,13 @@ void actorRestoreMapMusic(void) {
     s32 sfx = 0;
 
     switch (gCurrentMap) {
-        case 6:
+        case MAP_JUNGLE_JAPES_MINECART:
             sfx = 3;
             break;
-        case 0x6A:
+        case MAP_CREEPY_CASTLE_MINECART:
             sfx = 0x6A;
             break;
-        case 0x37:
+        case MAP_FUNGI_FOREST_MINECART:
             sfx = 0x4A;
             break;
     }
@@ -173,7 +173,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
             pathId = startPathId;
         } else {
             playerStateQueueCallback(0x46, 0, 0);
-            if (slotQueueGetValue(0xB, 0) < targetCount) {
+            if (slotQueueGetValue(SLOT_MINIGAME_COINS, 0) < targetCount) {
                 gCurrentActor->goalMetAndPhase = 0;
                 pathId = lowCountPathId;
             } else {
@@ -215,7 +215,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
                 gBehaviourWorkState->timer = 0x1E;
             } else {
                 gCurrentActor->goalMetAndPhase++;
-                if (gBehaviourExtraState->id == goalSpawnId && slotQueueGetValue(0xB, 0) >= targetCount) {
+                if (gBehaviourExtraState->id == goalSpawnId && slotQueueGetValue(SLOT_MINIGAME_COINS, 0) >= targetCount) {
                     gBehaviourWorkState->timer = 0x78;
                 }
             }
@@ -229,7 +229,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
             gCurrentActor->state = 0x40;
             actorRestoreMapMusic();
             if (gBehaviourExtraState->id == goalSpawnId) {
-                if (flagGet(rewardFlag, 0) != 0 || slotQueueGetValue(0xB, 0) >= targetCount) {
+                if (flagGet(rewardFlag, 0) != 0 || slotQueueGetValue(SLOT_MINIGAME_COINS, 0) >= targetCount) {
                     mapCheckAutoTransition();
                 } else {
                     hudSpawnTextScreen(1);
@@ -255,19 +255,19 @@ void minecartCoinGoalUpdateCreepyCastle(void) {
 void actorPerMapCarrierUpdate(void) {
     behaviourFrameBegin();
     switch (gCurrentMap) {
-        case 0x26:
+        case MAP_ANGRY_AZTEC:
             actorCarryMiniPlayerUpdate(2, 6, 0);
             break;
-        case 6:
+        case MAP_JUNGLE_JAPES_MINECART:
             minecartCoinGoalUpdateJungleJapes();
             break;
-        case 0x37:
+        case MAP_FUNGI_FOREST_MINECART:
             minecartCoinGoalUpdateFungiForest();
             break;
-        case 0x6A:
+        case MAP_CREEPY_CASTLE_MINECART:
             minecartCoinGoalUpdateCreepyCastle();
             break;
-        case 0x30:
+        case MAP_FUNGI_FOREST:
             if (gBehaviourExtraState->id == 6) {
                 actorCarryMiniPlayerUpdate(2, 7, 0x1A);
             } else {
@@ -324,7 +324,7 @@ u8 actorSpawnNumberedTargetsUpdate(u16 spawnCooldown, u16 maxSpawns) {
                     }
                 }
             }
-            if (gPlayerCharacterId[0] != 1) {
+            if (gPlayerCharacterId[0] != CHARACTER_DIDDY) {
                 ret = 1;
             }
             if (*cooldownPtr != 0) {
@@ -350,7 +350,7 @@ u8 actorSpawnNumberedTargetsUpdate(u16 spawnCooldown, u16 maxSpawns) {
 
 
 void targetGameHideCounter(void) {
-    slotQueueSetDisplayMode(5, 0, 0);
+    slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_VALUE);
 }
 
 
@@ -443,7 +443,7 @@ void actorTargetGameHostUpdate(void) {
                         gBehaviourWorkState->timer = 0xA;
                         gCurrentActor->state = 2;
                         gCurrentActor->subState = 0;
-                        slotQueueSetDisplayMode(5, 0, 1);
+                        slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
                         actorScriptStart(gCurrentActor, 0x244);
                     }
                     break;
@@ -488,7 +488,7 @@ void actorTargetGameHostUpdate(void) {
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0x244);
             gBehaviourWorkState->waypointIndex = 2;
-            slotQueueSetDisplayMode(5, 0, 1);
+            slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
             break;
     }
     switch (actorSpawnNumberedTargetsUpdate(0x78, 0xA)) {
@@ -580,8 +580,8 @@ void actorGatedTargetGameHostUpdate(void) {
                     camResumePath();
                     gBehaviourAnimState->flags |= 0x24;
                     gCurrentActor->state = 2;
-                    slotQueueSetDisplayMode(5, 0, 1);
-                    slotQueueUpdate(5, 1, 0);
+                    slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
+                    slotQueueUpdate(SLOT_ABILITY_ENERGY, 1, 0);
                     *cooldownPtr = 0x78;
                     gBehaviourWorkState->timer = 0x10;
                     gCurrentActor->yawSpeed = 0;
@@ -755,7 +755,7 @@ void cutsceneRestoreUpdate(void) {
             if (gPrimaryPlayerActor->subState == 3) {
                 resQueueAttachActor(gCurrentActor, 0x1E, 3);
                 restore->phase = 2;
-            } else if (restore->player->state != 0x83) {
+            } else if (restore->player->state != PLAYER_STATE_FAIRY_REWARD) {
                 restore->phase = 3;
             }
             break;
@@ -766,7 +766,7 @@ void cutsceneRestoreUpdate(void) {
             }
             break;
         default:
-            if (restore->player->state != 0x83) {
+            if (restore->player->state != PLAYER_STATE_FAIRY_REWARD) {
                 ((PlayerState *)restore->player->customState)->stateFlags2 &= ~0x10;
                 restore->player->flags &= ~0x40000000;
                 restore->player->flags |= 1;
@@ -792,7 +792,7 @@ void actorPresentBeforePlayerUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->hoverHeight = 0x3C;
         actorScriptStart(gCurrentActor, 0x23D);
-        if (gPrimaryPlayerActor->state == 0xC) {
+        if (gPrimaryPlayerActor->state == PLAYER_STATE_IDLE) {
             actorScriptStartByIndex(gPrimaryPlayerActor, 0x87);
         }
     }
@@ -828,7 +828,7 @@ void actorPresentBeforePlayerUpdate(void) {
             }
             actorDespawn(gCurrentActor);
             camResumePath();
-            if (gPrimaryPlayerActor->state == 0xC) {
+            if (gPrimaryPlayerActor->state == PLAYER_STATE_IDLE) {
                 actorScriptStartByIndex(gPrimaryPlayerActor, 9);
             }
         }

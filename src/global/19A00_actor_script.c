@@ -1326,15 +1326,15 @@ s32 scriptOpPlaySoundAndShake(Actor *actor) {
         volume *= 0.5;
     } else {
         switch (actor->actorType) {
-        case 6:
-        case 7:
+        case ACTOR_PLAYER_CHUNKY:
+        case ACTOR_PLAYER_KRUSHA:
             range = 0x46;
             break;
-        case 8:
+        case ACTOR_PLAYER_RAMBI:
             range = 0x5A;
             break;
-        case 2:
-        case 4:
+        case ACTOR_PLAYER_DONKEY:
+        case ACTOR_PLAYER_LANKY:
             range = 0x32;
             break;
         default:
@@ -1395,13 +1395,13 @@ s32 scriptOpPlayPositionalSoundPlayerStateVolume(Actor *actor) {
         volume *= 0.5;
     } else {
         switch (actor->actorType) {
-        case 6:
-        case 7:
-        case 8:
+        case ACTOR_PLAYER_CHUNKY:
+        case ACTOR_PLAYER_KRUSHA:
+        case ACTOR_PLAYER_RAMBI:
             priority = 0x5A;
             break;
-        case 2:
-        case 4:
+        case ACTOR_PLAYER_DONKEY:
+        case ACTOR_PLAYER_LANKY:
             priority = 0x32;
             break;
         default:
@@ -1517,7 +1517,7 @@ void sfxPlayScriptActorSoundForPlayer(Actor *actor, s16 sound, u8 slot) {
         priority = 80;
         volume *= 0.5;
     } else {
-        if (actor->actorType == 2 || actor->actorType == 4) {
+        if (actor->actorType == ACTOR_PLAYER_DONKEY || actor->actorType == ACTOR_PLAYER_LANKY) {
             priority = 50;
         } else {
             priority = 60;
@@ -1771,16 +1771,16 @@ void projectileTrySpawnFromSlot(Actor *actor) {
     s16 aimYaw;
 
     playerState = actor->customState;
-    slotQueueUpdate(4, 0, 0);
-    if ((slotQueueGetValue(4, playerState->playerIndex) != 0) && (actorCountOwnedByClass(actor, 4, 0) < gKongMaxActiveProjectiles[gCurrentCharacterIndex])) {
-        slotQueueAddValue(4, playerState->playerIndex, -1);
+    slotQueueUpdate(SLOT_THROW_AMMO, 0, 0);
+    if ((slotQueueGetValue(SLOT_THROW_AMMO, playerState->playerIndex) != 0) && (actorCountOwnedByClass(actor, 4, 0) < gKongMaxActiveProjectiles[gCurrentCharacterIndex])) {
+        slotQueueAddValue(SLOT_THROW_AMMO, playerState->playerIndex, -1);
         speed = actor->sub4->scaleY * 2.6666667064030967;
         switch (actor->actorType) {
-            case 2:
-            case 6:
-            case 7: radius = 30.0f; break;
-            case 3:
-            case 5: radius = 20.0f; break;
+            case ACTOR_PLAYER_DONKEY:
+            case ACTOR_PLAYER_CHUNKY:
+            case ACTOR_PLAYER_KRUSHA: radius = 30.0f; break;
+            case ACTOR_PLAYER_DIDDY:
+            case ACTOR_PLAYER_TINY: radius = 20.0f; break;
             default: radius = 30.0f; break;
         }
         if (collisionTestSphere(actor->x, actor->y + 30.0, actor->z, radius, &hitYaw, &hitPitch, 1, 0) != 0) {
@@ -1978,7 +1978,7 @@ void scriptCmdActorCamShake(Actor *actor) {
     scriptReadU16(&imm4);
     imm2 = imm2 * (actor->sub4->scaleY / 0.15);
     type = actor->actorType;
-    if ((type == 0xCC) || ((actor->contactFlags & 1) && ((actor->flags & 4) || (type == 0xE4)) && (gGameMode != 1))) {
+    if ((type == 0xCC) || ((actor->contactFlags & 1) && ((actor->flags & 4) || (type == 0xE4)) && (gGameMode != GAME_MODE_CAM_PATH))) {
         duration = (imm2 >= 21) ? 20 : imm2;
         camStartShakeFromPoint(gActivePlayerState->camActor, imm, duration, x, y, z, imm3, imm4);
     }
@@ -2009,7 +2009,7 @@ void actorSpawnFloorEffectAtNode(Actor *actor, u8 node) {
 
     scale = 0.04f;
     actorGetNodePos(actor, node, &x, &y, &z);
-    if ((actor->actorType == 6) || (actor->actorType == 7)) {
+    if ((actor->actorType == ACTOR_PLAYER_CHUNKY) || (actor->actorType == ACTOR_PLAYER_KRUSHA)) {
         scale = 0.1f;
     }
     actorSpawnEffectChild(x, actor->floorY, z, 0.03f, scale, actor, 0);
@@ -2018,7 +2018,7 @@ void actorSpawnFloorEffectAtNode(Actor *actor, u8 node) {
 void scriptCmdSpawnActorParticleBurst(Actor *actor) {
     u8 node;
 
-    if (actor->actorType == 2) {
+    if (actor->actorType == ACTOR_PLAYER_DONKEY) {
         node = 2;
     } else {
         node = 8;
@@ -2224,13 +2224,13 @@ void scriptCmdSpawnEffectChildAndNode(Actor *actor) {
                 scale *= 0.4;
                 effectSetColor(0, 0xFF, 0, 0xFF);
                 break;
-            case 4:
-            case 5:
+            case ACTOR_PLAYER_LANKY:
+            case ACTOR_PLAYER_TINY:
                 effectSetFrameDelay(0);
                 scale *= 0.18;
                 node->yOffset = -1.4f;
                 break;
-            case 3:
+            case ACTOR_PLAYER_DIDDY:
                 effectSetFrameDelay(0);
                 scale *= 0.25;
                 node->yOffset = -1.4f;

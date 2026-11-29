@@ -841,13 +841,13 @@ u8 collisionTestStaticMeshFloor(f32 x, f32 z, f32 *yInOut, Actor *actor) {
         return 0;
     }
     if (gCollisionCellsX <= x / gCollisionCellSizeX || x < 0.0) {
-        if (gCurrentMap == 0x57 && actor != NULL) {
+        if (gCurrentMap == MAP_CREEPY_CASTLE && actor != NULL) {
             return collisionTestHardcodedFloorPlane(&floorY, threshold, startY, yInOut);
         }
         return 0;
     }
     if (gCollisionCellsZ <= z / gCollisionCellSizeZ || z < 0.0) {
-        if (gCurrentMap == 0x57 && actor != NULL) {
+        if (gCurrentMap == MAP_CREEPY_CASTLE && actor != NULL) {
             return collisionTestHardcodedFloorPlane(&floorY, threshold, startY, yInOut);
         }
         return 0;
@@ -998,7 +998,7 @@ u8 collisionTestStaticMeshFloor(f32 x, f32 z, f32 *yInOut, Actor *actor) {
             actor->renderFlags |= 0x40;
         }
     }
-    if (gCurrentMap == 0x57 && actor != NULL) {
+    if (gCurrentMap == MAP_CREEPY_CASTLE && actor != NULL) {
         hit |= collisionTestHardcodedFloorPlane(&floorY, threshold, startY, yInOut);
     }
     if (actor != NULL) {

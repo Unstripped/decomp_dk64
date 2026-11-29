@@ -109,54 +109,54 @@ typedef struct DelayedSpawn {
 
 // This TU's .data (0x80753EF0-0x8075427C + 4-byte TU pad), in address order.
 GridTypeEntry gGridTypeTable[42] = {
-    { 0xD, 0, 0, 0.08f, 0.95f, 0x2, 0x0, 0, 0 },
-    { 0xA, 0, 0, 0.08f, 0.95f, 0x3, 0x0, 0, 0 },
-    { 0x1F, 0, 0, 0.08f, 0.95f, 0x6, 0x0, 0, 0 },
-    { 0x1E, 0, 0, 0.08f, 0.95f, 0x4, 0x0, 0, 0 },
-    { 0x16, 0, 0, 0.08f, 0.95f, 0x5, 0x0, 0, 0 },
-    { 0x24, 1, 0, 0.08f, 0.95f, 0x3, 0x35, 0, 0 },
-    { 0x23, 1, 0, 0.08f, 0.95f, 0x4, 0x35, 0, 0 },
-    { 0x27, 1, 0, 0.08f, 0.95f, 0x6, 0x35, 0, 0 },
-    { 0x1C, 1, 0, 0.08f, 0.95f, 0x5, 0x35, 0, 0 },
-    { 0x1D, 1, 0, 0.08f, 0.95f, 0x2, 0x35, 0, 0 },
-    { 0x2B, 0, 0, 0.08f, 0.95f, 0x2, 0x6E, 0, 0 },
-    { 0x208, 0, 0, 0.08f, 0.95f, 0x3, 0x6E, 0, 0 },
-    { 0x206, 0, 0, 0.08f, 0.95f, 0x6, 0x6E, 0, 0 },
-    { 0x205, 0, 0, 0.08f, 0.95f, 0x4, 0x6E, 0, 0 },
-    { 0x207, 0, 0, 0.08f, 0.95f, 0x5, 0x6E, 0, 0 },
-    { 0x74, 8, 0, 0.08f, 0.95f, 0x0, 0x2D, 8, 4 },
-    { 0x56, 4, 0, 0.08f, 0.95f, 0x0, 0x34, 0, 0 },
-    { 0x8F, -2, 0, 0.08f, 0.95f, 0x0, 0x33, 0, 0 },
-    { 0x11, -2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x91, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x8E, 5, 0, 0.08f, 0.95f, 0x0, 0x79, 0, 0 },
-    { 0x57, -1, 0, 0.08f, 0.95f, 0x0, 0x2F, 0, 0 },
-    { 0x98, 6, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x90, 10, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0xEC, 11, 0, 0.08f, 0.95f, 0x0, 0x36, 0, 0 },
+    { COLLECTABLE_BANANA_DK, 0, 0, 0.08f, 0.95f, 0x2, 0x0, 0, 0 },
+    { COLLECTABLE_BANANA_DIDDY, 0, 0, 0.08f, 0.95f, 0x3, 0x0, 0, 0 },
+    { COLLECTABLE_BANANA_CHUNKY, 0, 0, 0.08f, 0.95f, 0x6, 0x0, 0, 0 },
+    { COLLECTABLE_BANANA_LANKY, 0, 0, 0.08f, 0.95f, 0x4, 0x0, 0, 0 },
+    { COLLECTABLE_BANANA_TINY, 0, 0, 0.08f, 0.95f, 0x5, 0x0, 0, 0 },
+    { COLLECTABLE_COIN_DIDDY, 1, 0, 0.08f, 0.95f, 0x3, 0x35, 0, 0 },
+    { COLLECTABLE_COIN_LANKY, 1, 0, 0.08f, 0.95f, 0x4, 0x35, 0, 0 },
+    { COLLECTABLE_COIN_CHUNKY, 1, 0, 0.08f, 0.95f, 0x6, 0x35, 0, 0 },
+    { COLLECTABLE_COIN_TINY, 1, 0, 0.08f, 0.95f, 0x5, 0x35, 0, 0 },
+    { COLLECTABLE_COIN_DK, 1, 0, 0.08f, 0.95f, 0x2, 0x35, 0, 0 },
+    { COLLECTABLE_BANANA_BUNCH_DK, 0, 0, 0.08f, 0.95f, 0x2, 0x6E, 0, 0 },
+    { COLLECTABLE_BANANA_BUNCH_DIDDY, 0, 0, 0.08f, 0.95f, 0x3, 0x6E, 0, 0 },
+    { COLLECTABLE_BANANA_BUNCH_CHUNKY, 0, 0, 0.08f, 0.95f, 0x6, 0x6E, 0, 0 },
+    { COLLECTABLE_BANANA_BUNCH_LANKY, 0, 0, 0.08f, 0.95f, 0x4, 0x6E, 0, 0 },
+    { COLLECTABLE_BANANA_BUNCH_TINY, 0, 0, 0.08f, 0.95f, 0x5, 0x6E, 0, 0 },
+    { COLLECTABLE_GOLDEN_BANANA, 8, 0, 0.08f, 0.95f, 0x0, 0x2D, 8, 4 },
+    { COLLECTABLE_THROW_AMMO, 4, 0, 0.08f, 0.95f, 0x0, 0x34, 0, 0 },
+    { COLLECTABLE_AMMO_CRATE, -2, 0, 0.08f, 0.95f, 0x0, 0x33, 0, 0 },
+    { COLLECTABLE_HOMING_AMMO_CRATE, -2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_AMMO_DIDDY, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_ABILITY_ENERGY, 5, 0, 0.08f, 0.95f, 0x0, 0x79, 0, 0 },
+    { COLLECTABLE_HEALTH, -1, 0, 0.08f, 0.95f, 0x0, 0x2F, 0, 0 },
+    { COLLECTABLE_CAMERA_FILM, 6, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_BANANA_MEDAL, 10, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_MINIGAME_COIN, 11, 0, 0.08f, 0.95f, 0x0, 0x36, 0, 0 },
     { 0x13C, -1, 0, 0.08f, 0.95f, 0x0, 0x48, 25, 20 },
-    { 0xDE, 12, 0, 0.08f, 0.95f, 0x2, 0x4E, 0, 0 },
-    { 0xE0, 12, 0, 0.08f, 0.95f, 0x3, 0x4B, 0, 0 },
-    { 0xE1, 12, 0, 0.08f, 0.95f, 0x4, 0x4D, 0, 0 },
-    { 0xDD, 12, 0, 0.08f, 0.95f, 0x5, 0x4F, 0, 0 },
-    { 0xDF, 12, 0, 0.08f, 0.95f, 0x6, 0x4C, 0, 0 },
-    { 0x15D, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x15E, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x15F, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x160, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
-    { 0x18D, -1, 0, 0.08f, 0.95f, 0x0, 0x56, 0, 0 },
-    { 0xB7, 1, 0, 0.08f, 0.95f, 0x0, 0x8C, 0, 0 },
+    { COLLECTABLE_KONG_ITEM_DK, 12, 0, 0.08f, 0.95f, 0x2, 0x4E, 0, 0 },
+    { COLLECTABLE_KONG_ITEM_DIDDY, 12, 0, 0.08f, 0.95f, 0x3, 0x4B, 0, 0 },
+    { COLLECTABLE_KONG_ITEM_LANKY, 12, 0, 0.08f, 0.95f, 0x4, 0x4D, 0, 0 },
+    { COLLECTABLE_KONG_ITEM_TINY, 12, 0, 0.08f, 0.95f, 0x5, 0x4F, 0, 0 },
+    { COLLECTABLE_KONG_ITEM_CHUNKY, 12, 0, 0.08f, 0.95f, 0x6, 0x4C, 0, 0 },
+    { COLLECTABLE_AMMO_TINY, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_AMMO_LANKY, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_AMMO_CHUNKY, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_AMMO_DK, 2, 0, 0.08f, 0.95f, 0x0, 0x0, 0, 0 },
+    { COLLECTABLE_CROWN, -1, 0, 0.08f, 0.95f, 0x0, 0x56, 0, 0 },
+    { COLLECTABLE_COINS_ALL_KONGS, 1, 0, 0.08f, 0.95f, 0x0, 0x8C, 0, 0 },
     { 0x1CF, -1, 0, 0.08f, 0.95f, 0x0, 0x78, 0, 0 },
-    { 0x1D0, -1, 0, 0.08f, 0.95f, 0x0, 0x77, 0, 0 },
-    { 0x1D1, -1, 0, 0.08f, 0.95f, 0x0, 0x76, 0, 0 },
-    { 0x1D2, 1, 0, 0.08f, 0.95f, 0x0, 0x7A, 0, 0 },
-    { 0x288, 8, 0, 0.08f, 0.95f, 0x0, 0x2D, 8, 4 },
+    { COLLECTABLE_STATUS_ATTACK, -1, 0, 0.08f, 0.95f, 0x0, 0x77, 0, 0 },
+    { COLLECTABLE_RANDOM_EFFECT, -1, 0, 0.08f, 0.95f, 0x0, 0x76, 0, 0 },
+    { COLLECTABLE_BATTLE_CROWN, 1, 0, 0.08f, 0.95f, 0x0, 0x7A, 0, 0 },
+    { COLLECTABLE_GOLDEN_BANANA_ALT, 8, 0, 0.08f, 0.95f, 0x0, 0x2D, 8, 4 },
 };
 u8 gKongAbilityEnergyMoveLevel[8] = { 2, 2, 3, 1, 1, 0, 0, 0 }; // per-kong move level needed for ability energy
 DelayedSpawn *gDelayedSpawnQueue = NULL;
 GridNode **gGridCells = NULL;
 s32 gRespawnPickupActorTypes[7] = { 0x34, 0x76, 0x33, 0x77, 0x78, 0x2F, 0x79 }; // respawn pickup actor types
-s32 gRespawnPickupModelTypes[6] = { 0x56, 0x8F, 0x11, 0x1D2, 0x8E, 0x57 }; // respawn pickup model types
+s32 gRespawnPickupModelTypes[6] = { COLLECTABLE_THROW_AMMO, COLLECTABLE_AMMO_CRATE, COLLECTABLE_HOMING_AMMO_CRATE, COLLECTABLE_BATTLE_CROWN, COLLECTABLE_ABILITY_ENERGY, COLLECTABLE_HEALTH }; // respawn pickup model types
 
 void gridRebuildNodeLists(void) {
     gridFreeAllNodeLists();
@@ -540,7 +540,7 @@ GridActiveNode *gridActiveNodeCreate(GridNode *src) {
 }
 
 s32 gridResolveQueueSlot(s32 slot, s32 modelType, u8 override) {
-    if ((modelType == 0x91) || (modelType == 0x15D) || (modelType == 0x15E) || (modelType == 0x15F) || (modelType == 0x160)) {
+    if ((modelType == COLLECTABLE_AMMO_DIDDY) || (modelType == COLLECTABLE_AMMO_TINY) || (modelType == COLLECTABLE_AMMO_LANKY) || (modelType == COLLECTABLE_AMMO_CHUNKY) || (modelType == COLLECTABLE_AMMO_DK)) {
         if (override != 0) {
             slot = 3;
         }
@@ -566,53 +566,53 @@ void gridCollectItem(u8 playerIndex, s32 modelType, u8 collisionOverride) {
     GridTypeEntry *entry;
 
     shouldComplete = 0;
-    if ((gGlobalOverlayFlags & 0x10000000) && (modelType != 0x56)) {
+    if ((gGlobalOverlayFlags & 0x10000000) && (modelType != COLLECTABLE_THROW_AMMO)) {
         critterArenaTargetsLeft--;
         return;
     }
-    if (gCurrentMap != 0xF) {
+    if (gCurrentMap != MAP_SNIDES_HQ) {
         entry = &gGridTypeTable[gridTypeEntryIndex(modelType)];
         slot = gridResolveQueueSlot(entry->queueSlot, modelType, collisionOverride);
         switch (modelType) {
-        case 0xDD: case 0xDE: case 0xDF: case 0xE0: case 0xE1:
+        case COLLECTABLE_KONG_ITEM_TINY: case COLLECTABLE_KONG_ITEM_DK: case COLLECTABLE_KONG_ITEM_CHUNKY: case COLLECTABLE_KONG_ITEM_DIDDY: case COLLECTABLE_KONG_ITEM_LANKY:
             flagSet(flagGridIndex(0x1D5, mapGetHubWorldIndex(gCurrentWorldId, 1), gPlayerCharacterId[playerIndex]), 1, 0);
-        case 0x74: case 0x288:
+        case COLLECTABLE_GOLDEN_BANANA: case COLLECTABLE_GOLDEN_BANANA_ALT:
             slotQueueAddValue(slot, playerIndex, 1);
             shouldComplete = 1;
             break;
-        case 0x91: case 0x15D: case 0x15E: case 0x15F: case 0x160:
+        case COLLECTABLE_AMMO_DIDDY: case COLLECTABLE_AMMO_TINY: case COLLECTABLE_AMMO_LANKY: case COLLECTABLE_AMMO_CHUNKY: case COLLECTABLE_AMMO_DK:
             if (gPlayerCount == 1) {
                 sfxPlayOnFreeSlot(0x331, 0x7FFF, 63.0f, 1.0f, 5, 0);
             }
-        case 0xA: case 0xD: case 0x16: case 0x1E: case 0x1F:
+        case COLLECTABLE_BANANA_DIDDY: case COLLECTABLE_BANANA_DK: case COLLECTABLE_BANANA_TINY: case COLLECTABLE_BANANA_LANKY: case COLLECTABLE_BANANA_CHUNKY:
             flagSet(0x18B, 1, 0);
             slotQueueAddValue(slot, playerIndex, 1);
             break;
-        case 0x1C: case 0x1D: case 0x23: case 0x24: case 0x27:
+        case COLLECTABLE_COIN_TINY: case COLLECTABLE_COIN_DK: case COLLECTABLE_COIN_LANKY: case COLLECTABLE_COIN_DIDDY: case COLLECTABLE_COIN_CHUNKY:
             flagSet(0x18C, 1, 0);
-        case 0x98: case 0xEC: case 0x1D2:
+        case COLLECTABLE_CAMERA_FILM: case COLLECTABLE_MINIGAME_COIN: case COLLECTABLE_BATTLE_CROWN:
             slotQueueAddValue(slot, playerIndex, 1);
             break;
-        case 0x56:
+        case COLLECTABLE_THROW_AMMO:
             flagSet(0x173, 1, 0);
             slotQueueAddValue(slot, playerIndex, 1);
             break;
-        case 0xB7:
+        case COLLECTABLE_COINS_ALL_KONGS:
             for (i = 0; i < 5; i++) {
                 gPlayerInventoryTable[playerIndex].kong[i].coins += 5;
             }
             cutsceneStartFlag16CPath();
             break;
-        case 0x8E:
+        case COLLECTABLE_ABILITY_ENERGY:
             slotQueueAddValue(slot, playerIndex, 0x96);
             break;
-        case 0x57:
+        case COLLECTABLE_HEALTH:
             playerAddHealthDelta(playerIndex, 1);
             break;
         case 0x13C:
             shouldComplete = 1;
             break;
-        case 0x18D:
+        case COLLECTABLE_CROWN:
             shouldComplete = 1;
             break;
         }
@@ -640,15 +640,15 @@ void gridSpawnBunchItems(u8 playerIndex, s16 modelSlot, Actor *player) {
         modelSlotGetTransformVectors(modelSlot, &x, &y, &z, &unusedA, &unusedB, &unusedC, &unusedD, &unusedE, 1);
     }
     switch (player->actorType) {
-    case 3: modelType = 0xA; break;
-    case 5: modelType = 0x16; break;
-    case 4:
-    case 9: modelType = 0x1E; break;
-    case 6:
-    case 7: modelType = 0x1F; break;
-    case 2:
-    case 8: modelType = 0xD; break;
-    default: modelType = 0xD; break;
+    case ACTOR_PLAYER_DIDDY: modelType = COLLECTABLE_BANANA_DIDDY; break;
+    case ACTOR_PLAYER_TINY: modelType = COLLECTABLE_BANANA_TINY; break;
+    case ACTOR_PLAYER_LANKY:
+    case ACTOR_PLAYER_ENGUARDE: modelType = COLLECTABLE_BANANA_LANKY; break;
+    case ACTOR_PLAYER_CHUNKY:
+    case ACTOR_PLAYER_KRUSHA: modelType = COLLECTABLE_BANANA_CHUNKY; break;
+    case ACTOR_PLAYER_DONKEY:
+    case ACTOR_PLAYER_RAMBI: modelType = COLLECTABLE_BANANA_DK; break;
+    default: modelType = COLLECTABLE_BANANA_DK; break;
     }
     delay = 0;
     for (i = 0; i < 5; i++) {
@@ -678,20 +678,20 @@ void gridSpawnAmmoCrateItems(u8 playerIndex, s16 modelSlot, Actor *player, u16 p
         modelSlotGetTransformVectors(modelSlot, &x, &y, &z, &unusedA, &unusedB, &unusedC, &unusedD, &unusedE, 1);
     }
     switch (player->actorType) {
-    case 3: modelType = 0x91; break;
-    case 5: modelType = 0x15D; break;
-    case 4: modelType = 0x15E; break;
-    case 6:
-    case 7: modelType = 0x15F; break;
-    case 2: modelType = 0x160; break;
-    default: modelType = 0x91; break;
+    case ACTOR_PLAYER_DIDDY: modelType = COLLECTABLE_AMMO_DIDDY; break;
+    case ACTOR_PLAYER_TINY: modelType = COLLECTABLE_AMMO_TINY; break;
+    case ACTOR_PLAYER_LANKY: modelType = COLLECTABLE_AMMO_LANKY; break;
+    case ACTOR_PLAYER_CHUNKY:
+    case ACTOR_PLAYER_KRUSHA: modelType = COLLECTABLE_AMMO_CHUNKY; break;
+    case ACTOR_PLAYER_DONKEY: modelType = COLLECTABLE_AMMO_DK; break;
+    default: modelType = COLLECTABLE_AMMO_DIDDY; break;
     }
     delay = 0;
     for (i = 0; i < 5; i++) {
         if (gPlayerCount == 1) {
-            gridAddModelNode(modelSlotAppend(modelType, x, y, z, 0.0f, 0), modelType, delay, 1, (parentType == 0x11) ? 1 : 0, 1);
+            gridAddModelNode(modelSlotAppend(modelType, x, y, z, 0.0f, 0), modelType, delay, 1, (parentType == COLLECTABLE_HOMING_AMMO_CRATE) ? 1 : 0, 1);
         } else {
-            gridCollectItem(playerIndex, modelType, (parentType == 0x11) ? 1 : 0);
+            gridCollectItem(playerIndex, modelType, (parentType == COLLECTABLE_HOMING_AMMO_CRATE) ? 1 : 0);
         }
         delay += 3;
     }
@@ -839,15 +839,15 @@ void gridCollectNodesInBounds(GridNode *node, u8 playerIndex, GridBounds *bounds
                 }
             }
             switch (node->modelType) {
-            case 0x2B:
-            case 0x205:
-            case 0x206:
-            case 0x207:
-            case 0x208:
+            case COLLECTABLE_BANANA_BUNCH_DK:
+            case COLLECTABLE_BANANA_BUNCH_LANKY:
+            case COLLECTABLE_BANANA_BUNCH_CHUNKY:
+            case COLLECTABLE_BANANA_BUNCH_TINY:
+            case COLLECTABLE_BANANA_BUNCH_DIDDY:
                 gridSpawnBunchItems(playerIndex, node->modelSlot, player);
                 break;
-            case 0x11:
-            case 0x8F:
+            case COLLECTABLE_HOMING_AMMO_CRATE:
+            case COLLECTABLE_AMMO_CRATE:
                 gridSpawnAmmoCrateItems(playerIndex, node->modelSlot, player, node->modelType);
                 break;
             default:
@@ -860,7 +860,7 @@ void gridCollectNodesInBounds(GridNode *node, u8 playerIndex, GridBounds *bounds
                 playerStateHandleSoundEffects(node->modelType, playerIndex);
                 modelSlotFreeByIndex(node->modelSlot, 1);
             }
-            if ((gGlobalOverlayFlags & 0x10000) && (node->modelType != 0x1D2)) {
+            if ((gGlobalOverlayFlags & 0x10000) && (node->modelType != COLLECTABLE_BATTLE_CROWN)) {
                 delayedSpawnQueueAddModel(node->modelType, node->x, node->y, node->z, 0x258);
             }
         }
@@ -899,29 +899,29 @@ s32 gridCheckNodeCondition(s16 modelSlot, u8 playerIndex, u16 modelType) {
     ModelSlot *slot;
 
     switch (modelType) {
-    case 0x11:
+    case COLLECTABLE_HOMING_AMMO_CRATE:
         if ((gPlayerInventoryTable[gCurrentPlayerIndex].kong[gPlayerCharacterId[gCurrentPlayerIndex]].weaponFlags & 3) != 3) {
             return 0;
         }
         break;
-    case 0x8F:
+    case COLLECTABLE_AMMO_CRATE:
         if ((gPlayerInventoryTable[gCurrentPlayerIndex].kong[gPlayerCharacterId[gCurrentPlayerIndex]].weaponFlags & 1) == 0) {
             return 0;
         }
         break;
-    case 0x98:
+    case COLLECTABLE_CAMERA_FILM:
         playerState = gPlayerSlots[gCurrentPlayerIndex].actor->customState;
         if ((playerState->stateFlags2 & 1) == 0) {
             return 0;
         }
         break;
-    case 0x8E:
+    case COLLECTABLE_ABILITY_ENERGY:
         playerState = gPlayerSlots[gCurrentPlayerIndex].actor->customState;
         if ((playerState->stateFlags2 & 2) == 0) {
             return 0;
         }
         break;
-    case 0x90:
+    case COLLECTABLE_BANANA_MEDAL:
         slot = &gModelSlots[hashTableLookup(modelSlot)];
         if (slot->csState->alpha != 0xFF) {
             return 0;
@@ -929,19 +929,19 @@ s32 gridCheckNodeCondition(s16 modelSlot, u8 playerIndex, u16 modelType) {
         break;
     }
     flags = gModelSlots[hashTableLookup(modelSlot)].flags;
-    if ((flags & 8) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 2)) {
+    if ((flags & 8) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY)) {
         return 0;
     }
-    if ((flags & 2) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 3)) {
+    if ((flags & 2) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY)) {
         return 0;
     }
-    if ((flags & 4) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 5)) {
+    if ((flags & 4) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY)) {
         return 0;
     }
-    if ((flags & 0x10) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 4)) {
+    if ((flags & 0x10) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY)) {
         return 0;
     }
-    if ((flags & 1) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != 6)) {
+    if ((flags & 1) && (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY)) {
         return 0;
     }
     return 1;
@@ -1017,10 +1017,10 @@ void gridUpdatePlayerNodes(u8 playerIndex) {
                         slotQueueUpdate(gridResolveQueueSlot(slot, node->modelType, node->collisionOverride), 0, 0);
                     }
                     switch (node->modelType) {
-                    case 0xEC:
+                    case COLLECTABLE_MINIGAME_COIN:
                         effectSpawnRandomSpread(vx, vy, vz, 0.1f, 200.0f, 0xA);
                         break;
-                    case 0x18D:
+                    case COLLECTABLE_CROWN:
                         effectSpawnRandomSpread(vx, vy, vz, 0.3f, 20.0f, 0x14);
                         break;
                     }
@@ -1111,7 +1111,7 @@ void gridTickPlayers(void) {
         } else {
             ps->stateFlags2 &= ~2;
         }
-        if ((gPlayerSlots[i].actor->state != 0x36) && (gGridNodesFreed == 0)) {
+        if ((gPlayerSlots[i].actor->state != PLAYER_STATE_DEATH) && (gGridNodesFreed == 0)) {
             gridUpdatePlayerNodes(i);
         }
     }
@@ -1201,19 +1201,19 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                 if (gPlayerCount >= 2) {
                                     switch (actor->actorType) {
                                     case 0x7A:
-                                        playerStateHandleSoundEffects(0x1D2, playerIndex);
-                                        gridCollectItem(playerIndex, 0x1D2, 0);
+                                        playerStateHandleSoundEffects(COLLECTABLE_BATTLE_CROWN, playerIndex);
+                                        gridCollectItem(playerIndex, COLLECTABLE_BATTLE_CROWN, 0);
                                         break;
                                     case 0x79:
-                                        playerStateHandleSoundEffects(0x8E, playerIndex);
+                                        playerStateHandleSoundEffects(COLLECTABLE_ABILITY_ENERGY, playerIndex);
                                         playerState->pendingPickupEffect = 0;
                                         break;
                                     case 0x2F:
-                                        playerStateHandleSoundEffects(0x57, playerIndex);
-                                        gridCollectItem(playerIndex, 0x57, 0);
+                                        playerStateHandleSoundEffects(COLLECTABLE_HEALTH, playerIndex);
+                                        gridCollectItem(playerIndex, COLLECTABLE_HEALTH, 0);
                                         break;
                                     case 0x77:
-                                        playerStateHandleSoundEffects(0x1D0, playerIndex);
+                                        playerStateHandleSoundEffects(COLLECTABLE_STATUS_ATTACK, playerIndex);
                                         playerState->pendingPickupEffect = 1;
                                         break;
                                     case 0x78:
@@ -1221,7 +1221,7 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                         playerState->pendingPickupEffect = 2;
                                         break;
                                     case 0x33:
-                                        playerStateHandleSoundEffects(0x8F, playerIndex);
+                                        playerStateHandleSoundEffects(COLLECTABLE_AMMO_CRATE, playerIndex);
                                         if (mpIsMatchType(0) != 0) {
                                             ps = player->customState;
                                             if (ps->gunDrawn == 0) {
@@ -1231,19 +1231,19 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                         }
                                         break;
                                     case 0x34:
-                                        playerStateHandleSoundEffects(0x56, playerIndex);
+                                        playerStateHandleSoundEffects(COLLECTABLE_THROW_AMMO, playerIndex);
                                         playerState->pendingPickupEffect = 3;
                                         break;
                                     case 0x76:
-                                        playerStateHandleSoundEffects(0x1D1, playerIndex);
+                                        playerStateHandleSoundEffects(COLLECTABLE_RANDOM_EFFECT, playerIndex);
                                         playerState->pendingPickupEffect = 4;
                                         break;
                                     }
                                 } else {
                                     switch (actor->actorType) {
                                     case 0x2F:
-                                    case 0x48:
-                                    case 0x56:
+                                    case ACTOR_DK_KEY:
+                                    case ACTOR_CROWN:
                                         isGlobal = 1;
                                         break;
                                     default:
@@ -1277,84 +1277,84 @@ void playerStateHandleSoundEffects(s16 modelType, u8 playerIndex) {
     s32 callback;
 
     switch (modelType) {
-    case 0x8E:
+    case COLLECTABLE_ABILITY_ENERGY:
         sfxAllocateChannel(0x23, 1.0 - gAudioUnderwater * 0.3);
         break;
-    case 0x57:
+    case COLLECTABLE_HEALTH:
         sfxAllocateChannel(0x21, 1.0 - gAudioUnderwater * 0.3);
         break;
-    case 0x56:
+    case COLLECTABLE_THROW_AMMO:
         sfxPlayOnFreeSlot(0x147, 0x7FFF, 63.0f, 1.0f, 5, 0);
         break;
-    case 0x11:
-    case 0x8F:
+    case COLLECTABLE_HOMING_AMMO_CRATE:
+    case COLLECTABLE_AMMO_CRATE:
         sfxPlayOnFreeSlot(0x157, 0x7FFF, 63.0f, 1.0f, 5, 0);
         break;
-    case 0x98:
+    case COLLECTABLE_CAMERA_FILM:
         sfxPlayOnFreeSlot(0x263, 0x7FFF, 63.0f, 1.0f, 5, 0);
         break;
-    case 0xDD:
-    case 0xDE:
-    case 0xDF:
-    case 0xE0:
-    case 0xE1:
+    case COLLECTABLE_KONG_ITEM_TINY:
+    case COLLECTABLE_KONG_ITEM_DK:
+    case COLLECTABLE_KONG_ITEM_CHUNKY:
+    case COLLECTABLE_KONG_ITEM_DIDDY:
+    case COLLECTABLE_KONG_ITEM_LANKY:
         sfxAllocateChannel(0x45, 1.0f);
         break;
-    case 0x90:
+    case COLLECTABLE_BANANA_MEDAL:
         sfxAllocateChannel(0x12, 1.0f);
         effectShowBananaMedalIcon();
         y = gPrimaryPlayerActor->y;
-        if (((y - gPrimaryPlayerActor->floorY) < 100.0f) && (gPrimaryPlayerActor->state != 0x63) && (!(gPrimaryPlayerActor->contactFlags & 4) || !((gPrimaryPlayerActor->waterY - y) > 20.0f))) {
+        if (((y - gPrimaryPlayerActor->floorY) < 100.0f) && (gPrimaryPlayerActor->state != PLAYER_STATE_THRUST_FLIGHT) && (!(gPrimaryPlayerActor->contactFlags & 4) || !((gPrimaryPlayerActor->waterY - y) > 20.0f))) {
             playerStateQueueCallback(0x29, NULL, gActivePlayerState->playerIndex);
         }
         break;
-    case 0x74:
-    case 0x288:
+    case COLLECTABLE_GOLDEN_BANANA:
+    case COLLECTABLE_GOLDEN_BANANA_ALT:
         sfxAllocateChannel(0x12, 1.0f);
         y = gPrimaryPlayerActor->y;
-        if (((y - gPrimaryPlayerActor->floorY) < 100.0f) && (gPrimaryPlayerActor->state != 0x63) && (!(gPrimaryPlayerActor->contactFlags & 4) || !((gPrimaryPlayerActor->waterY - y) > 20.0f))) {
+        if (((y - gPrimaryPlayerActor->floorY) < 100.0f) && (gPrimaryPlayerActor->state != PLAYER_STATE_THRUST_FLIGHT) && (!(gPrimaryPlayerActor->contactFlags & 4) || !((gPrimaryPlayerActor->waterY - y) > 20.0f))) {
             playerStateQueueCallback(0x29, NULL, gActivePlayerState->playerIndex);
         }
         break;
-    case 0xA:
-    case 0xD:
-    case 0x16:
-    case 0x1E:
-    case 0x1F:
+    case COLLECTABLE_BANANA_DIDDY:
+    case COLLECTABLE_BANANA_DK:
+    case COLLECTABLE_BANANA_TINY:
+    case COLLECTABLE_BANANA_LANKY:
+    case COLLECTABLE_BANANA_CHUNKY:
     case 0x1CF:
-    case 0x1D0:
+    case COLLECTABLE_STATUS_ATTACK:
         sfxPlayOnFreeSlot(0x2A0, 0x7FFF, 63.0f, 1.0f, 5, 0);
         break;
-    case 0x1C:
-    case 0x1D:
-    case 0x23:
-    case 0x24:
-    case 0x27:
+    case COLLECTABLE_COIN_TINY:
+    case COLLECTABLE_COIN_DK:
+    case COLLECTABLE_COIN_LANKY:
+    case COLLECTABLE_COIN_DIDDY:
+    case COLLECTABLE_COIN_CHUNKY:
         sfxAllocateChannel(0x17, 1.0 - gAudioUnderwater * 0.3);
         break;
-    case 0x2B:
+    case COLLECTABLE_BANANA_BUNCH_DK:
         break;
-    case 0xB7:
+    case COLLECTABLE_COINS_ALL_KONGS:
         sfxAllocateChannel(0x91, 1.0 - gAudioUnderwater * 0.3);
         break;
-    case 0xEC:
-    case 0x1D2:
+    case COLLECTABLE_MINIGAME_COIN:
+    case COLLECTABLE_BATTLE_CROWN:
         sfxAllocateChannel(0x20, 1.0 - gAudioUnderwater * 0.3);
         break;
     case 0x13C:
         sfxAllocateChannel(0x12, 1.0f);
         callback = 0x41;
-        if (gCurrentMap == 0x11) {
+        if (gCurrentMap == MAP_HIDEOUT_HELM) {
             callback = 0x29;
         }
         playerStateQueueCallback(callback, NULL, gActivePlayerState->playerIndex);
         break;
-    case 0x18D:
+    case COLLECTABLE_CROWN:
         sfxAllocateChannel(0x12, 1.0f);
         playerStateQueueCallback(0x42, NULL, gActivePlayerState->playerIndex);
         effectShowCrownIcon();
         break;
-    case 0x1D1:
+    case COLLECTABLE_RANDOM_EFFECT:
         sfxPlayOnFreeSlot(0xAE, 0x7FFF, 63.0f, 1.0f, 5, 0);
         break;
     }

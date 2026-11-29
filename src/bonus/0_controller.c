@@ -125,9 +125,9 @@ void bonusControllerUpdate(void) {
         hasMessage = 0;
         currentActorClearFlag();
         gBehaviourAnimState->flags |= 0x80;
-        slotQueueSetDisplayMode(2, 0, 1);
-        slotQueueSetDisplayMode(5, 0, 1);
-        slotQueueSetDisplayMode(4, 0, 2);
+        slotQueueSetDisplayMode(SLOT_AMMO, 0, SLOT_DISPLAY_INFINITE);
+        slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
+        slotQueueSetDisplayMode(SLOT_THROW_AMMO, 0, SLOT_DISPLAY_UNAVAILABLE);
         gCurrentActor->state = 0;
         hudSpawnCountdownTimer(0xDC, 0x2A, gBehaviourExtraState->timeLimit);
         switch (challengeType) {
@@ -183,7 +183,7 @@ tail:
     }
     if (gCurrentActor->state == 0) {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-            if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+            if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                 endOnTrigger = 1;
                 triggerKind = gActorGlobalState.volumeTriggerQueueId[i][1]; // low byte of the record's second s16 (1295B0 reads the same word as the actor state)
                 switch (challengeType) {
@@ -211,11 +211,11 @@ tail:
                     }
                     break;
                 case BONUS_COLLECT_COINS:
-                    if (slotQueueGetValue(0xB, 0) < targetCount) {
+                    if (slotQueueGetValue(SLOT_MINIGAME_COINS, 0) < targetCount) {
                         if (counter->countLeft >= 2) {
                             messageText = textTableGetString(0x1A, 0x11, 1);
                             msgBufCount = heapAlloc(strlen(messageText) + 5);
-                            _sprintf(msgBufCount, "%d %s", targetCount - slotQueueGetValue(0xB, 0), messageText);
+                            _sprintf(msgBufCount, "%d %s", targetCount - slotQueueGetValue(SLOT_MINIGAME_COINS, 0), messageText);
                         } else {
                             msgBufCount = textTableGetString(0x1A, 0x12, 1);
                         }
@@ -312,7 +312,7 @@ render:
     case 0:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
-            if (gPreviousMap == 0x11) {
+            if (gPreviousMap == MAP_HIDEOUT_HELM) {
                 resQueueSetValue(2);
             }
             resQueueAttachActor(gCurrentActor, 0, sBonusChallengeResources[challengeType]);
@@ -424,25 +424,25 @@ Gfx *bonusSetupHudGdl(Gfx *gdl, u8 unused) {
 
 s32 bonusGetSoundForMap(void) {
     switch (gCurrentMap) {
-    case 0x35:
+    case MAP_BEAVER_BRAWL:
         return 0x261;
-    case 0x49:
+    case MAP_KRITTER_KARNAGE:
         return 0x262;
-    case 0x9B:
+    case MAP_ARENA_AMBUSH:
         return 0x263;
-    case 0x9C:
+    case MAP_MORE_KRITTER_KARNAGE:
         return 0x264;
-    case 0x9F:
+    case MAP_KAMIKAZE_KREMLINGS:
         return 0x265;
-    case 0x9D:
+    case MAP_FOREST_FRACAS:
         return 0x266;
-    case 0x9E:
+    case MAP_BISH_BASH_BRAWL:
         return 0x267;
-    case 0xA0:
+    case MAP_PLINTH_PANIC:
         return 0x268;
-    case 0xA1:
+    case MAP_PINNACLE_PALAVER:
         return 0x269;
-    case 0xA2:
+    case MAP_SHOCKWAVE_SHOWDOWN:
         return 0x26A;
     default:
         return -1;

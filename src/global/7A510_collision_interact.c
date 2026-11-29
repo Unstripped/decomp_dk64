@@ -1013,7 +1013,7 @@ void actorCollisionUpdateNodeFlags(Actor *actor, u8 flagIndex) {
 
 extern s32 gCurrentMap;
 void actorCollisionOverrideNodeFlagSet(Actor *actor, u8 *outFlagIndex) {
-    if ((gCurrentMap == 0x53) && (actor->actorType == 6) && (actor->state == 0x1E)) {
+    if ((gCurrentMap == MAP_FUNGI_FOREST_BOSS) && (actor->actorType == ACTOR_PLAYER_CHUNKY) && (actor->state == 0x1E)) {
         *outFlagIndex = 0x15;
     }
 }

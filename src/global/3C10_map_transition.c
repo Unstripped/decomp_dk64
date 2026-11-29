@@ -42,7 +42,7 @@ typedef struct {
 
 /* Extern variables */
 extern u8 gGameMode;
-extern u8 gNextGameMode;
+extern u8 gTransitionPhase;
 extern s32 gInitialMap;
 extern s32 gInitialExit;
 u8 gMapHubWorldIndex[224] = {
@@ -494,7 +494,7 @@ void mapExecuteVoidTransition(void) {
     s32 targetMap;
     s32 exitIndex;
 
-    if (gCurrentMap != 0x22) {
+    if (gCurrentMap != MAP_DK_ISLES) {
         mapSlotArrayResetAll();
         targetMap = gWorldLobbyMaps[mapGetHubWorldIndex(gCurrentWorldId, 0)];
         exitIndex = 1;
@@ -508,7 +508,7 @@ void mapExecuteVoidTransition(void) {
 
 void mapRequestTransition(s32 map, s32 exitIndex) {
     gridFreeAllActiveNodes();
-    if ((gGameMode == 6) || (menuIsTransitionActive() == 0)) {
+    if ((gGameMode == GAME_MODE_TRANSITION) || (menuIsTransitionActive() == 0)) {
         menuCheckCutsceneTransition(&map, &exitIndex);
         if (map != -1) {
             if (gPlayerCharacterId[0] >= 6) {
@@ -521,7 +521,7 @@ void mapRequestTransition(s32 map, s32 exitIndex) {
             gMapLoadCountdown = 3;
             screenApplyTransitionFadeType();
             gScreenFadeRate = 1.0f;
-            if ((gNextGameMode != 1) && (gTransitionFadeType == 1) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != 0x4C)) {
+            if ((gTransitionPhase != TRANSITION_PHASE_OUT) && (gTransitionFadeType == 1) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != 0x4C)) {
                 sfxAllocateChannel(0x2C, 1.0f);
             }
             flagTempsPruneUnloadedMaps();
@@ -585,7 +585,7 @@ void mapSpawnPendingPickups(void) {
 
     if (gPendingLoadSpawnCount != 0) {
         camStartPath(gPrimaryPlayerActor, 2, 5);
-        slotQueueUpdate(1, 0, 0);
+        slotQueueUpdate(SLOT_COINS, 0, 0);
         for (i = 0; i < gPendingLoadSpawnCount; i++) {
             dist = (i * 2) + 30;
             spawnX = gPrimaryPlayerActor->x - mathSinF(gPrimaryPlayerActor->yaw) * dist;
@@ -632,13 +632,13 @@ void mapTransitionToPreviousOrExit(void) {
         mapSlotFree(gCurrentMap);
         mapRequestTransition(targetMap, exitIndex);
     } else if (menuIsTransitionTypeD() != 0) {
-        mapRequestTransition(0xF, 0);
+        mapRequestTransition(MAP_SNIDES_HQ, 0);
     }
 }
 
 void mapTransitionToMenuOrPrevious(void) {
     if (menuIsTransitionTypeC() != 0) {
-        mapRequestTransition(0x50, 0);
+        mapRequestTransition(MAP_MAIN_MENU, 0);
     } else {
         mapTransitionToPreviousOrExit();
     }

@@ -372,7 +372,7 @@ void gfxGetBackgroundTint(s16 yPos, u8 *outR, u8 *outG, u8 *outB) {
     f32 t;
 
     switch (gCurrentMap) {
-        case 0xE:
+        case MAP_ANGRY_AZTEC_RACE:
             idx = 0;
             while (yPos < gTintKeyframes[idx + 1].pos) {
                 idx++;
@@ -584,12 +584,12 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         dl = gfxClearScreenSetViewportScissor(dl);
     }
     switch (gCurrentMap) {
-    case 0x53:
-    case 0x9A:
-    case 0xC5:
+    case MAP_FUNGI_FOREST_BOSS:
+    case MAP_FRANTIC_FACTORY_BOSS:
+    case MAP_ANGRY_AZTEC_BOSS:
     case 0xC6:
         return dl;
-    case 0xE:
+    case MAP_ANGRY_AZTEC_RACE:
         dl = gfxDrawRotatedTiledBackground(dl, rotX, rotY, 0x2D, 320.0f, 240.0f);
         break;
     case 0x3:
@@ -608,7 +608,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
     case 0x80:
         dl = gfxDrawRotatedTiledBackground(dl, rotX, rotY, 0x2E, 320.0f, 240.0f);
         break;
-    case 0x26:
+    case MAP_ANGRY_AZTEC:
         switch (gPlayerSlots->camChunk) {
         case 0:
         case 1:
@@ -624,12 +624,12 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
             break;
         }
         break;
-    case 0x1E:
+    case MAP_GLOOMY_GALLEON:
         if (((gPlayerSlots->camChunk != 7) && (gPlayerSlots->camChunk != 6) && (gPlayerSlots->camChunk != 8) && (gPlayerSlots->camChunk != 0)) || (gViewProbeHitsFarPlane != 0)) {
             dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, ((gPrimaryPlayerActor->chunkIndex == 9) || (gPrimaryPlayerActor->chunkIndex == 0xB) || (gPrimaryPlayerActor->chunkIndex == 3)) ? 1 : 0, 9, 0.0f);
         }
         break;
-    case 0x27:
+    case MAP_GLOOMY_GALLEON_RACE:
         lensFlareAddFromAngle(0xBB8, 0x2328, 0);
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, 0, -1, 0.0f);
         break;
@@ -639,7 +639,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
     case 0xB0:
         dl = gfxClearScreenSetViewportScissor(dl);
         break;
-    case 0x7:
+    case MAP_JUNGLE_JAPES:
         switch (gPlayerSlots->camChunk) {
         case 8:
         case 9:
@@ -658,10 +658,10 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
             break;
         }
         break;
-    case 0x8:
+    case MAP_JUNGLE_JAPES_BOSS:
         dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 3, 3, 1, -1, 0.0f), 0, 0x7D00, 0);
         break;
-    case 0x30:
+    case MAP_FUNGI_FOREST:
         if ((gPlayerSlots->camChunk >= 0xC) && (gPlayerSlots->camChunk < 0x12)) {
             dl = gfxClearScreenSetViewportScissor(dl);
         } else {
@@ -669,10 +669,10 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
             dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 2, 2, 1, -1, 0.0f), 0, 0x5DC0, 1);
         }
         break;
-    case 0x37:
+    case MAP_FUNGI_FOREST_MINECART:
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 1, 1, 1, -1, 0.0f);
         break;
-    case 0x22:
+    case MAP_DK_ISLES:
         if (camIsCutsceneActive() != 0) {
             x = gPlayerSlots->camX;
             z = gPlayerSlots->camZ;
@@ -697,10 +697,10 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 5, 1, -1, 0.0f);
         break;
-    case 0x6F:
+    case MAP_GLOOMY_GALLEON_BOSS:
         dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, 1, -1, 0.0f), 0xC8, 0x4268, 0);
         break;
-    case 0x57:
+    case MAP_CREEPY_CASTLE:
         dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, 1, -1, 0.0f), 0x3E8, 0x2EE0, 0);
         break;
     case 0xD5:
@@ -713,7 +713,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
     case 0x36:
         gDPSetFillColor(dl++, 0xFFC1FFC1);
         goto fill;
-    case 0x50:
+    case MAP_MAIN_MENU:
         lensFlareAddFromAngle(0x8FC, 0x1388, 1);
         dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 7, 6, 0, -1, gBackgroundBlend), 0xC8, 0x2EE0, 2);
         break;
@@ -736,7 +736,7 @@ Gfx *gfxDrawPlayerViewBackground(Gfx *glist, s16 player) {
     s32 clearView;
 
     if ((gPlayerCount >= 2) || !(gGlobalPauseFlags & 0x10)) {
-        if (gCurrentMap == 0x50) {
+        if (gCurrentMap == MAP_MAIN_MENU) {
             glist = gfxBuildScrollingBackground(glist);
         } else {
             clearView = !(gGlobalPauseFlags & 2);

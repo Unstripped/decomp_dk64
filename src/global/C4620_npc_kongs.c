@@ -220,7 +220,7 @@ void actorScriptedCommandUpdate(void) {
         }
         gCurrentActor->accelY = gDefaultActorGravity;
     }
-    if (gGameMode != 1 && gCurrentMap != 0x4C && gCurrentActor->actorType != 0xFE) {
+    if (gGameMode != GAME_MODE_CAM_PATH && gCurrentMap != 0x4C && gCurrentActor->actorType != 0xFE) {
         gCurrentActor->flags &= ~0x10000000;
         return;
     }
@@ -228,7 +228,7 @@ void actorScriptedCommandUpdate(void) {
         lightUpdateFromActorLighting(&gCurrentActor->tintR, &gCurrentActor->tintG, &gCurrentActor->tintB);
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-        if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+        if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             cmd = (ScriptCommand *)gActorGlobalState.volumeTriggerQueueId[i];
             switch (cmd->opcode) {
                 case SCRIPT_CMD_SET_PARTICLE_SPRITE:
@@ -840,7 +840,7 @@ void actorNpcSleepWakePatrolUpdate(void) {
                     gCurrentActor->subState = 4;
                 }
                 break;
-            case 0x26:
+            case MAP_ANGRY_AZTEC:
                 animSetFrameAndSubframe(gCurrentActor, 0, 0, 0);
                 gCurrentActor->state = 5;
                 gCurrentActor->subState = 0;
@@ -942,7 +942,7 @@ void actorNpcSealUpdate(void) {
         }
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
-        if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
+        if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             actorScriptStart(gCurrentActor, 0x2A3);
             gCurrentActor->state = 0x27;
             gCurrentActor->subState = 0;
@@ -986,12 +986,12 @@ void actorNpcSealUpdate(void) {
                     if (actorIsTargetWithinDistance(0xC8) != 0) {
                         gCurrentActor->subState++;
                         if (flagGet(0xC1, 0) != 0) {
-                            if (gPlayerCharacterId[0] == 0 && flagGet(0xA5, 0) == 0) {
+                            if (gPlayerCharacterId[0] == CHARACTER_DONKEY && flagGet(0xA5, 0) == 0) {
                                 resQueueAttachActor(gCurrentActor, 0x1C, 2);
-                            } else if (gPlayerCharacterId[0] != 0) {
+                            } else if (gPlayerCharacterId[0] != CHARACTER_DONKEY) {
                                 resQueueAttachActor(gCurrentActor, 0x1C, 0);
                             }
-                        } else if (gPlayerCharacterId[0] == 0) {
+                        } else if (gPlayerCharacterId[0] == CHARACTER_DONKEY) {
                             camStartPath(gCurrentActor, 0x1E, 1);
                             resQueueSetValue(1);
                             resQueueAttachActor(gCurrentActor, 0x1C, 1);

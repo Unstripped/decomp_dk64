@@ -26,7 +26,7 @@ void mapUpdateFogDistance(f32 *pDist, s16 characterId) {
     f32 val;
     s16 i;
 
-    if (gCurrentMap == 0x57) {
+    if (gCurrentMap == MAP_CREEPY_CASTLE) {
         if (camIsFollowingActive()) {
             target = 2200.0f;
         } else {

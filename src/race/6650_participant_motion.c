@@ -226,7 +226,7 @@ void raceParticipantMotionUpdate(void) {
         case 1:
             if (racerState->statusStep == 0) {
                 racerState->statusStep++;
-                slotQueueUpdate(0xB, 1, 0);
+                slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             }
         case 0:
         case 2:
@@ -238,7 +238,7 @@ void raceParticipantMotionUpdate(void) {
         case 5:
             if (racerState->statusStep == 0) {
                 racerState->statusStep++;
-                slotQueueCancel(0xB, 0);
+                slotQueueCancel(SLOT_MINIGAME_COINS, 0);
                 gCurrentActor->flags &= ~4;
                 gCurrentActor->speedXZ = 0.0f;
                 for (i = 0; i < 2; i++) {

@@ -412,11 +412,11 @@ void textBoxUpdatePosition(Actor *actor, ResQueueActorState *state, f32 step) {
     nodeIndex = 0;
     switch (state->key->actorType) {
     case 0x22:
-    case 0x2E:
+    case ACTOR_SNAKE_BONUS_BARREL_GUN:
     case 0x7C:
     case 0x7D:
-    case 0x7E:
-    case 0x7F:
+    case ACTOR_FLY_SWATTER:
+    case ACTOR_BONUS_SPOT_LIGHT:
     case 0xDA:
     case 0x100:
         state->anchorFixed = 1;

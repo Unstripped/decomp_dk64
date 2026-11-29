@@ -54,7 +54,7 @@ void bossKRoolChunkySetupFight(BossScriptState *unused) {
 void bossKRoolChunkyResetPhase(BossScriptState *scriptState) {
     bossSetCannonsVisible(0);
     gActivePlayerState->stateFlags2 = 0;
-    if (gPrimaryPlayerActor->state != 0x36) {
+    if (gPrimaryPlayerActor->state != PLAYER_STATE_DEATH) {
         playerResumeLocomotion(gPrimaryPlayerActor);
     }
     camReturnToFollow(gCamActor, gPrimaryPlayerActor);

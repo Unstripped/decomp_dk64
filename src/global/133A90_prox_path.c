@@ -221,7 +221,7 @@ void proxPathAttachNearestToPlayer(Actor *playerActor, u8 playerIndex, u8 allowB
     f32 dist;
 
     state = playerActor->customState;
-    isPlayer = playerActor->actorType == 6;
+    isPlayer = playerActor->actorType == ACTOR_PLAYER_CHUNKY;
     node = gProxPathList;
     bestDist = 9999.0f;
     best = NULL;
@@ -319,7 +319,7 @@ s32 proxPathFindNearestSegment(Actor *actor, ProxPath *path, f32 *outDist, u8 *o
 
     ret = 0;
     best = 999999.0f;
-    if (actor->state == 0x5A || actor->state == 0x58) {
+    if (actor->state == PLAYER_STATE_MAP_PATH_JUMP_OFF || actor->state == PLAYER_STATE_SWING_LEAP) {
         r2 = path->actionDist * path->actionDist;
     } else {
         r2 = path->detachDist * path->detachDist;
@@ -566,8 +566,8 @@ void proxPathFollowerStep(Actor **pActor) {
         state->pathYawMax = 0xFFF;
         if (gCurrentActor->contactFlags & 0x40) {
             switch (actor->actorType) {
-            case 2:
-            case 5:
+            case ACTOR_PLAYER_DONKEY:
+            case ACTOR_PLAYER_TINY:
                 nodeId = 0xF;
                 break;
             default:

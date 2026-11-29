@@ -128,12 +128,12 @@ f32 gHiliteKeyDirZ = 1.0f;
 f32 gHiliteFillDirX = 1.0f;
 f32 gHiliteFillDirY = 1.0f;
 f32 gHiliteFillDirZ = 1.0f;
-s32 gInitialMap = 0x28;
+s32 gInitialMap = MAP_STARTUP;
 s32 gInitialExit = 0;
 u8 gGameMode = 0;
 u8 gGameModeLastFrame = 0;
 u8 gPrevGameMode = 0;
-u8 gNextGameMode = 0;
+u8 gTransitionPhase = 0;
 u8 gGfxBufferIndex = 0;
 s8 D_80744500 = 0;
 s8 gMapLoadPauseFrames = 0;
@@ -293,15 +293,15 @@ void viModeSetup(u8 overlaySlot) {
     overlayId = 1;
     overlayParam = 0;
     mapApplyLevelFlags(gCurrentLevelIndex);
-    if (gCurrentMap == 0x28) {
+    if (gCurrentMap == MAP_STARTUP) {
         gHiResScale = 2;
     } else {
         gHiResScale = 1;
     }
     switch (gGameMode) {
-    case 3:
+    case GAME_MODE_ARCADE:
         overlayId = 9;
-    case 4:
+    case GAME_MODE_JETPAC:
         if (overlayId == 1) {
             overlayId = 10;
         }
@@ -432,19 +432,19 @@ void mainThreadLoop(void *arg) {
         }
         if ((gScreenRenderFlags & 1) && gMapLoadCountdown == 0) {
             mapLoadLevel();
-            if (gNextGameMode == 2) {
+            if (gTransitionPhase == TRANSITION_PHASE_IN) {
                 gGlobalPauseFlags |= 0x200;
                 gMapLoadPauseFrames = 8;
             }
         }
         switch (gGameMode) {
-            case 6:
+            case GAME_MODE_TRANSITION:
                 transitionRunFrame(gInitialMap, gInitialExit);
                 break;
-            case 3:
+            case GAME_MODE_ARCADE:
                 func_80024000();
                 break;
-            case 4:
+            case GAME_MODE_JETPAC:
                 func_80024000();
                 break;
             case 5:
@@ -460,7 +460,7 @@ void mainThreadLoop(void *arg) {
             schedWaitGfxTask(0x929);
         }
         frameTimingUpdate();
-        if (gGameMode == 0 || gGameMode == 1 || gGameMode == 7) {
+        if (gGameMode == GAME_MODE_PLAY || gGameMode == GAME_MODE_CAM_PATH || gGameMode == 7) {
             mapSearchTableUpdateVisibility();
             playerViewUpdateDepthProbes();
         }
@@ -541,7 +541,7 @@ void gfxSubmitFrame(void) {
     } else {
         glist = screenFadeUpdate(glist, gTransitionFadeType);
     }
-    if (gGfxSubListEnabled != 0 && gGameMode != 6) {
+    if (gGfxSubListEnabled != 0 && gGameMode != GAME_MODE_TRANSITION) {
         gfxEndDisplayList(glist, gGfxBufferIndex, &gGfxListCommandCount, 0);
         gfxEndSubDisplayList(gfxEnd, gGfxCurrentFrameBuffer, &gGfxSubListCommandCount, 1);
     } else {
@@ -555,7 +555,7 @@ extern Actor *gSpawnedActor;
 s32 pauseStateUpdate(void) {
     Actor *actor;
 
-    if ((gCurrentMap == 0x50) || (menuIsTransitionType8() == 0 && menuIsTransitionType6() == 0 && menuIsTransitionTypeC() == 0 && menuIsTransitionTypeD() == 0)) {
+    if ((gCurrentMap == MAP_MAIN_MENU) || (menuIsTransitionType8() == 0 && menuIsTransitionType6() == 0 && menuIsTransitionTypeC() == 0 && menuIsTransitionTypeD() == 0)) {
         gGlobalPauseFlags &= ~1;
     }
     if (gGlobalPauseFlags & 2) {
@@ -757,7 +757,7 @@ void gfxBuildFrameDisplayLists(FrameMatrices *frameGfx, Gfx **outGlist, Gfx **ou
     }
     glist = gfxPassThrough(screenWipeDraw(renderCallbacksExecute(glist, 1)));
 
-    if ((gCurrentMap == 0x4C) || (gCurrentMap == 0x50) || ((menuIsTransitionTypeAOrE() != 0) && (gCurrentMap != 0xD0))) {
+    if ((gCurrentMap == 0x4C) || (gCurrentMap == MAP_MAIN_MENU) || ((menuIsTransitionTypeAOrE() != 0) && (gCurrentMap != 0xD0))) {
         gScreenRenderFlags &= ~0x10;
         gLetterboxRetractTimer = 0;
     }
@@ -950,8 +950,8 @@ void mapLoadLevel(void) {
     texCacheReset();
     gScreenRenderFlags &= ~0x30;
     effectSpritePoolReset();
-    if (gGameMode == 1) {
-        gGameMode = 0;
+    if (gGameMode == GAME_MODE_CAM_PATH) {
+        gGameMode = GAME_MODE_PLAY;
     }
     gMapLoadFrame = gFrameCounter;
     D_80744500 = 0;
@@ -959,7 +959,7 @@ void mapLoadLevel(void) {
 
     gCurrentMap = gInitialMap;
     activeMap = gCurrentMap;
-    if (gCurrentMap != 0x50) {
+    if (gCurrentMap != MAP_MAIN_MENU) {
         if (gCurrentMap != 0x51) {
             gGlobalPauseFlags |= 0x30030;
         } else {
@@ -968,12 +968,12 @@ void mapLoadLevel(void) {
     } else {
         gGlobalPauseFlags &= ~0x10030;
     }
-    if (activeMap == 2) {
-        gGameMode = 3;
-    } else if (activeMap == 9) {
-        gGameMode = 4;
+    if (activeMap == MAP_ARCADE) {
+        gGameMode = GAME_MODE_ARCADE;
+    } else if (activeMap == MAP_JETPAC) {
+        gGameMode = GAME_MODE_JETPAC;
     } else {
-        gGameMode = 0;
+        gGameMode = GAME_MODE_PLAY;
     }
     viModeSetup(1);
     if ((gActivePlayerCount >= 2) && !(gGlobalOverlayFlags & 0x04000000)) {
@@ -982,12 +982,12 @@ void mapLoadLevel(void) {
     playerSetupViewports();
     playerSetLargeModeScale(0.0f);
     gfxAllocateBuffers(gActivePlayerCount);
-    if (gCurrentMap != 0xB8) {
-        if (gCurrentMap == 0xBF) {
-            gPlayerCharacterId[0] = 6;
+    if (gCurrentMap != MAP_ENGUARDE_BONUS) {
+        if (gCurrentMap == MAP_RAMBI_BONUS) {
+            gPlayerCharacterId[0] = CHARACTER_RAMBI;
         }
     } else {
-        gPlayerCharacterId[0] = 7;
+        gPlayerCharacterId[0] = CHARACTER_ENGUARDE;
     }
     gSavedMapModelData = NULL;
     assetInitTables();
@@ -995,7 +995,7 @@ void mapLoadLevel(void) {
     gfxResourceListReset();
     vtxGradientSetColorA(0xFF, 0xFF, 0xFF);
     vtxGradientSetColorB(0xFF, 0xFF, 0xFF);
-    if (gGameMode == 0) {
+    if (gGameMode == GAME_MODE_PLAY) {
         gZbufferDistanceTable = assetLoad(0x13, 0, 1, 1);
         gfxBackgroundReset();
         commandStateInit();
@@ -1051,7 +1051,7 @@ void mapLoadLevel(void) {
         assetRefBstRebalanceAll();
         gModelSlotAppendBlocked = 0;
         if ((transitionGetState() == 0) && (gGameMode != 2)) {
-            if ((gCurrentMap == 0x11) && (flagGet(0x302, 0) != 0)) {
+            if ((gCurrentMap == MAP_HIDEOUT_HELM) && (flagGet(0x302, 0) != 0)) {
                 sfxAllocateChannel(0x74, 1.0f);
             } else {
                 songId = gMapAudioTable[gCurrentMap].songId;
@@ -1062,7 +1062,7 @@ void mapLoadLevel(void) {
                 sfxAllocateChannel(songId, audioVolume);
             }
         }
-        if ((gCurrentMap == 0x22) || (gCurrentMap == 0xB8)) {
+        if ((gCurrentMap == MAP_DK_ISLES) || (gCurrentMap == MAP_ENGUARDE_BONUS)) {
             sfxAllocateChannel(0x60, 1.0f);
         }
         seqSetChannelVolumeScale(0, 1.0f);
@@ -1077,7 +1077,7 @@ void mapLoadLevel(void) {
     gScreenFadeProgress = 31.0f;
     gScreenRenderFlags |= 4;
     gScreenFadeRate = -1.0f;
-    if ((gNextGameMode != 2) && (gTransitionFadeType == 1)) {
+    if ((gTransitionPhase != TRANSITION_PHASE_IN) && (gTransitionFadeType == 1)) {
         sfxAllocateChannel(0x2B, 1.0f);
     }
     underwaterTintReset();

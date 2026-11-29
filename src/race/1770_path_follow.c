@@ -437,10 +437,10 @@ void raceVehicleBehaviorUpdate(void) {
     }
     if (participant->statusStep == 0) {
         if (participant->raceStatus == 1) {
-            slotQueueUpdate(0xB, 1, 0);
+            slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             participant->statusStep++;
         } else if (participant->raceStatus == 5) {
-            slotQueueCancel(0xB, 0);
+            slotQueueCancel(SLOT_MINIGAME_COINS, 0);
             participant->statusStep++;
         }
     }

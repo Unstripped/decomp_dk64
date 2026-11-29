@@ -287,7 +287,7 @@ Gfx *renderScrollingBackdropQuad(Gfx *glist, f32 *alpha) {
     gDPSetRenderMode(glist++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
-    if (gCurrentMap == 0x26) {
+    if (gCurrentMap == MAP_ANGRY_AZTEC) {
         gDPSetPrimColor(glist++, 0, 0, 0x8A, 0x52, 0x16, 200.0f * alphaVal);
     } else {
         gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 35.0f * alphaVal);
@@ -305,7 +305,7 @@ Gfx *renderScrollingBackdropQuad(Gfx *glist, f32 *alpha) {
     gDPPipeSync(glist++);
 
     switch (gCurrentMap) {
-    case 0x26: {
+    case MAP_ANGRY_AZTEC: {
         f64 step = scrollStep;
         gBackdropScrollT -= 2.0 * step;
         gBackdropScrollS -= 14.0 * step;

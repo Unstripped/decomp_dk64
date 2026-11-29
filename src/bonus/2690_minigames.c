@@ -472,7 +472,7 @@ void bonusTargetGameUpdate(void) {
     } else {
         switch (bonusExt->phase) {
         case -2:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 bonusExt->phase++;
                 hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 1);
@@ -613,7 +613,7 @@ void bonusTurtleTroubleGameUpdate(void) {
     } else {
         switch (bonusExt->phase) {
         case -2:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 bonusExt->phase++;
                 hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 2);
@@ -1071,7 +1071,7 @@ void bonusLightFlashGameUpdate(void) {
     } else {
         switch (bonusExt->phase) {
         case -2:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 bonusExt->phase++;
                 hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 9);
@@ -1130,7 +1130,7 @@ Gfx *bonusRenderMiniGameHud(Gfx *gdl, Actor *actor) {
     PathPanicGameState *pathPanic = ((BonusActorExt *)actor)->gameState;
     BugBashGameState *bugBash = actor->customState;
 
-    if (actor->actorType != 0x7E && actor->state == 0 && bonusExt->showCrosshair != 0) {
+    if (actor->actorType != ACTOR_FLY_SWATTER && actor->state == 0 && bonusExt->showCrosshair != 0) {
         gdl = bonusRenderCrosshair(gdl, actor);
     }
     gSPDisplayList(gdl++, D_1000118);
@@ -1150,7 +1150,7 @@ Gfx *bonusRenderMiniGameHud(Gfx *gdl, Actor *actor) {
             gdl = hudDrawRollingCounter(textDrawAnimated(gdl, pathPanic->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &pathPanic->shownCount, pathPanic->fairiesLeft, &pathPanic->rollTimer);
         }
         break;
-    case 0x7E:
+    case ACTOR_FLY_SWATTER:
         switch (actor->state) {
         case 7:
             break;
@@ -1427,7 +1427,7 @@ void bonusPerilPathPanicGameUpdate(void) {
     } else {
         switch (bonusExt->phase) {
         case -2:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 bonusExt->phase++;
                 hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 0xB);
@@ -1708,7 +1708,7 @@ void bonusBigBugBashGameUpdate(void) {
         }
         break;
     case 3:
-        if (gGameMode != 1) {
+        if (gGameMode != GAME_MODE_CAM_PATH) {
             gCurrentActor->state = 4;
             hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
             resQueueAttachActor(gCurrentActor, 0, 0xA);
@@ -2028,7 +2028,7 @@ void bonusSearchlightSeekGameUpdate(void) {
             }
             break;
         case 3:
-            if (gGameMode != 1) {
+            if (gGameMode != GAME_MODE_CAM_PATH) {
                 gCurrentActor->state = 4;
                 hudSpawnCountdownTimer(0xDC, 0x2A, subExt->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 0xC);

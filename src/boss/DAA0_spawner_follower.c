@@ -161,7 +161,7 @@ void bossSpawnerUpdate(void) {
                 gCurrentActor->state = 0;
                 camStartPath(0, 2, 1);
             } else {
-                mapRequestTransition(0x2A, 2);
+                mapRequestTransition(MAP_TROFF_N_SCOFF, 2);
                 gCurrentActor->state = 3;
             }
         }

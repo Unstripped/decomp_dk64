@@ -273,16 +273,16 @@ void playerKongStopAudioChannels(Actor *actor, u16 actorType) {
 
 void playerKongPlayHolsterSfx(Actor *actor) {
     switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
-    case 0:
+    case CHARACTER_DONKEY:
         sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xFF, 0x7F, 0x19);
         break;
-    case 1:
+    case CHARACTER_DIDDY:
         sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xC8, 0xA0, 5);
         break;
-    case 2:
+    case CHARACTER_LANKY:
         sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xFF, 0x7F, 5);
         break;
-    case 3:
+    case CHARACTER_TINY:
         sfxPlayFromActorWithAltitudeCheck(actor, 0x185, 0xFF, 0x7F, 0x19);
         break;
     default:
@@ -383,18 +383,18 @@ void playerKongDrawGun(Actor *actor) {
         extra = actor->customState;
         if (extra->gunDrawn == 0) {
             switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
-            case 0:
+            case CHARACTER_DONKEY:
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x186, 0xFF, 0x64, 0x19);
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xFF, 0x64, 0x19);
                 break;
-            case 1:
+            case CHARACTER_DIDDY:
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xC8, 0xBE, 5);
                 break;
-            case 2:
+            case CHARACTER_LANKY:
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x186, 0xFF, 0x7F, 0x19);
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x17C, 0xFF, 0xA0, 5);
                 break;
-            case 3:
+            case CHARACTER_TINY:
                 sfxPlayFromActorWithAltitudeCheck(actor, 0x185, 0xFF, 0x7F, 0x19);
                 break;
             default:
@@ -415,15 +415,15 @@ void playerKongClearFlagsByActorType(Actor *actor) {
     PlayerState *state = actor->customState;
 
     switch (actor->actorType) {
-    case 4:
-    case 0xC6:
+    case ACTOR_PLAYER_LANKY:
+    case ACTOR_NPC_LANKY:
         state->stateFlags &= ~0x100;
-    case 3:
-    case 5:
-    case 6:
-    case 0xC5:
-    case 0xC7:
-    case 0xC8:
+    case ACTOR_PLAYER_DIDDY:
+    case ACTOR_PLAYER_TINY:
+    case ACTOR_PLAYER_CHUNKY:
+    case ACTOR_NPC_DIDDY:
+    case ACTOR_NPC_TINY:
+    case ACTOR_NPC_CHUNKY:
         if (!(state->stateFlags & 0x40)) {
             controllerAnimFreeStateAsset(actor);
         }
@@ -434,8 +434,8 @@ void playerKongClearFlagsByActorType(Actor *actor) {
 
 void playerKongSpawnTransformationSmoke(Actor *actor) {
     switch (actor->actorType) {
-        case 2:
-        case 0xC4:
+        case ACTOR_PLAYER_DONKEY:
+        case ACTOR_NPC_DONKEY:
             playerKongHolsterGun(actor);
             actorSpawn(0xEF, 0xA6);
             actorCopyPoseAndScale(gSpawnedActor, actor, actor->sub4->scaleY * 1.25);
@@ -443,23 +443,23 @@ void playerKongSpawnTransformationSmoke(Actor *actor) {
             gSpawnedActor->roll = actor->roll;
             gSpawnedActor->flags |= 0x40000000;
             break;
-        case 3:
-        case 0xC5:
+        case ACTOR_PLAYER_DIDDY:
+        case ACTOR_NPC_DIDDY:
             playerKongHolsterGun(actor);
             controllerAnimLoadStateAsset(actor, 2);
             break;
-        case 4:
-        case 0xC6:
+        case ACTOR_PLAYER_LANKY:
+        case ACTOR_NPC_LANKY:
             playerKongHolsterGun(actor);
             controllerAnimLoadStateAsset(actor, 7);
             break;
-        case 5:
-        case 0xC7:
+        case ACTOR_PLAYER_TINY:
+        case ACTOR_NPC_TINY:
             playerKongHolsterGun(actor);
             controllerAnimLoadStateAsset(actor, 0xA);
             break;
-        case 6:
-        case 0xC8:
+        case ACTOR_PLAYER_CHUNKY:
+        case ACTOR_NPC_CHUNKY:
             playerKongHolsterGun(actor);
             controllerAnimLoadStateAsset(actor, 0xD);
             break;
@@ -471,7 +471,7 @@ extern s32 gGlobalCutsceneFlags;
 void playerTransformAnimalStartSfx(Actor *actor) {
     PlayerState *extra = actor->customState;
 
-    if (actor->actorType == 6) {
+    if (actor->actorType == ACTOR_PLAYER_CHUNKY) {
         controllerAnimLoadStateAsset(actor, 0x10);
         sfxPlayAtPositionPooled(actor->x, actor->y, actor->z, 0x2E2, 0xFF, 0xA0, 0, 0x32, 0.0f, 0);
         if (!(gGlobalCutsceneFlags & 2)) {
@@ -484,7 +484,7 @@ void playerTransformAnimalStartSfx(Actor *actor) {
 void playerTransformAnimalEndSfx(Actor *actor) {
     PlayerState *extra = actor->customState;
 
-    if (actor->actorType == 6) {
+    if (actor->actorType == ACTOR_PLAYER_CHUNKY) {
         controllerAnimFreeStateAsset(actor);
         sfxStopChannel(0x6C, 0);
     }
@@ -728,7 +728,7 @@ void playerWeaponAimTarget(Actor *actor, BoneRotation *slots, s32 *count) {
     s32 pad4[2];
 
     node = state->nodes;
-    active = playerWeaponCalculateTrajectory26(actor, state, 2);
+    active = playerWeaponCalculateTrajectory26(actor, state, ACTOR_PLAYER_DONKEY);
     angle0 = 0.0f;
     angle1 = 0.0f;
     index = *count;
@@ -739,7 +739,7 @@ void playerWeaponAimTarget(Actor *actor, BoneRotation *slots, s32 *count) {
     if (active == 0) {
         state->prevAngle = angle;
         state->prevY = posA[1];
-        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == 2)) {
+        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == ACTOR_PLAYER_DONKEY)) {
             state->holdTimer -= 1;
         }
     } else {
@@ -795,7 +795,7 @@ void playerWeaponSpawnProjectile(Actor *actor, BoneRotation *slots, s32 *count) 
     turnDelta = 0;
     kind = 0x16;
     cur = state;
-    active = playerWeaponCalculateTrajectory26(actor, state, 5);
+    active = playerWeaponCalculateTrajectory26(actor, state, ACTOR_PLAYER_TINY);
     value = -0x80;
     actorGetNodePos(actor, 0xD, &pos[0][0], &pos[0][1], &pos[0][2]);
     actorGetNodePos(actor, 0xE, &pos[1][0], &pos[1][1], &pos[1][2]);
@@ -805,7 +805,7 @@ void playerWeaponSpawnProjectile(Actor *actor, BoneRotation *slots, s32 *count) 
             cur[k].prevAngle = angle;
             cur[k].prevY = pos[k][1];
         }
-        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == 5)) {
+        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == ACTOR_PLAYER_TINY)) {
             state->holdTimer -= 1;
         }
     } else {
@@ -897,14 +897,14 @@ void kongChainUpdateDiddy(Actor *actor, BoneRotation *slots, s32 *count) {
     jitterScale = 0.0003f;
     gain = 1.0f;
     damping = 0.06f;
-    active = playerWeaponCalculateTrajectory26(actor, state, 3);
+    active = playerWeaponCalculateTrajectory26(actor, state, ACTOR_PLAYER_DIDDY);
     value = -0x80;
     actorGetNodePos(actor, 5, &x, &y, &z);
     if (active == 0) {
         state->prevAngle = actor->yaw;
         state->prevY = y;
         gDiddyChainJitterForce = 0.0f;
-        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == 3)) {
+        if ((state->holdTimer != 0) && (actor->flags & 0x100) && (state->kind == ACTOR_PLAYER_DIDDY)) {
             state->holdTimer -= 1;
         }
     } else {
@@ -919,7 +919,7 @@ void kongChainUpdateDiddy(Actor *actor, BoneRotation *slots, s32 *count) {
         state->prevAngle = actor->yaw;
         state->weight = state->weight + (target - state->weight) * 0.3;
         value = state->weight;
-        if (actor->state == 0x4F) {
+        if (actor->state == PLAYER_STATE_UNDERWATER_SWIM) {
             damping = 0.01f;
             jitterScale = 0.0001f;
             gain = 0.4f;
@@ -994,8 +994,8 @@ void playerWeaponCrosshairRender(Actor *actor, BoneVector *entries, s32 *count) 
         fade = 1e-05f;
     }
     switch (actor->state) {
-        case 0x34:
-        case 0x84:
+        case PLAYER_STATE_HURT_BY_LARGER:
+        case PLAYER_STATE_MP_ELIMINATED:
             if (gActivePlayerState->squashScaleY > 0.01) {
                 gActivePlayerState->squashScaleXZ *= 1.07;
                 gActivePlayerState->squashScaleY *= 0.7;
@@ -1159,14 +1159,14 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
     f32 v;
 
     ps = actor->customState;
-    if ((actor->state != 0x77) && (actor->flags & 4)) {
+    if ((actor->state != PLAYER_STATE_PARKED) && (actor->flags & 4)) {
         sub = actor->sub4;
         slots = sub->boneRotations;
         entries = sub->boneScales;
         offsets = sub->boneOffsets;
         slotCount = 0;
         entryCount = 0;
-        if ((mpIsMatchType(0) != 0) && ((ps->fadeLevel != 0x1E) || (actor->state == 0x34))) {
+        if ((mpIsMatchType(0) != 0) && ((ps->fadeLevel != 0x1E) || (actor->state == PLAYER_STATE_HURT_BY_LARGER))) {
             playerWeaponCrosshairRender(actor, entries, &entryCount);
         }
         switch (weapon) {
@@ -1179,19 +1179,19 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
             break;
         case 1:
             switch (actor->state) {
-            case 7:
-            case 8:
-            case 9:
-            case 10:
-            case 11:
+            case PLAYER_STATE_RIDE:
+            case PLAYER_STATE_RIDE_CROUCH:
+            case PLAYER_STATE_RIDE_JUMP:
+            case PLAYER_STATE_RIDE_LEAN_LEFT:
+            case PLAYER_STATE_RIDE_LEAN_RIGHT:
                 break;
-            case 2:
+            case PLAYER_STATE_FIRST_PERSON:
                 playerWeaponCrosshairUpdate(actor, slots, &slotCount);
                 break;
             default:
-            case 3:
-            case 4:
-            case 5:
+            case PLAYER_STATE_FIRST_PERSON_SWIM:
+            case PLAYER_STATE_FAIRY_CAMERA:
+            case PLAYER_STATE_FAIRY_CAMERA_SWIM:
             case 6:
                 playerWeaponUpdateHomingTarget(actor, slots, &slotCount);
                 break;
@@ -1203,7 +1203,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
             break;
         case 2:
             switch (actor->state) {
-            case 0x26:
+            case PLAYER_STATE_ATTACK:
                 if (actor->subState != 0) {
                     t = actor->sub4->model->frame;
                     if (t < 6.0f) {
@@ -1215,7 +1215,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                     playerWeaponFireGun(actor, entries, &entryCount, 0xA, 0xB, charge, gCurrentMap == 0xCD ? 17.0 : 2.5);
                 }
                 break;
-            case 0x27: {
+            case PLAYER_STATE_ATTACK_COMBO: {
                 t = actor->sub4->model->frame;
                 if (t < 6.0f) {
                     v = 0.0f;
@@ -1226,7 +1226,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                 playerWeaponFireGun(actor, entries, &entryCount, 5, 6, charge, gCurrentMap == 0xCD ? 17.0 : 2.5);
                 break;
             }
-            case 0x28: {
+            case PLAYER_STATE_ATTACK_FINISHER: {
                 t = actor->sub4->model->frame;
                 if (t < 7.0f) {
                     v = 0.0f;
@@ -1238,7 +1238,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                 playerWeaponFireGun(actor, entries, &entryCount, 4, 6, charge, 1.8f);
                 break;
             }
-            case 0x29: {
+            case PLAYER_STATE_RUN_ATTACK: {
                 t = actor->sub4->model->frame;
                 if (t < 4.0f) {
                     v = 0.0f;
@@ -1332,7 +1332,7 @@ typedef struct WaypointPathTable {
     WaypointPath *paths;
 } WaypointPathTable;
 
-extern u8 gDemoPlaybackState;
+extern u8 gPlayerInputSource;
 extern u8 gScreenRenderFlags;
 extern WaypointPath *gWaypointPathEntry;
 extern WaypointNode *gWaypointCursor;
@@ -1346,7 +1346,7 @@ void playerWaypointPathStart(u8 pathIndex, Actor *actor, void *callbackParam, s1
 
     ps = actor->customState;
     if (gWaypointPaths->count >= pathIndex) {
-        gDemoPlaybackState = 3;
+        gPlayerInputSource = INPUT_SOURCE_WAYPOINT_PATH;
         gScreenRenderFlags |= 0x10;
         gWaypointActor = actor;
         ps->stateFlags &= ~1;
@@ -1424,7 +1424,7 @@ void playerWaypointPathStartLineFromActor(Actor *actor, s16 targetX, s16 targetZ
 
     angle = mathAngleBetweenPoints2D(targetX, targetZ, actor->x, actor->z);
     entry = &gWaypointPaths->paths[gWaypointPaths->count];
-    if (actor->state != 0x44) {
+    if (actor->state != PLAYER_STATE_LAUNCHED) {
         entry->count = 2;
         entry->nodes = heapAlloc(2 * sizeof(WaypointNode));
         heapClearBlock(entry->nodes);
@@ -1499,8 +1499,8 @@ void playerStateWaypointAimUpdate(OSContPad *control, OSContPad *unused) {
         eq = gWaypointIndex + 2 == gWaypointPathEntry->count;
         if (eq) {
             if (gWaypointIndex && gWaypointIndex) {}  // FAKE: same-value read keeps the gWaypointIndex load live into this arm, so it outranks eq for $v0
-            gDemoPlaybackState = 0;
-            if (gGameMode == 0) {
+            gPlayerInputSource = INPUT_SOURCE_PAD;
+            if (gGameMode == GAME_MODE_PLAY) {
                 gScreenRenderFlags &= 0xFFEF;
                 gLetterboxRetractTimer = 0xFF;
             }

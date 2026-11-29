@@ -89,7 +89,7 @@ void jetpacRunFrame(void) {
         jetpacBuildDisplayList(gGfxCurrentFrameBuffer, &glist);
     }
     glist = screenFadeUpdate(glist, 0);
-    if (gGameMode != 4) {
+    if (gGameMode != GAME_MODE_JETPAC) {
         gfxEnd = gGfxCurrentFrameBuffer->subDisplayList;
         gfxEndDisplayList(glist, gGfxBufferIndex, &gGfxListCommandCount, 0);
         gfxEndSubDisplayList(gfxEnd, gGfxCurrentFrameBuffer, &gGfxSubListCommandCount, 1);
@@ -343,7 +343,7 @@ void jetpacStateGameOver(Gfx **glist) {
         if (jetpacGame.coinChallenge != 0) {
             if (jetpacGame.exitRequested == 0) {
                 jetpacGame.exitRequested = 1;
-                mapRequestTransition(5, 0);
+                mapRequestTransition(MAP_CRANKYS_LAB, 0);
             }
         } else {
             jetpacNextPlayerOrGameOver(&jetpacGame.players[jetpacGame.activePlayer]);

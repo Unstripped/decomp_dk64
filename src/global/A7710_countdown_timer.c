@@ -214,16 +214,16 @@ void hudCountdownTimerUpdate(void) {
         break;
     case 5:
         switch (gCurrentMap) {
-        case 0x35:
-        case 0x49:
-        case 0x9B:
-        case 0x9C:
-        case 0x9D:
-        case 0x9E:
-        case 0x9F:
-        case 0xA0:
-        case 0xA1:
-        case 0xA2:
+        case MAP_BEAVER_BRAWL:
+        case MAP_KRITTER_KARNAGE:
+        case MAP_ARENA_AMBUSH:
+        case MAP_MORE_KRITTER_KARNAGE:
+        case MAP_FOREST_FRACAS:
+        case MAP_BISH_BASH_BRAWL:
+        case MAP_KAMIKAZE_KREMLINGS:
+        case MAP_PLINTH_PANIC:
+        case MAP_PINNACLE_PALAVER:
+        case MAP_SHOCKWAVE_SHOWDOWN:
             switch (gCurrentActor->subState) {
             case 0:
             case 7:

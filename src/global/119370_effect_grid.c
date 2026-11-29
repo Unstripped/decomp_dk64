@@ -800,7 +800,7 @@ Gfx *effectGridBuildDisplayList(EffectNode *effect, Gfx *inGlist, s16 chunk) {
     if (effect->flags & 0x50) {
         return inGlist;
     }
-    if (((gPrimaryPlayerActor->state == 0x83 || gPrimaryPlayerActor->state == 0x67) && !(effect->flags & 0x20)) ||
+    if (((gPrimaryPlayerActor->state == PLAYER_STATE_FAIRY_REWARD || gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT) && !(effect->flags & 0x20)) ||
         ((gGlobalPauseFlags & 0x100002) == 0x100002 && !(effect->flags & 0x100))) {
         return inGlist;
     }

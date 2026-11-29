@@ -793,7 +793,7 @@ void actorFreeImmediate(Actor *actor) {
     }
     parent = actor->parentActor;
     if (parent != NULL) {
-        actorAppendCallback(parent, actor, 0x80000, 0, 0, NULL);
+        actorAppendCallback(parent, actor, ACTOR_CB_CHILD_FREED, 0, 0, NULL);
     }
     for (i = 0; i < gActiveActorCount; i++) {
         if (actor == gActiveActors[i].actor->parentActor) {
@@ -833,7 +833,7 @@ void actorFreeImmediate(Actor *actor) {
         heapFree(actor->segmentBuffers[1]);
     }
     renderEntryPurgeObject(actor);
-    if (actor->actorType != 0x12B) {
+    if (actor->actorType != ACTOR_TEXT_BOX) {
         resQueueRemove(actor);
     }
     renderCallbacksDisableForActor(actor);
@@ -1273,13 +1273,13 @@ void actorDispatchCallbacks(Actor *actor) {
     while (node != NULL) {
         if (node->eventType & mask) {
             switch (node->eventType) {
-            case 0x8000:
+            case ACTOR_CB_COLLISION_HIT:
                 actorCollisionProcessHit(actor, node);
                 if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.bossFightPhase == 0xA)) && (actor->collisionFlags & 1)) {
                     playerHandleDamageReaction(actor, gActorGlobalState.targetActor, (gActorGlobalState.bossFightPhase == 0xA));
                 }
                 break;
-            case 0x2:
+            case ACTOR_CB_HIT_RECEIVED:
                 switch (node->subtype) {
                 case 0:
                     gActorGlobalState.stompBounceReceived = 1;
@@ -1328,17 +1328,17 @@ void actorDispatchCallbacks(Actor *actor) {
                     break;
                 }
                 break;
-            case 0x8:
+            case ACTOR_CB_DAMAGE_REACTION:
                 playerHandleDamageReaction(actor, node->source, 0);
                 break;
-            case 0x4:
+            case ACTOR_CB_DAMAGE_REACTION_HEAVY:
                 playerHandleDamageReaction(actor, node->source, 1);
                 break;
-            case 0x800:
+            case ACTOR_CB_COLLISION_MODE:
                 actor->collisionMode = node->subtype;
                 gActorGlobalState.collisionModeReceived = 1;
                 break;
-            case 0x400:
+            case ACTOR_CB_PLAYER_LAUNCH:
                 launchPayload = node->payload;
                 gActivePlayerState->launchYaw = launchPayload->yaw;
                 gActivePlayerState->launchSpeedY = launchPayload->speedY;
@@ -1348,7 +1348,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     playerStateQueueCallback(0x17, node->source, gCurrentPlayerIndex);
                 }
                 break;
-            case 0x10:
+            case ACTOR_CB_MOVE_TARGET_2D:
                 move2D = node->payload;
                 priority2D = move2D->priority;
                 if (bestPriority < priority2D) {
@@ -1359,7 +1359,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     skipArcCheck = move2D->skipArcCheck;
                 }
                 break;
-            case 0x20:
+            case ACTOR_CB_MOVE_TARGET_3D:
                 move3D = node->payload;
                 priority3D = move3D->priority;
                 if (bestPriority < priority3D) {
@@ -1371,7 +1371,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     skipArcCheck = move3D->skipArcCheck;
                 }
                 break;
-            case 0x100000:
+            case ACTOR_CB_DEST_POINT:
                 vecPayload = node->payload;
                 gActorGlobalState.destPointX = vecPayload[0];
                 gActorGlobalState.destPointY = vecPayload[1];
@@ -1379,18 +1379,18 @@ void actorDispatchCallbacks(Actor *actor) {
                 gActorGlobalState.destPointReceived = 1;
                 gActorGlobalState.destPointSource = node->source;
                 break;
-            case 0x1000:
+            case ACTOR_CB_GRAB_CANDIDATE:
                 gActorGlobalState.grabCandidateReceived = 1;
                 gActorGlobalState.grabCandidate = node->source;
                 break;
-            case 0x4000:
+            case ACTOR_CB_LAUNCH:
                 launchPayload = node->payload;
                 gActorGlobalState.launchReceived = 1;
                 gActorGlobalState.launchSpeedY = launchPayload->speedY;
                 gActorGlobalState.launchSpeedXZ = launchPayload->speedXZ;
                 gActorGlobalState.launchYaw = launchPayload->yaw;
                 break;
-            case 0x2000:
+            case ACTOR_CB_PICKUP_RELEASE:
                 if (node->subtype != 0) {
                     gActorGlobalState.pickupReceived = 1;
                 } else {
@@ -1411,7 +1411,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     actor->flags &= ~4;
                 }
                 break;
-            case 0x1:
+            case ACTOR_CB_RIDER_POINT:
                 riderPayload = node->payload;
                 if (actorTableContains(node->source) != 0 && gActorGlobalState.riderCount != 4) {
                     gActorGlobalState.riderPoints[gActorGlobalState.riderCount][0] = riderPayload->x;
@@ -1424,7 +1424,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     actorRiderListAdd(actor, node->source);
                 }
                 break;
-            case 0x20000:
+            case ACTOR_CB_COLLISION_HIT_RECORD:
                 hit = node->payload;
                 if (gActorGlobalState.collisionHitCount != 4) {
                     memcpy(gActorGlobalState.collisionHits[gActorGlobalState.collisionHitCount].pos, hit->pos, 0xC);
@@ -1436,7 +1436,7 @@ void actorDispatchCallbacks(Actor *actor) {
                     gActorGlobalState.collisionHitCount++;
                 }
                 break;
-            case 0x10000:
+            case ACTOR_CB_SURFACE_HIT:
                 surfacePayload = node->payload;
                 gActorGlobalState.surfaceHitReceived = 1;
                 gActorGlobalState.surfaceHitYaw = surfacePayload->yaw;
@@ -1448,33 +1448,33 @@ void actorDispatchCallbacks(Actor *actor) {
                 gActorGlobalState.surfaceHitRadius = surfacePayload->hitRadius;
                 gActorGlobalState.surfaceHitMaxClamp = surfacePayload->maxClamp;
                 break;
-            case 0x40000:
+            case ACTOR_CB_PUSH_DISTANCE:
                 collisionValue = node->payload;
                 collision = actor->collision;
                 if (collision != NULL) {
                     collision->actorPushDist = *collisionValue;
                 }
                 break;
-            case 0x80000:
+            case ACTOR_CB_CHILD_FREED:
                 gActorGlobalState.childFreed = 1;
                 break;
-            case 0x200000:
+            case ACTOR_CB_HELD_ALIGN:
                 pointPair = node->payload;
                 gActorGlobalState.heldAlignPitch = pointPair[0];
                 gActorGlobalState.heldAlignYaw = pointPair[1];
                 break;
-            case 0x400000:
+            case ACTOR_CB_FORCED_CONTACT_SPEED:
                 gActorGlobalState.forcedContactSpeed = node->subtype;
                 gActorGlobalState.forcedContactReceived = 1;
                 break;
-            case 0x1000000:
+            case ACTOR_CB_VOLUME_TRIGGER:
                 if (gActorGlobalState.volumeTriggerQueueCount < 8) {
                     gActorGlobalState.volumeTriggerQueueOp[gActorGlobalState.volumeTriggerQueueCount] = node->subtype;
                     gActorGlobalState.volumeTriggerQueueId[gActorGlobalState.volumeTriggerQueueCount] = node->payload;
                     gActorGlobalState.volumeTriggerQueueCount++;
                 }
                 break;
-            case 0x800000:
+            case ACTOR_CB_EVENT:
                 eventPayload = node->payload;
                 gActorGlobalState.eventX = eventPayload->x;
                 gActorGlobalState.eventY = eventPayload->y;
@@ -1484,7 +1484,7 @@ void actorDispatchCallbacks(Actor *actor) {
                 gActorGlobalState.eventReceived = 1;
                 gActorGlobalState.eventSubtype = node->subtype;
                 break;
-            case 0x2000000:
+            case ACTOR_CB_NOTIFY:
                 gActorGlobalState.notifyReceived = 1;
                 gActorGlobalState.notifyValue[0] = node->subtype;
                 break;
@@ -1658,25 +1658,25 @@ void actorDispatchCollisionResults(Actor *actor) {
             actorCollisionGetNodeHitPoint(actor, gActorGlobalState.collisionEventActors[i], &otherX, &otherZ);
             break;
         case 4:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 1, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 1, 0, 0);
             break;
         case 3:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 0, 0, 0);
             break;
         case 8:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 2, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 2, 0, 0);
             break;
         case 10:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 3, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 3, 0, 0);
             break;
         case 13:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 6, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 6, 0, 0);
             break;
         case 11:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 4, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 4, 0, 0);
             break;
         case 12:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 2, 5, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 5, 0, 0);
             break;
         case 6:
         case 7:
@@ -1688,16 +1688,16 @@ void actorDispatchCollisionResults(Actor *actor) {
             playerDropHeldActor(actor);
             break;
         case 5:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 8, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0);
             break;
         case 15:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 4, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_DAMAGE_REACTION_HEAVY, 0, 0, 0);
             break;
         case 9:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 0x1000, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_GRAB_CANDIDATE, 0, 0, 0);
             break;
         case 14:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 0x02000000, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_NOTIFY, 0, 0, 0);
             break;
         }
     }
@@ -1726,7 +1726,7 @@ void actorAppendMoveTarget2D(Actor *source, Actor *target, f32 x, f32 z, u8 prio
     payload->z = z;
     payload->priority = priority;
     payload->skipArcCheck = skipArcCheck;
-    actorAppendCallback(target, source, 0x10, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_MOVE_TARGET_2D, 0, 1, payload);
 }
 
 void actorAppendMoveTarget3D(Actor *source, Actor *target, f32 x, f32 y, f32 z, u8 priority, u8 skipArcCheck) {
@@ -1736,7 +1736,7 @@ void actorAppendMoveTarget3D(Actor *source, Actor *target, f32 x, f32 y, f32 z, 
     payload->z = z;
     payload->priority = priority;
     payload->skipArcCheck = skipArcCheck;
-    actorAppendCallback(target, source, 0x20, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_MOVE_TARGET_3D, 0, 1, payload);
 }
 
 void actorAppendLaunch(Actor *source, Actor *target, s16 yaw, f32 speedY, s16 speedXZ) {
@@ -1744,7 +1744,7 @@ void actorAppendLaunch(Actor *source, Actor *target, s16 yaw, f32 speedY, s16 sp
     payload->yaw = yaw;
     payload->speedY = speedY;
     payload->speedXZ = speedXZ;
-    actorAppendCallback(target, source, 0x4000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_LAUNCH, 0, 1, payload);
 }
 
 void actorAppendRiderPoint(Actor *source, Actor *target, f32 x, f32 y, f32 z, s32 pointIndex, u8 spansNodes) {
@@ -1754,7 +1754,7 @@ void actorAppendRiderPoint(Actor *source, Actor *target, f32 x, f32 y, f32 z, s3
     payload->z = z;
     payload->pointIndex = pointIndex;
     payload->spansNodes = spansNodes;
-    actorAppendCallback(target, source, 0x1, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_RIDER_POINT, 0, 1, payload);
 }
 
 void actorAppendSurfaceHit(Actor *source, Actor *target, s16 yaw, s16 speed, void *pos, void *verts, s32 mtxIndex, s32 hitRadius, s32 maxClamp) {
@@ -1766,7 +1766,7 @@ void actorAppendSurfaceHit(Actor *source, Actor *target, s16 yaw, s16 speed, voi
     payload->mtxIndex = mtxIndex;
     payload->hitRadius = hitRadius;
     payload->maxClamp = maxClamp;
-    actorAppendCallback(target, source, 0x10000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_SURFACE_HIT, 0, 1, payload);
 }
 
 void actorAppendCollisionHit(Actor *source, Actor *target, void *pos, void *verts, s32 mtxIndex, s32 hitRadius, s32 maxClamp) {
@@ -1776,13 +1776,13 @@ void actorAppendCollisionHit(Actor *source, Actor *target, void *pos, void *vert
     payload->mtxIndex = mtxIndex;
     payload->hitRadius = hitRadius;
     payload->maxClamp = maxClamp;
-    actorAppendCallback(target, source, 0x20000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_COLLISION_HIT_RECORD, 0, 1, payload);
 }
 
 void actorAppendCallbackS32(Actor *source, Actor *target, s32 value) {
     s32 *payload = heapAlloc(sizeof(s32));
     *payload = value;
-    actorAppendCallback(target, source, 0x40000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_PUSH_DISTANCE, 0, 1, payload);
 }
 
 void actorAppendCallbackVec3f(Actor *source, Actor *target, f32 x, f32 y, f32 z) {
@@ -1790,14 +1790,14 @@ void actorAppendCallbackVec3f(Actor *source, Actor *target, f32 x, f32 y, f32 z)
     payload[0] = x;
     payload[1] = y;
     payload[2] = z;
-    actorAppendCallback(target, source, 0x100000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_DEST_POINT, 0, 1, payload);
 }
 
 void actorAppendCallbackVec2f(Actor *source, Actor *target, f32 x, f32 z) {
     f32 *payload = heapAlloc(2 * sizeof(f32));
     payload[0] = x;
     payload[1] = z;
-    actorAppendCallback(target, source, 0x200000, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_HELD_ALIGN, 0, 1, payload);
 }
 
 void actorAppendPlayerLaunch(Actor *source, Actor *target, s16 yaw, f32 speedY, s16 speedXZ) {
@@ -1805,7 +1805,7 @@ void actorAppendPlayerLaunch(Actor *source, Actor *target, s16 yaw, f32 speedY, 
     payload->speedY = speedY;
     payload->speedXZ = speedXZ;
     payload->yaw = yaw;
-    actorAppendCallback(target, source, 0x400, 0, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_PLAYER_LAUNCH, 0, 1, payload);
 }
 
 void actorAppendCallbackMemcpy8(Actor *source, Actor *target, s32 type, u8 subtype, void *data, u8 delayed) {
@@ -1825,7 +1825,7 @@ void actorAppendEvent(Actor *source, Actor *target, u8 subtype, s16 value0, s16 
     payload->z = z;
     payload->value0 = value0;
     payload->value1 = value1;
-    actorAppendCallback(target, source, 0x800000, subtype, 1, payload);
+    actorAppendCallback(target, source, ACTOR_CB_EVENT, subtype, 1, payload);
 }
 
 void actorGlobalStateClearEvents(void) {
