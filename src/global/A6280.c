@@ -23,6 +23,20 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/BB300_enemy_pulse.h"
 
+enum SparkCutsceneStep {
+    SPARK_CUTSCENE_STEP_SPARKLE = 0,
+    SPARK_CUTSCENE_STEP_POSE_BASE = 2,
+    SPARK_CUTSCENE_STEP_POSE_ALT = 4,
+    SPARK_CUTSCENE_STEP_FINISH = 6
+};
+
+enum SparkCutsceneState {
+    SPARK_CUTSCENE_WAIT_TRIGGER = 0,
+    SPARK_CUTSCENE_TALK = 1,
+    SPARK_CUTSCENE_SCRIPT = 2,
+    SPARK_CUTSCENE_IDLE = 3
+};
+
 extern Actor *gCurrentActor;
 
 
@@ -149,7 +163,7 @@ void actorSparkCutsceneUpdate(void) {
         if (flagGet(0xFB, 0) != 0) {
             controllerAnimSetStateIfChanged(gCurrentActor, 0x597, 0.0f, 0.0f);
             currentActorAnimSetFrame(0, 0);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = SPARK_CUTSCENE_IDLE;
         } else {
             controllerAnimSetStateIfChanged(gCurrentActor, 0x598, 0.0f, 0.0f);
             scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
@@ -158,13 +172,13 @@ void actorSparkCutsceneUpdate(void) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case SPARK_CUTSCENE_WAIT_TRIGGER:
         if (gActorGlobalState.volumeTriggerQueueCount != 0 && gActorGlobalState.volumeTriggerQueueOp[0] == 1) {
             resQueueRemove(gCurrentActor);
             resQueueAttachActor(gCurrentActor, 0x1F, 1);
             camStartPath(gCurrentActor, 0x12, 1);
             flagSet(0xFB, 1, 0);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = SPARK_CUTSCENE_TALK;
         } else if (flagGet(0xFB, 0) == 0 && flagGet(0x21, 2) == 0) {
             if ((gCurrentActor->x - gPrimaryPlayerActor->x) * (gCurrentActor->x - gPrimaryPlayerActor->x) + (gCurrentActor->z - gPrimaryPlayerActor->z) * (gCurrentActor->z - gPrimaryPlayerActor->z) < 19600.0f) {
                 resQueueAttachActor(gPrimaryPlayerActor, 0x1F, 0);
@@ -172,17 +186,17 @@ void actorSparkCutsceneUpdate(void) {
             }
         }
         break;
-    case 1:
+    case SPARK_CUTSCENE_TALK:
         if (gActorGlobalState.volumeTriggerQueueCount != 0 && gActorGlobalState.volumeTriggerQueueOp[0] == 1) {
             actorScriptStart(gCurrentActor, 0x328);
-            gCurrentActor->state = 2;
+            gCurrentActor->state = SPARK_CUTSCENE_SCRIPT;
             gCurrentActor->collisionMode = 2;
             gCurrentActor->flags |= 4;
         }
         break;
-    case 2:
+    case SPARK_CUTSCENE_SCRIPT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case SPARK_CUTSCENE_STEP_SPARKLE:
             if (!(gFrameCounter & 7)) {
                 for (i = 0; i < 0xC; i++) {
                     driftSpeed = (((randomNonNegative() >> 15) % 32767) % 171 + 0x96) * 0.01;
@@ -195,21 +209,21 @@ void actorSparkCutsceneUpdate(void) {
                 }
             }
             break;
-        case 2:
+        case SPARK_CUTSCENE_STEP_POSE_BASE:
             currentActorAnimSetFrame(0, 0);
             gCurrentActor->subState++;
             break;
-        case 4:
+        case SPARK_CUTSCENE_STEP_POSE_ALT:
             currentActorAnimSetFrame(0, 2);
             gCurrentActor->subState++;
             break;
-        case 6:
+        case SPARK_CUTSCENE_STEP_FINISH:
             currentActorAnimSetFrame(0, 0);
             gCurrentActor->state++;
             break;
         }
         break;
-    case 3:
+    case SPARK_CUTSCENE_IDLE:
         currentActorAnimTryIdleVariant(0, &gCurrentActor->animLastFrame);
         break;
     }

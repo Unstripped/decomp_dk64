@@ -17,6 +17,12 @@
 #include "proto/global/A7710_countdown_timer.h"
 #include "proto/global/B6C50_smoke_target.h"
 
+enum SmokeTargetHostState {
+    SMOKE_TARGET_HOST_AWAIT_TRIGGER = 0,
+    SMOKE_TARGET_HOST_COUNTDOWN = 7,
+    SMOKE_TARGET_HOST_TIME_UP = 39
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gSpawnedActor;
 extern EffectGridAsset gEffectSpriteFuseSpark;
@@ -29,7 +35,7 @@ void timedSmokeTargetHostUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         gBehaviourAnimState->flags |= 0xA0;
         gCurrentActor->flags |= 0x400;
-        gCurrentActor->state = 0;
+        gCurrentActor->state = SMOKE_TARGET_HOST_AWAIT_TRIGGER;
         gCurrentActor->subState = 0;
         actorSpawn(0x73, 0x7D);
         gBehaviourWorkState->targetActor = gSpawnedActor;
@@ -49,27 +55,27 @@ void timedSmokeTargetHostUpdate(void) {
         sfxPlayActorSound(gCurrentActor, 0x135, 0x64, 0, 0, 0x78, 1.0f, 0);
     }
     if (gActorGlobalState.damaged != 0 || gActorGlobalState.bossFightPhase == 9) {
-        gCurrentActor->parentActor->state = 0;
+        gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
         camStartPath(gCurrentActor, 6, 5);
         gCurrentActor->collisionMode = 1;
-        gCurrentActor->state = 0x37;
+        gCurrentActor->state = ENEMY_DYING;
         gCurrentActor->subState = 0;
     } else if (gActorGlobalState.bossFightPhase == 4) {
         gCurrentActor->subState++;
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case SMOKE_TARGET_HOST_AWAIT_TRIGGER:
             if (currentActorTestClearFlag() != 0) {
                 hudSpawnCountdownTimer(0xDC, 0x2A, 0x1E);
                 hudCountdownTimerStart(gCurrentActor->parentActor);
-                gCurrentActor->state = 7;
+                gCurrentActor->state = SMOKE_TARGET_HOST_COUNTDOWN;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 0x27:
+        case SMOKE_TARGET_HOST_TIME_UP:
             break;
-        case 0x37:
-            switch (gCurrentActor->subState) {
+        case ENEMY_DYING:
+            switch (gCurrentActor->subState) { // NUMERIC: frames since the smoke target was destroyed
                 case 0x3C:
                     gCurrentActor->flags &= ~4;
                     gCurrentActor->flags2 &= ~0x40;
@@ -80,7 +86,7 @@ void timedSmokeTargetHostUpdate(void) {
                     break;
                 case 0x64:
                     actorDespawn(gCurrentActor->parentActor);
-                    gCurrentActor->state = 0x40;
+                    gCurrentActor->state = ENEMY_DEAD;
                     sfxAllocateChannel(0x2A, 1.0f);
                     // fall through
                 default:
@@ -89,13 +95,13 @@ void timedSmokeTargetHostUpdate(void) {
             }
             break;
         default:
-            if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->callbackMask &= ~0x8000;
                 sfxStopSlotSound(gCurrentActor, 0);
                 spawnNodesSetRespawnHold(0);
                 effectFreeByOwner(gBehaviourTargetActor);
                 actorDespawn(gCurrentActor->parentActor);
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = SMOKE_TARGET_HOST_TIME_UP;
                 gCurrentActor->subState = 0;
                 camStartPath(gCurrentActor, 3, 1);
                 actorScriptStart(gCurrentActor, 0x307);
@@ -144,10 +150,10 @@ void smokeTargetChaserUpdate(void) {
     }
     if (gActorGlobalState.damaged != 0 || gActorGlobalState.bossFightPhase == 9) {
         gCurrentActor->collisionMode = 1;
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         tagBarrelSpawnSmokeAndPuffs(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, gCurrentActor->sub4->scaleY / 0.15, 0, 1);
     }
-    if (gCurrentActor->state == 0x23) {
+    if (gCurrentActor->state == ENEMY_CHASE) {
         if (gCurrentActor->movePitch == 0) {
             dx = gCurrentActor->x - gBehaviourTargetActor->x;
             dz = gCurrentActor->z - gBehaviourTargetActor->z;
@@ -156,7 +162,7 @@ void smokeTargetChaserUpdate(void) {
                 gCurrentActor->movePitch = 1;
             }
         }
-        actorMoveWithinZone(0x23, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
+        actorMoveWithinZone(ENEMY_CHASE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
     } else {
         behaviourUpdateContactAndState(0x1F8);
     }

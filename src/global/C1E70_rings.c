@@ -14,6 +14,28 @@
 #include "proto/global/7CA80_actor_manager.h"
 #include "proto/global/C1E70_rings.h"
 
+enum RingNodeState {
+    RING_NODE_IDLE = 0,
+    RING_NODE_INTRO = 1,
+    RING_NODE_INTRO_WAIT = 2,
+    RING_NODE_QUAKE = 3
+};
+
+enum RingCutsceneStep {
+    RING_CUTSCENE_SPARKLE = 0,
+    RING_CUTSCENE_CUE = 1,
+    RING_CUTSCENE_FADE = 2
+};
+
+enum RingActorState {
+    RING_ACTOR_IDLE = 0,
+    RING_ACTOR_ACTIVATE = 1,
+    RING_ACTOR_AWAIT_PLAYER = 2,
+    RING_ACTOR_CUTSCENE = 3,
+    RING_ACTOR_FINISH = 4,
+    RING_ACTOR_AWAIT_TURN = 5
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -75,7 +97,7 @@ void actorNodeRingSpawnRings(void) {
             gSpawnedActor->y = 100.0f;
             gSpawnedActor->yaw = angle;
             gSpawnedActor->segmentFlags = 0;
-            gSpawnedActor->state = 0;
+            gSpawnedActor->state = RING_ACTOR_IDLE;
             ring = gSpawnedActor->customState;
             ring->timer = 0;
             ring->node = gCurrentActor;
@@ -83,7 +105,7 @@ void actorNodeRingSpawnRings(void) {
             if (flagGet(gWorldClearedFlags[i], 0) != 0) {
                 activeRingIdx = i;
                 activeRingActor = gSpawnedActor;
-                activeRingActor->state = 5;
+                activeRingActor->state = RING_ACTOR_AWAIT_TURN;
                 activeRingCount++;
             }
         }
@@ -94,7 +116,7 @@ void actorNodeRingSpawnRings(void) {
     }
     if (sRingActiveStarted == 0 && activeRingIdx != -1) {
         activeRingActor->segmentFlags = 1;
-        activeRingActor->state = 1;
+        activeRingActor->state = RING_ACTOR_ACTIVATE;
         sRingActiveStarted = 1;
         gActiveRingIdx = activeRingIdx;
     }
@@ -136,12 +158,12 @@ void actorNodeRingUpdate(void) {
         nodeModel->modelActor = gSpawnedActor;
         gRingNodePlayerDistSq = 1000.0f;
         actorNodeRingSpawnRings();
-        gCurrentActor->state = 0;
+        gCurrentActor->state = RING_NODE_IDLE;
         if (sRingActiveStarted != 0) {
             sRingActiveStarted = 0;
         }
         if (flagGet(0x1BB, 0) == 0) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = RING_NODE_INTRO;
         }
     }
     // index of the lowest pressed button, -1 when none
@@ -158,20 +180,20 @@ void actorNodeRingUpdate(void) {
     shakeDuration = 0;
     gRingNodePlayerDistSq = dx * dx + dz * dz;
     switch (gCurrentActor->state) {
-        case 1:
+        case RING_NODE_INTRO:
             actorScriptStart(gCurrentActor, 0x2EF);
-            gCurrentActor->state = 2;
+            gCurrentActor->state = RING_NODE_INTRO_WAIT;
             camStartPath(gPrimaryPlayerActor, 2, 1);
             break;
-        case 2:
+        case RING_NODE_INTRO_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 sfxAllocateChannel(0x7D, 1.0f);
                 actorScriptStart(gCurrentActor, 0x2F1);
-                gCurrentActor->state = 3;
+                gCurrentActor->state = RING_NODE_QUAKE;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 3:
+        case RING_NODE_QUAKE:
             if (gCurrentActor->subState & 1) {
                 gCurrentActor->subState++;
                 shakeMagnitude = 0xF; shakeDuration = 0x28; // LAYOUT: one line keeps the sh of shakeDuration to sp+0x28 at 0x510 (split lines move it one slot later)
@@ -221,37 +243,37 @@ void actorRingUpdate(void) {
     RingModelIds cutsceneModelIds;
 
     switch (gCurrentActor->state) {
-        case 5:
+        case RING_ACTOR_AWAIT_TURN:
             if (sRingNextReady != 0 && camIsCutsceneActive() == 0) {
                 st->timer++;
                 if (st->timer >= 0x29) {
                     sRingNextReady = 0;
-                    gCurrentActor->state = 1;
+                    gCurrentActor->state = RING_ACTOR_ACTIVATE;
                 }
             } else {
                 st->timer = 0;
             }
             break;
-        case 1:
+        case RING_ACTOR_ACTIVATE:
             st->timer = 0;
-            gCurrentActor->state = 2;
+            gCurrentActor->state = RING_ACTOR_AWAIT_PLAYER;
             break;
-        case 2:
+        case RING_ACTOR_AWAIT_PLAYER:
             if (gRingNodePlayerDistSq < 160000.0) {
-                gCurrentActor->state = 3;
+                gCurrentActor->state = RING_ACTOR_CUTSCENE;
                 st->timer = 0;
                 sfxAllocateChannel(0x3B, 1.0f);
                 sfxPlayOnFreeSlot(0x258, 0x7FFF, 63.0f, 1.0f, 5, 0);
                 camStartPath(gCurrentActor, 0, 1);
                 actorScriptStart(gCurrentActor, 0x291);
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = RING_CUTSCENE_SPARKLE;
                 gCurrentActor->segmentFlags = 1;
             }
             break;
-        case 3:
-            if (gCurrentActor->subState == 1) {
+        case RING_ACTOR_CUTSCENE:
+            if (gCurrentActor->subState == RING_CUTSCENE_CUE) {
                 gCurrentActor->subState++;
-            } else if (gCurrentActor->subState == 2) {
+            } else if (gCurrentActor->subState == RING_CUTSCENE_FADE) {
                 sfxStopChannel(0x3B, 1);
                 gCurrentActor->alpha -= 8;
                 if (gCurrentActor->alpha <= 0) {
@@ -262,11 +284,11 @@ void actorRingUpdate(void) {
                     }
                     if (st->timer >= 0xB) {
                         cutsceneModelIds = sRingCutsceneModelIds;
-                        gCurrentActor->state = 4;
+                        gCurrentActor->state = RING_ACTOR_FINISH;
                         sfxAllocateChannel(0x7D, 1.0f);
                         actorScriptStart(st->node, sRingNodeScripts[st->ringIdx]);
                         st->timer = 0;
-                        st->node->state = 3;
+                        st->node->state = RING_NODE_QUAKE;
                         st->node->subState = 0;
                         camStartPath(0, 1, 1);
                         csModelStateSetFirstByte(cutsceneModelIds.b[st->ringIdx], 2);
@@ -285,7 +307,7 @@ void actorRingUpdate(void) {
                 effectCreateAtPosition(&gEffectSpriteGlintYellow, 1.2f, sparkX, sparkY, sparkZ);
             }
             break;
-        case 4:
+        case RING_ACTOR_FINISH:
             if (ringAllCleared() != 0) {
                 nodeModel = ((RingNodeActor *)st->node)->model;
                 nodeModel->modelActor->y += 5.0;
@@ -314,7 +336,7 @@ void actorRingUpdate(void) {
                 }
             }
             break;
-        case 0:
+        case RING_ACTOR_IDLE:
             break;
     }
     gCurrentActor->eyeHeight = 0x28;

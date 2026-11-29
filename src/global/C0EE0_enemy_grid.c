@@ -181,7 +181,7 @@ void enemyGridStateStep(void) {
             if (st->state == ENEMY_GRID_LEAP_IN) {
                 st->state = ENEMY_GRID_HOPPING;
             }
-            if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 ones = 0;
                 zeros = 0;
                 for (j = 0; &gEnemyGridCells[j] < &gEnemyGridCells[16]; j++) { // ORIG: ordered end-address exit test, sltu at,v1,a0 at 0x4dc against a0 = gEnemyGridCells + 16 (0x4c0/0x4c8) and bnezl at 0x508; every index bound (j < 16, j != 16, j <= 15, u32 j) gives the LFTR bnel v1,a0 (Q1629)

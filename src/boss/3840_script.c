@@ -503,7 +503,7 @@ void bossRoundFrame(const u8 *script) {
         BOSS_ACTOR->base.subState = 0;
         break;
     default:
-        if ((BOSS_ACTOR->base.parentActor != NULL) && (BOSS_ACTOR->base.parentActor->state == 5)) {
+        if ((BOSS_ACTOR->base.parentActor != NULL) && (BOSS_ACTOR->base.parentActor->state == COUNTDOWN_EXPIRED)) {
             bossResetAudioChannels();
             BOSS_ACTOR->base.state = BOSS_OP_HALT;
             BOSS_ACTOR->base.subState = 0;

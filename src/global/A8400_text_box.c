@@ -276,7 +276,7 @@ void textBoxRowUpdateGlyphs(f32 y, Actor *actor, ResQueueActorState *state, ResR
             if (!(state->inputFlags & 4)) {
                 *stop = 1;
             }
-            if (actor->state == 1) {
+            if (actor->state == TEXT_BOX_PRINT) {
                 if (i == 0 && glyph->fade == 0) {
                     textBoxRowStartHook(state->key, row->data);
                 }
@@ -297,7 +297,7 @@ void textBoxRowUpdateGlyphs(f32 y, Actor *actor, ResQueueActorState *state, ResR
                             state->rowState++;
                             *stop = 1;
                             if (row->timer != 0) {
-                                actor->state = 3;
+                                actor->state = TEXT_BOX_ROW_HOLD;
                                 state->holdTimer = row->timer;
                             }
                         }
@@ -360,11 +360,11 @@ void textBoxUpdateRows(Actor *actor) {
     while ((state->rowState >= i) && (row != NULL) && (stop == 0)) {
         isLast = (i == state->rowState);
         rowHeight = row->height;
-        if ((rowY + rowHeight > 73.79999542236328) && (actor->state == 1)) {
-            actor->state = 2;
+        if ((rowY + rowHeight > 73.79999542236328) && (actor->state == TEXT_BOX_PRINT)) {
+            actor->state = TEXT_BOX_SCROLL;
             state->scrollLeft = rowY + rowHeight - 73.79999542236328;
             stop = 1;
-        } else if ((rowY + rowHeight < 0.0f) && (actor->state == 2)) {
+        } else if ((rowY + rowHeight < 0.0f) && (actor->state == TEXT_BOX_SCROLL)) {
             state->scrollY += rowHeight;
             state->rows = row->next;
             state->rowState--;
@@ -384,16 +384,16 @@ void textBoxUpdateRows(Actor *actor) {
     }
     mode = actor->state;
     switch (mode) {
-        case 3:
+        case TEXT_BOX_ROW_HOLD:
             if (state->holdTimer != 0) {
                 state->holdTimer--;
                 mode = actor->state; // ORIG: the target reloads actor->state in this arm only (lbu v0,340(s3) at +0x350, after the holdTimer sb at +0x348); the else arm uses the stored 1 (andi at +0x33c)
             } else {
-                mode = actor->state = 1;
+                mode = actor->state = TEXT_BOX_PRINT;
             }
             break;
     }
-    if ((mode == 1) && (row == NULL)) {
+    if ((mode == TEXT_BOX_PRINT) && (row == NULL)) {
         resQueueProcessNext(actor, state->key);
     }
 }
@@ -555,7 +555,7 @@ void textBoxUpdate(void) {
         stepSize = 1.0f;
         state->mtxBuf = heapAlloc(0x280);
         state->inputFlags = 0;
-    } else if (!(state->inputFlags & 1) && gCurrentActor->state != 4 && gCurrentActor->state != 5 && state->openTimer > 15.0) {
+    } else if (!(state->inputFlags & 1) && gCurrentActor->state != TEXT_BOX_CLOSE && gCurrentActor->state != TEXT_BOX_REMOVE && state->openTimer > 15.0) {
         if (gButtonsPressed & 0x4000) {
             state->inputFlags |= 1;
         }
@@ -571,23 +571,23 @@ void textBoxUpdate(void) {
         }
         if (state->inputFlags & 1) {
             camResumePath();
-            gCurrentActor->state = 5;
+            gCurrentActor->state = TEXT_BOX_REMOVE;
         }
     }
     state->waveAngleX += 0x14;
     state->waveAngleY += 0x32;
     switch (gCurrentActor->state) {
-    case 0:
+    case TEXT_BOX_OPEN:
         if (state->openTimer < 0x1E) {
             state->openTimer++;
         } else {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TEXT_BOX_PRINT;
             state->textAlpha = sTextBoxStartAlpha;
             resQueueProcessNext(gCurrentActor, state->key);
             renderCalcChainCenterOffset(state);
         }
         break;
-    case 2:
+    case TEXT_BOX_SCROLL:
         speed = 2.0f;
         if (state->inputFlags & 4) {
             speed *= 3.0f;
@@ -600,10 +600,10 @@ void textBoxUpdate(void) {
         state->scrollY -= speed;
         state->scrollLeft -= speed;
         if (state->scrollLeft < 0.0001) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TEXT_BOX_PRINT;
         }
         break;
-    case 4:
+    case TEXT_BOX_CLOSE:
         if (state->textAlpha) {
             state->textAlpha -= (state->textAlpha >= 0x34) ? 0x33 : state->textAlpha;
         } else if (state->openTimer != 0) {
@@ -612,14 +612,14 @@ void textBoxUpdate(void) {
             }
             state->openTimer--;
         } else {
-            gCurrentActor->state = 5;
+            gCurrentActor->state = TEXT_BOX_REMOVE;
         }
         break;
-    case 5:
+    case TEXT_BOX_REMOVE:
         resQueueRemove(state->key);
         break;
     }
-    if (gCurrentActor->state != 5) {
+    if (gCurrentActor->state != TEXT_BOX_REMOVE) {
         state->openProgress = state->openTimer * 0.033333335f;
         textBoxUpdatePosition(gCurrentActor, state, stepSize);
         if (state->openTimer != 0) {

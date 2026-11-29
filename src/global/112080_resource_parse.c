@@ -201,7 +201,7 @@ ResQueueLink *resQueueGetOrCreate(Actor *key) {
         heapClearBlock(*link);
         (*link)->key = key;
         actorSpawn(0x12B, 0);
-        gSpawnedActor->state = 0;
+        gSpawnedActor->state = TEXT_BOX_OPEN;
         (*link)->actor = gSpawnedActor;
         state = gSpawnedActor->customState;
         state->key = key;
@@ -220,8 +220,8 @@ void resQueueAddEntry(ResQueueLink *queue, u16 resId, u8 kindIndex) {
     (*entry)->resId = resId;
     (*entry)->kindIndex = kindIndex;
     (*entry)->next = NULL;
-    if (queue->actor->state == 4) {
-        queue->actor->state = 0;
+    if (queue->actor->state == TEXT_BOX_CLOSE) {
+        queue->actor->state = TEXT_BOX_OPEN;
     }
 }
 
@@ -652,7 +652,7 @@ void resQueueProcessNext(Actor *actor, Actor *key) {
         if (state->queueFlags & 1) {
             timerQueueAdd(camResumePathCallback, 0x1E, 0, 0, 0);
         }
-        actor->state = 4;
+        actor->state = TEXT_BOX_CLOSE;
         return;
     }
     resApplyKind(actor, queue->entries->resId, queue->entries->kindIndex);

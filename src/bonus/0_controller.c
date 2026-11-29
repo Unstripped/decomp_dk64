@@ -379,7 +379,7 @@ render:
             bonusEndLose(1, 0x14);
             return;
         }
-        if (gCurrentActor->parentActor->state == 5) {
+        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             if (challengeType == BONUS_SURVIVE_TIMER) {
                 bonusEndWin(1, 0x15);
                 return;
@@ -389,7 +389,7 @@ render:
         }
         break;
     case 1:
-        gCurrentActor->parentActor->state = 0;
+        gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
         gCurrentActor->state += 1;
         break;
     case 0x27:
@@ -482,7 +482,7 @@ void bonusMazeChallengeUpdate(void) {
         }
         break;
     case 1:
-        if (gCurrentActor->parentActor->state == 5) {
+        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, 0x15, 1), 0, 0x28, 8, 8);
             spawnNodesSetRespawnHold(0);
             sfxAllocateChannel(0x28, 1.0f);

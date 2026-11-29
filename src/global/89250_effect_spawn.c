@@ -17,6 +17,11 @@
 #include "proto/global/8CA50_anim_list.h"
 #include "proto/global/A2F10.h"
 
+enum ScaleGrowthStage {
+    SCALE_GROWTH_GROW = 0,
+    SCALE_GROWTH_AWAIT_ANIM_END = 1
+};
+
 typedef struct ScaleTierTable {
     f32 arr[3];
 } ScaleTierTable;
@@ -287,16 +292,16 @@ void actorScaleGrowthUpdate(void) {
     }
     growthState->growthTicks++;
     switch (gCurrentActor->state) {
-    case 0:
+    case SCALE_GROWTH_GROW:
         gCurrentActor->sub4->scaleY = scales.arr[growthState->tierIndex] * (growthState->baseScaleY * growthState->growthTicks * 0.33333334f);
         if (growthState->growthTicks > 3.0f) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = SCALE_GROWTH_AWAIT_ANIM_END;
             growthState->growthTicks = 0;
             animSetLoopLimit(gCurrentActor, 0, 1);
             animSetSpeed(gCurrentActor, 0, 0.5f);
         }
         break;
-    case 1:
+    case SCALE_GROWTH_AWAIT_ANIM_END:
         if (animIsPlaying(gCurrentActor, 0) == 0) {
             actorDespawn(gCurrentActor);
         }

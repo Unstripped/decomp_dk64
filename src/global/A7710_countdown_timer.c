@@ -43,19 +43,19 @@ void hudSpawnCountdownTimer(s16 x, s16 y, u8 seconds) {
     ((CountdownTimerState *)gSpawnedActor->customState)->totalSecs = seconds;
     gSpawnedActor->x = x;
     gSpawnedActor->y = y;
-    gSpawnedActor->state = 1;
+    gSpawnedActor->state = COUNTDOWN_HOLD;
     gSpawnedActor->alpha = 0;
 }
 
 void hudCountdownTimerStart(Actor *actor) {
-    actor->state = 2;
-    actor->subState = 0;
+    actor->state = COUNTDOWN_RUNNING;
+    actor->subState = COUNTDOWN_RUN_START;
     actor->alpha = 0xFF;
 }
 
 void hudCountdownTimerHold(Actor *actor) {
     if (actor != NULL) {
-        actor->state = 1;
+        actor->state = COUNTDOWN_HOLD;
         actor->subState = 0;
     }
 }
@@ -65,7 +65,7 @@ void hudCountdownTimerSaveElapsed(Actor *actor) {
 }
 
 void hudCountdownTimerResume(Actor *actor) {
-    actor->state = 3;
+    actor->state = COUNTDOWN_RESUME;
     actor->subState = 0;
 }
 
@@ -102,7 +102,7 @@ Gfx *renderActorSpriteCallback(Gfx *gfx, Actor *actor) {
                 offset = -7;
             }
             gfx = textDrawAnimated(gfx, timer->textId, animMode, actor->x + offset, actor->y + 5.0f, 0.0f, 1.0f);
-            if (actor->state == 2) {
+            if (actor->state == COUNTDOWN_RUNNING) {
                 gfx = playerViewSetPrimaryViewport(gfx);
                 effectSetScreenSpace();
                 sinAngle = sinApprox(angle);
@@ -136,10 +136,10 @@ void hudCountdownTimerUpdate(void) {
         }
         timer->textId = gfxResourceCreate(gCurrentActor->timerMode == 0xB ? 6 : 3, text, gCurrentActor->timerMode, 0.0f, 0.0f, 0.0f);
     }
-    if (gCurrentActor->state == 3) {
+    if (gCurrentActor->state == COUNTDOWN_RESUME) {
         timer->startTime = osGetTime() - gHudCountdownSavedElapsed;
-        gCurrentActor->state = 2;
-        gCurrentActor->subState = 1;
+        gCurrentActor->state = COUNTDOWN_RUNNING;
+        gCurrentActor->subState = COUNTDOWN_RUN_TICKING;
     }
     timer->startTime += gLastPauseDuration;
     if (gCurrentActor->timerMode == 0xB) {
@@ -155,7 +155,7 @@ void hudCountdownTimerUpdate(void) {
     gfxResourceSetTimer(timer->textId, 0.0f);
     secsLeft = timer->totalSecs - timer->elapsedSecs;
     switch (gCurrentActor->state) {
-    case 1:
+    case COUNTDOWN_HOLD:
         if (gCurrentActor->alpha < 0xFF) {
             if (gCurrentActor->alpha + 3 >= 0x100) {
                 gCurrentActor->alpha = 0xFF;
@@ -166,12 +166,12 @@ void hudCountdownTimerUpdate(void) {
         gfxResourceSetTimer(timer->textId, 1.5707964f);
         gCurrentActor->yawSpeed = 0;
         break;
-    case 4:
-        gCurrentActor->state = 2;
-        gCurrentActor->subState = 0xFF;
+    case COUNTDOWN_TEN_SECONDS_LEFT:
+        gCurrentActor->state = COUNTDOWN_RUNNING;
+        gCurrentActor->subState = COUNTDOWN_RUN_WARNED;
         // fallthrough
-    case 2:
-        if (gCurrentActor->subState == 0) {
+    case COUNTDOWN_RUNNING:
+        if (gCurrentActor->subState == COUNTDOWN_RUN_START) {
             gCurrentActor->subState++;
             timer->startTime = osGetTime();
             timer->elapsedSecs = 0;
@@ -184,7 +184,7 @@ void hudCountdownTimerUpdate(void) {
             if (nextBeepAngle <= angle) {
                 if (timer->elapsedSecs >= timer->totalSecs
                     && (gCurrentActor->timerMode == 6 || timer->totalSecs < timer->elapsedSecs || gHudCountdownHundredths >= 91)) {
-                    gCurrentActor->state = 5;
+                    gCurrentActor->state = COUNTDOWN_EXPIRED;
                     gCurrentActor->subState = 0;
                 } else if (gCurrentActor->timerMode == 6) {
                     if ((s32)(nextBeepAngle / 3.1415927f) & 1) {
@@ -194,12 +194,12 @@ void hudCountdownTimerUpdate(void) {
                     }
                 }
                 if (secsLeft == 10) {
-                    gCurrentActor->state = 4;
+                    gCurrentActor->state = COUNTDOWN_TEN_SECONDS_LEFT;
                 }
             }
             if (gCurrentActor->timerMode == 6) {
                 _sprintf(text, "%.2d", secsLeft);
-            } else if (gCurrentActor->state != 5) {
+            } else if (gCurrentActor->state != COUNTDOWN_EXPIRED) {
                 _sprintf(text, "%.2d:%.2d:%.2d", secsLeft / 60, secsLeft % 60, 99 - gHudCountdownHundredths);
             } else {
                 _sprintf(text, "00:00:00");
@@ -207,12 +207,12 @@ void hudCountdownTimerUpdate(void) {
             gCurrentActor->yawSpeed = strlen(text);
             gfxResourceSetString(timer->textId, text);
         } else {
-            gCurrentActor->state = 5;
+            gCurrentActor->state = COUNTDOWN_EXPIRED;
             gCurrentActor->subState = 0;
             gfxResourceSetString(timer->textId, "00:00:00");
         }
         break;
-    case 5:
+    case COUNTDOWN_EXPIRED:
         switch (gCurrentMap) {
         case MAP_BEAVER_BRAWL:
         case MAP_KRITTER_KARNAGE:
@@ -224,7 +224,7 @@ void hudCountdownTimerUpdate(void) {
         case MAP_PLINTH_PANIC:
         case MAP_PINNACLE_PALAVER:
         case MAP_SHOCKWAVE_SHOWDOWN:
-            switch (gCurrentActor->subState) {
+            switch (gCurrentActor->subState) { // NUMERIC: frames since the timer expired (alarm sfx every 7 frames on the listed maps)
             case 0:
             case 7:
             case 14:

@@ -200,7 +200,7 @@ void bonusReelGameUpdate(void) {
             break;
         }
     }
-    if (obj->reelsStarted != 0 && gCurrentActor->parentActor->state == 5) {
+    if (obj->reelsStarted != 0 && gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
         gCurrentActor->state = REEL_GAME_TIME_UP;
         gCurrentActor->subState = REEL_STEP_SETUP;
     }
@@ -286,7 +286,7 @@ void bonusReelGameUpdate(void) {
         }
         /* fallthrough */
     case REEL_GAME_TIME_UP:
-        if (gCurrentActor->parentActor->state != 5) {
+        if (gCurrentActor->parentActor->state != COUNTDOWN_EXPIRED) {
             if (bonusGetReelSymbol(obj, 0) == 0 && bonusGetReelSymbol(obj, 0) == bonusGetReelSymbol(obj, 1) && bonusGetReelSymbol(obj, 1) == bonusGetReelSymbol(obj, 2) && bonusGetReelSymbol(obj, 2) == bonusGetReelSymbol(obj, 3)) {
                 gfxResourceSetTimer(obj->hitTextId, 3.1415927f);
                 obj->hitsLeft -= 1;
@@ -393,7 +393,7 @@ void bonusReelUpdate(void) {
 void bonusEndWin(u8 useCutsceneCam, u8 textIndex) {
     sfxPlayOnFreeSlot(0x143, 0x7FFF, 63.0f, 1.0f, 0, 0);
     textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, textIndex, 1), 0, 0x28, 8, 8);
-    gCurrentActor->parentActor->state = 0;
+    gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
     sfxAllocateChannel(0x28, 1.0f);
     playerStateQueueCallback(0x44, 0, 0);
     gCurrentActor->state += 1;
@@ -403,7 +403,7 @@ void bonusEndWin(u8 useCutsceneCam, u8 textIndex) {
 }
 
 void bonusEndLose(u8 useCutsceneCam, u8 textIndex) {
-    gCurrentActor->parentActor->state = 0;
+    gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
     textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, textIndex, 1), 0, 0x28, 8, 8);
     sfxAllocateChannel(0x57, 1.0f);
     playerStateQueueCallback(0x43, 0, 0);

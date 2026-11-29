@@ -34,6 +34,27 @@
 #include "proto/global/F56F0_player_weapon.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum ProjectileChaseState {
+    PROJECTILE_CHASE_HOMING = 0,
+    PROJECTILE_CHASE_BRAKE = 1,
+    PROJECTILE_CHASE_RECOVER = 2
+};
+
+enum ProjectileBlastState {
+    PROJECTILE_BLAST_ARMED = 0,
+    PROJECTILE_BLAST_EXPLODING = 1
+};
+
+enum FeatherShotState {
+    FEATHER_SHOT_FLYING = 0,
+    FEATHER_SHOT_STUCK = 1,
+    FEATHER_SHOT_FALLING = 2
+};
+
+enum FallBounceState {
+    FALL_BOUNCE_RELEASED = 1
+};
+
 // This TU's .data (0x80750270-0x80750278 + 8-byte TU pad).
 u8 sProjectileShortLivedFlag = 0;
 f32 sProjectileGravity = -2.5f;
@@ -896,7 +917,7 @@ s32 projectileFindHomingTarget(u16 collisionMask, Actor **outTarget, Actor *proj
     dirZ = delta[2] / len;
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
-        if (proj != actor && (!(actor->collisionFlags & 2) || actor->state != 0x37) && (actor->collisionFlags & collisionMask)) {
+        if (proj != actor && (!(actor->collisionFlags & 2) || actor->state != ENEMY_DYING) && (actor->collisionFlags & collisionMask)) {
             if (levelOnly == 0 || ((oy < actor->y) ? (actor->y - oy) : -(actor->y - oy)) < 30.0f) {
                 active = 1;
                 if (actor->collisionFlags & 1) {
@@ -1620,7 +1641,7 @@ void projectileBounceExplodeScaledUpdate(void) {
     if ((gCurrentActor->renderFlags & 0x100) || outOfArc != 0) {
         gActorGlobalState.damaged = 1;
     }
-    if ((((gCurrentActor->contactFlags & 1) && state->bounceCount == 4) || gActorGlobalState.damaged != 0) && gCurrentActor->state == 0) {
+    if ((((gCurrentActor->contactFlags & 1) && state->bounceCount == 4) || gActorGlobalState.damaged != 0) && gCurrentActor->state == PROJECTILE_BLAST_ARMED) {
         radius = 250.0f * scale;
         if (state->param != 0xCA) {
             effectSetDepth(1);
@@ -1642,8 +1663,8 @@ void projectileBounceExplodeScaledUpdate(void) {
         }
         actorSetCollisionRadius(gCurrentActor, radius);
         actorAppendModelNode(gCurrentActor, 0.0f, 0.0f, 0.0f, radius, -1);
-        gCurrentActor->state = 1;
-    } else if (gCurrentActor->state != 0) {
+        gCurrentActor->state = PROJECTILE_BLAST_EXPLODING;
+    } else if (gCurrentActor->state != PROJECTILE_BLAST_ARMED) {
         if (gCurrentActor->state++ == 2) {
             if (state->param != 0xCA) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0xF6, 0xFF, 0x7F, 0x1E);
@@ -1894,7 +1915,7 @@ void projectileImpactExplosionUpdate(void) {
         projectileSpawnExplosion();
         actorSetCollisionRadius(gCurrentActor, 250.0f);
         actorAppendModelNode(gCurrentActor, 0.0f, 0.0f, 0.0f, 250.0f, -1);
-        gCurrentActor->state = 1;
+        gCurrentActor->state = PROJECTILE_BLAST_EXPLODING;
     }
 }
 
@@ -1980,7 +2001,7 @@ s32 actorIsActiveType2B(Actor *actor) {
     if (actor->actorType != 0x2B) {
         return 1;
     }
-    if (actor->state == 0) {
+    if (actor->state == FEATHER_SHOT_FLYING) {
         return 1;
     }
     return 0;
@@ -2025,13 +2046,13 @@ void projectileMatrixRotationUpdate(void) {
     actorApplyVelocity(gCurrentActor);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     switch (gCurrentActor->state) {
-    case 0:
+    case FEATHER_SHOT_FLYING:
         if (gCurrentActor->collisionHit != 0 || (((ProjectileSpawnParams *)gCurrentActor->spawnData)->shortLived != 0.0f && state->spawnFrame + 1 < gGameFrameCounter)) {
             scriptSetActorRampTarget(gCurrentActor, 0.5f, 0.0f);
             controllerAnimSetStateIfChanged(gCurrentActor, 0x406, 0.0f, 0.0f);
             gCurrentActor->speedXZ = 0.0f;
             gCurrentActor->speedY = 0.0f;
-            gCurrentActor->state = 1;
+            gCurrentActor->state = FEATHER_SHOT_STUCK;
             state->counter = 0x3C;
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x308, 0xFF, 0x7F, 5);
             if (gMultiplayerReducedEffects != 0) {
@@ -2040,7 +2061,7 @@ void projectileMatrixRotationUpdate(void) {
             }
         }
         break;
-    case 1:
+    case FEATHER_SHOT_STUCK:
         gCurrentActor->callbackMask = 0;
         gCurrentActor->collisionMode = 1;
         state->spawnFrame = gGameFrameCounter;
@@ -2050,7 +2071,7 @@ void projectileMatrixRotationUpdate(void) {
             gCurrentActor->state++;
         }
         break;
-    case 2:
+    case FEATHER_SHOT_FALLING:
         gCurrentActor->speedY -= 20.0f;
         if (gCurrentActor->speedY < -150.0f) {
             gCurrentActor->speedY = -150.0f;
@@ -2327,10 +2348,10 @@ void projectileFallBounceUpdate(void) {
     } else {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
-                gCurrentActor->state = 1;
+                gCurrentActor->state = FALL_BOUNCE_RELEASED;
             }
         }
-        if (gCurrentActor->state == 1) {
+        if (gCurrentActor->state == FALL_BOUNCE_RELEASED) {
             collisionSetQueryMode(1);
             actorUpdatePrevContactFlags(gCurrentActor);
             actorApplyVelocity(gCurrentActor);
@@ -2428,16 +2449,16 @@ void projectileChaseTargetUpdate(void) {
     }
     gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, targetYaw, 10.0f);
     switch (gCurrentActor->state) {
-    case 0:
+    case PROJECTILE_CHASE_HOMING:
         if (yawDiff > 1000) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = PROJECTILE_CHASE_BRAKE;
             gCurrentActor->subState = 0;
         }
         /* fallthrough */
-    case 2:
-        if (gCurrentActor->state == 2) {
+    case PROJECTILE_CHASE_RECOVER:
+        if (gCurrentActor->state == PROJECTILE_CHASE_RECOVER) {
             if (gCurrentActor->speedXZ > 100.0f) {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = PROJECTILE_CHASE_HOMING;
             }
         }
         if (gCurrentActor->speedXZ + 20.0f < state->baseSpeed) {
@@ -2450,14 +2471,14 @@ void projectileChaseTargetUpdate(void) {
         gCurrentActor->speedY = mathSinF(gCurrentActor->movePitch) * -gCurrentActor->speedXZ;
         state->pitchDeg = -(mathAtan2(gCurrentActor->speedY, gCurrentActor->speedXZ) * 57.295776f);
         break;
-    case 1:
+    case PROJECTILE_CHASE_BRAKE:
         if (gCurrentActor->speedXZ - 10.0f > 5.0f) {
             gCurrentActor->speedXZ -= 10.0f;
         } else {
             gCurrentActor->speedXZ = 5.0f;
         }
         if (gCurrentActor->speedXZ <= 5.0f) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = PROJECTILE_CHASE_RECOVER;
             gCurrentActor->subState = 0;
         }
         break;

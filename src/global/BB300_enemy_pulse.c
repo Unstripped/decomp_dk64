@@ -14,6 +14,31 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/BB300_enemy_pulse.h"
 
+enum PulseSkidStep {
+    PULSE_SKID_START = 0,
+    PULSE_SKID_SWAY = 1,
+    PULSE_SKID_END = 2
+};
+
+enum PulseIdleStep {
+    PULSE_IDLE_START = 0,
+    PULSE_IDLE_PLAYING = 1,
+    PULSE_IDLE_END = 2
+};
+
+enum PulseEnemyState {
+    PULSE_ENEMY_SKID = 20
+};
+
+enum PulseDyingStep {
+    PULSE_DYING_SLIDE = 0,
+    PULSE_DYING_DROP = 1,
+    PULSE_DYING_AIRBORNE = 2,
+    PULSE_DYING_SPAWN_CHASER = 3,
+    PULSE_DYING_FADE = 4,
+    PULSE_DYING_GONE = 5
+};
+
 enum PulsePhase {
     PULSE_PHASE_IDLE = 0,
     PULSE_PHASE_RISE = 1,
@@ -106,8 +131,8 @@ void behaviourPulseEnemyDeathChaserUpdate(void) {
         effectSpawnRing();
         actorDespawn(gCurrentActor);
     }
-    if (gCurrentActor->state == 0x23) {
-        actorMoveWithinZone(0x23, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
+    if (gCurrentActor->state == ENEMY_CHASE) {
+        actorMoveWithinZone(ENEMY_CHASE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
     } else {
         behaviourUpdateContactAndState(0x237);
     }
@@ -116,7 +141,7 @@ void behaviourPulseEnemyDeathChaserUpdate(void) {
 
 void behaviourPulseEnemySpawnDeathChaser(s16 speed, s16 angle) {
     if (actorSpawn(0xD3, 0x24) != 0) {
-        gSpawnedActor->state = 0x23;
+        gSpawnedActor->state = ENEMY_CHASE;
         actorScriptStart(gSpawnedActor, 0x237);
         gSpawnedActor->yaw = angle;
         gSpawnedActor->moveYaw = gSpawnedActor->yaw;
@@ -151,7 +176,7 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
         actorAllocBoneRotations(2, 2);
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed;
     }
-    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != 0x37) {
+    if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && gCurrentActor->state != ENEMY_DYING) {
         tgt = gActorGlobalState.targetActor;
         gCurrentActor->speedY = 200.0f;
         behaviourCalculateDamageForce(tgt, 0x236);
@@ -160,24 +185,24 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
         }
     }
     sel = gCurrentActor->state;
-    if (sel == 0x23 && gCurrentActor->speedXZ > 90.0f && diff >= 0x1F5 && diff < 0xE0C) {
+    if (sel == ENEMY_CHASE && gCurrentActor->speedXZ > 90.0f && diff >= 0x1F5 && diff < 0xE0C) {
         diff = gCurrentActor->moveYaw - gCurrentActor->yaw;
         if (diff < 0 || diff >= 0x801) {
             p->yawSway = 0x8C;
         } else {
             p->yawSway = -0x8C;
         }
-        actorSetBehaviourState(0x14, 0xA, 0x235);
+        actorSetBehaviourState(PULSE_ENEMY_SKID, 0xA, 0x235);
         sel = gCurrentActor->state;
     }
     switch (sel) {
-    case 0x14:
+    case PULSE_ENEMY_SKID:
         switch (gCurrentActor->subState) {
-        case 0:
+        case PULSE_SKID_START:
             gBehaviourWorkState->timer = 0x1E;
             gCurrentActor->subState++;
             break;
-        case 1:
+        case PULSE_SKID_SWAY:
             if (gBehaviourWorkState->timer != 0) {
                 gCurrentActor->yaw += p->yawSway;
                 p->yawSway += -p->yawSway * 0.01;
@@ -186,12 +211,12 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
                     behaviourSpawnDropParticle();
                 }
             } else {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = PULSE_SKID_END;
             }
             break;
-        case 2:
+        case PULSE_SKID_END:
             sfxStopSlotSound(gCurrentActor, 0);
-            actorSetBehaviourState(1, gBehaviourExtraState->targetSpeed, 0x232);
+            actorSetBehaviourState(ENEMY_WANDER, gBehaviourExtraState->targetSpeed, 0x232);
             gCurrentActor->moveYaw = gCurrentActor->yaw;
             break;
         }
@@ -199,75 +224,75 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
         actorUpdatePulseIntensity(0);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x300, 0.0f);
         break;
-    case 1:
+    case ENEMY_WANDER:
         if ((randomNonNegative() >> 15) % 1000 >= 0x3E3) {
-            gCurrentActor->state = 0x11;
+            gCurrentActor->state = ENEMY_IDLE_ANIM;
             gCurrentActor->subState = 0;
         }
     /* fallthrough */
-    case 0x10:
-    case 0x23:
+    case ENEMY_FLEE:
+    case ENEMY_CHASE:
         currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
-        actorTrackBoneTowardTarget(gCurrentActor->state == 1 ? 2 : 0);
+        actorTrackBoneTowardTarget(gCurrentActor->state == ENEMY_WANDER ? 2 : 0);
         actorUpdatePulseIntensity(near);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x400, 0.0f);
         break;
-    case 2:
-    case 3:
-    case 7:
-    case 0x35:
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
+    case ENEMY_FLEE_TO_POINT:
+    case ENEMY_SEARCH:
         currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
-        actorTrackBoneTowardTarget(gCurrentActor->state == 0x35 ? 2 : 3);
+        actorTrackBoneTowardTarget(gCurrentActor->state == ENEMY_SEARCH ? 2 : 3);
         actorUpdatePulseIntensity(0);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x400, 0.0f);
         break;
-    case 0x11:
+    case ENEMY_IDLE_ANIM:
         currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
         actorUpdatePulseIntensity(0);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 2, 0.0f);
         switch (gCurrentActor->subState) {
-        case 1:
+        case PULSE_IDLE_PLAYING:
             break;
-        case 0:
+        case PULSE_IDLE_START:
             actorSetTargetSpeed(gCurrentActor, 0);
             actorScriptStart(gCurrentActor, 0x234);
             gCurrentActor->subState++;
             break;
-        case 2:
-            actorSetBehaviourState(1, gBehaviourExtraState->targetSpeed, 0x232);
+        case PULSE_IDLE_END:
+            actorSetBehaviourState(ENEMY_WANDER, gBehaviourExtraState->targetSpeed, 0x232);
             break;
         }
         break;
-    case 0x37:
+    case ENEMY_DYING:
         switch (gCurrentActor->subState) {
-        case 0:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x20, 0.0f);
+        case PULSE_DYING_SLIDE:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x20, 0.0f);
             break;
-        case 1:
+        case PULSE_DYING_DROP:
             sfxSpawnTableNodes(gCurrentActor);
             gCurrentActor->speedY = 100.0f;
             gCurrentActor->subState++;
         /* fallthrough */
-        case 2:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x20, 0.0f);
+        case PULSE_DYING_AIRBORNE:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x20, 0.0f);
             break;
-        case 3:
+        case PULSE_DYING_SPAWN_CHASER:
             if (gBehaviourWorkState->flags & 1) {
                 gCurrentActor->subState++;
             } else {
                 behaviourPulseEnemySpawnDeathChaser(gBehaviourExtraState->chaseSpeed, mathAngleBetweenPoints2D(gBehaviourTargetActor->x, gBehaviourTargetActor->z, gCurrentActor->x, gCurrentActor->z));
-                gCurrentActor->subState = 5;
+                gCurrentActor->subState = PULSE_DYING_GONE;
             }
             break;
-        case 4:
+        case PULSE_DYING_FADE:
             behaviourFadeOutWithinZone(5);
             break;
-        case 5:
-            gCurrentActor->state = 0x40;
+        case PULSE_DYING_GONE:
+            gCurrentActor->state = ENEMY_DEAD;
             break;
         }
         break;
-    case 0x16:
+    case ENEMY_SPIN_RISE:
         gBehaviourWorkState->flags |= 1;
     /* fallthrough */
     default:
@@ -276,11 +301,11 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
     }
     sel = gCurrentActor->state;
     switch (sel) {
-    case 0x37:
-    case 0x40:
+    case ENEMY_DYING:
+    case ENEMY_DEAD:
         break;
-    case 2:
-    case 3:
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
         patrolPathStep(gCurrentActor->state, 1);
     /* fallthrough */
     default:

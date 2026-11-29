@@ -30,6 +30,21 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum GroupBoneState {
+    GROUP_BONE_IDLE = 0,
+    GROUP_BONE_DELAY = 1,
+    GROUP_BONE_PLAY_IN = 2,
+    GROUP_BONE_PLAY_OUT = 3,
+    GROUP_BONE_HOLD = 10
+};
+
+enum ActorShockwaveState {
+    ACTOR_SHOCKWAVE_EXPAND = 0,
+    ACTOR_SHOCKWAVE_SPAWN_NEXT = 1,
+    ACTOR_SHOCKWAVE_FINISH_ANIM = 2,
+    ACTOR_SHOCKWAVE_LINGER = 3
+};
+
 // This TU's .data (0x807503B0-0x807503EC + 4-byte TU pad), in address order. actorBannerTextRender reads the
 // name table sBannerNameWords for banner ids 0x1E..0x26.
 extern const char D_8075A410[];
@@ -394,7 +409,7 @@ void actorShockwaveUpdate(void) {
         gCurrentActor->sub4->scaleZ = gCurrentActor->sub4->scaleZ * gCurrentActor->splineT;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case ACTOR_SHOCKWAVE_EXPAND:
         if (gCurrentActor->yawSpeed == 0) {
             gCurrentActor->sub4->scaleX =
                 gCurrentActor->sub4->scaleX * gCurrentActor->splineT;
@@ -403,14 +418,14 @@ void actorShockwaveUpdate(void) {
         }
         if (gCurrentActor->sub4->model->speed == 0.0f ||
             gCurrentActor->sub4->model->frame > 5.0f) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = ACTOR_SHOCKWAVE_SPAWN_NEXT;
             animSetFinished(gCurrentActor, 0, 0);
         }
         break;
-    case 1:
+    case ACTOR_SHOCKWAVE_SPAWN_NEXT:
         if ((gCurrentActor->sub4->model->speed == 0.0f && animGetNodeByIndex(gCurrentActor, 0)->frame >= 0xE) ||
             gCurrentActor->sub4->model->frame > 9.0f) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = ACTOR_SHOCKWAVE_FINISH_ANIM;
             if (gCurrentActor->wavesLeft != 0 && actorSpawn(0x102, gCurrentActor->movePitch) != 0) {
                 if (gCurrentActor->sub4->model->frame > 9.0f) {
                     controllerAnimSetStateIfChanged(gSpawnedActor, 0x4F9, 0.0f, 0.0f);
@@ -425,9 +440,9 @@ void actorShockwaveUpdate(void) {
             }
         }
         break;
-    case 2:
+    case ACTOR_SHOCKWAVE_FINISH_ANIM:
         if (animIsPlaying(gCurrentActor, 0) == 0) {
-            gCurrentActor->state = 3;
+            gCurrentActor->state = ACTOR_SHOCKWAVE_LINGER;
             if (gCurrentActor->yawSpeed != 0) {
                 gCurrentActor->flags &= ~4;
             } else {
@@ -435,7 +450,7 @@ void actorShockwaveUpdate(void) {
             }
         }
         break;
-    case 3:
+    case ACTOR_SHOCKWAVE_LINGER:
         gCurrentActor->moveYaw--;
         if (gCurrentActor->moveYaw == 0) {
             actorDespawn(gCurrentActor);
@@ -454,7 +469,7 @@ void actorShockwaveUpdate(void) {
             }
         }
     }
-    if (gCurrentActor->yawSpeed == 0 || gCurrentActor->state != 3) {
+    if (gCurrentActor->yawSpeed == 0 || gCurrentActor->state != ACTOR_SHOCKWAVE_LINGER) {
         if (actorIsTargetInCylinder(gCurrentActor->x, gCurrentActor->y - 20.0f,
                           gCurrentActor->z, height,
                           gCurrentActor->sub4->scaleX * (f32)radius) != 0 &&
@@ -974,29 +989,29 @@ void actorGroupBoneFrameUpdate(void) {
         }
     }
     switch (gCurrentActor->state) {
-    case 1:
+    case GROUP_BONE_DELAY:
         gCurrentActor->yawSpeed++;
         if (gCurrentActor->yawSpeed == 7) {
             gCurrentActor->state++;
             gCurrentActor->yawSpeed = 0;
         }
         break;
-    case 2:
+    case GROUP_BONE_PLAY_IN:
         actorSetNodeValuesForFrame(state);
         gCurrentActor->yawSpeed++;
         if (gCurrentActor->yawSpeed == 11) {
             gCurrentActor->state++;
         }
         break;
-    case 3:
+    case GROUP_BONE_PLAY_OUT:
         actorSetNodeValuesForFrame(state);
         gCurrentActor->yawSpeed++;
         if (gCurrentActor->yawSpeed >= 52) {
             gCurrentActor->yawSpeed = ((randomNonNegative() >> 15) % 1000) % 3;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = GROUP_BONE_IDLE;
         }
         break;
-    case 10:
+    case GROUP_BONE_HOLD:
         gCurrentActor->yawSpeed = 11;
         actorSetNodeValuesForFrame(state);
         break;

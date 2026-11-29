@@ -4,6 +4,15 @@
 #include "common.h"
 #include "actor.h"
 
+enum TextBoxState {
+    TEXT_BOX_OPEN = 0,
+    TEXT_BOX_PRINT = 1,
+    TEXT_BOX_SCROLL = 2,
+    TEXT_BOX_ROW_HOLD = 3,
+    TEXT_BOX_CLOSE = 4,
+    TEXT_BOX_REMOVE = 5
+};
+
 struct EffectNode;
 
 // Body of a text glyph (ResGlyph 0x10 on): style flags, character, per-gfx-buffer matrices, animation angle.

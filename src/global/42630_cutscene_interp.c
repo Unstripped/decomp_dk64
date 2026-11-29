@@ -1133,7 +1133,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
         break;
     case CS_COND_COUNTDOWN_EXPIRED:
         if (gCsCountdown.active != 0) {
-            if (gCsCountdown.timerActor->state == 5) {
+            if (gCsCountdown.timerActor->state == COUNTDOWN_EXPIRED) {
                 ret = 1;
             } else {
                 ret = 0;

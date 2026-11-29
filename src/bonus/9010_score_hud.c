@@ -143,7 +143,7 @@ void bonusScoreHudUpdate(void) {
         }
         break;
     case SCORE_HUD_PLAYING:
-        if (gCurrentActor->parentActor->state == 5) {
+        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             sComboTimer = 0;
             gCurrentActor->state = SCORE_HUD_TIME_UP;
             hud->exitTimer = 0x78;
@@ -177,7 +177,7 @@ void bonusScoreHudUpdate(void) {
         }
         break;
     case SCORE_HUD_TIME_UP:
-        gCurrentActor->parentActor->state = 1;
+        gCurrentActor->parentActor->state = COUNTDOWN_HOLD;
         hud->exitTimer -= 1;
         if (hud->exitTimer == 0) {
             mapRequestTransition(MAP_MAIN_MENU, 0);

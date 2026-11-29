@@ -21,6 +21,28 @@
 #include "proto/global/F9450_grid_nodes.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum DropBounceExpireState {
+    DROP_BOUNCE_IDLE = 0,
+    DROP_BOUNCE_LAUNCH = 1,
+    DROP_BOUNCE_BOUNCING = 2,
+    DROP_BOUNCE_EXPIRE_COUNTDOWN = 3,
+    DROP_BOUNCE_FADE_OUT = 4,
+    DROP_BOUNCE_START_EXPIRY = 25,
+    DROP_BOUNCE_LAUNCH_PERSISTENT = 99,
+    DROP_BOUNCE_RESTING = 100
+};
+
+enum BounceFadeInSpinState {
+    BOUNCE_FADE_IDLE = 0,
+    BOUNCE_FADE_LAUNCH_FORWARD = 1,
+    BOUNCE_FADE_LAUNCH_UP = 2,
+    BOUNCE_FADE_BOUNCING = 3,
+    BOUNCE_FADE_LAUNCH_HIGH_FAR = 4,
+    BOUNCE_FADE_LAUNCH_HOP = 5,
+    BOUNCE_FADE_LAUNCH_ARC = 6,
+    BOUNCE_FADE_RESTING = 100
+};
+
 typedef struct SfxTableEntry {
     /* 0x0 */ u16 actorType;
     /* 0x2 */ s16 spawnType;
@@ -319,8 +341,8 @@ void actorKongDropUpdate(void) {
             break;
         }
         effectSpawnAttachedSprite(state, anim, 1.0f);
-        if (gCurrentActor->state == 0x63) {
-            gCurrentActor->state = 1;
+        if (gCurrentActor->state == DROP_BOUNCE_LAUNCH_PERSISTENT) {
+            gCurrentActor->state = DROP_BOUNCE_LAUNCH;
             gCurrentActor->dropMode = 2;
         }
     }
@@ -396,9 +418,9 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case DROP_BOUNCE_IDLE:
         break;
-    case 1:
+    case DROP_BOUNCE_LAUNCH:
         gCurrentActor->collisionMode = 0x1C;
         actorSetCollisionRadius(gCurrentActor, 60.0f);
         actorAppendModelNode(gCurrentActor, 0.0f, 0.0f, 0.0f, 50.0f, -1);
@@ -408,7 +430,7 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
             gCurrentActor->speedXZ = 30.0f;
         }
         gCurrentActor->state++;
-    case 2:
+    case DROP_BOUNCE_BOUNCING:
         actorApplyVelocity(gCurrentActor);
         actorUpdateFloorContactAndTilt(gCurrentActor, floorOffset);
         gCurrentActor->speedY -= 20.0f;
@@ -437,9 +459,9 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
                 }
                 if (gCurrentActor->actorType != 0x6E && gCurrentActor->actorType != 0x8C && !(gGlobalOverlayFlags & 0x4000) && gCurrentActor->dropMode != 2) {
                     state->expireTimer = 0x64;
-                    gCurrentActor->state = 3;
+                    gCurrentActor->state = DROP_BOUNCE_EXPIRE_COUNTDOWN;
                 } else {
-                    gCurrentActor->state = 0x64;
+                    gCurrentActor->state = DROP_BOUNCE_RESTING;
                 }
                 break;
             }
@@ -459,15 +481,15 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
             state->bounceCount++;
         }
         break;
-    case 3:
+    case DROP_BOUNCE_EXPIRE_COUNTDOWN:
         if (camIsCutsceneActive() == 0) {
             state->expireTimer--;
         }
         if (state->expireTimer == 0) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = DROP_BOUNCE_FADE_OUT;
         }
         break;
-    case 4:
+    case DROP_BOUNCE_FADE_OUT:
         state->sprite->alpha -= 5;
         if (state->sprite->alpha < 0xA) {
             if ((gGlobalOverlayFlags & 0x10000) && actorTypeIsRespawnPickup(gCurrentActor->actorType) != 0) {
@@ -476,9 +498,9 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
             actorDespawn(gCurrentActor);
         }
         break;
-    case 25:
+    case DROP_BOUNCE_START_EXPIRY:
         state->expireTimer = 0x64;
-        gCurrentActor->state = 3;
+        gCurrentActor->state = DROP_BOUNCE_EXPIRE_COUNTDOWN;
         state->collectable = 1;
         break;
     }
@@ -542,39 +564,39 @@ void actorBounceFadeInSpinUpdate(u8 fadeAlpha) {
 
         gCurrentActor->moveYaw = midYaw + delta;
     }
-    if (gCurrentActor->state == 1 || gCurrentActor->state == 2 || gCurrentActor->state == 4
-        || gCurrentActor->state == 5 || gCurrentActor->state == 6) {
+    if (gCurrentActor->state == BOUNCE_FADE_LAUNCH_FORWARD || gCurrentActor->state == BOUNCE_FADE_LAUNCH_UP || gCurrentActor->state == BOUNCE_FADE_LAUNCH_HIGH_FAR
+        || gCurrentActor->state == BOUNCE_FADE_LAUNCH_HOP || gCurrentActor->state == BOUNCE_FADE_LAUNCH_ARC) {
         gCurrentActor->collisionMode = 0x1C;
         actorSetCollisionRadius(gCurrentActor, 60.0f);
         actorAppendModelNode(gCurrentActor, 0.0f, 0.0f, 0.0f, 50.0f, -1);
         actorAppendModelSubNode(gCurrentActor, 0.0f, 0.0f, 0.0f, -1);
         switch (gCurrentActor->state) {
-        case 1:
+        case BOUNCE_FADE_LAUNCH_FORWARD:
             gCurrentActor->speedXZ = sBounceFadeLaunchSpeedXZ;
             gCurrentActor->speedY = 0.0f;
             break;
-        case 2:
+        case BOUNCE_FADE_LAUNCH_UP:
             gCurrentActor->speedY = 2000.0f;
             break;
-        case 4:
+        case BOUNCE_FADE_LAUNCH_HIGH_FAR:
             gCurrentActor->speedXZ = 1500.0f;
             gCurrentActor->speedY = 4000.0f;
             break;
-        case 5:
+        case BOUNCE_FADE_LAUNCH_HOP:
             gCurrentActor->speedXZ = 200.0f;
             gCurrentActor->speedY = 2000.0f;
             break;
-        case 6:
+        case BOUNCE_FADE_LAUNCH_ARC:
             gCurrentActor->speedXZ = 1000.0f;
             gCurrentActor->speedY = 2000.0f;
             break;
         }
-        gCurrentActor->state = 3;
+        gCurrentActor->state = BOUNCE_FADE_BOUNCING;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case BOUNCE_FADE_IDLE:
         break;
-    case 3:
+    case BOUNCE_FADE_BOUNCING:
         actorApplyVelocity(gCurrentActor);
         actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
         gCurrentActor->speedY += sBounceFadeGravity;
@@ -603,7 +625,7 @@ void actorBounceFadeInSpinUpdate(u8 fadeAlpha) {
                 gCurrentActor->speedY = 0.0f;
                 volume = 0x1E;
                 if (fadeAlpha != 0) {
-                    gCurrentActor->state = 0x64;
+                    gCurrentActor->state = BOUNCE_FADE_RESTING;
                 }
                 break;
             }
@@ -613,7 +635,7 @@ void actorBounceFadeInSpinUpdate(u8 fadeAlpha) {
             state->bounceCount++;
         }
         break;
-    case 0x64:
+    case BOUNCE_FADE_RESTING:
         break;
     }
     gCurrentActor->yaw += 0x72;

@@ -157,7 +157,7 @@ void actorUpdateLockOnCursor(void) {
         gGlobalCutsceneFlags |= 1;
         gGlobalOverlayFlags |= 2;
     }
-    if (gCurrentActor->parentActor->state == 5 && gCurrentActor->state != 0x11) {
+    if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED && gCurrentActor->state != 0x11) {
         if (gBehaviourTargetActor->hasArcBounds != 0) {
             gBehaviourTargetActor->yaw = mathAngleArcMidpoint(gBehaviourTargetActor->arcYawMin, gBehaviourTargetActor->arcYawMax);
         }

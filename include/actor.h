@@ -935,6 +935,32 @@ enum ScriptedMoveState {
     SCRIPTED_MOVE_FALL = 29
 };
 
+enum CountdownTimerPhase {
+    COUNTDOWN_STOPPED = 0,
+    COUNTDOWN_HOLD = 1,
+    COUNTDOWN_RUNNING = 2,
+    COUNTDOWN_RESUME = 3,
+    COUNTDOWN_TEN_SECONDS_LEFT = 4,
+    COUNTDOWN_EXPIRED = 5
+};
+
+enum CountdownRunStep {
+    COUNTDOWN_RUN_START = 0,
+    COUNTDOWN_RUN_TICKING = 1,
+    COUNTDOWN_RUN_WARNED = 255
+};
+
+enum CarryObjectPhase {
+    CARRY_OBJECT_RESTING = 0,
+    CARRY_OBJECT_HELD = 1,
+    CARRY_OBJECT_DROPPED = 2,
+    CARRY_OBJECT_THROWN = 3,
+    CARRY_OBJECT_BREAK = 4,
+    CARRY_OBJECT_SPIN = 5,
+    CARRY_OBJECT_AWAIT_RESPAWN = 10,
+    CARRY_OBJECT_HIDDEN = 99
+};
+
 typedef struct Actor {
     /* 0x000 */ void *animState;
     /* 0x004 */ ActorSub4 *sub4;

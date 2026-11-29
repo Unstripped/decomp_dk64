@@ -128,7 +128,7 @@ void critterBattleArenaUpdate(void) {
         dcacheFunc(alignedBuf, 0x10);
         dmaRomOffset = critterBitwiseNot(-0xDC1);
         ((void (*)(void *, s32, s32, s32, void *, s32, void *))critterBitwiseNot(~(s32)osPiStartDma))(&gPiDmaIoMesg, 0, 0, dmaRomOffset, alignedBuf, 0x10, &gPiDmaMesgQueue);
-        if (gCurrentActor->parentActor->state == 5) {
+        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             gCurrentActor->state = ARENA_CHALLENGE_TIME_OUT;
         }
         ((void (*)(void *, s32, s32))critterBitwiseNot(~(s32)osRecvMesg))(&gPiDmaMesgQueue, 0, 1);
@@ -140,7 +140,7 @@ void critterBattleArenaUpdate(void) {
         }
         break;
     case ARENA_CHALLENGE_CLEARED:
-        gCurrentActor->parentActor->state = 1;
+        gCurrentActor->parentActor->state = COUNTDOWN_HOLD;
         challengeState->textGfxHandle = gfxResourceCreate(TEXT_FONT_LABEL, "WELL DONE!", TEXT_ANIM_WAVE, 160.0f, 100.0f, 0.0f);
         sfxPlayOnFreeSlot(0x143, 0x7FFF, 63.0f, 1.0f, 0, 0);
         challengeState->timer = 0x78;

@@ -36,6 +36,31 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum TextMarkerPhase {
+    TEXT_MARKER_DELAY = 0,
+    TEXT_MARKER_SHOW = 1
+};
+
+enum TextMarkerFadeStep {
+    TEXT_MARKER_FADE_IN = 0,
+    TEXT_MARKER_FADE_HOLD = 1,
+    TEXT_MARKER_FADE_OUT = 2,
+    TEXT_MARKER_FADE_DONE = 3
+};
+
+enum PlayerWarpEffectStep {
+    PLAYER_WARP_FX_SPIN_UP = 0,
+    PLAYER_WARP_FX_ADVANCE_PLAYER = 1,
+    PLAYER_WARP_FX_SPIN_DOWN = 2,
+    PLAYER_WARP_FX_START_FADE = 3,
+    PLAYER_WARP_FX_FADE_OUT = 4
+};
+
+enum CarryDropStep {
+    CARRY_DROP_THUD_PENDING = 0,
+    CARRY_DROP_THUD_DONE = 1
+};
+
 enum SagWaveKind {
     SAG_WAVE_BRIDGE = 0,
     SAG_WAVE_LONG_BRIDGE = 1
@@ -723,20 +748,20 @@ void actorPlayerWarpEffectUpdate(void) {
             }
         }
         switch (gCurrentActor->subState) {
-            case 0:
+            case PLAYER_WARP_FX_SPIN_UP:
                 *spinSpeed += 0x1E;
                 break;
-            case 1:
+            case PLAYER_WARP_FX_ADVANCE_PLAYER:
                 gPrimaryPlayerActor->subState++;
                 gCurrentActor->subState++;
                 break;
-            case 2:
+            case PLAYER_WARP_FX_SPIN_DOWN:
                 *spinSpeed -= 0x2A;
                 if (*spinSpeed < 0) {
                     *spinSpeed = 0;
                 }
                 break;
-            case 3:
+            case PLAYER_WARP_FX_START_FADE:
                 *spinSpeed -= 0x2A;
                 if (*spinSpeed < 0) {
                     *spinSpeed = 0;
@@ -746,7 +771,7 @@ void actorPlayerWarpEffectUpdate(void) {
                 gCurrentActor->alpha = 0xFF;
                 gCurrentActor->subState++;
                 break;
-            case 4:
+            case PLAYER_WARP_FX_FADE_OUT:
                 *spinSpeed -= 0x2A;
                 if (*spinSpeed < 0) {
                     *spinSpeed = 0;
@@ -835,8 +860,8 @@ void carryObjectUpdate(void) {
         if (actorHasActiveMovementFlags(gCurrentActor) != 0) {
             gCurrentActor->collisionMode = 2;
             gCurrentActor->flags2 |= 1;
-            gCurrentActor->state = 2;
-            gCurrentActor->subState = 1;
+            gCurrentActor->state = CARRY_OBJECT_DROPPED;
+            gCurrentActor->subState = CARRY_DROP_THUD_DONE;
             state->settleTimer = 0x1E;
         }
         state->respawns = ((CarryObjectSpawnData *)gCurrentActor->spawnData)->respawns;
@@ -879,14 +904,14 @@ void carryObjectUpdate(void) {
     }
     if (gActorGlobalState.pickupReceived != 0) {
         state->holder = gActorGlobalState.holderActor;
-        gCurrentActor->state = 1;
+        gCurrentActor->state = CARRY_OBJECT_HELD;
         actorCallbackMaskDisable(gCurrentActor, 0x8000);
         actorCollisionEventsCancel(state->holder, 1);
         gCurrentActor->collisionMode = 0x2C;
     }
     if (gActorGlobalState.releaseReceived != 0) {
-        gCurrentActor->state = 2;
-        gCurrentActor->subState = 0;
+        gCurrentActor->state = CARRY_OBJECT_DROPPED;
+        gCurrentActor->subState = CARRY_DROP_THUD_PENDING;
         state->settleTimer = 0x1E;
         gCurrentActor->collisionMode = 0x3C;
         actorCallbackMaskEnable(gCurrentActor, 0x8000);
@@ -895,18 +920,18 @@ void carryObjectUpdate(void) {
         }
     }
     if (gCurrentMap == MAP_DK_ISLES && gCurrentActor->actorType == ACTOR_CHUNKY_ROCK &&
-        (gCurrentActor->state == 0 || gCurrentActor->state == 2)) {
+        (gCurrentActor->state == CARRY_OBJECT_RESTING || gCurrentActor->state == CARRY_OBJECT_DROPPED)) {
         if (gCurrentActor->x >= 3242.0 && gCurrentActor->z >= 252.0 &&
             gCurrentActor->x <= 3842.0 && gCurrentActor->z <= 852.0) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
     }
     if (gActorGlobalState.damaged != 0 || gActorGlobalState.bossFightPhase == 9) {
-        gCurrentActor->state = 4;
+        gCurrentActor->state = CARRY_OBJECT_BREAK;
         actorReleaseFromPlayerHold(gCurrentActor);
     }
     if (gActorGlobalState.launchReceived != 0) {
-        gCurrentActor->state = 3;
+        gCurrentActor->state = CARRY_OBJECT_THROWN;
         gCurrentActor->collisionMode = 0x3C;
         actorCallbackMaskEnable(gCurrentActor, 0x8000);
         gCurrentActor->yaw = gActorGlobalState.launchYaw;
@@ -935,39 +960,39 @@ void carryObjectUpdate(void) {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == 1) {
                 state->spinSpeed = 0;
-                gCurrentActor->state = 5;
+                gCurrentActor->state = CARRY_OBJECT_SPIN;
             }
         }
         break;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case CARRY_OBJECT_RESTING:
         gCurrentActor->collisionMode = 2;
         gCurrentActor->renderFlags |= 8;
         gCurrentActor->flags |= 0x80000000;
         gCurrentActor->flags2 |= 1;
         if (actorHasCallbackTargetThisFrame() != 0) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
         break;
-    case 1:
+    case CARRY_OBJECT_HELD:
         gCurrentActor->flags2 &= ~1;
         gCurrentActor->renderFlags &= ~8;
         gCurrentActor->flags &= ~0x80000000;
         state->holdYaw = (state->holder->yaw / 4095.0) * 360.0;
         break;
-    case 2:
+    case CARRY_OBJECT_DROPPED:
         gCurrentActor->renderFlags &= ~8;
         gCurrentActor->flags &= ~0x80000000;
         if (state->settleTimer != 0) {
             state->settleTimer--;
         }
         if (state->settleTimer == 0 && (gCurrentActor->contactFlags & 1)) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = CARRY_OBJECT_RESTING;
         } else if (actorHasActiveMovementFlags(gCurrentActor) != 0) {
             state->settleTimer = 0x1E;
         }
-        if ((gCurrentActor->contactFlags & 1) && gCurrentActor->subState == 0) {
+        if ((gCurrentActor->contactFlags & 1) && gCurrentActor->subState == CARRY_DROP_THUD_PENDING) {
             if (gCurrentActor->actorType == 0x55) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x8B, 0x64, 0x7F, 0x14);
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x97, 0x64, 0x7F, 0x14);
@@ -980,10 +1005,10 @@ void carryObjectUpdate(void) {
         gCurrentActor->speedXZ = 0.0f;
         gCurrentActor->flags2 |= 1;
         if (actorHasCallbackTargetThisFrame() != 0) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
         break;
-    case 3:
+    case CARRY_OBJECT_THROWN:
         gCurrentActor->speedY += gCarryGravity;
         if (gCurrentActor->speedY < gCarryMinFallSpeed) {
             gCurrentActor->speedY = gCarryMinFallSpeed;
@@ -995,13 +1020,13 @@ void carryObjectUpdate(void) {
             timedOut = 1;
         }
         if (timedOut != 0 || (gCurrentActor->hasArcBounds != 0 && actorAngleInArc(gCurrentActor, gCurrentActor->yaw) == 0)) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
         gCurrentActor->flags2 &= ~1;
         gCurrentActor->renderFlags &= ~8;
         gCurrentActor->flags &= ~0x80000000;
         break;
-    case 4:
+    case CARRY_OBJECT_BREAK:
         if (gCurrentActor->actorType == ACTOR_CHUNKY_ROCK && state->respawns == 0) {
             switch (actorListFindIdByActor(gCurrentActor)) {
             case 0x17:
@@ -1063,13 +1088,13 @@ void carryObjectUpdate(void) {
             camStartShake(((PlayerState *)gPrimaryPlayerActor->customState)->camActor, 0x14, 0xF);
         }
         if (state->respawns != 0) {
-            gCurrentActor->state = 0xA;
+            gCurrentActor->state = CARRY_OBJECT_AWAIT_RESPAWN;
             gCurrentActor->callbackMask = 0;
             gCurrentActor->collisionMode = 1;
             gCurrentActor->flags &= ~4;
         }
         break;
-    case 5:
+    case CARRY_OBJECT_SPIN:
         gCurrentActor->renderFlags &= ~8;
         gCurrentActor->flags &= ~0x80000000;
         gCurrentActor->flags2 &= ~1;
@@ -1088,7 +1113,7 @@ void carryObjectUpdate(void) {
         gCurrentActor->yaw += state->spinSpeed;
         gCurrentActor->y = gCurrentActor->floorY;
         break;
-    case 10:
+    case CARRY_OBJECT_AWAIT_RESPAWN:
         if ((gPrimaryPlayerActor->z - state->homeZ) * (gPrimaryPlayerActor->z - state->homeZ) +
             ((gPrimaryPlayerActor->x - state->homeX) * (gPrimaryPlayerActor->x - state->homeX) +
              (gPrimaryPlayerActor->y - state->homeY) * (gPrimaryPlayerActor->y - state->homeY)) > 2500.0f) {
@@ -1106,18 +1131,18 @@ void carryObjectUpdate(void) {
             actorDespawn(gCurrentActor);
         }
         break;
-    case 0x63:
+    case CARRY_OBJECT_HIDDEN:
         break;
     }
-    if (gCurrentActor->state == 2 || gCurrentActor->state == 3) {
+    if (gCurrentActor->state == CARRY_OBJECT_DROPPED || gCurrentActor->state == CARRY_OBJECT_THROWN) {
         gCurrentActor->moveYaw = gCurrentActor->yaw;
         actorApplyVelocity(gCurrentActor);
         actorUpdateFloorContactAndTilt(gCurrentActor, 0);
-        if (gCurrentActor->state == 3 && (gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
-            gCurrentActor->state = 4;
+        if (gCurrentActor->state == CARRY_OBJECT_THROWN && (gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
-        if (gCurrentActor->state == 2 && (gCurrentActor->contactFlags & 4)) {
-            gCurrentActor->state = 4;
+        if (gCurrentActor->state == CARRY_OBJECT_DROPPED && (gCurrentActor->contactFlags & 4)) {
+            gCurrentActor->state = CARRY_OBJECT_BREAK;
         }
         gCurrentActor->floorSlopeYaw = 0x3FF;
         gCurrentActor->floorSlopePitch = 0x3FF;
@@ -1138,7 +1163,7 @@ void carryObjectUpdate(void) {
         }
         break;
     }
-    if (gCurrentActor->state != 0x63) {
+    if (gCurrentActor->state != CARRY_OBJECT_HIDDEN) {
         billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0x14, 0x14, 1, 0x64, 0x78, 0, 1.0f);
     }
     guScaleF(mtxA, gCurrentActor->sub4->scaleX, gCurrentActor->sub4->scaleY, gCurrentActor->sub4->scaleZ);
@@ -1150,7 +1175,7 @@ void carryObjectUpdate(void) {
     guMtxCatF(mtxA, mtxB, mtxA);
     guRotateF(mtxB, (state->holdYaw + 90.0f) - gActorGlobalState.heldAlignYaw, 0.0, 1.0f, 0.0);
     guMtxCatF(mtxA, mtxB, mtxA);
-    if (gCurrentActor->state == 3) {
+    if (gCurrentActor->state == CARRY_OBJECT_THROWN) {
         if (gCurrentActor->floorSlopePitch < 1000) {
             guRotateF(mtxB, -((gCurrentActor->floorSlopeYaw / 4095.0) * 360.0),
                       0.0, 1.0f, 0.0);
@@ -1336,10 +1361,10 @@ Gfx *textMarkerRenderString(Gfx *gfx, Actor *actor) {
     gDPSetCombine(gfx++, 0x119623, 0xFF2FFFFF);
 
     switch (actor->subState) {
-        case 2:
+        case TEXT_MARKER_FADE_OUT:
             vtxGradientSetPosition(actor->fadeValue * 3 + 0x4000);
             break;
-        case 0:
+        case TEXT_MARKER_FADE_IN:
             if (actor->z == 1.0f) {
                 s16 confettiX;
 
@@ -1424,19 +1449,19 @@ void textMarkerUpdate(void) {
         gCurrentActor->yawSpeed = marker->startDelay;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case TEXT_MARKER_DELAY:
         if (gCurrentActor->yawSpeed != 0) {
             gCurrentActor->yawSpeed--;
         } else {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TEXT_MARKER_SHOW;
         }
         break;
-    case 1:
-        if (gCurrentActor->subState != 3) {
+    case TEXT_MARKER_SHOW:
+        if (gCurrentActor->subState != TEXT_MARKER_FADE_DONE) {
             renderCallbacksRegister(textMarkerRenderString, gCurrentActor, 3);
         }
         switch (gCurrentActor->subState) {
-        case 0:
+        case TEXT_MARKER_FADE_IN:
             if (gCurrentActor->fadeValue <= 0xFF - marker->fadeInStep) {
                 gCurrentActor->fadeValue += marker->fadeInStep;
             } else {
@@ -1445,14 +1470,14 @@ void textMarkerUpdate(void) {
                 gCurrentActor->yawSpeed = marker->holdTime;
             }
             break;
-        case 1:
+        case TEXT_MARKER_FADE_HOLD:
             if (gCurrentActor->yawSpeed != 0) {
                 gCurrentActor->yawSpeed--;
             } else {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case TEXT_MARKER_FADE_OUT:
             if (gCurrentActor->fadeValue >= marker->fadeOutStep) {
                 gCurrentActor->fadeValue -= marker->fadeOutStep;
             } else {
@@ -1460,7 +1485,7 @@ void textMarkerUpdate(void) {
                 gCurrentActor->fadeValue = 0;
             }
             break;
-        case 3:
+        case TEXT_MARKER_FADE_DONE:
             heapFree(marker->text);
             actorDespawn(gCurrentActor);
             break;

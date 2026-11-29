@@ -14,6 +14,17 @@
 #include "proto/global/7130_sfx.h"
 #include "proto/global/BD820_delivery_door.h"
 
+enum DeliveryLockDropStep {
+    DELIVERY_LOCK_DROP_START = 0,
+    DELIVERY_LOCK_DROP_FALL = 2
+};
+
+enum DeliveryDoorLockState {
+    DELIVERY_DOOR_LOCK_DROP = 1,
+    DELIVERY_DOOR_LOCK_PUFFS = 2,
+    DELIVERY_DOOR_LOCK_FLICKER = 3
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -45,14 +56,14 @@ void bananaDeliveryDoorUnlockSequence(void) {
     f64 t;
 
     switch (gCurrentActor->state) {
-        case 1:
+        case DELIVERY_DOOR_LOCK_DROP:
             switch (gCurrentActor->subState) {
-                case 0:
+                case DELIVERY_LOCK_DROP_START:
                     gCurrentActor->speedY = 0.0f;
                     actorScriptStart(gCurrentActor, 0x290);
                     gCurrentActor->subState++;
                     break;
-                case 2:
+                case DELIVERY_LOCK_DROP_FALL:
                     if (gCurrentActor->y > -20.0f) {
                         gCurrentActor->y = gCurrentActor->y - gCurrentActor->speedY;
                     }
@@ -61,7 +72,7 @@ void bananaDeliveryDoorUnlockSequence(void) {
                     break;
             }
             break;
-        case 2:
+        case DELIVERY_DOOR_LOCK_PUFFS:
             effectSpawnRandomParticleAtPoint(0x258, 0x64, 0x1E5, 0x64);
             effectSpawnRandomParticleAtPoint(0x258, 0x96, 0x1E5, 0x64);
             effectSpawnRandomParticleAtPoint(0x258, 0xC8, 0x1E5, 0x67);
@@ -73,19 +84,19 @@ void bananaDeliveryDoorUnlockSequence(void) {
             gCurrentActor->state++;
             gBehaviourWorkState->timer = 0x46;
             break;
-        case 3:
+        case DELIVERY_DOOR_LOCK_FLICKER:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             }
             if (gBehaviourWorkState->timer < 0x28) {
                 modelSlotOrFlags(4, 0x10);
                 modelSlotOrFlags(6, 0x10);
                 modelSlotClearFlags(5, 0x10);
                 modelSlotClearFlags(7, 0x10);
-                if ((gBehaviourWorkState->timer < 0x15 && (randomNonNegative() >> 15) % 1000 < 0x12C) || gCurrentActor->state == 0x40) {
-                    if (gCurrentActor->state == 0x40) {
+                if ((gBehaviourWorkState->timer < 0x15 && (randomNonNegative() >> 15) % 1000 < 0x12C) || gCurrentActor->state == ENEMY_DEAD) {
+                    if (gCurrentActor->state == ENEMY_DEAD) {
                         modelSlotOrFlags(5, 0x10);
                         modelSlotOrFlags(7, 0x10);
                         sfxPlayOnFreeSlot(0x1D0, 0x58EF, 63.0f, 1.0f, 0, 0);
@@ -121,7 +132,7 @@ void bananaDeliveryDoorLockUpdate(void) {
         gCurrentActor->sub4->scaleY = scale;
         gCurrentActor->sub4->scaleZ = scale;
         if (mapHasCollectedSufficientItems() != 0) {
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
         } else {
             gCurrentActor->drawDistance = 0x3E8;
             gCurrentActor->cullMarginX = 0x3C;

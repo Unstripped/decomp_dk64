@@ -561,7 +561,7 @@ void appleWormUpdate(void) {
         actorDespawn(gCurrentActor);
     } else {
         kind = other->state;
-        if (kind != 0x63) {
+        if (kind != CARRY_OBJECT_HIDDEN) {
             switch (gCurrentActor->state) {
                 case APPLE_WORM_AWAIT_PICKUP:
                     if (flagGet(0xFD, 0)) {
@@ -578,7 +578,7 @@ void appleWormUpdate(void) {
                         other = gCurrentActor->parentActor;
                         if (((FlagGatedSpawnData *)other->spawnData)->shownWhenFlagSet == 1) {
                             actorHideAndDisable(other);
-                        } else if (other->state == 1) {
+                        } else if (other->state == CARRY_OBJECT_HELD) {
                             actorScriptStart(gCurrentActor, 0x3A9);
                             actorScriptStart(gCurrentActor->parentActor, 0x3AB);
                             gCurrentActor->state = APPLE_WORM_CARRIED;
@@ -630,7 +630,7 @@ void appleWormUpdate(void) {
                             kind = other->state;
                         }
                     }
-                    if (kind == 2) {
+                    if (kind == CARRY_OBJECT_DROPPED) {
                         gPrimaryPlayerActor->yaw += 0x800;
                         gCurrentActor->state = APPLE_WORM_DROPPED;
                         gCurrentActor->subState = 0;

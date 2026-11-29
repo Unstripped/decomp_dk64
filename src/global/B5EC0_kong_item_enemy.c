@@ -17,6 +17,24 @@
 #include "proto/global/B5EC0_kong_item_enemy.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum KongItemHopStep {
+    KONG_ITEM_HOP_SLIDE = 0,
+    KONG_ITEM_HOP_END = 1
+};
+
+enum KongItemEnemyState {
+    KONG_ITEM_ENEMY_GROUND_SLAM = 40
+};
+
+enum KongItemAttackStep {
+    KONG_ITEM_ATTACK_START = 0,
+    KONG_ITEM_ATTACK_SWING = 1,
+    KONG_ITEM_ATTACK_COMBO_CHECK = 2,
+    KONG_ITEM_ATTACK_COMBO = 3,
+    KONG_ITEM_ATTACK_END = 4,
+    KONG_ITEM_ATTACK_FINISHER = 5
+};
+
 extern Actor *gCurrentActor;
 extern EffectGridAsset sEffectSparkConfig;
 
@@ -36,14 +54,14 @@ void kongItemEnemyTryGroundSlam(void) {
     if (gBehaviourWorkState->stepCount >= 0x65
         && (((gBehaviourWorkState->flags & 0x80) && (randomNonNegative() >> 15) % 1000 >= 0x3D5)
             || ((randomNonNegative() >> 15) % 1000 >= 0x3DF && (gCurrentActor->flags & 0x100)))) {
-        gCurrentActor->state = 0x28;
+        gCurrentActor->state = KONG_ITEM_ENEMY_GROUND_SLAM;
         gCurrentActor->subState = 0;
     }
 }
 
 void kongItemEnemyTryAttack(void) {
     if (gBehaviourWorkState->stepCount >= 0x65 && gActorGlobalState.bossFightPhase == 2 && behaviourIsTargetWithinAngle(0x2710) != 0) {
-        gCurrentActor->state = 0x27;
+        gCurrentActor->state = ENEMY_ATTACK;
         gCurrentActor->subState = 0;
     }
 }
@@ -65,15 +83,15 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
         actorAllocBoneRotations(2, 1);
     }
     sel = gCurrentActor->state;
-    if (sel == 0x27) {
+    if (sel == ENEMY_ATTACK) {
         gCurrentActor->interactionType = 2;
         sel = gCurrentActor->state;
-    } else if (sel != 0x32) {
+    } else if (sel != ENEMY_KNOCKBACK_HOP) {
         gCurrentActor->interactionType = 1;
         sel = gCurrentActor->state;
     }
-    if (sel != 0x32 || gActorGlobalState.damaged != 0) {
-        if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && sel != 0x37) {
+    if (sel != ENEMY_KNOCKBACK_HOP || gActorGlobalState.damaged != 0) {
+        if ((gActorGlobalState.bossFightPhase == 9 || gActorGlobalState.damaged != 0) && sel != ENEMY_DYING) {
             if (gCurrentActor->health < -1) {
                 behaviourCalculateDamageForce(gActorGlobalState.targetActor, 0x20C);
                 gCurrentActor->speedY = 250.0f;
@@ -84,65 +102,65 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
             gBehaviourWorkState->acceleration = 2;
             gCurrentActor->callbackMask &= ~0x8000;
         } else if (gActorGlobalState.bossFightPhase == 4) {
-            behaviourSpawnExplosionAndSound(0x209, 0x31, gActorGlobalState.targetActor);
+            behaviourSpawnExplosionAndSound(0x209, ENEMY_KNOCKBACK, gActorGlobalState.targetActor);
         } else if (gActorGlobalState.bossFightPhase == 5) {
-            behaviourSpawnExplosionAndSound(0x20A, 0x32, gActorGlobalState.targetActor);
+            behaviourSpawnExplosionAndSound(0x20A, ENEMY_KNOCKBACK_HOP, gActorGlobalState.targetActor);
             gCurrentActor->speedY = 220.0f;
             gCurrentActor->interactionType = 8;
         }
     }
     sel = gCurrentActor->state;
     switch (sel) {
-    case 0x31:
+    case ENEMY_KNOCKBACK:
         if (gCurrentActor->subState != 0 || gCurrentActor->sub4->model->speed == 0.0f) {
             actorSetDefaultState(0x203);
         }
-        actorMoveWithinZone(0, 0.0f, 0.0f, 0x4300, 0.0f);
+        actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x4300, 0.0f);
         break;
-    case 0x32:
+    case ENEMY_KNOCKBACK_HOP:
         gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, gCurrentActor->moveYaw, 7.0f);
         switch (gCurrentActor->subState) {
-        case 0:
-            actorMoveWithinZone(0, 0.0f, 0.0f, 0x4300, 0.0f);
+        case KONG_ITEM_HOP_SLIDE:
+            actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 0x4300, 0.0f);
             break;
-        case 1:
+        case KONG_ITEM_HOP_END:
             gCurrentActor->interactionType = 1;
             actorSetDefaultState(0x203);
             break;
         }
         break;
-    case 0x28:
+    case KONG_ITEM_ENEMY_GROUND_SLAM:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ACTION_STEP_START:
             actorScriptStart(gCurrentActor, 0x20D);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ACTION_STEP_WINDUP;
             break;
-        case 2:
+        case ACTION_STEP_ACTIVE:
             actorSpawnGroundEffectAtNode(1);
             actorSpawnGroundEffectAtNode(2);
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1D5, 0xFF, 0x7F, 1);
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x25A, 0xFF, 0x7F, 1);
-            gCurrentActor->subState = 3;
+            gCurrentActor->subState = ACTION_STEP_RECOVER;
             break;
-        case 4:
+        case ACTION_STEP_END:
             actorSetDefaultState(0x203);
             break;
         }
         break;
-    case 0x11:
+    case ENEMY_IDLE_ANIM:
         actorTrackBoneTowardTarget(HEAD_TRACK_FORWARD);
         switch (gCurrentActor->subState) {
-        case 0:
+        case IDLE_STEP_START:
             actorSetTargetSpeed(gCurrentActor, 0);
             actorScriptStart(gCurrentActor, 0x205);
             gCurrentActor->subState++;
-        case 1:
+        case IDLE_STEP_SLOW:
             actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
             if (gCurrentActor->speedXZ < 1.0f) {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case IDLE_STEP_WAIT:
             behaviourUpdateShadowAlpha();
             if ((randomNonNegative() >> 15) % 1000 >= 0x3E4) {
                 actorSetDefaultState(0x203);
@@ -150,91 +168,91 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
             break;
         }
         break;
-    case 0x27:
+    case ENEMY_ATTACK:
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
         switch (gCurrentActor->subState) {
-        case 0:
+        case KONG_ITEM_ATTACK_START:
             actorSetTargetSpeed(gCurrentActor, 0);
             if ((randomNonNegative() >> 15) % 1000 >= 0x259) {
                 actorScriptStart(gCurrentActor, 0x208);
-                gCurrentActor->subState = 5;
+                gCurrentActor->subState = KONG_ITEM_ATTACK_FINISHER;
             } else {
                 actorScriptStart(gCurrentActor, 0x206);
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = KONG_ITEM_ATTACK_SWING;
             }
             break;
-        case 1:
+        case KONG_ITEM_ATTACK_SWING:
             if (gBehaviourWorkState->flags & 0x100) {
                 actorClearNodeFlag(gCurrentActor, 2);
                 actorClearNodeFlag(gCurrentActor, 3);
             }
             break;
-        case 2:
+        case KONG_ITEM_ATTACK_COMBO_CHECK:
             if (gBehaviourWorkState->flags & 0x100) {
                 gBehaviourWorkState->flags &= ~0x100;
                 actorScriptStart(gCurrentActor, 0x207);
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = KONG_ITEM_ATTACK_COMBO;
             } else {
                 actorSetDefaultState(0x203);
             }
             break;
-        case 3:
+        case KONG_ITEM_ATTACK_COMBO:
             if (gBehaviourWorkState->flags & 0x100) {
                 gBehaviourWorkState->flags &= ~0x100;
                 actorScriptStart(gCurrentActor, 0x208);
-                gCurrentActor->subState = 5;
+                gCurrentActor->subState = KONG_ITEM_ATTACK_FINISHER;
             }
             break;
-        case 4:
+        case KONG_ITEM_ATTACK_END:
             actorSetDefaultState(0x203);
             break;
-        case 5:
+        case KONG_ITEM_ATTACK_FINISHER:
             gCurrentActor->interactionType = 4;
             break;
         }
         break;
-    case 1:
+    case ENEMY_WANDER:
         if (behaviourCheckRandomAnimTrigger() != 0) {
-            gCurrentActor->state = 0x11;
+            gCurrentActor->state = ENEMY_IDLE_ANIM;
             gCurrentActor->subState = 0;
         }
-    case 0x10:
-    case 0x23:
+    case ENEMY_FLEE:
+    case ENEMY_CHASE:
         if (camIsCutsceneActive() == 0) {
             kongItemEnemyTryGroundSlam();
             kongItemEnemyTryAttack();
         }
-        actorTrackBoneTowardTarget((u8)(gCurrentActor->state == 1 ? 2 : 0));
+        actorTrackBoneTowardTarget((u8)(gCurrentActor->state == ENEMY_WANDER ? 2 : 0));
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
         break;
-    case 2:
-    case 3:
-    case 7:
-    case 0x35:
-        actorTrackBoneTowardTarget((u8)(sel == 0x35 ? 2 : 3), sel);
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
+    case ENEMY_FLEE_TO_POINT:
+    case ENEMY_SEARCH:
+        actorTrackBoneTowardTarget((u8)(sel == ENEMY_SEARCH ? 2 : 3), sel);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
         break;
-    case 0x37:
+    case ENEMY_DYING:
         gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, gCurrentActor->moveYaw, 7.0f);
         switch (gCurrentActor->subState) {
-        case 0:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x200, 0.0f);
+        case DYING_STEP_KNOCKBACK:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x200, 0.0f);
             break;
-        case 1:
+        case DYING_STEP_DROP:
             if (spawnSfxNodes != 0) {
                 sfxSpawnTableNodes(gCurrentActor);
             }
             gCurrentActor->subState++;
-        case 2:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x200, 0.0f);
+        case DYING_STEP_FADE:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x200, 0.0f);
             behaviourFadeOutWithinZone(8);
             break;
-        case 3:
-            gCurrentActor->state = 0x40;
+        case DYING_STEP_GONE:
+            gCurrentActor->state = ENEMY_DEAD;
             break;
         }
         break;
-    case 0x40:
+    case ENEMY_DEAD:
         break;
     default:
         behaviourUpdateContactAndState(0x203);
@@ -242,12 +260,12 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
     }
     sel = gCurrentActor->state;
     switch (sel) {
-    case 0x31:
-    case 0x37:
-    case 0x40:
+    case ENEMY_KNOCKBACK:
+    case ENEMY_DYING:
+    case ENEMY_DEAD:
         break;
-    case 2:
-    case 3:
+    case ENEMY_PATROL_LOOP:
+    case ENEMY_PATROL_PINGPONG:
         patrolPathStep(gCurrentActor->state, 1);
     default:
         enemyAggroStateUpdate(0x6400, 0x203, 0x204);

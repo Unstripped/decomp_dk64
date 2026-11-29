@@ -33,6 +33,13 @@
 #include "proto/global/F9450_grid_nodes.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum ChildEffectMotion {
+    CHILD_EFFECT_FOLLOW_TARGET = 0,
+    CHILD_EFFECT_RISE = 1,
+    CHILD_EFFECT_FALL = 2,
+    CHILD_EFFECT_SPIRAL_AWAY = 3
+};
+
 enum PlayerMoveTier {
     MOVE_TIER_STOPPED = 0,
     MOVE_TIER_LOW = 3,
@@ -2614,7 +2621,7 @@ void actorChildEffectUpdate(void) {
         return;
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case CHILD_EFFECT_FOLLOW_TARGET:
             if (target->sub4->animId != state->targetAnim) {
                 actorScriptStart(gCurrentActor, state->scriptB);
             } else {
@@ -2622,15 +2629,15 @@ void actorChildEffectUpdate(void) {
                 gCurrentActor->y += state->yOffset;
             }
             break;
-        case 1:
+        case CHILD_EFFECT_RISE:
             gCurrentActor->speedY = gCurrentActor->speedY + 0.2;
             gCurrentActor->y = gCurrentActor->y + speed * gCurrentActor->speedY;
             break;
-        case 2:
+        case CHILD_EFFECT_FALL:
             gCurrentActor->speedY = gCurrentActor->speedY - 0.2;
             gCurrentActor->y = gCurrentActor->y + speed * gCurrentActor->speedY;
             break;
-        case 3:
+        case CHILD_EFFECT_SPIRAL_AWAY:
             gCurrentActor->yawSpeed += 0x28;
             gCurrentActor->yawSpeed &= 0xFFF;
             if (gCurrentActor->speedXZ < 1.2) {

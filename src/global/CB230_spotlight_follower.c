@@ -16,6 +16,20 @@
 #include "proto/global/A7710_countdown_timer.h"
 #include "proto/global/CB230_spotlight_follower.h"
 
+enum TimedWarpTargetState {
+    TIMED_WARP_TARGET_WARP_PLAYER = 0,
+    TIMED_WARP_TARGET_RISE = 39
+};
+
+enum TimedWarpPatrolStep {
+    TIMED_WARP_PATROL_FLY = 0,
+    TIMED_WARP_PATROL_FADE = 1,
+    TIMED_WARP_PATROL_GONE = 2,
+    TIMED_WARP_PATROL_PAUSE = 3,
+    TIMED_WARP_PATROL_PAUSED = 4,
+    TIMED_WARP_PATROL_RESUME = 5
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -61,7 +75,7 @@ void actorUpdateNearestSpotlight(void) {
         }
     }
     if (found != gCurrentActor) {
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         return;
     }
     switch (gCurrentActor->actorType) {
@@ -128,7 +142,7 @@ void spotlightFollowerStep(s16 yOffset, s16 stopDist, u16 flags) {
         dist = dist - stopDist;
     }
     actorSetTargetSpeed(gCurrentActor, dist * 2.0);
-    actorPitchEaseTowardPoint(0x23, yOffset, gBehaviourTargetActor->x, gBehaviourTargetActor->y + yOffset * 3.0, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, flags | 0x2000);
+    actorPitchEaseTowardPoint(ENEMY_CHASE, yOffset, gBehaviourTargetActor->x, gBehaviourTargetActor->y + yOffset * 3.0, gBehaviourTargetActor->z, 0x1E, 3.3f, 100.0f, flags | 0x2000);
     gCurrentActor->y += 0.5 * mathSinF(gFrameCounter * 40);
     actorUpdateNearestSpotlight();
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -159,7 +173,7 @@ void timedWarpTargetUpdate(void) {
         gCurrentActor->cullMarginX = 0xFF;
         gCurrentActor->cullMarginY = 0xFF;
         gCurrentActor->flags &= ~0x8000;
-        gCurrentActor->state = 0x27;
+        gCurrentActor->state = TIMED_WARP_TARGET_RISE;
         gCurrentActor->subState = 0;
         gBehaviourWorkState->scale = gCurrentActor->sub4->scaleY;
         gBehaviourWorkState->countdown = 0x96;
@@ -174,7 +188,7 @@ void timedWarpTargetUpdate(void) {
     }
     currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
     switch (gCurrentActor->state) {
-        case 0:
+        case TIMED_WARP_TARGET_WARP_PLAYER:
             if (gBehaviourWorkState->timer != 0) {
                 ratio = (f32)gBehaviourWorkState->timer / (f32)gBehaviourWorkState->countdown;
                 actorGetNodePos(gCurrentActor, 2, &x, &y, &z);
@@ -188,21 +202,21 @@ void timedWarpTargetUpdate(void) {
                 }
             }
             break;
-        case 0x27:
+        case TIMED_WARP_TARGET_RISE:
             if (gBehaviourWorkState->countdown != 0) {
                 gCurrentActor->y += 2.0f;
                 gBehaviourWorkState->countdown--;
                 actorSetUniformScale(gCurrentActor, gBehaviourWorkState->scale + (0.01 - gBehaviourWorkState->scale) * (gBehaviourWorkState->countdown / 150.0));
             } else {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = ENEMY_PATROL_LOOP;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 2:
+        case ENEMY_PATROL_LOOP:
             if (gActorGlobalState.bossFightPhase == 4) {
                 actorScriptStart(gCurrentActor, 0);
                 scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
-                gCurrentActor->state = 0;
+                gCurrentActor->state = TIMED_WARP_TARGET_WARP_PLAYER;
                 gCurrentActor->subState = 0;
                 camRequestPathLength();
                 gBehaviourWorkState->timer = camStartPath(gCurrentActor, 0x18, 1) - 0x1E;
@@ -210,37 +224,37 @@ void timedWarpTargetUpdate(void) {
                 gCurrentActor->collisionMode = 1;
             } else {
                 switch (gCurrentActor->subState) {
-                    case 5:
+                    case TIMED_WARP_PATROL_RESUME:
                         actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
-                        gCurrentActor->subState = 0;
+                        gCurrentActor->subState = TIMED_WARP_PATROL_FLY;
                         break;
-                    case 3:
+                    case TIMED_WARP_PATROL_PAUSE:
                         actorSetTargetSpeed(gCurrentActor, 0);
                         actorScriptStart(gCurrentActor, 0x2BB);
-                        gCurrentActor->subState = 4;
-                    case 4:
-                    case 0:
+                        gCurrentActor->subState = TIMED_WARP_PATROL_PAUSED;
+                    case TIMED_WARP_PATROL_PAUSED:
+                    case TIMED_WARP_PATROL_FLY:
                         effectSpawnSparks(3, 1);
-                        if (gCurrentActor->subState == 0) {
+                        if (gCurrentActor->subState == TIMED_WARP_PATROL_FLY) {
                             if ((randomNonNegative() >> 15) % 1000 >= 991) {
-                                gCurrentActor->subState = 3;
+                                gCurrentActor->subState = TIMED_WARP_PATROL_PAUSE;
                             }
                         }
-                        if (gCurrentActor->parentActor->state == 5 || gPrimaryPlayerActor->actorType != ACTOR_PLAYER_DIDDY) {
+                        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED || gPrimaryPlayerActor->actorType != ACTOR_PLAYER_DIDDY) {
                             actorScriptStart(gCurrentActor, 0x2BA);
                             scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
                             csModelStateSetFirstByte(0x33, 0);
                             actorDespawn(gCurrentActor->parentActor);
-                            gCurrentActor->subState = 1;
+                            gCurrentActor->subState = TIMED_WARP_PATROL_FADE;
                         }
-                        actorPitchEaseTowardPoint(2, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x46, 30.0f, 100.0f, 0x200);
-                        patrolPathStep(2, 0);
+                        actorPitchEaseTowardPoint(ENEMY_PATROL_LOOP, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x46, 30.0f, 100.0f, 0x200);
+                        patrolPathStep(ENEMY_PATROL_LOOP, 0);
                         break;
-                    case 1:
+                    case TIMED_WARP_PATROL_FADE:
                         behaviourFadeOutWithinZone(5);
                         break;
-                    case 2:
-                        gCurrentActor->state = 0x3B;
+                    case TIMED_WARP_PATROL_GONE:
+                        gCurrentActor->state = ENEMY_DESPAWN;
                         break;
                 }
             }

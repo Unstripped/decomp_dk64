@@ -2579,7 +2579,7 @@ void cannonUpdate(void) {
         renderCallbacksRegister(renderRemainingShotsHUD, sub, 3);
     }
     child = gCurrentActor->parentActor;
-    if (child != NULL && sub->active != 0 && child->state == 5 && sub->resetTimer == 0) {
+    if (child != NULL && sub->active != 0 && child->state == COUNTDOWN_EXPIRED && sub->resetTimer == 0) {
         sub->resetTimer = 0x1E;
     }
     if (sub->resetTimer != 0) {

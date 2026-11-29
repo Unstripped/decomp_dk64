@@ -491,7 +491,7 @@ void bonusTargetGameUpdate(void) {
         }
         switch (gCurrentActor->state) {
         case TARGET_TURTLE_PLAYING:
-            if (gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->state = TARGET_TURTLE_TIME_UP;
             }
             if (game->targetsLeft == 0) {
@@ -505,7 +505,7 @@ void bonusTargetGameUpdate(void) {
                     bonusSpawnTarget(p->x, p->y, p->z, idx, game);
                 }
             }
-            if (gCurrentActor->parentActor->state == 4 && gCurrentActor->parentActor->subState != 0xFF) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_TEN_SECONDS_LEFT && gCurrentActor->parentActor->subState != COUNTDOWN_RUN_WARNED) {
                 gCurrentActor->state = TARGET_TURTLE_TIME_WARNING;
             }
             break;
@@ -637,10 +637,10 @@ void bonusTurtleTroubleGameUpdate(void) {
         }
         switch (gCurrentActor->state) {
         case TARGET_TURTLE_PLAYING:
-            if (gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->state = TARGET_TURTLE_TIME_UP;
             }
-            if (gCurrentActor->parentActor->state == 4 && gCurrentActor->parentActor->subState != 0xFF) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_TEN_SECONDS_LEFT && gCurrentActor->parentActor->subState != COUNTDOWN_RUN_WARNED) {
                 gCurrentActor->state = TARGET_TURTLE_TIME_WARNING;
             }
             break;
@@ -1104,7 +1104,7 @@ void bonusLightFlashGameUpdate(void) {
             if (game->shownCount == 0) {
                 gCurrentActor->state = FLASH_PANIC_CLEARED;
             }
-            if (gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->state = FLASH_PANIC_TIME_UP;
             }
             break;
@@ -1460,7 +1460,7 @@ void bonusPerilPathPanicGameUpdate(void) {
             if (game->shownCount == 0) {
                 gCurrentActor->state = FLASH_PANIC_CLEARED;
             }
-            if (gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->state = FLASH_PANIC_TIME_UP;
             }
             break;
@@ -1735,7 +1735,7 @@ void bonusBigBugBashGameUpdate(void) {
         if (game->shownCount == 0) {
             gCurrentActor->state = BUG_SEARCH_CLEARED;
         }
-        if (gCurrentActor->parentActor->state == 5) {
+        if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             gCurrentActor->state = BUG_SEARCH_TIME_UP;
         }
         if (gCurrentActor->state == BUG_SEARCH_PLAYING && (*gPlayerSlots[gCurrentPlayerIndex].pressedButtonsPtr & 0xE000)) {
@@ -2062,7 +2062,7 @@ void bonusSearchlightSeekGameUpdate(void) {
             if (subExt->shownCount == 0) {
                 gCurrentActor->state = BUG_SEARCH_CLEARED;
             }
-            if (gCurrentActor->parentActor->state == 5) {
+            if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
                 gCurrentActor->state = BUG_SEARCH_TIME_UP;
             }
             if (subExt->fireCooldown > 0) {

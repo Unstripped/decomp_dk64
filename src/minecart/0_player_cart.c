@@ -115,7 +115,7 @@ u8 sMinecartReversedRoute[8] = { 0x87, 0x43, 0x81, 0x00, 0xFF };
 void minecartTriggerLoss(u8 useCutsceneCam, u8 textIndex) {
     sfxPlayOnFreeSlot(0x143, 0x7FFF, 63.0f, 1.0f, 0, 0);
     textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, textIndex, 1), 0, 0x28, 8, 8);
-    gCurrentActor->parentActor->state = 0;
+    gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
     sfxAllocateChannel(0x28, 1.0f);
     playerStateQueueCallback(0x44, NULL, 0);
     gCurrentActor->state++;
@@ -126,7 +126,7 @@ void minecartTriggerLoss(u8 useCutsceneCam, u8 textIndex) {
 
 void minecartTriggerWin(u8 useCutsceneCam, u8 textIndex) {
     textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, textIndex, 1), 0, 0x28, 8, 8);
-    gCurrentActor->parentActor->state = 0;
+    gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
     sfxAllocateChannel(0x2A, 1.0f);
     playerStateQueueCallback(0x43, NULL, 0);
     gCurrentActor->state++;
@@ -433,7 +433,7 @@ void minecartPlayerCartJunctionBehaviour(void) {
         if (gCurrentActor->sub4->animId == 0x292) {
             minecartTriggerWin(1, 0x14);
             gCurrentActor->state = 5;
-        } else if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == 5) {
+        } else if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             spawnNodesSetRespawnHold(0);
             minecartTriggerLoss(1, 0xE);
             gCurrentActor->state = 5;
