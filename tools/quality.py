@@ -1930,6 +1930,62 @@ def enum_constant_renames(old_toks, rev_toks, new_toks, old_scope, new_scope):
     return out, renames, names
 
 
+def respelling_notes(new_toks, lit, mac, renamed):
+    """Carry notes for the respellings in NEW_TOKS: `enum_literal_pairs` (LIT), `macro_literal_pairs` (MAC)
+    and `enum_constant_renames`' renames (RENAMED)."""
+    notes = []
+    for pairs_of, what in ((lit, "enum constants"), (mac, "macros of unchanged definitions")):
+        if pairs_of:
+            notes.append(f"literals respelled as {what} (" + ", ".join(sorted(
+                {f"{t.spelling} = {clint.int_spelling_value(pairs_of[id(t)].spelling)}" for t in new_toks
+                 if id(t) in pairs_of})) + ")")
+    if renamed:
+        notes.append("enum constants renamed in place (" + ", ".join(sorted(
+            {f"{o} -> {n} = {v}" for o, n, v, _ in renamed})) + "), " + ", ".join(sorted(
+            {e or "their enum" for *_, e in renamed})) + " otherwise identical")
+    return notes
+
+
+def value_respelled(old_scope, old_name, new_scope, new_name, m=None):
+    """(`NEW_NAME <respelling notes>`, names) when OLD_NAME's top-level declarations in OLD_SCOPE (REV's text
+    parsed with REV's headers) and NEW_NAME's in NEW_SCOPE pair one-to-one, file by file in order, with the
+    same tokens once M's identifier renames apply to the old ones, apart from integer literals respelled as
+    enum constants of the same value (`enum_literal_pairs`) or as object-like macros of the same value whose
+    definition is unchanged (`macro_literal_pairs`), and enum constants renamed in place keeping their value
+    (`enum_constant_renames`): `s32 gInitialMap = 0x28;` -> `= MAP_STARTUP;`. NAMES: every name of the
+    enums renamed in place (their two versions differ only by the renames). None when nothing was respelled
+    or anything else differs, another value included."""
+    m = m or {}
+
+    def decls(scope, name):
+        return sorted(scope.idx.get(name, []), key=lambda c: (
+            rel(os.path.join(ROOT, c.location.file.name)), c.extent.start.offset))
+
+    ocs, ncs = decls(old_scope, old_name), decls(new_scope, new_name)
+    if not ocs or len(ocs) != len(ncs):
+        return None
+    toks, lit, mac, ren, renamed, names = [], {}, {}, {}, [], set()
+    for oc, nc in zip(ocs, ncs):
+        ot, nt = decl_tokens(oc), decl_tokens(nc)
+        if len(ot) != len(nt) or rel(os.path.join(ROOT, oc.location.file.name)) != rel(
+                os.path.join(ROOT, nc.location.file.name)):
+            return None
+        lit.update(enum_literal_pairs(ot, nt))
+        mac.update(macro_literal_pairs(ot, nt, old_scope, new_scope))
+        r, rn, nm = enum_constant_renames(ot, ot, nt, old_scope, new_scope)
+        ren.update(r)
+        renamed += rn
+        names |= nm
+        for x, y in zip(ot, nt):
+            if id(y) not in lit and id(y) not in mac and id(y) not in ren and y.spelling != (
+                    m.get(x.spelling, x.spelling) if x.kind == TokenKind.IDENTIFIER else x.spelling):
+                return None
+        toks += nt
+    if not (lit or mac or ren):
+        return None
+    return f"{new_name} " + "; ".join(respelling_notes(toks, lit, mac, renamed)), names
+
+
 def file_tokens(tu, path):
     """Non-comment tokens of PATH's own text, in order."""
     want = os.path.realpath(os.path.join(ROOT, path))
@@ -2227,7 +2283,18 @@ def header_renames(path, old_scope, old_closure, new_scope, new_closure, fwd, ol
         return None, None, clash
     olds, recs, moved = {sfwd.get(k, k): k for k in old_closure}, [], {}
     oneside, leaves = [], set()
+    # declarations whose text differs only by literals respelled as same-value enum constants or macros, or by
+    # enum constants renamed in place (`value_respelled`); the enums renamed in place compare as unchanged
+    vresp, vnames = {}, set()
+    for name in sorted(set(olds) & set(new_closure)):
+        if renamed_texts(old_scope, olds[name], sfwd) != new_closure[name]:
+            vr = value_respelled(old_scope, olds[name], new_scope, name, sfwd)
+            if vr is not None:
+                vresp[name] = vr[0]
+                vnames |= vr[1]
     for name in sorted(set(olds) | set(new_closure)):
+        if name in vnames and name not in vresp:
+            continue
         if name not in olds or name not in new_closure:
             oneside.append((name, name in new_closure))
             continue
@@ -2262,6 +2329,8 @@ def header_renames(path, old_scope, old_closure, new_scope, new_closure, fwd, ol
             if how is None and resp is None:
                 resp = respelled(o, name, sfwd)
             if how is None and resp is None:
+                resp = vresp.get(name)
+            if how is None and resp is None:
                 return None, None, mwhy or f"{name} changed"
             moved[name] = f"{how}, identical" if how is not None else resp
             if how is None:
@@ -2286,6 +2355,9 @@ def header_renames(path, old_scope, old_closure, new_scope, new_closure, fwd, ol
                 if tag is not None:  # layout checked above
                     resp = f"record {name} tag added, same layout" + (
                         f"; type names respelled ({', '.join(tag)}), same canonical types" if tag else "")
+            if resp is None:
+                vr = value_respelled(old_scope, o, new_scope, name, fmap)
+                resp = f"record {vr[0]}" if vr is not None else None
             if resp is None:
                 frn = None
         if frn is None:
@@ -2606,14 +2678,16 @@ def scope_equivalent(path, old_body, new_body, old_closure, new_closure, old_sco
     every top-level declaration, typedef, record, enum or macro it reaches (its `Scope.closure` in
     each version, OLD_CLOSURE and NEW_CLOSURE) has the same text in both versions, only moved,
     identical, between PATH's file scope and an include/ header (`moved_decl`), or is a function
-    or variable declaration respelled with the same canonical type (`respelled_decl`); names only
-    reached through respelled declarations (a `size_t` in the new prototype) may appear or vanish
-    and map to None; else (None, why: '' or the changed moved declaration). Callers parse both
-    versions against the current headers; REV = (scope, closure) of the old text parsed with REV's
-    headers supplies the old side of a name whose declarations differ (the current headers may
-    already hold a declaration moved into them, or no longer one moved out). A file-local typedef,
-    record or enum renamed with an otherwise identical declaration (`type_renames`) maps old name to
-    new in the body and closures: 'type OLD renamed NEW, identical'."""
+    or variable declaration respelled with the same canonical type (`respelled_decl`), or one whose
+    tokens differ only by literals respelled as same-value enum constants or macros, or by enum
+    constants renamed in place (`value_respelled`; those enums compare as unchanged); names only
+    reached through respelled declarations (a `size_t` in the new prototype, the enum of a new
+    constant) may appear or vanish and map to None; else (None, why: '' or the changed moved
+    declaration). Callers parse both versions against the current headers; REV = (scope, closure) of
+    the old text parsed with REV's headers supplies the old side of a name whose declarations differ
+    (the current headers may already hold a declaration moved into them, or no longer one moved out).
+    A file-local typedef, record or enum renamed with an otherwise identical declaration
+    (`type_renames`) maps old name to new in the body and closures: 'type OLD renamed NEW, identical'."""
     tr = type_renames(path, old_body, new_body, old_closure, new_closure,
                       rev[0] if rev is not None else old_scope, new_scope)
     if tr is None:
@@ -2625,7 +2699,7 @@ def scope_equivalent(path, old_body, new_body, old_closure, new_closure, old_sco
             rev = (rev[0], renamer(rev[0], rev[1]))
         old_body = new_body
     moved = {n: f"type {o} renamed {n}, identical" for o, n in renamed.items()}
-    oneside = []
+    oneside, failed, vleaves, vnames = [], [], set(), set()
     for name in sorted(set(old_closure) | set(new_closure)):
         ov, nv, oscope = old_closure.get(name), new_closure.get(name), old_scope
         if ov == nv:
@@ -2643,11 +2717,26 @@ def scope_equivalent(path, old_body, new_body, old_closure, new_closure, old_sco
             continue
         resp = respelled_decl(path, name, ov, nv, oscope, new_scope)
         if resp is None:
-            return None, why or ""
+            # literals respelled as same-value enum constants or macros, or enum constants renamed in place
+            # (`value_respelled`: `s32 gInitialMap = 0x28;` -> `= MAP_STARTUP;`): the enums renamed in place
+            # compare as unchanged, and the declaration is a leaf (its new names reached through it only)
+            vr = value_respelled(oscope, name, new_scope, name)
+            if vr is None:
+                failed.append((name, why or ""))
+                continue
+            resp = vr[0]
+            vleaves.add(name)
+            vnames |= vr[1]
         moved[name] = resp
+    failed = [why for name, why in failed if name not in vnames]
+    if failed:
+        return None, failed[0]
+    for name in vnames & (set(old_closure) | set(new_closure)):
+        moved.setdefault(name, None)
+    oneside = [(name, new_only) for name, new_only in oneside if name not in vnames]
     if oneside:
         # a name on one side only is unchanged when only respelled declarations reach it there
-        leaves = {n for n, m in moved.items() if m.endswith(", same type")}
+        leaves = {n for n, m in moved.items() if m and m.endswith(", same type")} | vleaves
         if not leaves:
             return None, ""
         roots = {t.spelling for t in old_body if t.kind == TokenKind.IDENTIFIER}
@@ -2708,8 +2797,9 @@ def carry_renames(a, by_site, by_func):
     (`scope_equivalent`), or by integer literals respelled as enum constants of the same value
     (`enum_literal_pairs`; the enum may be new in the .c or an include/ header) or as object-like macros
     of the same value whose definition is unchanged (`macro_literal_pairs`), or by enum constants renamed
-    in place with the same value, their enum otherwise identical (`enum_constant_renames`), with HEAD's
-    fingerprints and site keys.
+    in place with the same value, their enum otherwise identical (`enum_constant_renames`), in its body
+    or in a declaration it reaches (`value_respelled`: `s32 gInitialMap = 0x28;` -> `= MAP_STARTUP;`),
+    with HEAD's fingerprints and site keys.
     REV's text is analysed (parsed, fingerprinted and compiled for its warning sites) with REV's
     headers. A.func: only functions so named at REV or HEAD."""
     files = a.files or [p for p in ledger.git("diff", "--name-only", a.rev, "HEAD", "--", "src").split()
@@ -2771,17 +2861,7 @@ def carry_renames(a, by_site, by_func):
             if sub:
                 enum_names = {t.spelling for t in nbody if id(t) in sub} - {
                     t.spelling for t in nbody if id(t) not in sub and t.kind == TokenKind.IDENTIFIER}
-                notes = []
-                for pairs_of, what in ((lit, "enum constants"), (mac, "macros of unchanged definitions")):
-                    if pairs_of:
-                        notes.append(f"literals respelled as {what} (" + ", ".join(sorted(
-                            {f"{t.spelling} = {clint.int_spelling_value(pairs_of[id(t)].spelling)}" for t in nbody
-                             if id(t) in pairs_of})) + ")")
-                if renamed:
-                    notes.append("enum constants renamed in place (" + ", ".join(sorted(
-                        {f"{o} -> {n} = {v}" for o, n, v, _ in renamed})) + "), " + ", ".join(sorted(
-                        {e or "their enum" for *_, e in renamed})) + " otherwise identical")
-                note = "; ".join(notes)
+                note = "; ".join(respelling_notes(nbody, lit, mac, renamed))
                 nbody = [sub.get(id(t), t) for t in nbody]
                 ntop = [sub.get(id(t), t) for t in ntop]
             nfn_names = [n for n in body_names(nnames, fn) if n not in enum_names]
