@@ -299,7 +299,7 @@ void playerStateTakeDamagePrep(void) {
     camSaveYaw(gActivePlayerState->camActor);
     camSetZoomLevel(gActivePlayerState->camActor, 0);
     camState->mode = gPlayerSlots[gCurrentPlayerIndex].queuedParam0;
-    if (camState->mode == 3) {
+    if (camState->mode == CAM_MODE_FIRST_PERSON) {
         sfxStopSlotSound(gActivePlayerActor, 0);
         sfxPlayOnFreeSlot(0x26, 0x7FFF, 63.0f, 1.0f, 0, 0);
         if (gPlayerSlots[gCurrentPlayerIndex].queuedParam1 != 0) {

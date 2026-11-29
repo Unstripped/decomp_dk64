@@ -1765,7 +1765,7 @@ void movingLaunchBarrelUpdate(void) {
             riderState = sub->rider->customState;
             controllerAnimFreeStateAsset(gCurrentActor);
             if (!(gGlobalCutsceneFlags & 2)) {
-                camSetTargetScaled(riderState->camActor, sub->rider, 4, 0x800, (sub->mode == 3) ? 0x64 : 0x32, 0, 0, 0x1E, 0x14, 0x50, 0.3f);
+                camSetTargetScaled(riderState->camActor, sub->rider, CAM_MODE_TARGET, 0x800, (sub->mode == 3) ? 0x64 : 0x32, 0, 0, 0x1E, 0x14, 0x50, 0.3f);
             }
             gActivePlayerActor->yaw = gCurrentActor->yaw;
             gActivePlayerActor->moveYaw = gCurrentActor->yaw;

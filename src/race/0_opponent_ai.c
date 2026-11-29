@@ -399,7 +399,7 @@ void raceOpponentBehaviourUpdate(void) {
     }
     switch (controller->raceStatus) {
     case 0:
-        switch (controller->statusStep) {
+        switch (controller->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (gCurrentActor->flags & 0x02000000) {
                 controller->statusStep++;
@@ -453,7 +453,7 @@ void raceOpponentBehaviourUpdate(void) {
         }
         break;
     case 5:
-        switch (controller->statusStep) {
+        switch (controller->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(config->rewardFlag, 0) == 0) {
                 sfxStopSlotSound(gActivePlayerActor, 0);

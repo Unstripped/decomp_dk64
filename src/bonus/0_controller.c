@@ -134,14 +134,14 @@ void bonusControllerUpdate(void) {
         case 14:
             csModelStateSetByte((randomNonNegative() >> 15) % 32767 % 4, 1, 1);
             /* fallthrough */
-        case 0:
+        case BONUS_DEFEAT_ENEMIES:
         case 4:
         case 13:
 tail:
             messageText = textTableGetString(0x1A, 2, 1);
             hasMessage = 1;
             break;
-        case 15:
+        case BONUS_FORCED_KONG:
             playerSetKongByActorType(8);
             gActivePlayerActor->state = 0xC;
             gActivePlayerActor->subState = 0;
@@ -155,13 +155,13 @@ tail:
         case 16:
             counter->counterShown = 0;
             break;
-        case 3:
+        case BONUS_SURVIVE_TIMER:
             bonusInitSounds();
             break;
         case 5:
             bonusInitSounds();
             /* fallthrough */
-        case 2:
+        case BONUS_COLLECT_COINS:
         case 6:
         case 7:
         case 8:
@@ -170,7 +170,7 @@ tail:
             messageText = textTableGetString(0x1A, 3, 1);
             hasMessage = 1;
             break;
-        case 9:
+        case BONUS_PICK_RANDOM_NODE:
             spawnNodeActivate((randomNonNegative() >> 15) % 32767 % 8 + 0x11, 0)->bonusPicked = 1;
             break;
         }
@@ -187,7 +187,7 @@ tail:
                 endOnTrigger = 1;
                 triggerKind = gActorGlobalState.volumeTriggerQueueId[i][1]; // low byte of the record's second s16 (1295B0 reads the same word as the actor state)
                 switch (challengeType) {
-                case 0:
+                case BONUS_DEFEAT_ENEMIES:
                     if (counter->countLeft != 0) {
                         if (counter->countLeft >= 2) {
                             messageText = textTableGetString(0x1A, 0xF, 1);
@@ -210,7 +210,7 @@ tail:
                         endOnTrigger = 0;
                     }
                     break;
-                case 2:
+                case BONUS_COLLECT_COINS:
                     if (slotQueueGetValue(0xB, 0) < targetCount) {
                         if (counter->countLeft >= 2) {
                             messageText = textTableGetString(0x1A, 0x11, 1);
@@ -225,9 +225,9 @@ tail:
                     break;
                 case 7:
                 case 8:
-                case 9:
+                case BONUS_PICK_RANDOM_NODE:
                 case 11:
-                case 15:
+                case BONUS_FORCED_KONG:
                     endOnTrigger = 0;
                     break;
                 case 12:
@@ -254,7 +254,7 @@ tail:
     }
     if (gCurrentActor->state == 0) {
         switch (challengeType) {
-        case 15:
+        case BONUS_FORCED_KONG:
             volumeTriggerApplyActorState();
             /* fallthrough */
         case 4:
@@ -265,7 +265,7 @@ tail:
                 bonusEndWin(1, 0xE);
             }
             /* fallthrough */
-        case 0:
+        case BONUS_DEFEAT_ENEMIES:
             if (MAX(0, targetCount - gEnemyDefeatCount) != counter->countLeft) {
                 gfxResourceSetTimer(counter->labelTextId, 3.1415927f);
                 counter->countLeft = MAX(0, targetCount - gEnemyDefeatCount);
@@ -290,7 +290,7 @@ tail:
                 bonusEndWin(1, 0xE);
             }
             /* fallthrough */
-        case 2:
+        case BONUS_COLLECT_COINS:
             if (MAX(0, targetCount - slotQueueGetValue(0xB, 0)) != counter->countLeft) {
                 gfxResourceSetTimer(counter->labelTextId, 3.1415927f);
                 counter->countLeft = MAX(0, targetCount - slotQueueGetValue(0xB, 0));
@@ -300,7 +300,7 @@ render:
                 renderCallbacksRegister(bonusRenderCounterHud, gCurrentActor, 3);
             }
             break;
-        case 9:
+        case BONUS_PICK_RANDOM_NODE:
         case 10:
         case 12:
         case 16:
@@ -341,7 +341,7 @@ render:
                 case 1:
                     sfxId = 0x59;
                     break;
-                case 0:
+                case BONUS_DEFEAT_ENEMIES:
                     sfxId = 0x52;
                     break;
                 default:
@@ -357,7 +357,7 @@ render:
     }
     switch (gCurrentActor->state) {
     case 0:
-        if ((challengeType == 1 || challengeType == 0 || challengeType == 2 || challengeType == 16) && gPrimaryPlayerActor->y < 0.0f) {
+        if ((challengeType == 1 || challengeType == BONUS_DEFEAT_ENEMIES || challengeType == BONUS_COLLECT_COINS || challengeType == 16) && gPrimaryPlayerActor->y < 0.0f) {
             bonusEndLose(1, 1);
             return;
         }
@@ -375,12 +375,12 @@ render:
             bonusEndLose(1, 1);
             return;
         }
-        if (challengeType == 3 && gPrimaryPlayerActor->state == 0x31) {
+        if (challengeType == BONUS_SURVIVE_TIMER && gPrimaryPlayerActor->state == 0x31) {
             bonusEndLose(1, 0x14);
             return;
         }
         if (gCurrentActor->parentActor->state == 5) {
-            if (challengeType == 3) {
+            if (challengeType == BONUS_SURVIVE_TIMER) {
                 bonusEndWin(1, 0x15);
                 return;
             }

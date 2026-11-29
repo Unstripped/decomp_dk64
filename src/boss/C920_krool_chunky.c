@@ -48,7 +48,7 @@ void bossKRoolChunkySetupFight(BossScriptState *unused) {
     if (camIsCutsceneActive() != 0) {
         camEndPath(gCamActor);
     }
-    camSetTarget(gCamActor, gPrimaryPlayerActor, 4, 0x800, 0x5A, 0, 0x46, 0x64, 0x3A, 0, 0.3f);
+    camSetTarget(gCamActor, gPrimaryPlayerActor, CAM_MODE_TARGET, 0x800, 0x5A, 0, 0x46, 0x64, 0x3A, 0, 0.3f);
 }
 
 void bossKRoolChunkyResetPhase(BossScriptState *scriptState) {

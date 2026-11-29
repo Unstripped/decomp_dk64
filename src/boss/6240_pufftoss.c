@@ -304,7 +304,7 @@ void bossPufftossStep(void) {
         }
         if ((gCurrentActor->subState == 0) && (gPrimaryPlayerActor->state == 0x42)) {
             gCurrentActor->subState = 1;
-            camSetTarget(gCamActor, gCurrentActor, 4, 0xD48, 0x320, 0, 0, 0xC8, 0x64, 0, 0.03f);
+            camSetTarget(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0xD48, 0x320, 0, 0, 0xC8, 0x64, 0, 0.03f);
             camSetTargetFocusActor(gCamActor, gPrimaryPlayerActor);
         }
         if (!(gBehaviourWorkState->flags & 0x8000)) {

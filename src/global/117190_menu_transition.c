@@ -55,6 +55,16 @@ MpSettings gMpSettings = { 0, 0, 0, 3, { 0, 0, 0, 0 }, 0 };
 u16 gControllerButtonMask = 0;
 u8 gControllerStickXMask = 0;
 u8 gControllerStickYMask = 0;
+enum MenuMode {
+    MENU_MODE_PROMPT = 2,
+    MENU_MODE_DEMO = 3,
+    MENU_MODE_TITLE = 5,
+    MENU_MODE_GAME = 6,
+    MENU_MODE_GAME_OVER_REQUEST = 7,
+    MENU_MODE_GAME_OVER = 9,
+    MENU_MODE_CUTSCENE = 11
+};
+
 u8 gMenuCurrentMode = 0;
 u8 gMenuTargetMode = 0;
 u16 gMenuStateTimer = 0;
@@ -125,21 +135,21 @@ s32 menuGetTimerFlag(void) {
 }
 
 void menuTransitionRequestTypeB(s32 map, s32 cutscene) {
-    menuTransitionRequest(map, cutscene, 0xB);
+    menuTransitionRequest(map, cutscene, MENU_MODE_CUTSCENE);
     gMenuTransitionFlag = 0;
 }
 
 s32 menuIsTransitionTypeB(void) {
     s32 match;
 
-    match = gMenuCurrentMode == 0xB;
+    match = gMenuCurrentMode == MENU_MODE_CUTSCENE;
     if (match == 0) {
-        return gMenuTargetMode == 0xB;
+        return gMenuTargetMode == MENU_MODE_CUTSCENE;
     }
 }
 
 void menuSetTransitionTypeBFlag(void) {
-    if (gMenuCurrentMode == 0xB) {
+    if (gMenuCurrentMode == MENU_MODE_CUTSCENE) {
         gMenuTransitionFlag = 1;
     }
 }
@@ -170,7 +180,7 @@ s32 menuIsTransitionActive(void) {
 void menuResetAndTransitionToCredits(void) {
     mapSlotArrayResetAll();
     flagSet(0x314, 1, 0);
-    menuTransitionRequest(0x1C, 0x17, 7);
+    menuTransitionRequest(0x1C, 0x17, MENU_MODE_GAME_OVER_REQUEST);
 }
 
 void menuTransitionToCreditsOrMap28(s32 toCredits) {
@@ -246,7 +256,7 @@ void menuSeedRandom(void) {
     u64 elapsed;
 
     demoPlaybackReset();
-    if ((gMenuTargetMode == 3) || (gMenuTargetMode == 4)) {
+    if ((gMenuTargetMode == MENU_MODE_DEMO) || (gMenuTargetMode == 4)) {
         setRandomSeed(0x8E32B6F7U);
         gDemoFixedAnimRate = 1;
     } else {
@@ -271,7 +281,7 @@ extern u8 gActivePlayerCount;
 extern u16 gButtonsPressed;
 
 void menuSetupDemoPlayback(void) {
-    if (gMenuTargetMode == 3) {
+    if (gMenuTargetMode == MENU_MODE_DEMO) {
         demoPlaybackLoad(gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
         gPlayerCharacterId[0] = demoGetStartKong();
     }
@@ -308,13 +318,13 @@ void menuCheckMapTransitionOnLoad(void) {
         gMenuEntryCutscenePending = 1;
         gMenuEntryCutscene = 0;
         break;
-    case 2:
+    case MENU_MODE_PROMPT:
         gMenuStateTimer = 0x1644;
         gControllerButtonMask = 0x1000;
         gMenuEntryCutscenePending = 1;
         gMenuEntryCutscene = 0;
         break;
-    case 3:
+    case MENU_MODE_DEMO:
         gMenuTransitionCounter++;
         gMenuStateTimer = demoPlaybackStart(gPlayerSlots->actor, gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
         gMenuStateTimer = MIN(gMenuStateTimer, gMenuDemoEntries[gMenuDemoIndex].maxTime);
@@ -322,15 +332,15 @@ void menuCheckMapTransitionOnLoad(void) {
         gMenuDemoIndex %= sizeof(gMenuDemoEntries) / sizeof(gMenuDemoEntries[0]);
         gControllerButtonMask = 0x1000;
         break;
-    case 7:
+    case MENU_MODE_GAME_OVER_REQUEST:
         gMenuStateTimer = 0x410;
-        gMenuTargetMode = gMenuCurrentMode = 9;
-    case 9:
+        gMenuTargetMode = gMenuCurrentMode = MENU_MODE_GAME_OVER;
+    case MENU_MODE_GAME_OVER:
         gControllerButtonMask = 0x9000;
         break;
-    case 5:
+    case MENU_MODE_TITLE:
         gMpSettings.matchPhase = 0;
-    case 6:
+    case MENU_MODE_GAME:
     case 12:
     case 13:
         gMenuStateTimer = 1;
@@ -347,7 +357,7 @@ void menuCheckMapTransitionOnLoad(void) {
         break;
     case 14:
         actorSpawn(0x152, 0);
-    case 11:
+    case MENU_MODE_CUTSCENE:
         gMenuStateTimer = 0x1E;
         break;
     }
@@ -356,20 +366,20 @@ void menuCheckMapTransitionOnLoad(void) {
 
 void menuReturnToTitle(void) {
     gActivePlayerCount = 1;
-    menuTransitionWithState(0x50, 0, 5);
+    menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
 }
 
 void menuCheckCutsceneTransition(s32 *map, s32 *exit) {
     if ((gMenuCurrentMode == 0xC) && (!(gGlobalCutsceneFlags & 2) || (gCurrentMap == 0xCF) || (*map == 0x22))) {
         *map = 0x50;
         *exit = 0;
-        gMenuTargetMode = 5;
+        gMenuTargetMode = MENU_MODE_TITLE;
         return;
     }
     if ((gMenuCurrentMode == 0xD) && (gCurrentMap != *map)) {
         *map = 0xF;
         *exit = 0;
-        gMenuTargetMode = 6;
+        gMenuTargetMode = MENU_MODE_GAME;
         return;
     }
     if (gMenuTransitionFlag != 0) {
@@ -401,7 +411,7 @@ void menuHandleTitleScreenTransition(void) {
     gMenuStateTimer = 0x1E;
     if (gButtonsPressed & 0x8000) {
         transitionSetState(0);
-        menuTransitionWithState(0x50, 0, 5);
+        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
     }
 }
 
@@ -413,7 +423,7 @@ void menuHandleCutsceneScreenTransition(void) {
     if ((gMenuTransitionFlag == 1) || (gMenuStateTimer == 0) || (gButtonsPressed & 0x8000)) {
         transitionSetState(0);
         gMenuTransitionFlag = 0;
-        menuTransitionWithState(0x50, 0, 5);
+        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
         gMenuTransitionFlag = 2;
     }
 }
@@ -432,7 +442,7 @@ void menuStartDemo(void) {
     demoPlaybackLoad(gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
     demoGetStartMap(&map, &exit);
     screenSetTransitionFadeType(1);
-    menuTransitionWithState(map, exit, 3);
+    menuTransitionWithState(map, exit, MENU_MODE_DEMO);
 }
 
 void menuHandleBonusStageTransition(void) {
@@ -444,7 +454,7 @@ void menuHandleBonusStageTransition(void) {
 void menuHandleDemoModeTransition(void) {
     if ((gMenuDemoActive != 0)
         || ((gMenuCurrentMode == 1) && (gMenuFramesSinceLoad >= 0x5A) && (gPadPressedButtons[0] & 0x1000))) {
-        menuTransitionRequest(0x4C, 0, 2);
+        menuTransitionRequest(0x4C, 0, MENU_MODE_PROMPT);
     }
 }
 extern Gfx D_1000118;
@@ -701,7 +711,7 @@ void menuTransitionToMapIfUnlocked(s32 map, s32 cutscene, s32 gate) {
     }
     if (gMenuCurrentMode == 0xE) {
         transitionSetState(0);
-        menuTransitionWithState(0x50, 0, 5);
+        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
         return;
     }
     menuTransitionRequest(0x28, 0, 1);
@@ -726,7 +736,7 @@ Gfx *screenStateTickAndDraw(Gfx *dl) {
     if (gMenuFramesSinceLoad < 0x5A) {
         gMenuFramesSinceLoad++;
     }
-    if ((menuGetTimerFlag() != 0) && (gMenuCurrentMode != 6)) {
+    if ((menuGetTimerFlag() != 0) && (gMenuCurrentMode != MENU_MODE_GAME)) {
         menuClearTimerFlag();
     }
     if ((gMenuStateTimer != 0) && (gMenuCurrentMode == gMenuTargetMode)) {
@@ -734,25 +744,25 @@ Gfx *screenStateTickAndDraw(Gfx *dl) {
         switch (gMenuCurrentMode) {
         case 0:
         case 1: menuHandleDemoModeTransition(); break;
-        case 2: menuHandleBonusStageTransition(); break;
-        case 3: menuUpdateTitleOrTransition(); break;
-        case 7:
-        case 9: menuHandleIntroScreenTransition(); break;
+        case MENU_MODE_PROMPT: menuHandleBonusStageTransition(); break;
+        case MENU_MODE_DEMO: menuUpdateTitleOrTransition(); break;
+        case MENU_MODE_GAME_OVER_REQUEST:
+        case MENU_MODE_GAME_OVER: menuHandleIntroScreenTransition(); break;
         case 14: menuHandleTitleScreenTransition(); break;
-        case 11: menuHandleCutsceneScreenTransition(); break;
-        case 6: menuTimerUpdateCountdown(); break;
+        case MENU_MODE_CUTSCENE: menuHandleCutsceneScreenTransition(); break;
+        case MENU_MODE_GAME: menuTimerUpdateCountdown(); break;
         }
     }
     switch (gMenuCurrentMode) {
     case 0:
     case 1: dl = mathIdentityS32(dl); break;
-    case 2: dl = menuDrawPromptOverlay(dl); break;
-    case 3: dl = menuDrawDemoOverlay(dl); break;
-    case 7:
-    case 9: dl = menuDrawGameOverText(dl); break;
-    case 6: dl = hudDrawCountdownTimer(dl); break;
-    case 5: dl = mathIdentityS32B(dl); break;
-    case 11: break;
+    case MENU_MODE_PROMPT: dl = menuDrawPromptOverlay(dl); break;
+    case MENU_MODE_DEMO: dl = menuDrawDemoOverlay(dl); break;
+    case MENU_MODE_GAME_OVER_REQUEST:
+    case MENU_MODE_GAME_OVER: dl = menuDrawGameOverText(dl); break;
+    case MENU_MODE_GAME: dl = hudDrawCountdownTimer(dl); break;
+    case MENU_MODE_TITLE: dl = mathIdentityS32B(dl); break;
+    case MENU_MODE_CUTSCENE: break;
     }
     return dl;
 }
@@ -762,11 +772,11 @@ extern s8 gSplitScreenMode;
 s32 menuIsTransitionType3Or4(void) {
     s32 match;
 
-    match = gMenuTargetMode == 3;
+    match = gMenuTargetMode == MENU_MODE_DEMO;
     if (match == 0) {
         match = gMenuTargetMode == 4;
         if (match == 0) {
-            match = gMenuCurrentMode == 3;
+            match = gMenuCurrentMode == MENU_MODE_DEMO;
             if (match == 0) {
                 return gMenuCurrentMode == 4;
             }
@@ -777,9 +787,9 @@ s32 menuIsTransitionType3Or4(void) {
 s32 menuIsTransitionType6(void) {
     s32 match;
 
-    match = gMenuCurrentMode == 6;
+    match = gMenuCurrentMode == MENU_MODE_GAME;
     if (match == 0) {
-        return gMenuTargetMode == 6;
+        return gMenuTargetMode == MENU_MODE_GAME;
     }
 }
 
@@ -795,13 +805,13 @@ s32 menuIsTransitionType8(void) {
 s32 menuIsTransitionType7Or9(void) {
     s32 match;
 
-    match = gMenuCurrentMode == 7;
+    match = gMenuCurrentMode == MENU_MODE_GAME_OVER_REQUEST;
     if (match == 0) {
-        match = gMenuTargetMode == 7;
+        match = gMenuTargetMode == MENU_MODE_GAME_OVER_REQUEST;
         if (match == 0) {
-            match = gMenuCurrentMode == 9;
+            match = gMenuCurrentMode == MENU_MODE_GAME_OVER;
             if (match == 0) {
-                return gMenuTargetMode == 9;
+                return gMenuTargetMode == MENU_MODE_GAME_OVER;
             }
         }
     }
@@ -826,7 +836,7 @@ s32 menuIsTransitionTypeC(void) {
 }
 
 s32 menuIsTransitionType5(void) {
-    return gMenuCurrentMode == 5;
+    return gMenuCurrentMode == MENU_MODE_TITLE;
 }
 
 s32 menuIsTransitionTypeAOrE(void) {
@@ -872,7 +882,7 @@ void menuStartGameFromSave(s8 saveSlot) {
         exit = 0;
     }
     mapRequestTransitionFast(map, exit);
-    gMenuTargetMode = 6;
+    gMenuTargetMode = MENU_MODE_GAME;
 }
 
 
@@ -888,7 +898,7 @@ void mpStartMatch(void) {
     } else {
         map = gMpMatchMaps[gMpSettings.mapIndex];
     }
-    menuTransitionWithState(map, 0, 6);
+    menuTransitionWithState(map, 0, MENU_MODE_GAME);
 }
 
 void menuSetDemoActive(void) {

@@ -292,7 +292,7 @@ void minecartFollowerChildBehaviour(void) {
     if (parent->state == 6) {
         if (gCurrentActor->camEyeYawDeg != 0) {
             gCurrentActor->camEyeYawDeg -= 0xC;
-            camSetTarget(gActivePlayerState->camActor, gActivePlayerState->actor, 4, (gCurrentActor->camEyeYawDeg << 12) / 360, 0x64, 0, 5, 0x23, 0x14, 0, 0.2f);
+            camSetTarget(gActivePlayerState->camActor, gActivePlayerState->actor, CAM_MODE_TARGET, (gCurrentActor->camEyeYawDeg << 12) / 360, 0x64, 0, 5, 0x23, 0x14, 0, 0.2f);
         }
     }
     if (parent->state != 6) {
@@ -373,7 +373,7 @@ void minecartUpdateFollower(void) {
         if (gCurrentActor->parentActor == NULL || gCurrentActor->parentActor->followerCount == 0) {
             if (gActivePlayerState->stateFlags & 0x10000000) {
                 gActivePlayerState->stateFlags &= ~0x10000000;
-                camSetTargetScaled(gActivePlayerState->camActor, gActivePlayerState->actor, 4, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
+                camSetTargetScaled(gActivePlayerState->camActor, gActivePlayerState->actor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
             }
         }
         tagBarrelSpawnActorSmokePuffs(0, 1);

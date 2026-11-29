@@ -79,6 +79,25 @@ typedef struct CamPathPointSpline {
     /* 0x4 */ void *keys;
 } CamPathPointSpline;
 
+enum CamPathPointType {
+    CAM_POINT_FIXED_EYE = 1,
+    CAM_POINT_TETHER = 2,
+    CAM_POINT_SEGMENT = 3,
+    CAM_POINT_SPLINE_LOOK = 4,
+    CAM_POINT_SPLINE = 5,
+    CAM_POINT_SET_LOOK_AHEAD = 6,
+    CAM_POINT_BLEND_NEXT = 7,
+    CAM_POINT_WAIT = 8,
+    CAM_POINT_ORBIT = 10,
+    CAM_POINT_END = 11,
+    CAM_POINT_SFX = 12,
+    CAM_POINT_COMMAND = 13,
+    CAM_POINT_SCREEN_FADE = 14,
+    CAM_POINT_ORBIT_SNAP = 15,
+    CAM_POINT_ORBIT_KEEP_LOOK = 16,
+    CAM_POINT_KEEP_EYE = 17
+};
+
 typedef struct CamPathPoint {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 type;
@@ -149,6 +168,26 @@ typedef struct CamZoneFollowOverride {
     /* 0x1 */ u8 followHeight;
     /* 0x2 */ u8 stateFlags;
 } CamZoneFollowOverride;
+
+enum CamZoneType {
+    CAM_ZONE_WEIGHT_LINKS = 0,
+    CAM_ZONE_FIXED_EYE = 1,
+    CAM_ZONE_RAIL = 2,
+    CAM_ZONE_TETHER = 3,
+    CAM_ZONE_RETURN_FOLLOW = 4,
+    CAM_ZONE_LINK = 5,
+    CAM_ZONE_FOLLOW_OVERRIDE = 6,
+    CAM_ZONE_CIRCLE = 7,
+    CAM_ZONE_FOLLOW_RAIL = 8,
+    CAM_ZONE_RAIL_END = 9,
+    CAM_ZONE_NONE = 255
+};
+
+enum CamZoneDistMode {
+    CAM_ZONE_DIST_SPHERE = 0,
+    CAM_ZONE_DIST_HORIZONTAL = 1,
+    CAM_ZONE_DIST_HORIZONTAL_BAND = 2
+};
 
 typedef struct CamZoneEntryFull {
     /* 0x00 */ union {
@@ -310,13 +349,13 @@ void camSnapToTargetHeight(Actor *cam) {
     cam->x = st->followActor->x;
     cam->y = st->followActor->y + 170.0f;
     cam->z = st->followActor->z;
-    st->mode = 7;
+    st->mode = CAM_MODE_FIXED_EYE;
 }
 
 void camSetHoldMode(Actor *cam) {
     CamState *st = cam->customState;
 
-    st->mode = 9;
+    st->mode = CAM_MODE_HOLD;
 }
 
 void camApplySway(CamState *state, f32 *posX, f32 *posY, f32 *posZ, f32 ampXZ, f32 ampY, f32 freqXZ, f32 freqY) {
@@ -565,7 +604,7 @@ void camSetTarget(Actor *camActor, Actor *targetActor, u8 mode, s16 eyeYaw, s16 
         p->focusHeight = focusHeight;
         p->framesLeft = duration;
         p->stepRatio = stepRatio;
-        if (s->mode == 3) {
+        if (s->mode == CAM_MODE_FIRST_PERSON) {
             playerLeaveViewMode(gPrimaryPlayerActor, 0);
         }
         s->mode = mode;
@@ -614,7 +653,7 @@ void camSetTargetScaled(Actor *camActor, Actor *targetActor, u8 mode, s16 eyeYaw
         p->focusHeight = focusHeight * scale;
         p->framesLeft = duration;
         p->stepRatio = stepRatio;
-        if (s->mode == 3) {
+        if (s->mode == CAM_MODE_FIRST_PERSON) {
             playerLeaveViewMode(gPrimaryPlayerActor, 0);
         }
         s->mode = mode;
@@ -651,15 +690,15 @@ s16 camPathGetLength(s16 startPath) {
         for (i = 0; i < count; i++) {
             idx = gCamActivePaths->pathLists[path].nodes[i];
             switch (gCamActivePaths->nodes[idx].type) {
-                case 6:
+                case CAM_POINT_SET_LOOK_AHEAD:
                     break;
-                case 0xD:
+                case CAM_POINT_COMMAND:
                     if ((gCamActivePaths->nodes[idx].u.args[0] & 0xFF) == 8) {
                         path = (u32)gCamActivePaths->nodes[idx].u.args[1] >> 16;
                         found = 1;
                     }
                     break;
-                case 0xE:
+                case CAM_POINT_SCREEN_FADE:
                     break;
                 default:
                     if (first == 0) {
@@ -735,7 +774,7 @@ void camRestartPath(void) {
 
 u8 camIsFollowingActive(void) {
     CamState *s = gCamActor->customState;
-    return s->mode == 3 || s->mode == 0xB;
+    return s->mode == CAM_MODE_FIRST_PERSON || s->mode == CAM_MODE_FAIRY_CAMERA;
 }
 
 void camRequestPathLength(void) {
@@ -949,7 +988,7 @@ void camUpdateFollowTargetDistance(Actor *camActor) {
     } else {
         camActor->distToFloor = camActor->distToFloor + (cam->followHeightGoal - camActor->distToFloor) * 0.2;
     }
-    if (cam->pendingTurn != 0 && cam->mode != 2) {
+    if (cam->pendingTurn != 0 && cam->mode != CAM_MODE_ZONE) {
         if (cam->pendingTurn > 0) {
             cam->orbitYaw += 0x66;
             cam->pendingTurn -= 9;
@@ -963,7 +1002,7 @@ void camUpdateFollowTargetDistance(Actor *camActor) {
                 cam->pendingTurn = 0;
             }
         }
-    } else if (cam->mode == 2) {
+    } else if (cam->mode == CAM_MODE_ZONE) {
         cam->pendingTurn = 0;
         cam->repositionFrames = 0;
     }
@@ -1152,7 +1191,7 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
             if (gScreenFadeRate > 0.0f && menuIsTransitionType3Or4() == 0) {
                 return;
             }
-            if (st->mode == 9) {
+            if (st->mode == CAM_MODE_HOLD) {
                 return;
             }
             if (target->state == 0x54 && target->subState < 3) {
@@ -1235,13 +1274,13 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                         stepArg = CAM_PATH_STEP_LIST.frames[gCamPathStep - 1];
                         args = &CAM_PATH_NODE.u.args[0];
                         switch (CAM_PATH_NODE.type) {
-                            case 10:
-                            case 15:
-                            case 16:
-                            case 17:
+                            case CAM_POINT_ORBIT:
+                            case CAM_POINT_ORBIT_SNAP:
+                            case CAM_POINT_ORBIT_KEEP_LOOK:
+                            case CAM_POINT_KEEP_EYE:
                                 gGlobalPauseFlags |= 0x2000;
                                 break;
-                            case 12:
+                            case CAM_POINT_SFX:
                                 sfxAllocateChannel(*(u16 *)args, 1.0f); // sfx id: the payload's first halfword
                                 if (gCamPathFramesLeft == 0) {
                                     camLoadPathPoint();
@@ -1249,13 +1288,13 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                                     done = 1;
                                 }
                                 break;
-                            case 11:
+                            case CAM_POINT_END:
                                 if (gCamPathFlags & 4) {
                                     gCamActivePaths = &gCamMapPaths;
                                 }
                                 camEndPath(camActor);
                                 st->flags &= ~0x40000;
-                                if (st->mode != 0xB && st->mode != 3) {
+                                if (st->mode != CAM_MODE_FAIRY_CAMERA && st->mode != CAM_MODE_FIRST_PERSON) {
                                     st->followBaseY = st->targetFloorY = gPrimaryPlayerActor->y;
                                     st->followDistGoal = st->followDist =
                                         sqrtf((*eyeX - gPrimaryPlayerActor->x) * (*eyeX - gPrimaryPlayerActor->x) +
@@ -1279,18 +1318,18 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                                     }
                                     st->lookAheadDist = st->followDist / 3.0;
                                     camStartBlendRamp(st, 0x1E);
-                                    st->mode = 1;
+                                    st->mode = CAM_MODE_FOLLOW;
                                     gGlobalPauseFlags &= ~0x2000;
                                     camCalculateTargetDistanceAndAngles(st);
                                 }
                                 break;
-                            case 14:
+                            case CAM_POINT_SCREEN_FADE:
                                 timerQueueAdd(screenFadeInStartCallback, stepArg + 0x80000000, 0, 0, 0);
                                 camLoadPathPoint();
                                 gCamPathFramesLeft = 0;
                                 done = 1;
                                 break;
-                            case 13:
+                            case CAM_POINT_COMMAND:
                                 if (stepArg != 0) {
                                     timerQueueAdd(camPathCommandDispatch, stepArg + 0x80000000, args[0], args[1], args[2]);
                                 } else {
@@ -1300,7 +1339,7 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                                 gCamPathFramesLeft = 0;
                                 done = 1;
                                 break;
-                            case 6:
+                            case CAM_POINT_SET_LOOK_AHEAD:
                                 gCamPathLookAhead = stepArg;
                                 camLoadPathPoint();
                                 gCamPathFramesLeft = 0;
@@ -1321,8 +1360,8 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                     gCamPathFramesLeft--;
                 }
                 switch (CAM_PATH_NODE.type) {
-                    case 4:
-                    case 5:
+                    case CAM_POINT_SPLINE_LOOK:
+                    case CAM_POINT_SPLINE:
                         gCamPathActor->x = gCamPathLookActor->x;
                         gCamPathActor->y = gCamPathLookActor->y;
                         gCamPathActor->z = gCamPathLookActor->z;
@@ -1338,19 +1377,19 @@ void camUpdate(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focusX, f3
                         *focusY = st->focusY;
                         *focusZ = st->focusZ;
                         break;
-                    case 8:
-                    case 12:
+                    case CAM_POINT_WAIT:
+                    case CAM_POINT_SFX:
                         break;
                     default:
                         gCamFocusBlendRate = 0.3f;
                         camComputeEyeFocus(camActor, eyeX, eyeY, eyeZ, &st->focusX, &st->focusY, &st->focusZ,
                                            gCamPathLookActor);
-                        if (CAM_PATH_NODE.type != 7 && CAM_PATH_NODE.type != 0xF && CAM_PATH_NODE.type != 0x11) {
+                        if (CAM_PATH_NODE.type != CAM_POINT_BLEND_NEXT && CAM_PATH_NODE.type != CAM_POINT_ORBIT_SNAP && CAM_PATH_NODE.type != CAM_POINT_KEEP_EYE) {
                             camUpdateFocusPos(camActor, (gCamPathLookActor->distToFloor != 0.0f) ? 0.3 : 0.1, focusX,
                                               focusY, focusZ);
                         }
-                        if ((gGlobalPauseFlags & 0x2000) || CAM_PATH_NODE.type == 7 || CAM_PATH_NODE.type == 0xF ||
-                            CAM_PATH_NODE.type == 0x11) {
+                        if ((gGlobalPauseFlags & 0x2000) || CAM_PATH_NODE.type == CAM_POINT_BLEND_NEXT || CAM_PATH_NODE.type == CAM_POINT_ORBIT_SNAP ||
+                            CAM_PATH_NODE.type == CAM_POINT_KEEP_EYE) {
                             gGlobalPauseFlags &= ~0x2000;
                             *focusX = st->focusX;
                             *focusY = st->focusY;
@@ -1411,7 +1450,7 @@ void camResetPlayer(Actor *player, u8 playerIndex) {
     st->orbitYaw = (cam->savedYaw != 0) ? (cam->savedYaw / 255.0) * 4095.0 : player->yaw;
     cam->savedYaw = 0;
     gGlobalPauseFlags |= 0x2000;
-    st->mode = 1;
+    st->mode = CAM_MODE_FOLLOW;
     st->lookAheadYaw = player->yaw;
     camSetZoomLevel(cam, gCurrentMap == 0x9A ? 1 : ((gGlobalOverlayFlags & 1) ? 3 : 2));
     st->preferredZoomLevel = st->zoomLevel;
@@ -1629,32 +1668,32 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                         rad = e->radius * 4;
                         mode = e->distMode;
                         type0 = e->type;
-                        if (e->type == 5) {
+                        if (e->type == CAM_ZONE_LINK) {
                             linkId = e->u.linkZone;
                             e = &gCamActivePaths->zones[e->u.linkZone];
                         }
                         type = e->type;
-                        if (k == st->activeZone && type == 8) {
+                        if (k == st->activeZone && type == CAM_ZONE_FOLLOW_RAIL) {
                             if (e->weight >= 0xF) {
                                 rad *= e->weight - 0xD;
                             }
                         }
                         switch (mode) {
-                            case 1:
-                            case 2:
+                            case CAM_ZONE_DIST_HORIZONTAL:
+                            case CAM_ZONE_DIST_HORIZONTAL_BAND:
                                 distSq = (x - pos[0]) * (x - pos[0]) + (z - pos[2]) * (z - pos[2]);
                                 break;
-                            case 0:
+                            case CAM_ZONE_DIST_SPHERE:
                                 distSq = (x - pos[0]) * (x - pos[0]) + (y - pos[1]) * (y - pos[1]) + (z - pos[2]) * (z - pos[2]);
                                 break;
                         }
-                        if (tgt->chunkIndex == gCamActivePaths->zoneChunks[gCamZoneSorted[k * 2]] || type == 8 ||
+                        if (tgt->chunkIndex == gCamActivePaths->zoneChunks[gCamZoneSorted[k * 2]] || type == CAM_ZONE_FOLLOW_RAIL ||
                             gCamActivePaths->zoneChunks[gCamZoneSorted[k * 2]] == -1) {
-                            if ((mode == 2 && distSq < (f32)(rad * rad) && weight < e->weight && (s16)y >= pos[1] &&
+                            if ((mode == CAM_ZONE_DIST_HORIZONTAL_BAND && distSq < (f32)(rad * rad) && weight < e->weight && (s16)y >= pos[1] &&
                                  pos[1] + height * 2 >= (s16)y) ||
-                                (mode != 2 && distSq < (f32)(rad * rad) && weight < e->weight)) {
+                                (mode != CAM_ZONE_DIST_HORIZONTAL_BAND && distSq < (f32)(rad * rad) && weight < e->weight)) {
                                 switch (type) {
-                                    case 4:
+                                    case CAM_ZONE_RETURN_FOLLOW:
                                         handled = 1;
                                         if (k != st->triggeredZone) {
                                             camReturnToFollow(camActor, tgt);
@@ -1662,19 +1701,19 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                                         st->triggeredZone = k;
                                         st->activeZone = -1;
                                         break;
-                                    case 0:
+                                    case CAM_ZONE_WEIGHT_LINKS:
                                         handled = 1;
                                         if (k != st->triggeredZone) {
                                             camApplyZoneWeightLinks(&e->u.weightLinks);
                                         }
                                         st->triggeredZone = k;
                                         break;
-                                    case 1:
-                                    case 2:
-                                    case 3:
-                                    case 7:
-                                    case 8:
-                                    case 9:
+                                    case CAM_ZONE_FIXED_EYE:
+                                    case CAM_ZONE_RAIL:
+                                    case CAM_ZONE_TETHER:
+                                    case CAM_ZONE_CIRCLE:
+                                    case CAM_ZONE_FOLLOW_RAIL:
+                                    case CAM_ZONE_RAIL_END:
                                         if ((e->flags & 0x20) && !(st->flags & 0x40000)) {
                                             break;
                                         }
@@ -1722,13 +1761,13 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
     }
     if (weight != 0) {
         ret = 1;
-        if (bestType0 != 5) {
+        if (bestType0 != CAM_ZONE_LINK) {
             linkId = 0xFF;
         }
         type = best->type;
-        if (bestIdx != st->activeZone || st->mode != 2) {
+        if (bestIdx != st->activeZone || st->mode != CAM_MODE_ZONE) {
             switch (type) {
-            case 8:
+            case CAM_ZONE_FOLLOW_RAIL:
                 ang0 = mathAngleBetweenPoints2D(best->u.rail.ends[0], best->u.rail.ends[2], best->u.rail.ends[3], best->u.rail.ends[5]);
                 if (gCamTargetDist > 10.0f) {
                     ang1 = mathAngleBetweenPoints2D(tgt->x, tgt->z, *eyeX, *eyeZ);
@@ -1742,7 +1781,7 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                     st->orbitYaw = ang2;
                 }
                 break;
-            case 9:
+            case CAM_ZONE_RAIL_END:
                 ang0 = mathAngleBetweenPoints2D(tgt->x, tgt->z, best->u.rail.ends[0], best->u.rail.ends[2]);
                 ang1 = mathAngleBetweenPoints2D(tgt->x, tgt->z, best->u.rail.ends[3], best->u.rail.ends[5]);
                 if (mathAngleDistance(ang0, st->orbitYaw) < mathAngleDistance(ang1, st->orbitYaw)) {
@@ -1754,7 +1793,7 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
             }
         }
         switch (type) {
-            case 7:
+            case CAM_ZONE_CIRCLE:
                 if (tgt->state != 0x20) {
                     ang1 = mathAngleBetweenPoints2D(best->centerX, best->centerZ, tgt->x, tgt->z);
                     *eyeX = best->centerX - mathSinF(ang1) * best->u.circleRadius;
@@ -1764,7 +1803,7 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                     st->clampYawTo = 0;
                 }
                 break;
-            case 6:
+            case CAM_ZONE_FOLLOW_OVERRIDE:
                 if (hadFlag == 0) {
                     st->repositionFrames = 0xB;
                 }
@@ -1775,32 +1814,32 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                     st->followHeightGoal = best->u.follow.followHeight;
                 }
                 break;
-            case 1:
+            case CAM_ZONE_FIXED_EYE:
                 *eyeX = best->u.fixedEye.x;
                 *eyeY = best->u.fixedEye.y;
                 *eyeZ = best->u.fixedEye.z;
                 st->clampYawFrom = best->u.fixedEye.yawFrom;
                 st->clampYawTo = best->u.fixedEye.yawTo;
                 break;
-            case 9:
+            case CAM_ZONE_RAIL_END:
                 *eyeX = best->u.rail.ends[st->railEnd * 3];
                 *eyeY = best->u.rail.ends[st->railEnd * 3 + 1];
                 *eyeZ = best->u.rail.ends[st->railEnd * 3 + 2];
                 st->clampYawFrom = 0;
                 st->clampYawTo = 0;
                 break;
-            case 2:
+            case CAM_ZONE_RAIL:
                 camClosestPointOnSegment(x, y, z, best->u.rail.ends[0], best->u.rail.ends[1], best->u.rail.ends[2], best->u.rail.ends[3], best->u.rail.ends[4], best->u.rail.ends[5], eyeX, eyeY, eyeZ);
                 st->clampYawFrom = best->u.rail.yawFrom;
                 st->clampYawTo = best->u.rail.yawTo;
                 break;
-            case 8:
+            case CAM_ZONE_FOLLOW_RAIL:
                 camComputeFollowPos(camActor, tgt, &outX, &outY, &outZ, -1.0f);
                 camClosestPointOnSegment(outX, outY, outZ, best->u.rail.ends[0], best->u.rail.ends[1], best->u.rail.ends[2], best->u.rail.ends[3], best->u.rail.ends[4], best->u.rail.ends[5], eyeX, eyeY, eyeZ);
                 st->clampYawFrom = 0;
                 st->clampYawTo = 0;
                 break;
-            case 3:
+            case CAM_ZONE_TETHER:
                 st->clampYawFrom = best->u.tether.yawFrom;
                 st->clampYawTo = best->u.tether.yawTo;
                 factor = sqrtf((z - best->u.tether.z) * (z - best->u.tether.z) + ((x - best->u.tether.x) * (x - best->u.tether.x) + (y - best->u.tether.y) * (y - best->u.tether.y)));
@@ -1810,8 +1849,8 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
                 *eyeZ = (best->u.tether.z - z) * factor + z;
                 break;
         }
-        if (!(st->flags & 0x8000) && ret != 0 && (bestIdx != st->activeZone || st->mode != 2) &&
-            (linkId == 0xFF || (linkId != 0xFF && (linkId != st->activeZoneLink || st->mode != 2) && !(gGlobalPauseFlags & 0x2000)))) {
+        if (!(st->flags & 0x8000) && ret != 0 && (bestIdx != st->activeZone || st->mode != CAM_MODE_ZONE) &&
+            (linkId == 0xFF || (linkId != 0xFF && (linkId != st->activeZoneLink || st->mode != CAM_MODE_ZONE) && !(gGlobalPauseFlags & 0x2000)))) {
             if (gDemoPlaybackState == 3) {
                 gGlobalPauseFlags |= 0x2000;
             } else if (!(st->flags & 0x100)) {
@@ -1836,11 +1875,11 @@ s32 camEvaluateZones(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
     if (hadFlag != 0 && !(st->flags & 0x2000)) {
         camSetZoomForDistance(camActor, gCamTargetDist);
     }
-    if (st->mode == 2) {
+    if (st->mode == CAM_MODE_ZONE) {
         if (st->activeZoneFlags & 0xA) {
             gCamActivePaths->zones[gCamZoneSorted[st->activeZone * 2]].flags |= 4;
         }
-        if (st->activeZoneType != 8 || mathAngleDistance(st->orbitYaw, tgt->yaw) >= 0x400) {
+        if (st->activeZoneType != CAM_ZONE_FOLLOW_RAIL || mathAngleDistance(st->orbitYaw, tgt->yaw) >= 0x400) {
             st->orbitYaw = mathAngleBetweenPoints2D(tgt->x, tgt->z, *eyeX, *eyeZ);
         }
         if (gCamTargetDist > 150.0f) {
@@ -1893,7 +1932,7 @@ void camFindClearYaw(Actor *camActor, f32 unused, s16 yaw, u8 failCount) {
     if (cam->flags & 0x12000) {
         return;
     }
-    if (cam->mode != 1 && cam->mode != 5) {
+    if (cam->mode != CAM_MODE_FOLLOW && cam->mode != CAM_MODE_SWIM) {
         return;
     }
     if (gGlobalCutsceneFlags & 2) {
@@ -2088,10 +2127,10 @@ u8 camShouldAutoRotate(Actor *camActor, CamState *st, Actor *target) {
         || (st->flags & 4)
         || ((st->flags & 8) && target->speedXZ != 0.0f)
         || (gCamAutoRotate == 1 && target->speedXZ != 0.0f && menuIsTransitionType3Or4() == 0)
-        || st->mode == 0xA
-        || st->mode == 0xD
-        || st->mode == 5
-        || st->mode == 0xC
+        || st->mode == CAM_MODE_THRUST_FLIGHT
+        || st->mode == CAM_MODE_CROUCH
+        || st->mode == CAM_MODE_SWIM
+        || st->mode == CAM_MODE_PATH_ATTACHED
         || (st->wallCollisionMode != 0 && target->speedXZ != 0.0f)
         || target->state == 0x6E
         || target->actorType == 8;
@@ -2129,7 +2168,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
     if ((targetState->stateFlags & 0x800000) && (target->contactFlags & 1) && !(target->prevContactFlags & 1)) {
         targetState->stateFlags &= ~0x800000;
     }
-    if ((gGlobalOverlayFlags & 1) && (cam->flags & 4) && !(cam->flags & 0x4000) && cam->mode != 0xA) {
+    if ((gGlobalOverlayFlags & 1) && (cam->flags & 4) && !(cam->flags & 0x4000) && cam->mode != CAM_MODE_THRUST_FLIGHT) {
         turnSpeed = target->speedXZ;
         if (cam->secondTargetX != 0 && cam->secondTarget != NULL) {
             targetYaw = mathAngleBetweenPoints2D(cam->secondTargetX + (cam->secondTarget->x - cam->secondTargetX) * 0.35,
@@ -2180,7 +2219,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
                 break;
         }
     }
-    if (lookAhead >= 0.0f && cam->mode != 2) {
+    if (lookAhead >= 0.0f && cam->mode != CAM_MODE_ZONE) {
         if (gViewportCount == 1) {
             if (target->state == 0x4F) {
                 camHandleOcclusion(camActor, 0, 1);
@@ -2199,7 +2238,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
             }
         }
         if (!(cam->flags & 0x100) && gScreenFadeProgress == 0.0f && 2.0 * cam->followDist < gCamLookAheadTargetDist && cam->blendRampFramesLeft == 0 &&
-            cam->mode != 5 && !(gGlobalCutsceneFlags & 2) && !(gGlobalOverlayFlags & 0x2001)) {
+            cam->mode != CAM_MODE_SWIM && !(gGlobalCutsceneFlags & 2) && !(gGlobalOverlayFlags & 0x2001)) {
             camFindClearYaw(camActor, -1.0f, cam->orbitYaw, 0);
         } else {
             if (cam->wallCollisionMode != 0 && cam->followDist * 1.2 < gCamLookAheadTargetDist) {
@@ -2214,7 +2253,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
             }
         }
     }
-    if (cam->mode != 2 && camShouldAutoRotate(camActor, cam, target) != 0) {
+    if (cam->mode != CAM_MODE_ZONE && camShouldAutoRotate(camActor, cam, target) != 0) {
         camTurnYawToward(cam, turnSpeed, targetYaw);
     }
     switch (target->state) {
@@ -2317,7 +2356,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
     *outX = x;
     *outY = y;
     *outZ = z;
-    if (cam->mode != 0xC) {
+    if (cam->mode != CAM_MODE_PATH_ATTACHED) {
         ret = camFloorSnap(camActor, cam, *outX, &y, *outZ, lookAhead >= 0.0f ? 0 : 1);
         if (ret != 0 || y < *outY) {
             *outY = y;
@@ -2385,7 +2424,7 @@ u8 camSetZoomLevel(Actor *cam, s16 level) {
         zoomSet = 5;
     } else if (gGlobalOverlayFlags & 0x4000000) {
         zoomSet = 6;
-    } else if (st->mode == 5 || st->mode == 0xC || st->mode == 0xA) {
+    } else if (st->mode == CAM_MODE_SWIM || st->mode == CAM_MODE_PATH_ATTACHED || st->mode == CAM_MODE_THRUST_FLIGHT) {
         zoomSet = 1;
     }
     st->followDistGoal = gCamZoomTable[zoomSet][level].distance;
@@ -2414,7 +2453,7 @@ void camSetZoomForDistance(Actor *cam, s16 distance) {
         zoomSet = 5;
     } else if (gGlobalOverlayFlags & 0x4000000) {
         zoomSet = 6;
-    } else if (st->mode == 5 || st->mode == 0xC || st->mode == 0xA) {
+    } else if (st->mode == CAM_MODE_SWIM || st->mode == CAM_MODE_PATH_ATTACHED || st->mode == CAM_MODE_THRUST_FLIGHT) {
         zoomSet = 1;
     }
     for (i = 2; i < 4; i++) {
@@ -2441,21 +2480,21 @@ void camReturnToFollow(Actor *camActor, Actor *targetActor) {
     }
     s->target.eyeActor = NULL;
     s->pendingTurn = 0;
-    s->mode = 1;
+    s->mode = CAM_MODE_FOLLOW;
     s->ceilingY = -32768.0f;
     switch (prev) {
-        case 3:
-        case 0xB:
+        case CAM_MODE_FIRST_PERSON:
+        case CAM_MODE_FAIRY_CAMERA:
             camStartBlendRamp(s, 0xA);
             s->orbitYaw = targetActor->yaw;
             break;
-        case 2:
-            if (s->activeZoneType == 8) {
+        case CAM_MODE_ZONE:
+            if (s->activeZoneType == CAM_ZONE_FOLLOW_RAIL) {
                 if (mathAngleDistance(s->orbitYaw, targetActor->yaw) < 0x400) {
                     camSnapBehindTarget(camActor);
                 }
             }
-            s->activeZoneType = 0xFF;
+            s->activeZoneType = CAM_ZONE_NONE;
         default:
             camStartBlendRamp(s, 0x14);
             break;
@@ -2466,7 +2505,7 @@ void camSetFollowMode(Actor *camActor) {
     CamState *st = camActor->customState;
 
     st->target.eyeActor = NULL;
-    st->mode = 1;
+    st->mode = CAM_MODE_FOLLOW;
 }
 
 void camComputeTargetEyePos(Actor *camActor, f32 *outX, f32 *outY, f32 *outZ) {
@@ -2618,7 +2657,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
     savedX = *eyeX;
     savedY = *eyeY;
     savedZ = *eyeZ;
-    if (gGameMode == 1 && (p->type == 4 || p->type == 5)) {
+    if (gGameMode == 1 && (p->type == CAM_POINT_SPLINE_LOOK || p->type == CAM_POINT_SPLINE)) {
         count = (p->u.spline.keyCount - 1 < 0) ? 0 : p->u.spline.keyCount - 1;
         target->splineT = LERP(count, 0, gCamPathStepProgress);
         target->yawSpeed = target->splineT;
@@ -2631,7 +2670,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
     idx[2] = (target->yawSpeed + 1 >= count) ? count : target->yawSpeed + 1;
     idx[3] = (target->yawSpeed + 2 >= count) ? count : target->yawSpeed + 2;
     if (gGameMode != 1) {
-        if (cam->mode == 3 || cam->mode == 0xB) {
+        if (cam->mode == CAM_MODE_FIRST_PERSON || cam->mode == CAM_MODE_FAIRY_CAMERA) {
             if (target->state != 2 && target->state != 3 && target->state != 4 && target->state != 5 &&
                 target->state != 0x64 && target->state != 0x65) {
                 camExitFirstPerson(camActor);
@@ -2645,9 +2684,9 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     break;
                 case 0x57:
                 case 0x58:
-                    if (cam->mode == 1) {
+                    if (cam->mode == CAM_MODE_FOLLOW) {
                         camStartBlendRamp(cam, 0x50);
-                        cam->mode = 0xC;
+                        cam->mode = CAM_MODE_PATH_ATTACHED;
                         camSetZoomLevel(camActor, 2);
                     }
                     break;
@@ -2656,43 +2695,43 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 case 0x4F:
                 case 0x7F:
                 case 0x81:
-                    if (cam->mode == 1 || cam->mode == 0xC) {
+                    if (cam->mode == CAM_MODE_FOLLOW || cam->mode == CAM_MODE_PATH_ATTACHED) {
                         camStartBlendRamp(cam, 0x50);
-                        cam->mode = 5;
+                        cam->mode = CAM_MODE_SWIM;
                         cam->flags |= 0x40;
                     }
                     break;
                 case 0x63:
-                    if (cam->mode != 0xA && cam->mode != 2) {
-                        cam->mode = 0xA;
+                    if (cam->mode != CAM_MODE_THRUST_FLIGHT && cam->mode != CAM_MODE_ZONE) {
+                        cam->mode = CAM_MODE_THRUST_FLIGHT;
                         camStartBlendRamp(cam, 0x1E);
                     }
                     break;
                 case 0x62:
-                    if (!(gGlobalOverlayFlags & 0x80) && cam->mode != 0xD && cam->mode != 2) {
-                        cam->mode = 0xD;
+                    if (!(gGlobalOverlayFlags & 0x80) && cam->mode != CAM_MODE_CROUCH && cam->mode != CAM_MODE_ZONE) {
+                        cam->mode = CAM_MODE_CROUCH;
                         camStartBlendRamp(cam, 0x1E);
                     }
                     break;
                 default:
-                    if (cam->mode == 0xA || cam->mode == 0xC || cam->mode == 0xD) {
+                    if (cam->mode == CAM_MODE_THRUST_FLIGHT || cam->mode == CAM_MODE_PATH_ATTACHED || cam->mode == CAM_MODE_CROUCH) {
                         camSetZoomForDistance(camActor, cam->followDist);
                         camStartBlendRamp(cam, 0x14);
-                        cam->mode = 1;
+                        cam->mode = CAM_MODE_FOLLOW;
                         cam->followBaseY = target->y;
                     }
                     break;
             }
         }
-        if (cam->mode != 6 && cam->mode != 9 && (!(gScreenRenderFlags & 0x10) || gDemoPlaybackState == 3) &&
-            cam->mode != 8 && cam->mode != 7 && cam->zoomLevel != 0) {
+        if (cam->mode != CAM_MODE_TARGET_LOCKED && cam->mode != CAM_MODE_HOLD && (!(gScreenRenderFlags & 0x10) || gDemoPlaybackState == 3) &&
+            cam->mode != CAM_MODE_TARGET_EYE && cam->mode != CAM_MODE_FIXED_EYE && cam->zoomLevel != 0) {
             if (camEvaluateZones(camActor, eyeX, eyeY, eyeZ, focusX, focusY, focusZ) != 0) {
-                cam->mode = 2;
+                cam->mode = CAM_MODE_ZONE;
             } else if (cam->target.eyeActor != NULL) {
-                cam->mode = 4;
-            } else if (cam->mode == 3 || cam->mode == 2) {
+                cam->mode = CAM_MODE_TARGET;
+            } else if (cam->mode == CAM_MODE_FIRST_PERSON || cam->mode == CAM_MODE_ZONE) {
                 camReturnToFollow(camActor, target);
-            } else if (cam->mode == 5) {
+            } else if (cam->mode == CAM_MODE_SWIM) {
                 switch (target->state) {
                     case 0x37:
                     case 0x43:
@@ -2705,7 +2744,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                         break;
                     default:
                         camSetZoomForDistance(camActor, gCamTargetDist);
-                        cam->mode = 1;
+                        cam->mode = CAM_MODE_FOLLOW;
                         cam->flags |= 0x20;
                         cam->ceilingY = -32768.0f;
                         break;
@@ -2717,10 +2756,10 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
     switch (gGameMode) {
         case 1:
             type = p->type;
-            if (type == 7) {
+            if (type == CAM_POINT_BLEND_NEXT) {
                 list = gCamActivePaths->pathLists[gCamPathIndex].nodes;
                 p = &gCamActivePaths->nodes[list[gCamPathStep]];
-                if (p->type == 8 || p->type == 0xC) {
+                if (p->type == CAM_POINT_WAIT || p->type == CAM_POINT_SFX) {
                     p = &gCamActivePaths->nodes[list[gCamPathStep + 1]];
                 }
                 if (gCamPathStepFrames == gCamPathFramesLeft + 1) {
@@ -2736,7 +2775,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 sStepLookY = *focusY - *eyeY;
                 sStepLookZ = *focusZ - *eyeZ;
             }
-            if (type == 7) {
+            if (type == CAM_POINT_BLEND_NEXT) {
                 target->yawSpeed = 0;
                 target->splineT = 0.0;
                 idx[0] = 0;
@@ -2748,9 +2787,9 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 t = gCamPathStepProgress;
             }
             switch (p->type) {
-                case 10:
-                case 15:
-                case 16:
+                case CAM_POINT_ORBIT:
+                case CAM_POINT_ORBIT_SNAP:
+                case CAM_POINT_ORBIT_KEEP_LOOK:
                     orbit = &p->u.orbit;
                     dist = LERP(orbit->distStart, orbit->distEnd, t);
                     height = LERP(orbit->heightStart, orbit->heightEnd, t);
@@ -2759,7 +2798,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     posZ = mathCosF(target->yaw - angle) * dist + target->z;
                     posY = target->y + height;
                     gPlayerSlots[cam->playerIndex].fov = LERP(orbit->fovStart, orbit->fovEnd, t);
-                    if (p->type != 16) {
+                    if (p->type != CAM_POINT_ORBIT_KEEP_LOOK) {
                         break;
                     }
                     lookX = posX + sStepLookX;
@@ -2767,12 +2806,12 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     lookZ = posZ + sStepLookZ;
                 default:
                     goto apply_view;
-                case 1:
+                case CAM_POINT_FIXED_EYE:
                     posX = p->u.pos.x;
                     posY = p->u.pos.y;
                     posZ = p->u.pos.z;
                     break;
-                case 2:
+                case CAM_POINT_TETHER:
                     pos = &p->u.pos;
                     dz = target->z - pos->z;
                     dx = target->x - pos->x;
@@ -2783,18 +2822,18 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     posY = (pos->y - target->floorY) * scale + target->floorY;
                     posZ = (pos->z - target->z) * scale + target->z;
                     break;
-                case 3:
+                case CAM_POINT_SEGMENT:
                     camClosestPointOnSegment(target->x, target->y, target->z, p->u.seg.x, p->u.seg.y, p->u.seg.z,
                                   p->u.seg.x + p->u.seg.dx, p->u.seg.y + p->u.seg.dy,
                                   p->u.seg.z + p->u.seg.dz, &posX, &posY,
                                   &posZ);
                     break;
-                case 17:
+                case CAM_POINT_KEEP_EYE:
                     posX = *eyeX;
                     posY = *eyeY;
                     posZ = *eyeZ;
                     break;
-                case 4:
+                case CAM_POINT_SPLINE_LOOK:
                     e0 = &((CamSplineKeyPosLook *) p->u.spline.keys)[idx[0]];
                     e1 = &((CamSplineKeyPosLook *) p->u.spline.keys)[idx[1]];
                     e2 = &((CamSplineKeyPosLook *) p->u.spline.keys)[idx[2]];
@@ -2812,7 +2851,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                             splineEvalCubic(target->splineT, e0->pitch, e1->pitch, e2->pitch, e3->pitch) / 127.0 * 2048.0;
                     }
                     goto apply_view;
-                case 5:
+                case CAM_POINT_SPLINE:
                     k0 = &((CamSplineKeyPos *) p->u.spline.keys)[idx[0]];
                     k1 = &((CamSplineKeyPos *) p->u.spline.keys)[idx[1]];
                     k2 = &((CamSplineKeyPos *) p->u.spline.keys)[idx[2]];
@@ -2840,7 +2879,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 actorGetNodePos(gCamPathLookActor, gCamPathLookNode, &lookX, &lookY, &lookZ);
             }
         apply_view:
-            if (type == 7) {
+            if (type == CAM_POINT_BLEND_NEXT) {
                 blend = mathSinF(gCamPathStepProgress * 1024.0f + 3072.0f) + 1.0;
                 angleD = mathAngleBetweenPoints2D(sStepLookX, sStepLookZ, sStepEyeX, sStepEyeZ);
                 angleT = mathAngleBetweenPoints2D(lookX, lookZ, posX, posZ);
@@ -2867,7 +2906,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                 *focusY = *eyeY + sinApprox(pitch) * dist3D;
                 return;
             }
-            if (type != 8 && type != 0xC && type != 6) {
+            if (type != CAM_POINT_WAIT && type != CAM_POINT_SFX && type != CAM_POINT_SET_LOOK_AHEAD) {
                 *eyeX = posX;
                 *eyeY = posY;
                 *eyeZ = posZ;
@@ -2878,20 +2917,20 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
             break;
         case 0:
             switch (cam->mode) {
-                case 4:
-                case 6:
+                case CAM_MODE_TARGET:
+                case CAM_MODE_TARGET_LOCKED:
                     camComputeTargetFocusPos(cam, focusX, focusY, focusZ);
                     camComputeTargetEyePos(camActor, eyeX, eyeY, eyeZ);
                     camSampleFloorHeight(camActor, cam, *eyeX, *eyeZ);
                     break;
-                case 8:
+                case CAM_MODE_TARGET_EYE:
                     camComputeFocusPos(cam, focusX, focusY, focusZ);
                     camComputeTargetEyePos(camActor, eyeX, eyeY, eyeZ);
                     break;
-                case 7:
+                case CAM_MODE_FIXED_EYE:
                     camComputeFocusPos(cam, focusX, focusY, focusZ);
                     break;
-                case 2:
+                case CAM_MODE_ZONE:
                     camComputeFocusPosOffset(cam, focusX, focusY, focusZ, gCamMapFocusOffset);
                     if (gCurrentMap == 0xD6) {
                         *focusY += 50.0f;
@@ -2905,17 +2944,17 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     }
                     camSampleFloorHeight(camActor, cam, *eyeX, *eyeZ);
                     break;
-                case 3:
-                case 11:
+                case CAM_MODE_FIRST_PERSON:
+                case CAM_MODE_FAIRY_CAMERA:
                     camComputeFirstPersonEyeFocus(camActor, eyeX, eyeY, eyeZ, focusX, focusY, focusZ);
                     if (cam->shakeFrames != 0) {
                         camApplyShake(cam, eyeX, eyeY, eyeZ, cam->shakeStrength, 0);
                     }
                     camSampleFloorHeight(camActor, cam, *eyeX, *eyeZ);
                     break;
-                case 5:
-                case 10:
-                case 12:
+                case CAM_MODE_SWIM:
+                case CAM_MODE_THRUST_FLIGHT:
+                case CAM_MODE_PATH_ATTACHED:
                     *focusX = target->x;
                     *focusZ = target->z;
                     if ((target->state == 0x37 || target->state == 0x43 || target->state == 0x4F || target->state == 0x7F ||
@@ -2927,13 +2966,13 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     }
                     camComputeFollowPos(camActor, target, eyeX, eyeY, eyeZ, 0.0f);
                     break;
-                case 13:
+                case CAM_MODE_CROUCH:
                     *focusX = target->x;
                     *focusY = ((target->eyeHeight >= 21) ? 20 : target->eyeHeight) + target->y;
                     *focusZ = target->z;
                     camComputeFollowPos(camActor, target, eyeX, eyeY, eyeZ, 30.0f);
                     break;
-                case 1:
+                case CAM_MODE_FOLLOW:
                     zoom = 0.0f;
                     yOffset = 0.0f;
                     switch (target->state) {
@@ -3008,8 +3047,8 @@ void camTurnYawToward(CamState *st, s16 speed, s16 targetYaw) {
         scale = gCamFastTurnScale;
     } else {
         switch (st->mode) {
-            case 1:
-            case 5:
+            case CAM_MODE_FOLLOW:
+            case CAM_MODE_SWIM:
                 if (569.0f <= dist && dist <= 3527.0f) {
                     scale = mathCosF((s16)((dist - 569.0f) / 2958.0f * 4096.0f)) * 0.5f + 0.5f;
                 } else if (dist < 0x14) {
@@ -3018,13 +3057,13 @@ void camTurnYawToward(CamState *st, s16 speed, s16 targetYaw) {
                     scale = 1.0f;
                 }
                 break;
-            case 10:
+            case CAM_MODE_THRUST_FLIGHT:
                 scale = 6.0f;
                 break;
-            case 12:
+            case CAM_MODE_PATH_ATTACHED:
                 scale = 8.0f;
                 break;
-            case 13:
+            case CAM_MODE_CROUCH:
                 scale = 15.0f;
                 break;
             default:
@@ -3061,18 +3100,18 @@ void camUpdateFollowBlend(Actor *camActor) {
     f64 clampedScale;
 
     switch (st->mode) {
-        case 6:
-        case 9:
+        case CAM_MODE_TARGET_LOCKED:
+        case CAM_MODE_HOLD:
             gCamEyeBlendRate = 1.0f;
             gCamFocusBlendRate = 1.0f;
             break;
-        case 4:
-        case 8:
+        case CAM_MODE_TARGET:
+        case CAM_MODE_TARGET_EYE:
             gCamEyeBlendRate = tgt->stepRatio;
             gCamFocusBlendRate = tgt->stepRatio;
             break;
-        case 3:
-        case 11:
+        case CAM_MODE_FIRST_PERSON:
+        case CAM_MODE_FAIRY_CAMERA:
             if (target->attachMode == 1) {
                 distSq = CAM_SQ(target->z - st->eyeGoalZ) + CAM_SQ(target->x - st->eyeGoalX);
                 distScale = distSq * 0.001;
@@ -3083,7 +3122,7 @@ void camUpdateFollowBlend(Actor *camActor) {
             }
             gCamFocusBlendRate = 0.3f;
             break;
-        case 2:
+        case CAM_MODE_ZONE:
             gCamEyeBlendRate = 0.3f;
             if (target->state == 0x62) {
                 gCamFocusBlendRate = 0.05f;
@@ -3091,7 +3130,7 @@ void camUpdateFollowBlend(Actor *camActor) {
                 gCamFocusBlendRate = 0.3f;
             }
             break;
-        case 1:
+        case CAM_MODE_FOLLOW:
             if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == 0x27 || st->fastBlendFrames != 0) {
                 gCamEyeBlendRate = 0.3f;
                 gCamFocusBlendRate = 0.3f;
@@ -3129,46 +3168,46 @@ void camUpdateFollowBlend(Actor *camActor) {
                 gCamFocusBlendRate = base + (0.4 - base) * speedRatio;
             }
             break;
-        case 7:
+        case CAM_MODE_FIXED_EYE:
             gCamEyeBlendRate = 0.05f;
             gCamFocusBlendRate = 0.05f;
             break;
-        case 5:
+        case CAM_MODE_SWIM:
             gCamEyeBlendRate = 0.2f;
             gCamFocusBlendRate = 0.2f;
             break;
-        case 10:
+        case CAM_MODE_THRUST_FLIGHT:
             gCamEyeBlendRate = 0.3f;
             gCamFocusBlendRate = 0.3f;
             break;
-        case 12:
+        case CAM_MODE_PATH_ATTACHED:
             gCamEyeBlendRate = 0.6f;
             gCamFocusBlendRate = 0.6f;
             break;
-        case 13:
+        case CAM_MODE_CROUCH:
             gCamEyeBlendRate = 0.2f;
             gCamFocusBlendRate = 0.2f;
             break;
     }
     if (st->blendRampFramesLeft != 0) {
         switch (st->mode) {
-            case 3:
-            case 6:
-            case 7:
-            case 8:
-            case 9:
-            case 11:
+            case CAM_MODE_FIRST_PERSON:
+            case CAM_MODE_TARGET_LOCKED:
+            case CAM_MODE_FIXED_EYE:
+            case CAM_MODE_TARGET_EYE:
+            case CAM_MODE_HOLD:
+            case CAM_MODE_FAIRY_CAMERA:
                 scale = 1.0f;
                 break;
-            case 1:
-            case 4:
-            case 5:
-            case 10:
-            case 12:
-            case 13:
+            case CAM_MODE_FOLLOW:
+            case CAM_MODE_TARGET:
+            case CAM_MODE_SWIM:
+            case CAM_MODE_THRUST_FLIGHT:
+            case CAM_MODE_PATH_ATTACHED:
+            case CAM_MODE_CROUCH:
                 scale = mathSinF((s16)((1.0 - (f32)st->blendRampFramesLeft / (f32)st->blendRampFrames) * 1024.0)) * 0.8 + 0.2;
                 break;
-            case 2:
+            case CAM_MODE_ZONE:
                 scale = mathSinF((s16)((1.0 - (f32)st->blendRampFramesLeft / (f32)st->blendRampFrames) * 1024.0)) * 0.9 + 0.1;
                 break;
         }
@@ -3220,7 +3259,7 @@ void camUpdateFollow(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
     camActor->moveYaw = mathAngleBetweenPoints2D(camActor->x, camActor->z, st->eyeGoalX, st->eyeGoalZ);
     camActor->yaw = camActor->moveYaw;
     if (st->pendingTurn != 0 || st->repositionFrames != 0 || gCurrentMap == 0x27 || st->fastBlendFrames != 0 || st->blendRampFramesLeft != 0 ||
-        (st->flags & 0x100) || st->mode != 1) {
+        (st->flags & 0x100) || st->mode != CAM_MODE_FOLLOW) {
         st->followBlendRate = blend = gCamEyeBlendRate;
     } else {
         blend = CAM_MIN(1.0, st->followBlendRate);
@@ -3228,7 +3267,7 @@ void camUpdateFollow(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *focu
     camUpdateEyePos(camActor, blend, eyeX, eyeY, eyeZ);
     if (target->attachMode == 1 && st->targetMoveSpeed != 0) {
         camUpdateFocusPos(camActor, 0.5f, focusX, focusY, focusZ);
-    } else if (st->mode == 1) {
+    } else if (st->mode == CAM_MODE_FOLLOW) {
         camUpdateFocusPos(camActor, blend, focusX, focusY, focusZ);
     } else {
         camUpdateFocusPos(camActor, gCamFocusBlendRate, focusX, focusY, focusZ);
@@ -3251,22 +3290,22 @@ void camUpdateEyePos(Actor *camActor, f32 blendY, f32 *eyeX, f32 *eyeY, f32 *eye
     prevGoalX = st->eyeGoalX;
     prevGoalZ = st->eyeGoalZ;
     switch (st->mode) {
-        case 1:
-        case 5:
-        case 10:
-        case 12:
-        case 13:
+        case CAM_MODE_FOLLOW:
+        case CAM_MODE_SWIM:
+        case CAM_MODE_THRUST_FLIGHT:
+        case CAM_MODE_PATH_ATTACHED:
+        case CAM_MODE_CROUCH:
             st->eyeGoalX += gCamEyeBlendRate * camActor->speedXZ * mathSinF(moveYaw);
             st->eyeGoalZ += gCamEyeBlendRate * camActor->speedXZ * mathCosF(moveYaw);
             st->eyeGoalY = (camActor->y - st->eyeGoalY) * blendY + st->eyeGoalY;
-            if (st->mode != 12 && !(gGlobalCutsceneFlags & 2)) {
+            if (st->mode != CAM_MODE_PATH_ATTACHED && !(gGlobalCutsceneFlags & 2)) {
                 camResolveWallCollision(camActor, prevGoalX, prevGoalZ, &st->eyeGoalX, st->eyeGoalY, &st->eyeGoalZ,
                                         gCamEyeBlendRate * camActor->speedXZ);
             }
             *eyeX = LERP(*eyeX, st->eyeGoalX, 0.3);
             *eyeY = LERP(*eyeY, st->eyeGoalY, 0.3);
             *eyeZ = LERP(*eyeZ, st->eyeGoalZ, 0.3);
-            if (st->mode != 12) {
+            if (st->mode != CAM_MODE_PATH_ATTACHED) {
                 clampY = CAM_MAX(*eyeY, st->followActor->y);
                 if (camFloorSnap(camActor, st, *eyeX, &clampY, *eyeZ, 1) != 0 || clampY < *eyeY) {
                     *eyeY = clampY;
@@ -3420,12 +3459,12 @@ void camClearSecondTarget(Actor *cam) {
 
 void camLoadPathTable(void *src, CamPathData *paths, u8 allocate) {
     camLoadPathData(src, paths, allocate);
-    paths->nodes[48].type = 0xE;
-    paths->nodes[49].type = 0xB;
-    paths->nodes[50].type = 6;
-    paths->nodes[51].type = 0x11;
-    paths->nodes[52].type = 7;
-    paths->nodes[53].type = 8;
+    paths->nodes[48].type = CAM_POINT_SCREEN_FADE;
+    paths->nodes[49].type = CAM_POINT_END;
+    paths->nodes[50].type = CAM_POINT_SET_LOOK_AHEAD;
+    paths->nodes[51].type = CAM_POINT_KEEP_EYE;
+    paths->nodes[52].type = CAM_POINT_BLEND_NEXT;
+    paths->nodes[53].type = CAM_POINT_WAIT;
 }
 
 void camInit(void *mapPathSrc) {
@@ -3573,27 +3612,27 @@ void camLoadPathData(void *src, CamPathData *paths, u8 allocate) {
             paths->nodes[i].type = rd[1];
             paths->nodes[i].unk0 = rd[0];
             switch (paths->nodes[i].type) {
-                case 13:
+                case CAM_POINT_COMMAND:
                     rd = camCopyPathPayload(rd, u, 0xC);
                     break;
-                case 12:
+                case CAM_POINT_SFX:
                     rd = camCopyPathPayload(rd, u, 2);
                     break;
-                case 10:
-                case 15:
-                case 16:
+                case CAM_POINT_ORBIT:
+                case CAM_POINT_ORBIT_SNAP:
+                case CAM_POINT_ORBIT_KEEP_LOOK:
                     rd = camCopyPathPayload(rd, u, 0xE);
                     break;
-                case 1:
+                case CAM_POINT_FIXED_EYE:
                     rd = camCopyPathPayload(rd, u, 6);
                     break;
-                case 2:
+                case CAM_POINT_TETHER:
                     rd = camCopyPathPayload(rd, u, 8);
                     break;
-                case 3:
+                case CAM_POINT_SEGMENT:
                     rd = camCopyPathPayload(rd, u, 0xC);
                     break;
-                case 4:
+                case CAM_POINT_SPLINE_LOOK:
                     s = (s16 *)(rd + 0x20);
                     j = 0;
                     u->keyCount = *(s16 *)(rd + 4);
@@ -3604,7 +3643,7 @@ void camLoadPathData(void *src, CamPathData *paths, u8 allocate) {
                     }
                     rd = (u8 *)s;
                     break;
-                case 5:
+                case CAM_POINT_SPLINE:
                     s = (s16 *)(rd + 0x14);
                     j = 0;
                     u->keyCount = *(s16 *)(rd + 4);
@@ -3783,7 +3822,7 @@ s32 camExitFirstPerson(Actor *cam) {
     }
     cam->distToFloor = st->followHeightGoal;
     st->repositionFrames = 0xB;
-    st->mode = 1;
+    st->mode = CAM_MODE_FOLLOW;
     camRestoreYaw(cam);
     st->lookAheadDist = st->followDist / 3.0;
     gPlayerSlots[st->playerIndex].fov = 45.0f;

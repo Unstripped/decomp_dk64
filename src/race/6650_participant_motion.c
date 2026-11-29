@@ -316,7 +316,7 @@ void raceSteerTowardTargetWaypoint(RaceParticipant *racerState, RaceTarget *targ
 
 
 void raceUpdateCountdownState(RaceParticipant *racerState) {
-    switch (racerState->statusStep) {
+    switch (racerState->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (gCurrentActor->flags & 0x2000000) {
                 racerState->statusStep++;
@@ -347,7 +347,7 @@ void racePlayIntroCameraCutscene(RaceParticipant *racerState, RaceTarget *target
         RaceParticipant *chased = target->participant;
         Actor *player = gPlayerSlots[chased->playerIdx].actor;
         PlayerState *playerState = player->customState;
-        camSetTargetScaled(playerState->camActor, target->actor, 4, 0x800, 0xBE, 0, 0x4A, 0xAE, 0x2D, 0, 0.2f);
+        camSetTargetScaled(playerState->camActor, target->actor, CAM_MODE_TARGET, 0x800, 0xBE, 0, 0x4A, 0xAE, 0x2D, 0, 0.2f);
         racerState->statusStep++;
     }
     racePlayTireScreechSfx();
@@ -377,7 +377,7 @@ void raceHandlePostRaceFinished(RaceParticipant *racerState, RaceParticipant *ch
     s32 i;
     s32 cameraId;
 
-    switch (racerState->statusStep) {
+    switch (racerState->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(0x145, 0) == 0) {
                 playerStateQueueCallback(0x55, 0, 0);

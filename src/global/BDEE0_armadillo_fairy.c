@@ -835,7 +835,7 @@ void behaviourFairyWanderUpdate(void) {
                 gCurrentActor->flags &= ~0x8000;
                 gCurrentActor->collisionMode = 1;
                 gCurrentActor->state++;
-                camSetTarget(gCamActor, gCurrentActor, 4, 0x1129, 0x264, 0, 0, 0xAF, 0, 0, 1.0f);
+                camSetTarget(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0x1129, 0x264, 0, 0, 0xAF, 0, 0, 1.0f);
                 camSetTargetFocusActor(gCamActor, gPrimaryPlayerActor);
             }
             gBehaviourWorkState->timer = 0xF;

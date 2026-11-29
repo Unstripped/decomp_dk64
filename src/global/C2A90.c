@@ -77,7 +77,7 @@ void bananaDeliveryPartnerUpdate(void) {
         case 0:
             gCurrentActor->speedY = 150.0f;
             actorScriptStart(gCurrentActor, 0x28E);
-            camSetTargetCutscene(playerState->camActor, gCurrentActor, 4, 0xE77, 0xFA, 2, 0x32, 0x20, 0x3F, 0x4A, 0.16f);
+            camSetTargetCutscene(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0xE77, 0xFA, 2, 0x32, 0x20, 0x3F, 0x4A, 0.16f);
             gBehaviourWorkState->timer = 0x32;
             gCurrentActor->subState++;
             break;
@@ -130,7 +130,7 @@ void bananaDeliveryNpcUpdate(void) {
             gCurrentActor->subState = 0;
             gBehaviourWorkState->countdown = 0x32;
             actorScriptStart(gCurrentActor, 0x28A);
-            camSetTargetCutsceneUnscaled(playerState->camActor, gPrimaryPlayerActor, 4, 0x990, 0x5A, -0x2E, 0x3C, 0xA, 0x20, 0, 0.3f);
+            camSetTargetCutsceneUnscaled(playerState->camActor, gPrimaryPlayerActor, CAM_MODE_TARGET, 0x990, 0x5A, -0x2E, 0x3C, 0xA, 0x20, 0, 0.3f);
             angle = mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->z);
             gPrimaryPlayerActor->yaw = angle;
             gPrimaryPlayerActor->moveYaw = gPrimaryPlayerActor->yaw;
@@ -152,7 +152,7 @@ void bananaDeliveryNpcUpdate(void) {
             if (gBehaviourWorkState->countdown != 0) {
                 gBehaviourWorkState->countdown--;
                 if (gBehaviourWorkState->countdown == 0) {
-                    camSetTargetCutsceneUnscaled(playerState->camActor, gCurrentActor, 4, 0x305, 0x14A, 3, 0x32, 0x7F, 0x5A, 0, 0.03f);
+                    camSetTargetCutsceneUnscaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x305, 0x14A, 3, 0x32, 0x7F, 0x5A, 0, 0.03f);
                 }
             }
             if (gBehaviourWorkState->timer != 0) {

@@ -1639,9 +1639,9 @@ void modelSlotUpdateFacingTrigger(s32 slot) {
         sub = gModelSlots[slot].csState;
         kind = sub->pushMode;
         switch (kind) {
-        case 0:
+        case CS_PUSH_NONE:
             break;
-        case 1:
+        case CS_PUSH_SLIDE:
             sub->pushContact = 1;
             yaw = gCollisionHitBox->normalYaw;
             if (gCollisionHitBox->normalFlipped != 0) {
@@ -1671,11 +1671,11 @@ void modelSlotUpdateFacingTrigger(s32 slot) {
                 yaw = 0; // FAKE: dead store to angle's operand kills store-forwarding so angle stays a variable (spilled to its own home 0x44)
                 sub->pushDirX = sinApprox(angle);
                 sub->pushDirZ = cosApprox(angle);
-                sub->pushInput = 1;
+                sub->pushInput = CS_PUSH_INPUT_FORWARD;
                 return;
             }
             break;
-        case 2:
+        case CS_PUSH_ROTATE:
             sub->pushContact = 1;
             yaw = gCollisionHitBox->normalYaw;
             if (gCollisionHitBox->normalFlipped != 0) {
@@ -1738,10 +1738,10 @@ void modelSlotUpdateFacingTrigger(s32 slot) {
                 guMtxXFMF(mtx, localX, localY, localZ, &minusX, &minusY, &minusZ);
                 minusDist = camDistance3D(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, minusX, minusY, minusZ);
                 if (minusDist < camDistance3D(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, plusX, plusY, plusZ)) {
-                    sub->pushInput = 1;
+                    sub->pushInput = CS_PUSH_INPUT_FORWARD;
                     return;
                 }
-                sub->pushInput = 2;
+                sub->pushInput = CS_PUSH_INPUT_BACKWARD;
             }
             break;
         }

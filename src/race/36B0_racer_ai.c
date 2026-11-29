@@ -432,7 +432,7 @@ void raceOpponentCarBehaviorUpdate(void) {
     }
     raceUpdateOpponentEnginePitch(gCurrentActor->speedXZ);
     if (state->raceStatus == 0) {
-        switch (state->statusStep) {
+        switch (state->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (gCurrentActor->flags & 0x02000000) {
                 state->statusStep++;
@@ -471,7 +471,7 @@ void raceOpponentCarBehaviorUpdate(void) {
             state->statusStep++;
         }
     } else if (state->raceStatus == 5) {
-        switch (state->statusStep) {
+        switch (state->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(0x8B, 0) == 0) {
                 playerStateQueueCallback(0x55, 0, 0);

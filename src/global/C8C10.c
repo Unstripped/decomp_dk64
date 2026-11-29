@@ -59,7 +59,7 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
         if (camPathId) {
             camStartPath(gCurrentActor, camPathId, 1);
         } else {
-            camSetTargetCutsceneUnscaled(gCamActor, gCurrentActor, 4, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0, 0.1f);
+            camSetTargetCutsceneUnscaled(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0, 0.1f);
         }
         gBehaviourExtraState->actorState = 0x27;
         gCurrentActor->state = 0x27;
@@ -91,7 +91,7 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
                     gCurrentActor->subState = 0;
                     gBehaviourExtraState->actorState = 0x28;
                     if (!camPathId) {
-                        camSetTarget(gCamActor, gCurrentActor, 4, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0x78, 0.1f);
+                        camSetTarget(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0x78, 0.1f);
                     }
                 }
             }
@@ -113,7 +113,7 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
                     gBehaviourWorkState->flags &= ~0x8000;
                 } else {
                     if (!camPathId) {
-                        camSetTarget(gCamActor, gPrimaryPlayerActor, 4, gFrameCounter * 20, 0x1E, 0, 0xA, 0x1E, 0xC, 0, 0.2f);
+                        camSetTarget(gCamActor, gPrimaryPlayerActor, CAM_MODE_TARGET, gFrameCounter * 20, 0x1E, 0, 0xA, 0x1E, 0xC, 0, 0.2f);
                     }
                     gPrimaryPlayerActor->yaw = gCurrentActor->yaw;
                     gPrimaryPlayerActor->x = gCurrentActor->x;

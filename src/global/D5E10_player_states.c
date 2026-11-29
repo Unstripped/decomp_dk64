@@ -989,7 +989,7 @@ void playerApplyImpactRumble(s32 inputId) {
 
 void playerStateSlideCameraInit(void) {
     if (gCurrentActor->subState == 0) {
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x32, 0, 5, 0x32, 0x14, 0, 0.2f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x32, 0, 5, 0x32, 0x14, 0, 0.2f);
         gCurrentActor->subState++;
     }
     playerApplyImpactRumble(0x3D);
@@ -3608,7 +3608,7 @@ void playerStateKnockbackTumble(void) {
         } else {
             gActivePlayerState->tumbleTimer = 150.0f;
             gCurrentActor->subState++;
-            camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, 6, 0, 0x1E, 0, 5, 0x2D, 0x14, 0xC8, 0.15f);
+            camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET_LOCKED, 0, 0x1E, 0, 5, 0x2D, 0x14, 0xC8, 0.15f);
         }
         break;
     case 2:
@@ -4482,7 +4482,7 @@ void playerStateCutsceneTransition(void) {
 
 void playerStateCutscenePause(void) {
     if (gCurrentActor->subState == 0) {
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x32, 0, 5, 0x32, 0x14, 0, 0.2f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x32, 0, 5, 0x32, 0x14, 0, 0.2f);
         gCurrentActor->subState++;
     }
     playerApplyImpactRumble(1);
@@ -4492,19 +4492,19 @@ void playerStateCutscenePause(void) {
 void playerStateBarrelBlast(void) {
     switch (gCurrentActor->subState) {
     case 0:
-        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, 4, 0, 0x19, 0, 5, -3, 0xA, 0, 0.15f);
+        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0, 0x19, 0, 5, -3, 0xA, 0, 0.15f);
         actorScriptStartByIndex(gCurrentActor, 0x85);
         gCurrentActor->subState++;
     case 2:
-        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, 4, 0x396, 0x19, 0, 5, 0xB, 0xB, 0, 0.15f);
+        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x396, 0x19, 0, 5, 0xB, 0xB, 0, 0.15f);
         gCurrentActor->subState++;
         break;
     case 4:
-        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, 4, 0xE74, 0x14, 0, 5, 0x13, 0xA, 0, 0.15f);
+        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0xE74, 0x14, 0, 5, 0x13, 0xA, 0, 0.15f);
         gCurrentActor->subState++;
         break;
     case 6:
-        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x11, 0, 5, 0x29, 0xA, 0, 0.15f);
+        camSetTargetScaled(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x11, 0, 5, 0x29, 0xA, 0, 0.15f);
         gCurrentActor->subState++;
         break;
     case 8:

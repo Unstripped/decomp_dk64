@@ -33,6 +33,64 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum CamPathCommand {
+    CAM_PATH_CMD_LAUNCH_PLAYER = 0,
+    CAM_PATH_CMD_SCRIPT_COMMAND = 4,
+    CAM_PATH_CMD_SPAWN_NODE = 5,
+    CAM_PATH_CMD_CAM_LOOK_AT_ACTOR = 6,
+    CAM_PATH_CMD_CAM_LOOP_PATH_STEP = 7,
+    CAM_PATH_CMD_CAM_SET_PATH = 8,
+    CAM_PATH_CMD_CAM_ROLL_BLEND = 9,
+    CAM_PATH_CMD_SPAWN_ZONE_EFFECT = 11,
+    CAM_PATH_CMD_SIGNAL_ACTOR = 14,
+    CAM_PATH_CMD_CAM_SHAKE = 16,
+    CAM_PATH_CMD_SCREEN_WIPE = 17,
+    CAM_PATH_CMD_PLACE_AT_ZONE_ENTRY = 19,
+    CAM_PATH_CMD_PLAY_SFX = 20,
+    CAM_PATH_CMD_SET_MODEL_STATE = 21,
+    CAM_PATH_CMD_ALLOC_SFX_CHANNEL = 23,
+    CAM_PATH_CMD_SET_RESOURCE_VALUE_ATTACH = 24,
+    CAM_PATH_CMD_STOP_SFX_HANDLE = 25,
+    CAM_PATH_CMD_STOP_PATH_SFX = 26,
+    CAM_PATH_CMD_STOP_SFX_CHANNEL = 27,
+    CAM_PATH_CMD_FACE_CAMERA_YAW = 28,
+    CAM_PATH_CMD_CAM_PAUSE_PATH = 29,
+    CAM_PATH_CMD_SPAWN_RESOURCE_ACTOR = 30,
+    CAM_PATH_CMD_CAM_SET_FLAGS = 33,
+    CAM_PATH_CMD_MAP_TRANSITION_OR_REFILL = 34,
+    CAM_PATH_CMD_SET_SCREEN_FADE = 35,
+    CAM_PATH_CMD_SEND_VOLUME_TRIGGER = 36,
+    CAM_PATH_CMD_PLAYER_WAYPOINT_PATH = 37,
+    CAM_PATH_CMD_SEND_ACTOR_MESSAGE = 38,
+    CAM_PATH_CMD_SET_CHUNK_EFFECT_FLAGS = 39,
+    CAM_PATH_CMD_MENU_TRANSITION_TO_MAP = 41,
+    CAM_PATH_CMD_SET_TRANSITION_STATE = 43,
+    CAM_PATH_CMD_FACE_ZONE_ENTRY = 44,
+    CAM_PATH_CMD_CAM_SET_LOOK_AHEAD = 45,
+    CAM_PATH_CMD_SET_EYE_HEIGHT = 46,
+    CAM_PATH_CMD_SET_MODEL_STATES = 47,
+    CAM_PATH_CMD_SET_ACTOR_TINT = 48,
+    CAM_PATH_CMD_SET_LIGHT_PARAMETERS = 49,
+    CAM_PATH_CMD_SET_EFFECT_TARGET = 50,
+    CAM_PATH_CMD_START_ACTOR_PARTICLES = 51,
+    CAM_PATH_CMD_STOP_ACTOR_PARTICLES = 52,
+    CAM_PATH_CMD_SHOW_BANANA_MEDAL_ICON = 53,
+    CAM_PATH_CMD_SET_PLAYER_KONG = 54,
+    CAM_PATH_CMD_STOP_ACTOR_SFX = 55,
+    CAM_PATH_CMD_PLAY_ACTOR_SFX = 56,
+    CAM_PATH_CMD_ATTACH_RESOURCE = 57,
+    CAM_PATH_CMD_END_MENU_CUTSCENE = 58,
+    CAM_PATH_CMD_SET_SEGMENT_FLAGS = 59,
+    CAM_PATH_CMD_RETURN_TO_PREVIOUS_MAP = 61,
+    CAM_PATH_CMD_MENU_TRANSITION_IF_UNLOCKED = 63,
+    CAM_PATH_CMD_MENU_TRANSITION_CREDITS = 64,
+    CAM_PATH_CMD_MAP_TRANSITION_MENU_OR_PREVIOUS = 65,
+    CAM_PATH_CMD_SHOW_SUBTITLE = 66,
+    CAM_PATH_CMD_MENU_TRANSITION_TO_MAP_EXIT = 67,
+    CAM_PATH_CMD_SET_SFX_MODE = 68,
+    CAM_PATH_CMD_SET_NODE_STATE_BY_FLAG = 69
+};
+
 extern Actor *gSpawnedActor;
 
 typedef struct {
@@ -237,29 +295,29 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
     params[3] = d;
     firstByte = d;
     switch (cmd & 0xFF) {
-        case 0x45:
+        case CAM_PATH_CMD_SET_NODE_STATE_BY_FLAG:
             spawnNodesSetActorStateByFlag(2, 0x40);
             return;
-        case 0x42:
+        case CAM_PATH_CMD_SHOW_SUBTITLE:
             textSpawnSubtitle(a & 0xFF, (s16)(b != 0 ? b : 0x5A), (u8)c);
             return;
-        case 0x41:
+        case CAM_PATH_CMD_MAP_TRANSITION_MENU_OR_PREVIOUS:
             mapTransitionToMenuOrPrevious();
             return;
-        case 0x3D:
+        case CAM_PATH_CMD_RETURN_TO_PREVIOUS_MAP:
             mapRequestTransition(gPreviousMap, 0);
             return;
         case 0x3E:
             mapRequestTransition(0x22, 0xC);
             return;
-        case 0x40:
+        case CAM_PATH_CMD_MENU_TRANSITION_CREDITS:
             menuTransitionToCreditsOrMap28(0);
             return;
-        case 0x36:
+        case CAM_PATH_CMD_SET_PLAYER_KONG:
             playerSetKongByActorType(a + 2);
             playerKongHolsterGun(gPrimaryPlayerActor);
             return;
-        case 0x33:
+        case CAM_PATH_CMD_START_ACTOR_PARTICLES:
             comp = ((ScriptedActor *)actorFromSpawnNodeOrDefault(a))->scriptState;
             comp->particlePath = 0xFE;
             comp->particleSprite = b;
@@ -267,11 +325,11 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             comp->particleColor = d;
             comp->particleCount = 1;
             return;
-        case 0x34:
+        case CAM_PATH_CMD_STOP_ACTOR_PARTICLES:
             comp = ((ScriptedActor *)actorFromSpawnNodeOrDefault(a))->scriptState;
             comp->particlePath = 0xFF;
             return;
-        case 0x0:
+        case CAM_PATH_CMD_LAUNCH_PLAYER:
             playerState->launchYaw = gPrimaryPlayerActor->yaw;
             playerState->launchSpeedY = b;
             playerState->launchSpeedXZ = a;
@@ -286,13 +344,13 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
         case 0x3:
             playerState->stateFlags &= ~8;
             return;
-        case 0x24:
+        case CAM_PATH_CMD_SEND_VOLUME_TRIGGER:
             spawnNodesSendVolumeTrigger(1, a, b, c, d);
             return;
-        case 0x5:
+        case CAM_PATH_CMD_SPAWN_NODE:
             spawnNodeSpawnById(a, 0, 0, 0, 0, 0, 0);
             return;
-        case 0x4:
+        case CAM_PATH_CMD_SCRIPT_COMMAND:
             if (a != 0) {
                 spawnNodesSendVolumeTrigger(3, a, b, c, d);
             } else if (b == 2) {
@@ -305,25 +363,25 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             return;
         default:
             return;
-        case 0x6:
+        case CAM_PATH_CMD_CAM_LOOK_AT_ACTOR:
             camSetPathLookActor(spawnNodeActivate(a, 0), b);
             return;
-        case 0x7:
+        case CAM_PATH_CMD_CAM_LOOP_PATH_STEP:
             camLoopPathStep(a, b);
             return;
-        case 0x2D:
+        case CAM_PATH_CMD_CAM_SET_LOOK_AHEAD:
             camSetPathLookAhead(a);
             return;
-        case 0x2E:
+        case CAM_PATH_CMD_SET_EYE_HEIGHT:
             actorFromSpawnNodeOrDefault(a)->eyeHeight = b;
             return;
-        case 0x25:
+        case CAM_PATH_CMD_PLAYER_WAYPOINT_PATH:
             playerWaypointPathStartPacked(gPrimaryPlayerActor, 0, a, 0);
             return;
-        case 0x26:
+        case CAM_PATH_CMD_SEND_ACTOR_MESSAGE:
             csSendActorMessagePayload(a, b);
             return;
-        case 0x27:
+        case CAM_PATH_CMD_SET_CHUNK_EFFECT_FLAGS:
             chunk = a;
             idx = b;
             mapChunkEffectSetFlag(chunk, idx, 0, c);
@@ -331,16 +389,16 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             mapChunkEffectSetFlag(chunk, idx, 2, c);
             mapChunkEffectSetFlag(chunk, idx, 3, c);
             return;
-        case 0x8:
+        case CAM_PATH_CMD_CAM_SET_PATH:
             camSetPath(a);
             return;
-        case 0x2B:
+        case CAM_PATH_CMD_SET_TRANSITION_STATE:
             transitionSetState(a);
             return;
-        case 0x9:
+        case CAM_PATH_CMD_CAM_ROLL_BLEND:
             camSetRollBlend(a, b, c);
             return;
-        case 0x10:
+        case CAM_PATH_CMD_CAM_SHAKE:
             camStartShake(gCamActor, b, a);
             return;
         case 0xA:
@@ -362,10 +420,10 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 }
             }
             return;
-        case 0xB:
+        case CAM_PATH_CMD_SPAWN_ZONE_EFFECT:
             zoneEntrySpawnEffect(a, b, c, d);
             return;
-        case 0x11:
+        case CAM_PATH_CMD_SCREEN_WIPE:
             screenWipeStart(hi & 0xFF);
             return;
         case 0xC:
@@ -379,7 +437,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
         case 0x12:
             actorAppendCallbackMemcpy8(gCamActor, camTarget, 0x01000000, 0x14, params, 0);
             return;
-        case 0x31:
+        case CAM_PATH_CMD_SET_LIGHT_PARAMETERS:
             if (d != 0) {
                 commandSetParameters(0x320, 0x82, 0, 0x64, 0x64, 0x64);
                 commandSetFlags(1, 1);
@@ -388,10 +446,10 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 commandSetFlags(1, 0);
             }
             return;
-        case 0x32:
+        case CAM_PATH_CMD_SET_EFFECT_TARGET:
             effectNodeSetTargetPosition(a, b, c, d * 0.01);
             return;
-        case 0xE:
+        case CAM_PATH_CMD_SIGNAL_ACTOR:
             spawnNodeSignalActor(a);
             return;
         case 0x16:
@@ -416,18 +474,18 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 gPrimaryPlayerActor->subState = 0;
             }
             break;
-        case 0x29:
+        case CAM_PATH_CMD_MENU_TRANSITION_TO_MAP:
             if (camCueTimerIsRunning() == 0) {
                 menuTransitionToMap(a, b);
             }
             break;
-        case 0x43:
+        case CAM_PATH_CMD_MENU_TRANSITION_TO_MAP_EXIT:
             if (camCueTimerIsRunning() == 0) {
                 gMenuNextExit = c;
                 menuTransitionToMap(a, b);
             }
             break;
-        case 0x3F:
+        case CAM_PATH_CMD_MENU_TRANSITION_IF_UNLOCKED:
             menuTransitionToMapIfUnlocked(a, b, c);
             return;
         case 0x2A:
@@ -449,7 +507,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 }
             }
             break;
-        case 0x13:
+        case CAM_PATH_CMD_PLACE_AT_ZONE_ENTRY:
             if (a != 0) {
                 actor = spawnNodeActivate(a, 0);
             } else {
@@ -464,7 +522,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             actorUpdateModelMatrix(actor, 0);
             actorCheckWorldBounds(actor);
             return;
-        case 0x14:
+        case CAM_PATH_CMD_PLAY_SFX:
             if (a >= 0) {
                 if (a != 0) {
                     actor = spawnNodeActivate(a, 0);
@@ -478,14 +536,14 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 n_alSndpPlay(gSfxBankHigh, b - 0x7FF, c != 0 ? c / 255.0 * 32767.0 : 16383.5, 0x3F, d != 0 ? d / 127.0 : 1.0, 0, &gCamPathSfxHandles[-1 - a]);
             }
             return;
-        case 0x19:
+        case CAM_PATH_CMD_STOP_SFX_HANDLE:
             slot = (a > 0 ? a : -a) <= 0 ? 0 : (a > 0 ? a : -a) - 1;
             n_alSndpStop(gCamPathSfxHandles[slot]);
             return;
-        case 0x1A:
+        case CAM_PATH_CMD_STOP_PATH_SFX:
             n_alSndpStop(gSfxFreeSlotHandles[gCamPathSfxSlot]);
             return;
-        case 0x38:
+        case CAM_PATH_CMD_PLAY_ACTOR_SFX:
             if (a != 0) {
                 actor = spawnNodeActivate(a, 0);
             } else {
@@ -493,7 +551,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             }
             sfxPlayActorSound(actor, b, 0, 1, 0, c != 0 ? c : 0xFF, 1.0f, d);
             return;
-        case 0x37:
+        case CAM_PATH_CMD_STOP_ACTOR_SFX:
             if (a != 0) {
                 actor = spawnNodeActivate(a, 0);
             } else {
@@ -501,23 +559,23 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             }
             sfxStopSlotSound(actor, 0);
             return;
-        case 0x1B:
+        case CAM_PATH_CMD_STOP_SFX_CHANNEL:
             sfxStopChannel(a, 0);
             return;
-        case 0x44:
+        case CAM_PATH_CMD_SET_SFX_MODE:
             sfxSetMode(a & 0xFF);
             return;
         case 0x3C:
             comp = ((ScriptedActor *)spawnNodeActivate(1, 0))->scriptState;
             comp->rollToLo |= a;
             return;
-        case 0x3B:
+        case CAM_PATH_CMD_SET_SEGMENT_FLAGS:
             actorFromSpawnNodeOrDefault(a)->segmentFlags = b;
             return;
-        case 0x1C:
+        case CAM_PATH_CMD_FACE_CAMERA_YAW:
             actorFromSpawnNodeOrDefault(a)->yaw = gPlayerSlots->camYawInt & 0xFFF;
             return;
-        case 0x30:
+        case CAM_PATH_CMD_SET_ACTOR_TINT:
             actor = actorFromSpawnNodeOrDefault(a);
             if (b >= 0) {
                 actor->tintR = b;
@@ -528,12 +586,12 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 actor->flags &= ~0x800000;
             }
             return;
-        case 0x2C:
+        case CAM_PATH_CMD_FACE_ZONE_ENTRY:
             actor = actorFromSpawnNodeOrDefault(a);
             zoneEntryGetPosition(b, c, &posX, &posY, &posZ);
             actor->yaw = mathAngleBetweenPoints2D(posX, posZ, actor->x, actor->z);
             return;
-        case 0x2F:
+        case CAM_PATH_CMD_SET_MODEL_STATES:
             csModelStateSetFirstByte((s16)a, firstByte);
             if (b != 0) {
                 csModelStateSetFirstByte(b, firstByte);
@@ -542,44 +600,44 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 csModelStateSetFirstByte((s16)c, firstByte);
             }
             break;
-        case 0x15:
+        case CAM_PATH_CMD_SET_MODEL_STATE:
             csModelStateSetFirstByte((s16)a, b);
             return;
-        case 0x17:
+        case CAM_PATH_CMD_ALLOC_SFX_CHANNEL:
             sfxAllocateChannel(a, b != 0 ? b / 255.0 : 1.0);
             return;
-        case 0x18:
+        case CAM_PATH_CMD_SET_RESOURCE_VALUE_ATTACH:
             resQueueSetValue(1);
             /* fallthrough */
-        case 0x39:
+        case CAM_PATH_CMD_ATTACH_RESOURCE:
             resQueueAttachActor(actorFromSpawnNodeOrDefault(a), b, c);
             return;
-        case 0x1E:
+        case CAM_PATH_CMD_SPAWN_RESOURCE_ACTOR:
             actorSpawn(0x108, 0x1D);
             gSpawnedActor->movePitch = c;
             resQueueAttachActor(gSpawnedActor, a, b);
             return;
-        case 0x1D:
+        case CAM_PATH_CMD_CAM_PAUSE_PATH:
             camPausePath();
             return;
-        case 0x21:
+        case CAM_PATH_CMD_CAM_SET_FLAGS:
             camSetFlags(gCamActor, 0x8000);
             return;
-        case 0x22:
+        case CAM_PATH_CMD_MAP_TRANSITION_OR_REFILL:
             if (a != 0) {
                 mapRequestTransition(a, b);
             } else {
                 playerRefillHealth(gPrimaryPlayerActor, 0);
             }
             return;
-        case 0x23:
+        case CAM_PATH_CMD_SET_SCREEN_FADE:
             gTransitionFadeType = a;
             gScreenFadeRate = b / 100.0;
             return;
-        case 0x3A:
+        case CAM_PATH_CMD_END_MENU_CUTSCENE:
             menuSetTransitionTypeBFlag();
             return;
-        case 0x35:
+        case CAM_PATH_CMD_SHOW_BANANA_MEDAL_ICON:
             if (a == 0) {
                 effectShowBananaMedalIcon();
             }

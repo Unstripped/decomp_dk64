@@ -601,8 +601,8 @@ void actorUpdatePlayerInteraction(void) {
     resetting = gCurrentActor->contactFlags & 1;
     vehicle->raceStatus = 2;
     vehicleUpdateEngineSound(vehicle, motion);
-    if (gGameMode == 0 && camState->mode != 4) {
-        camSetTargetScaled(playerState->camActor, gCurrentActor, 4, 0x800, 0xA0, 0, 6, 0x12C, 0x8F, 0, 0.2f);
+    if (gGameMode == 0 && camState->mode != CAM_MODE_TARGET) {
+        camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0xA0, 0, 6, 0x12C, 0x8F, 0, 0.2f);
     }
     vehicleUpdateMotion(vehicle, motion, 1, 1);
     actorInterpolateAngles(resetting, vehicle, motion);
@@ -775,7 +775,7 @@ u8 straight;
         if (trailEffect != 0) {
             ownerState = proj->parentActor->customState;
             camState = ownerState->camActor->customState;
-            if (camState->mode == 3) {
+            if (camState->mode == CAM_MODE_FIRST_PERSON) {
                 effectSetCallback(effectLifetimeCountdownUpdate);
                 effectSetSpeed(0x32);
                 effectCreateAtPosition(trailEffect, homing->scale, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);

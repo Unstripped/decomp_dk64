@@ -134,7 +134,7 @@ void raceCompetitorMotionUpdate(void) {
                 participant->statusStep++;
             }
             if (managerData->phaseTimer == 0x3C) {
-                camSetTargetScaled(playerState->camActor, gCurrentActor, 4, 0x800, 0x32, 0, 0x28, 0x1E, 0x14, 0, 0.4f);
+                camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x32, 0, 0x28, 0x1E, 0x14, 0, 0.4f);
             }
         }
         if (participant->raceStatus == 2) {
@@ -243,7 +243,7 @@ f32 raceRacerSteerTowardWaypoint(void) {
     switch (target->curveMode) {
         case 0:
         case 1:
-            switch (participant->statusStep) {
+            switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
                 case 0:
                     if (gCurrentActor->sub4->animId == 0x29E && target->chaseEnabled != 0 && raceOpponentSpeedCurve[1].x < leadDistance && leadDistance < raceOpponentSpeedCurve[2].x && (randomLcgNext() & 0xFF) < 0xF) {
                         actorScriptStart(gCurrentActor, 0x29F);
@@ -275,7 +275,7 @@ f32 raceRacerSteerTowardWaypoint(void) {
             break;
         case 4:
             ang = 0;
-            switch (participant->statusStep) {
+            switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
                 case 1:
                     participant->statusStep++;
                     break;
@@ -404,7 +404,7 @@ void raceOpponentRacerBehaviorUpdate(void) {
         }
         vehicleUpdateMotion(participant, motion, 0, 0);
     } else if (participant->raceStatus == 5) {
-        switch (participant->statusStep) {
+        switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(0xA5, 0) == 0) {
                 playerStateQueueCallback(0x55, 0, 0);

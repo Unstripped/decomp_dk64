@@ -3516,23 +3516,23 @@ void modelPendingQueueInsert(RenderEntry *entry, u8 allowDefault) {
         slots = gModelSlots; obj = slots[idx].csState; // LAYOUT: one-line join lets as1 schedule addu t9,t8,t7 (0x99a0) ahead of the slots home store sw t8,52(sp) (0x99a4); on two lines the store goes first
         if (obj != NULL) {
             switch (obj->updateMode) {
-            case 2:
+            case CS_UPDATE_NEVER:
                 allow = 0;
                 break;
-            case 0:
+            case CS_UPDATE_VISIBLE:
                 allow = allowDefault;
                 break;
-            case 4:
+            case CS_UPDATE_VISIBLE_NEAR_EYE:
                 allow = allowDefault;
-            case 3:
-            case 6:
+            case CS_UPDATE_NEAR_EYE:
+            case CS_UPDATE_NEAR_PLAYER:
                 best = 1e8f;
                 for (i = 0; i < gViewportCount; i++) {
                     if (gPlayerSlots[i].active == 0) {
                         continue;
                     }
                     switch (obj->updateMode) {
-                    case 6:
+                    case CS_UPDATE_NEAR_PLAYER:
                         px = &gPlayerSlots[i].actor->x;
                         py = &gPlayerSlots[i].actor->y;
                         pz = &gPlayerSlots[i].actor->z;
@@ -3549,7 +3549,7 @@ void modelPendingQueueInsert(RenderEntry *entry, u8 allowDefault) {
                 }
                 allow &= best < obj->updateRangeSq;
                 break;
-            case 5:
+            case CS_UPDATE_QUEUED:
                 if (gModelPendingQueueCount == 0x14) return;
                 allow = 0;
                 gModelPendingQueue[gModelPendingQueueCount].id = entry->modelId;

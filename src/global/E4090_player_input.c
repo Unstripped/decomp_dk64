@@ -3021,7 +3021,7 @@ void playerInputHandleRButtonCameraLock(void) {
         }
         if (!(obj->flags & 0x4000)) {
             obj->flags ^= 2;
-            if ((obj->repositionFrames < 3) && (obj->snapBehindFrames == 0) && (obj->mode != 2)) {
+            if ((obj->repositionFrames < 3) && (obj->snapBehindFrames == 0) && (obj->mode != CAM_MODE_ZONE)) {
                 obj->repositionFrames = 0x14;
                 obj->orbitYaw = gCurrentActor->yaw;
                 gActivePlayerState->camActor->distToFloor = obj->followHeightGoal;
@@ -4070,7 +4070,7 @@ void playerInputHandleRButtonFixedLook(void) {
         } else {
             if (gActivePlayerState->stateFlags & 2) {
                 gActivePlayerState->stateFlags &= ~2;
-                camSetTargetScaled(gActivePlayerState->camActor, gActivePlayerState->actor, 4, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
+                camSetTargetScaled(gActivePlayerState->camActor, gActivePlayerState->actor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
                 if (gCurrentActor->state == 7) {
                     actorScriptStartByIndex(gCurrentActor, 0x84);
                 }
@@ -4330,7 +4330,7 @@ void playerInputCycleCameraZoom(void) {
         }
         camSetZoomLevel(gActivePlayerState->camActor, state->zoomLevel);
         state->preferredZoomLevel = state->zoomLevel;
-        if ((state->zoomLevel != state->savedZoomLevel) && ((state->roomHeight == 0) || (state->roomHeight >= 0x96)) && (state->mode != 2)) {
+        if ((state->zoomLevel != state->savedZoomLevel) && ((state->roomHeight == 0) || (state->roomHeight >= 0x96)) && (state->mode != CAM_MODE_ZONE)) {
             sfxPlayOnFreeSlot(0x27, 0x7FFF, 63.0f, 1.0f, 0, 0);
         }
         state->repositionFrames = 0xB;

@@ -386,7 +386,7 @@ void bonusTargetGameUpdate(void) {
         bonusExt->phase = -2;
         bonusExt->aimSlot = 0;
         playerStateQueueCallback(0x48, 0, 0);
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, -7, 0, 0x16, 0x2C, 4, 0, 0.05f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, -7, 0, 0x16, 0x2C, 4, 0, 0.05f);
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x310;
         switch (gCurrentMap) {
@@ -507,7 +507,7 @@ void bonusTurtleTroubleGameUpdate(void) {
         bonusExt->ammoCount = 5;
         bonusExt->phase = -2;
         playerStateQueueCallback(0x48, 0, 0);
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x9A;
         switch (gCurrentMap) {
@@ -942,7 +942,7 @@ void bonusLightFlashGameUpdate(void) {
         game->flashTimer = 0x3C;
         game->lightLevel = 1.0f;
         playerStateQueueCallback(0x48, 0, 0);
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x9A;
         gCurrentActor->flags |= 0x800000;
@@ -1328,7 +1328,7 @@ void bonusPerilPathPanicGameUpdate(void) {
         gfxResourceSetTimer(game->counterTextId, 0.0f);
         game->spawnTimer = 0x1E;
         playerStateQueueCallback(0x48, 0, 0);
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x9A;
         for (i = 1; i != 7; i++) {
@@ -1951,7 +1951,7 @@ void bonusSearchlightSeekGameUpdate(void) {
         gCurrentActor->sub4->scaleX = 0.33f;
         gCurrentActor->sub4->scaleY = 0.33f;
         gCurrentActor->sub4->scaleZ = 0.33f;
-        camSetTarget(gActivePlayerState->camActor, gCurrentActor, 4, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
+        camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
         camStartPath(0, 0, 1);
         gCurrentActor->state = 3;
         subExt->velX = 0.0;

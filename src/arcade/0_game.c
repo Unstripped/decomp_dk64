@@ -178,7 +178,7 @@ f32 arcadeMinFloat(f32 a, f32 b) {
 s32 arcadeFindFreeEntity(void) {
     s32 i;
     for (i = 0; i < 0x50; i++) {
-        if (gArcadeEntities[i].type == 0) {
+        if (gArcadeEntities[i].type == ARCADE_ENTITY_FREE) {
             return i;
         }
     }
@@ -188,7 +188,7 @@ s32 arcadeFindFreeEntity(void) {
 s32 arcadeFindFreeEntityAfterPlayer(void) {
     s32 i;
     for (i = gArcadePlayerIndex + 1; i < 0x50; i++) {
-        if (gArcadeEntities[i].type == 0) {
+        if (gArcadeEntities[i].type == ARCADE_ENTITY_FREE) {
             return i;
         }
     }
@@ -197,7 +197,7 @@ s32 arcadeFindFreeEntityAfterPlayer(void) {
 s32 arcadeFindFreeEntityReverse(void) {
     s32 i;
     for (i = 0x4F; i >= 0; i--) {
-        if (gArcadeEntities[i].type == 0) {
+        if (gArcadeEntities[i].type == ARCADE_ENTITY_FREE) {
             return i;
         }
     }
@@ -207,7 +207,7 @@ s32 arcadeFindFreeEntityReverse(void) {
 s32 arcadeFindFreeEntitySlot39(void) {
     s32 i;
     for (i = 0x27; i >= 0; i--) {
-        if (gArcadeEntities[i].type == 0) {
+        if (gArcadeEntities[i].type == ARCADE_ENTITY_FREE) {
             return i;
         }
     }
@@ -217,7 +217,7 @@ s32 arcadeFindFreeEntitySlot39(void) {
 s32 arcadeFindFreeEntitySlot36(void) {
     s32 i;
     for (i = 0x24; i >= 0; i--) {
-        if (gArcadeEntities[i].type == 0) {
+        if (gArcadeEntities[i].type == ARCADE_ENTITY_FREE) {
             return i;
         }
     }
@@ -321,7 +321,7 @@ void arcadeCheckGameOver(void) {
     gArcadeScreenTimer = 0;
     for (i = 0; i < 0x50; i++) {
         gArcadeCursorRepeatTimer = 0;
-        gArcadeEntities[i].type = 0;
+        gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
         gArcadeEntities[0] = gArcadeNameCursorTemplate;
         gArcadeEntities[0].param = rank;
     }
@@ -373,7 +373,7 @@ void arcadeInitTitleScreen(void) {
     gArcadeScreenTimer = 0x200;
     gArcadeFrozen = 1;
     for (e = gArcadeEntities; e < &gArcadeEntities[80]; e++) {
-        e->type = 0;
+        e->type = ARCADE_ENTITY_FREE;
     }
     idx = arcadeFindFreeEntity();
     gArcadeEntities[idx] = gArcadeKongIntroTemplate;
@@ -421,7 +421,7 @@ void arcadeTitleLoop(Gfx **glistp) {
         gArcadeFrozen = 1;
         gArcadePaulineVisible = 0;
         for (i = 0; i < 0x50; i++) {
-            gArcadeEntities[i].type = 0;
+            gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
         }
         idx = arcadeFindFreeEntity();
         gArcadeEntities[idx] = gArcadePaulineUpperTemplate;
@@ -487,7 +487,7 @@ void arcadeGameplayLoop(Gfx **glistp) {
     if (gArcadeScreenTimer++ == 0x3C) {
         gArcadeLifeIconCount = gArcadeSpareLives;
         gArcadeFrozen = 0;
-        gArcadeEntities[arcadeFindEntityByType(0xD)].state = 2;
+        gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_PLAYER)].state = ARCADE_PLAYER_WALK;
     }
     arcadeDispatchEntities();
     arcadeRenderEntities(&glist);
@@ -533,9 +533,9 @@ void arcadeOpenPauseMenu(void) {
 void arcadeClearPanelTiles(void) {
     s32 index;
     do {
-        index = arcadeFindEntityByType(0x1C);
+        index = arcadeFindEntityByType(ARCADE_ENTITY_PANEL_TILE);
         if (index >= 0) {
-            gArcadeEntities[index].type = 0;
+            gArcadeEntities[index].type = ARCADE_ENTITY_FREE;
         }
     } while (index >= 0);
 }
@@ -595,7 +595,7 @@ void arcadeFinishStageIntro(void) {
     s32 level;
 
     for (i = 0; i < 80; i++) {
-        gArcadeEntities[i].type = 0;
+        gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
     }
     for (i = 0; i < (gArcadeRound & 3) + 1; i++) {
         idx = arcadeFindFreeEntity();
@@ -1190,7 +1190,7 @@ void arcadeDrawStage4Background(Gfx **glistp) {
 void arcadeKillPlayer(void) {
     arcadeStopSound(0);
     n_alSndpPlay(gSfxBank, 0x42, 0x7FFF, 0x3F, 1.0f, 0, 0);
-    gArcadeEntities[gArcadePlayerIndex].state = 8;
+    gArcadeEntities[gArcadePlayerIndex].state = ARCADE_PLAYER_DEAD;
     gArcadeEntities[gArcadePlayerIndex].vx = 0.0f;
     gArcadeEntities[gArcadePlayerIndex].animTimer = 0.0f;
     gArcadeFrozen = 1;
@@ -1498,7 +1498,7 @@ void arcadeInitStage(void) {
     gArcadeGirderState = 0;
     gArcadeStage = gArcadeRoundStages[gArcadeRound & 3];
     for (i = 0; i < 80; i++) {
-        gArcadeEntities[i].type = 0;
+        gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
     }
     switch (gArcadeStage) {
     case 1:
@@ -2028,7 +2028,7 @@ void arcadeRenderEntity(Gfx **glistp, s32 entIndex) {
     if (gArcadeTypeDrawFlags[gArcadeEntities[entIndex].type] & 2) {
         dlAppendTextureRectangle(&glist, (s32)(gArcadeEntities[entIndex].x - gArcadeTypeOriginX[gArcadeEntities[entIndex].type]) * 4, (s32)((gArcadeEntities[entIndex].y - gArcadeTypeOriginY[gArcadeEntities[entIndex].type]) * 0.875 + 8.0) * 4);
     } else {
-        if (gArcadeEntities[entIndex].type == 2) {
+        if (gArcadeEntities[entIndex].type == ARCADE_ENTITY_FIREBALL) {
             yOffset = (s32)gArcadeEntities[entIndex].animTimer;
             if (yOffset >= 3) {
                 yOffset = 5 - yOffset;
@@ -2046,7 +2046,7 @@ void arcadeRenderEntities(Gfx **glistp) {
     Gfx *glist;
     glist = *glistp;
     for (i = 0; i < 80; i++) {
-        if (gArcadeEntities[i].type != 0 && gArcadeEntities[i].sprite != NULL) {
+        if (gArcadeEntities[i].type != ARCADE_ENTITY_FREE && gArcadeEntities[i].sprite != NULL) {
             if (gArcadeEntities[i].type >= 8 || gArcadeFrozen < 2) {
                 arcadeRenderEntity(&glist, i);
             }
@@ -2093,7 +2093,7 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
     gArcadeEntities[entIndex].facing = dirBit / 2 | dirBit;
     gArcadeEntities[entIndex].flipY = 0;
     frame = gArcadeEntities[entIndex].animTimer;
-    if (gArcadeEntities[entIndex].state == 2) {
+    if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_WALK) {
         if (gArcadeGameOver && gArcadeGameOver) {} // FAKE: empty guard steers regalloc
         if (gArcadeHammerTimer != 0) {
             if (gArcadeHammerTimer & 8) {
@@ -2137,9 +2137,9 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
                 break;
             }
         }
-    } else if (gArcadeEntities[entIndex].state == 3) {
+    } else if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_JUMP) {
         gArcadeEntities[entIndex].sprite = gArcadePlayerJumpSprite;
-    } else if (gArcadeEntities[entIndex].state == 5) {
+    } else if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_CLIMB) {
         y = gArcadeEntities[entIndex].y;
         if (gArcadeLadderBottom - y < 1.0f || y - gArcadeLadderTop < 1.0f) {
             gArcadeEntities[entIndex].sprite = gArcadePlayerClimbEndSprite;
@@ -2153,7 +2153,7 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
             gArcadeEntities[entIndex].sprite = gArcadePlayerClimbSprite;
         }
         gArcadeEntities[entIndex].facing = (s32)(gArcadeEntities[entIndex].animTimer / 4.5) & 1;
-    } else if (gArcadeEntities[entIndex].state == 8) {
+    } else if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_DEAD) {
         if (gArcadeEntities[entIndex].animTimer > 38.0f) {
             if (gArcadeSpareLives == 0) {
                 if (gArcadeEntities[entIndex].animTimer > 48.0f) {
@@ -2223,8 +2223,8 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
     static s32 sStepTimer;
     static s32 sStepPhase;
 
-    if (gArcadeEntities[entIndex].state == 8 || gArcadeFrozen == 0) {
-        if (gArcadeEntities[entIndex].state == 2) {
+    if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_DEAD || gArcadeFrozen == 0) {
+        if (gArcadeEntities[entIndex].state == ARCADE_PLAYER_WALK) {
             arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
             if (gArcadeEntities[entIndex].vx < 0.0f) {
                 gArcadeEntities[entIndex].facing &= 1;
@@ -2248,7 +2248,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 gArcadeEntities[entIndex].vy = -1.2f;
                 gArcadeEntities[entIndex].vx *= 0.65;
                 gArcadeEntities[entIndex].param2 = gArcadeEntities[entIndex].y;
-                gArcadeEntities[entIndex].state = 3;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_JUMP;
             }
         }
         if (gArcadeEntities[entIndex].y < arcadeGetFloorY((s32)(gArcadeEntities[entIndex].x + gArcadeEntities[entIndex].vx), (s32)gArcadeEntities[entIndex].y) + 3) {
@@ -2256,7 +2256,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
         } else {
             gArcadeEntities[entIndex].vx = 0.0f;
         }
-        if (gArcadeEntities[entIndex].state != 8 && gArcadeStage == 3 &&
+        if (gArcadeEntities[entIndex].state != ARCADE_PLAYER_DEAD && gArcadeStage == 3 &&
             ((76.0f < gArcadeEntities[entIndex].x && gArcadeEntities[entIndex].x < 100.0f) || (140.0f < gArcadeEntities[entIndex].x && gArcadeEntities[entIndex].x < 164.0f)) &&
             ((gArcadeEntities[entIndex].y < 116.0f && 90.0f < gArcadeEntities[entIndex].y) || 239.0f < gArcadeEntities[entIndex].y)) {
             arcadeKillPlayer();
@@ -2266,7 +2266,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
         floorY = arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
         gArcadePlayerFloorRow = gArcadeFloorRow;
         switch (gArcadeEntities[entIndex].state) {
-        case 2:
+        case ARCADE_PLAYER_WALK:
             for (i = 0; i < 4; i++) {
                 if (gArcadeFloorRow == i) {
                     gArcadeEntities[gArcadePlayerIndex].x += gArcadeConveyorSpeeds[i];
@@ -2282,7 +2282,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 ((gInputContPads->button & 0x800) | (gInputContPads->stick_y >= 0x15)) &&
                 gInputContPads->stick_x < 0x29 && gInputContPads->stick_x >= -0x28 &&
                 !(gInputContPads->button & 0x300) && gArcadeHammerTimer == 0) {
-                gArcadeEntities[entIndex].state = 5;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_CLIMB;
                 gArcadeEntities[entIndex].vx = 0.0f;
                 gArcadeEntities[entIndex].y -= 1.0f;
                 gArcadeEntities[entIndex].x = gArcadeLadderX;
@@ -2292,7 +2292,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                        gInputContPads->stick_x < 0x29 && gInputContPads->stick_x >= -0x28 &&
                        ((gInputContPads->button & 0x400) | (gInputContPads->stick_y < -0x14)) &&
                        gArcadeHammerTimer == 0) {
-                gArcadeEntities[entIndex].state = 5;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_CLIMB;
                 gArcadeEntities[entIndex].vx = 0.0f;
                 gArcadeEntities[entIndex].y += 1.0f;
                 gArcadeEntities[entIndex].x = gArcadeLadderX;
@@ -2301,26 +2301,26 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 if (floorY - gArcadeEntities[entIndex].y < 2.0f) {
                     gArcadeEntities[entIndex].y = floorY;
                 } else {
-                    gArcadeEntities[entIndex].state = 3;
+                    gArcadeEntities[entIndex].state = ARCADE_PLAYER_JUMP;
                     gArcadeEntities[entIndex].vx = 0.0f;
                     gArcadeEntities[entIndex].vy = 0.0f;
                     gArcadeEntities[entIndex].param2 = gArcadeEntities[entIndex].y;
                 }
             }
             break;
-        case 5:
+        case ARCADE_PLAYER_CLIMB:
             if (floorY == gArcadeEntities[entIndex].y &&
                 ((gInputContPads->button & 0x300) | (gInputContPads->stick_x >= 0x15) | (gInputContPads->stick_x < -0x14) ||
                  (gArcadeFloorRow == 2 && gArcadeConveyorSpeeds[2] != 0) ||
                  (gArcadeFloorRow == 1 && gArcadeConveyorSpeeds[1] != 0) ||
                  (gArcadeFloorRow == 3 && gArcadeConveyorSpeeds[3] != 0))) {
-                gArcadeEntities[entIndex].state = 2;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_WALK;
             } else if (floorY == gArcadeEntities[entIndex].y && (gPadPressedButtons[0] & 0xE000)) {
                 n_alSndpPlay(gSfxBank, 0x41, 0x7FFF, 0x3F, 1.0f, 0, 0);
                 gArcadeEntities[entIndex].animTimer = 0.0f;
                 gArcadeEntities[entIndex].vy = -1.2f;
                 gArcadeEntities[entIndex].vx *= 0.65;
-                gArcadeEntities[entIndex].state = 3;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_JUMP;
                 gArcadeEntities[entIndex].param2 = gArcadeEntities[entIndex].y;
             } else {
                 if (gArcadeEntities[entIndex].y < gArcadeLadderClimbTop) {
@@ -2348,7 +2348,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 }
             }
             break;
-        case 3:
+        case ARCADE_PLAYER_JUMP:
             if (gArcadeWalkMaxX < gArcadeEntities[entIndex].x) {
                 gArcadeEntities[entIndex].x = gArcadeWalkMaxX;
                 if (gArcadeEntities[entIndex].vy < 1.8) {
@@ -2369,7 +2369,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
             if (0.0f <= gArcadeEntities[entIndex].vy && gArcadeEntities[entIndex].vy < 0.06) {
                 jumpedCount = 0;
                 for (i = 0; i < 0x50; i++) {
-                    if (gArcadeEntities[i].type == 1 || gArcadeEntities[i].type == 2) {
+                    if (gArcadeEntities[i].type == ARCADE_ENTITY_BARREL || gArcadeEntities[i].type == ARCADE_ENTITY_FIREBALL) {
                         if (arcadeAbs((s32)(gArcadeEntities[i].x - gArcadeEntities[entIndex].x)) < 0xD) {
                             if (gArcadeEntities[i].y - gArcadeEntities[entIndex].y < 24.0f && gArcadeEntities[entIndex].y < gArcadeEntities[i].y) {
                                 jumpedCount++;
@@ -2405,21 +2405,21 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 if (gArcadeEntities[entIndex].param2 == 0xFF) {
                     arcadeKillPlayer();
                 } else {
-                    gArcadeEntities[entIndex].state = 4;
+                    gArcadeEntities[entIndex].state = ARCADE_PLAYER_LAND;
                     gArcadeEntities[entIndex].vy = 0.0f;
                     gArcadeEntities[entIndex].vx = 0.0f;
                     gArcadeEntities[entIndex].animTimer = 4.0f;
                 }
             }
             break;
-        case 4:
+        case ARCADE_PLAYER_LAND:
             gArcadeEntities[entIndex].y = floorY;
             gArcadeEntities[entIndex].animTimer -= 1.0f;
             if (gArcadeEntities[entIndex].animTimer == 0.0f) {
-                gArcadeEntities[entIndex].state = 2;
+                gArcadeEntities[entIndex].state = ARCADE_PLAYER_WALK;
             }
             break;
-        case 8:
+        case ARCADE_PLAYER_DEAD:
             gArcadeEntities[entIndex].animTimer += 0.125;
             if (gArcadeEntities[entIndex].animTimer == 8.0f) {
                 n_alSndpPlay(gSfxBank, 0x54, 0x7FFF, 0x3F, 1.0f, 0, 0);
@@ -2444,22 +2444,22 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
         floorY = arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
         gArcadeEntities[entIndex].param = gArcadeFloorRow;
         gArcadePlayerLadderDepth = (s32)(gArcadeEntities[entIndex].y - gArcadeLadderTop);
-        if (gArcadeBonusTimer < 0 && gArcadeEntities[entIndex].state != 8) {
+        if (gArcadeBonusTimer < 0 && gArcadeEntities[entIndex].state != ARCADE_PLAYER_DEAD) {
             arcadeKillPlayer();
         }
         if (gArcadeFloorRow == 0 && floorY == gArcadeEntities[entIndex].y) {
             n_alSndpPlay(gSfxBank, 0x4C, 0x7FFF, 0x3F, 1.0f, 0, 0);
             arcadeStopSound(0);
             if (gArcadeStage == 1) {
-                i = arcadeFindEntityByType(0x16);
+                i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE1);
             } else if (gArcadeStage == 3) {
-                i = arcadeFindEntityByType(0x18);
+                i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE3);
             } else if (gArcadeStage == 4) {
-                i = arcadeFindEntityByType(0x19);
+                i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE4);
             }
-            gArcadeEntities[i].state = 5;
+            gArcadeEntities[i].state = ARCADE_KONG_CLIMB_AWAY;
             if (gArcadeStage != 4) {
-                gArcadeEntities[i].type = 0x16;
+                gArcadeEntities[i].type = ARCADE_ENTITY_KONG_STAGE1;
             }
             gArcadeEntities[i].animTimer = 0.0f;
             gArcadeFrozen = 3;
@@ -2467,7 +2467,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
             gArcadeEntities[entIndex].facing = 0;
             return;
         }
-        if (gArcadeEntities[entIndex].state != 0) {
+        if (gArcadeEntities[entIndex].state != ARCADE_PLAYER_WAIT) {
             arcadeUpdatePlayerAnimation(entIndex);
         }
     }
@@ -2477,7 +2477,7 @@ void arcadeUpdateBarrelSprite(s32 entIndex) {
     ArcadeEntity *barrel = &gArcadeEntities[entIndex];
     s32 frame = (s32)barrel->animTimer;
 
-    if (barrel->state == 5 || barrel->state == 7 || barrel->state == 1) {
+    if (barrel->state == ARCADE_BARREL_LADDER || barrel->state == ARCADE_BARREL_BOUNCE || barrel->state == ARCADE_BARREL_HELD) {
         if (barrel->param2 != 0) {
             switch (frame & 1) {
             case 0:
@@ -2538,7 +2538,7 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
     s32 idx;
 
     if (gArcadeFrozen == 0) {
-        if (gArcadeEntities[entIndex].state == 0 || gArcadeEntities[entIndex].state == 1) {
+        if (gArcadeEntities[entIndex].state == ARCADE_BARREL_WAIT || gArcadeEntities[entIndex].state == ARCADE_BARREL_HELD) {
             arcadeUpdateBarrelSprite(entIndex);
             return;
         }
@@ -2546,19 +2546,19 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
         floorY = arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
         arcadeCheckStageLadders((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
         switch (gArcadeEntities[entIndex].state) {
-        case 2:
+        case ARCADE_BARREL_ROLL:
             gArcadeEntities[entIndex].animTimer += 0.2;
             gArcadeEntities[entIndex].vx = 1 - gArcadeEntities[entIndex].facing * 2;
             if (gArcadeEntities[entIndex].y < gArcadeLadderBottom &&
                 (gArcadeFloorRow + 1 < gArcadePlayerFloorRow ||
-                 (gArcadePlayerFloorRow == gArcadeFloorRow + 1 && (gArcadePlayerLadderDepth >= 0x12 || gArcadeEntities[gArcadePlayerIndex].state != 5)))) {
+                 (gArcadePlayerFloorRow == gArcadeFloorRow + 1 && (gArcadePlayerLadderDepth >= 0x12 || gArcadeEntities[gArcadePlayerIndex].state != ARCADE_PLAYER_CLIMB)))) {
                 if (gArcadeEntities[entIndex].param & 0x80) {
                     break;
                 }
                 gArcadeEntities[entIndex].param &= 0xF;
                 if (gArcadeEntities[entIndex].param > 0) {
                     gArcadeEntities[entIndex].param -= 1;
-                    gArcadeEntities[entIndex].state = 5;
+                    gArcadeEntities[entIndex].state = ARCADE_BARREL_LADDER;
                     gArcadeEntities[entIndex].vx = 0.0f;
                     gArcadeEntities[entIndex].y += 1.0f;
                     gArcadeEntities[entIndex].vy = 1.0f;
@@ -2572,12 +2572,12 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
             if (floorY - gArcadeEntities[entIndex].y < 3.0f) {
                 gArcadeEntities[entIndex].y = floorY;
             } else {
-                gArcadeEntities[entIndex].state = 3;
+                gArcadeEntities[entIndex].state = ARCADE_BARREL_FALL;
                 gArcadeEntities[entIndex].vy = 0.0f;
                 gArcadeEntities[entIndex].vx /= 2;
             }
             break;
-        case 3:
+        case ARCADE_BARREL_FALL:
             gArcadeEntities[entIndex].animTimer += 0.2;
             gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
             gArcadeEntities[entIndex].vy += 0.06;
@@ -2585,21 +2585,21 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
                 gArcadeEntities[entIndex].y = floorY;
                 gArcadeEntities[entIndex].vy = -gArcadeEntities[entIndex].vy / 3.0f;
                 if (gArcadeEntities[entIndex].vy > -0.2) {
-                    gArcadeEntities[entIndex].state = 2;
+                    gArcadeEntities[entIndex].state = ARCADE_BARREL_ROLL;
                 }
             }
             break;
-        case 5:
+        case ARCADE_BARREL_LADDER:
             gArcadeEntities[entIndex].animTimer += 0.3;
             gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
             if (gArcadeEntities[entIndex].y > gArcadeLadderBottom - 1) {
                 gArcadeEntities[entIndex].y = floorY;
                 gArcadeEntities[entIndex].facing = 1 - gArcadeEntities[entIndex].facing;
                 gArcadeEntities[entIndex].vx = 1 - gArcadeEntities[entIndex].facing * 2;
-                gArcadeEntities[entIndex].state = 2;
+                gArcadeEntities[entIndex].state = ARCADE_BARREL_ROLL;
             }
             break;
-        case 7:
+        case ARCADE_BARREL_BOUNCE:
             gArcadeEntities[entIndex].animTimer += 0.3;
             gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
             gArcadeEntities[entIndex].vy += 0.06;
@@ -2612,7 +2612,7 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
                     gArcadeEntities[entIndex].vx = -gArcadeEntities[entIndex].vx * 0.2 + ((arcadeRand() - 16384.0) * arcadeMinFloat(3.0f, gArcadeLevel)) / 40000.0;
                 }
                 if (gArcadeEntities[entIndex].y > 230.0f) {
-                    gArcadeEntities[entIndex].state = 3;
+                    gArcadeEntities[entIndex].state = ARCADE_BARREL_FALL;
                     gArcadeEntities[entIndex].facing = 1;
                     gArcadeEntities[entIndex].vx = -1.0f;
                     gArcadeEntities[entIndex].vy = -0.7f;
@@ -2630,20 +2630,20 @@ void arcadeUpdateBarrelEntity(s32 entIndex) {
             }
         }
         if (gArcadeEntities[entIndex].x > 278.0f || gArcadeEntities[entIndex].x < 2.0f) {
-            gArcadeEntities[entIndex].type = 0;
+            gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
         }
         if ((gArcadeEntities[entIndex].y > 242.0f) & (gArcadeEntities[entIndex].x < 74.0f)) {
             if (gArcadeEntities[entIndex].param2 != 0) {
                 n_alSndpPlay(gSfxBank, 0x42, 0x7FFF, 0x3F, 1.0f, 0, 0);
-                idx = arcadeFindEntityByType(0x13);
+                idx = arcadeFindEntityByType(ARCADE_ENTITY_OIL_FIRE);
                 if (idx < 0) {
                     idx = arcadeFindFreeEntity();
                     gArcadeEntities[idx] = gArcadeOilFireTemplate;
                 }
-                gArcadeEntities[idx].state = 3;
-                gArcadeEntities[entIndex].type = 0;
+                gArcadeEntities[idx].state = ARCADE_OIL_FIRE_FLARE;
+                gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
             } else {
-                gArcadeEntities[entIndex].type = 0;
+                gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
             }
         }
         if (gArcadeEntities[entIndex].x - gArcadeEntities[gArcadePlayerIndex].x < 8.0f && gArcadeEntities[gArcadePlayerIndex].x - gArcadeEntities[entIndex].x < 8.0f) {
@@ -2718,7 +2718,7 @@ void arcadeUpdateFireballEntity(s32 entIndex) {
     floorY = arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
     arcadeCheckStageLadders((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
     switch (gArcadeEntities[entIndex].state) {
-    case 2:
+    case ARCADE_FIREBALL_WALK:
         if (arcadeRand() < arcadeMinFloat(gArcadeLevel, 5.0f) * 60.0f + 256.0f) {
             bias = gArcadeEntities[entIndex].x < gArcadeEntities[gArcadePlayerIndex].x;
             bias += ((gArcadeEntities[gArcadePlayerIndex].facing & 2) * 3) / 2;
@@ -2732,13 +2732,13 @@ void arcadeUpdateFireballEntity(s32 entIndex) {
         gArcadeEntities[entIndex].vx = (gArcadeEntities[entIndex].facing - 0.5) * (arcadeMinFloat(gArcadeLevel, 5.0f) / 15.0 + 1.0);
         bias = (s32)((gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y) * arcadeMinFloat(gArcadeLevel, 5.0f) * 3.0f);
         if (gArcadeEntities[entIndex].y < gArcadeLadderBottom && arcadeRand() < 0x400 - bias) {
-            gArcadeEntities[entIndex].state = 5;
+            gArcadeEntities[entIndex].state = ARCADE_FIREBALL_LADDER_DOWN;
             gArcadeEntities[entIndex].vx = 0.0f;
             gArcadeEntities[entIndex].y += 1.0f;
             gArcadeEntities[entIndex].vy = 2.0 * (arcadeMinFloat(gArcadeLevel, 5.0f) / 30.0 + 0.2);
             gArcadeEntities[entIndex].x = gArcadeLadderX;
         } else if (gArcadeEntities[entIndex].y > gArcadeLadderTop && arcadeRand() < bias + 0x400) {
-            gArcadeEntities[entIndex].state = 6;
+            gArcadeEntities[entIndex].state = ARCADE_FIREBALL_LADDER_UP;
             gArcadeEntities[entIndex].vx = 0.0f;
             gArcadeEntities[entIndex].y -= 1.0f;
             gArcadeEntities[entIndex].vy = -(arcadeMinFloat(gArcadeLevel, 5.0f) / 30.0 + 0.2);
@@ -2749,7 +2749,7 @@ void arcadeUpdateFireballEntity(s32 entIndex) {
             gArcadeEntities[entIndex].facing = !gArcadeEntities[entIndex].facing;
         }
         break;
-    case 3:
+    case ARCADE_FIREBALL_FALL:
         gArcadeEntities[entIndex].x += gArcadeEntities[entIndex].vx;
         gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
         gArcadeEntities[entIndex].vy += 0.06;
@@ -2757,26 +2757,26 @@ void arcadeUpdateFireballEntity(s32 entIndex) {
             gArcadeEntities[entIndex].y = floorY;
             gArcadeEntities[entIndex].vy = -gArcadeEntities[entIndex].vy / 3.0f;
             if (gArcadeEntities[entIndex].vy > -0.2) {
-                gArcadeEntities[entIndex].state = 2;
+                gArcadeEntities[entIndex].state = ARCADE_FIREBALL_WALK;
             }
         }
         break;
-    case 5:
+    case ARCADE_FIREBALL_LADDER_DOWN:
         gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
         if (gArcadeEntities[entIndex].y > gArcadeLadderBottom - 1) {
             gArcadeEntities[entIndex].y = floorY;
             gArcadeEntities[entIndex].facing = 1 - gArcadeEntities[entIndex].facing;
             gArcadeEntities[entIndex].vx = 1 - gArcadeEntities[entIndex].facing * 2;
-            gArcadeEntities[entIndex].state = 2;
+            gArcadeEntities[entIndex].state = ARCADE_FIREBALL_WALK;
         }
         break;
-    case 6:
+    case ARCADE_FIREBALL_LADDER_UP:
         gArcadeEntities[entIndex].y += gArcadeEntities[entIndex].vy;
         if (gArcadeEntities[entIndex].y < gArcadeLadderTop + 1) {
             gArcadeEntities[entIndex].y = floorY;
             gArcadeEntities[entIndex].facing = 1 - gArcadeEntities[entIndex].facing;
             gArcadeEntities[entIndex].vx = 1 - gArcadeEntities[entIndex].facing * 2;
-            gArcadeEntities[entIndex].state = 2;
+            gArcadeEntities[entIndex].state = ARCADE_FIREBALL_WALK;
         }
         break;
     }
@@ -2829,7 +2829,7 @@ void arcadeUpdateSpringEntity(s32 entIndex) {
             }
         }
         if (gArcadeEntities[entIndex].y > 271.0f) {
-            gArcadeEntities[entIndex].type = 0;
+            gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
         }
         if (arcadeAbs(gArcadeEntities[entIndex].x - gArcadeEntities[gArcadePlayerIndex].x) < 7) {
             if (gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y < 4.0f && gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y > -8.0f) {
@@ -2853,7 +2853,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
             gArcadeEntities[entIndex].param2 = !gArcadeEntities[entIndex].param2;
         }
         switch (gArcadeEntities[entIndex].state) {
-        case 2:
+        case ARCADE_OIL_FIRE_BURN:
             switch (gArcadeEntities[entIndex].param2) {
             case 0:
                 gArcadeEntities[entIndex].sprite = gArcadeOilFireSprite;
@@ -2865,20 +2865,20 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
             n = arcadeMinFloat(gArcadeLevel, 5.0f);
             if (gArcadeStage == 4) {
                 if (0x64 - n * 0x14 == gArcadeEntities[entIndex].animTimer++) {
-                    if (arcadeCountEntitiesByType(2) < n) {
-                        gArcadeEntities[entIndex].state = 3;
+                    if (arcadeCountEntitiesByType(ARCADE_ENTITY_FIREBALL) < n) {
+                        gArcadeEntities[entIndex].state = ARCADE_OIL_FIRE_FLARE;
                         gArcadeEntities[entIndex].animTimer = 0.0f;
                     }
                 }
             }
             break;
-        case 3:
+        case ARCADE_OIL_FIRE_FLARE:
             if (gArcadeEntities[entIndex].animTimer++ > 40.0f) {
-                gArcadeEntities[entIndex].state = 2;
+                gArcadeEntities[entIndex].state = ARCADE_OIL_FIRE_BURN;
                 gArcadeEntities[entIndex].animTimer = 0.0f;
                 n = arcadeFindFreeEntitySlot36();
                 gArcadeEntities[n] = gArcadeFireballTemplate;
-                gArcadeEntities[n].state = 3;
+                gArcadeEntities[n].state = ARCADE_FIREBALL_FALL;
                 gArcadeEntities[n].vy = -1.0f;
                 if (gArcadeStage == 1) {
                     gArcadeEntities[n].vx = 0.4f;
@@ -2954,8 +2954,8 @@ void arcadeUpdatePaulineUpper(s32 entIndex) {
 void arcadeUpdateHeartEntity(s32 entIndex) {
     gArcadeEntities[entIndex].sprite = gArcadeCoinSprite;
     if (gArcadePaulineVisible != 0) {
-        gArcadeEntities[entIndex].y = gArcadeEntities[arcadeFindEntityByType(0x1A)].y - 8.0f;
-        gArcadeEntities[entIndex].x = gArcadeEntities[arcadeFindEntityByType(0x1A)].x;
+        gArcadeEntities[entIndex].y = gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_PAULINE_UPPER)].y - 8.0f;
+        gArcadeEntities[entIndex].x = gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_PAULINE_UPPER)].x;
     } else {
         if (gArcadeEntities[entIndex - 1].sprite == NULL) {
             gArcadeEntities[entIndex].sprite = NULL;
@@ -2963,10 +2963,10 @@ void arcadeUpdateHeartEntity(s32 entIndex) {
         gArcadeEntities[entIndex].y = gArcadeEntities[entIndex - 1].y + 20.0f;
         gArcadeEntities[entIndex].x = gArcadeEntities[entIndex - 1].x + 30.0f;
     }
-    gArcadeEntities[arcadeFindEntityByType(0x1A)].sprite = NULL;
-    gArcadeEntities[arcadeFindEntityByType(0x1B)].sprite = NULL;
-    if (arcadeFindEntityByType(0x1D) >= 0 && gArcadeEntities[arcadeFindEntityByType(0x1D)].sprite != gArcadeHeartSprite) {
-        gArcadeEntities[arcadeFindEntityByType(0x1D)].sprite = NULL;
+    gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_PAULINE_UPPER)].sprite = NULL;
+    gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_PAULINE_LOWER)].sprite = NULL;
+    if (arcadeFindEntityByType(ARCADE_ENTITY_HELP_BUBBLE) >= 0 && gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_HELP_BUBBLE)].sprite != gArcadeHeartSprite) {
+        gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_HELP_BUBBLE)].sprite = NULL;
     }
 }
 
@@ -3089,13 +3089,13 @@ void arcadeUpdateDonkeyKongStage1(s32 entIndex) {
     s32 idx;
     s32 barrelNum;
 
-    if (gArcadeFrozen == 0 || gArcadeEntities[entIndex].state == 5) {
+    if (gArcadeFrozen == 0 || gArcadeEntities[entIndex].state == ARCADE_KONG_CLIMB_AWAY) {
         switch (gArcadeEntities[entIndex].state) {
-        case 12:
+        case ARCADE_KONG_STOMP:
             gArcadeEntities[entIndex].param -= 1;
             if (gArcadeEntities[entIndex].param == 0) {
                 gArcadeEntities[entIndex].param = 0x14;
-                gArcadeEntities[entIndex].state = 9;
+                gArcadeEntities[entIndex].state = ARCADE_KONG_GRAB_BARREL;
                 gArcadeEntities[entIndex].sprite = gArcadeKongSideSprite;
                 gArcadeEntities[entIndex].facing = 0;
                 idx = arcadeFindFreeEntity();
@@ -3145,42 +3145,42 @@ void arcadeUpdateDonkeyKongStage1(s32 entIndex) {
                 return;
             }
             break;
-        case 9:
+        case ARCADE_KONG_GRAB_BARREL:
             gArcadeEntities[entIndex].param -= 1;
             if (gArcadeEntities[entIndex].param == 0) {
                 idx = gArcadeEntities[entIndex].param2;
                 gArcadeEntities[idx].x = 92.0f;
                 if (gArcadeEntities[idx].animTimer != 0.0f) {
                     gArcadeEntities[entIndex].param = 0x1E;
-                    gArcadeEntities[entIndex].state = 0xB;
+                    gArcadeEntities[entIndex].state = ARCADE_KONG_DROP_BARREL;
                     gArcadeEntities[entIndex].sprite = gArcadeKongStandSprite;
                     gArcadeEntities[entIndex].facing = 0;
-                    gArcadeEntities[idx].state = 7;
+                    gArcadeEntities[idx].state = ARCADE_BARREL_BOUNCE;
                     gArcadeEntities[idx].param = 2;
                     return;
                 }
                 gArcadeEntities[entIndex].param = 0x3C;
-                gArcadeEntities[entIndex].state = 0xA;
+                gArcadeEntities[entIndex].state = ARCADE_KONG_HOLD_BARREL;
                 gArcadeEntities[entIndex].sprite = gArcadeKongHoldBarrelSprite;
                 gArcadeEntities[entIndex].facing = 0;
-                gArcadeEntities[idx].state = 1;
+                gArcadeEntities[idx].state = ARCADE_BARREL_HELD;
             }
             break;
-        case 11:
+        case ARCADE_KONG_DROP_BARREL:
             gArcadeEntities[entIndex].param -= 1;
             if (gArcadeEntities[entIndex].param == 0) {
                 gArcadeEntities[entIndex].param = 51.0f - arcadeMinFloat(gArcadeLevel, 3.0f) * 5.0f + (arcadeRand() & 0xF);
-                gArcadeEntities[entIndex].state = 0xC;
+                gArcadeEntities[entIndex].state = ARCADE_KONG_STOMP;
                 gArcadeEntities[entIndex].sprite = gArcadeKongStompSprite;
                 gArcadeEntities[entIndex].facing = 0;
             }
             break;
-        case 10:
+        case ARCADE_KONG_HOLD_BARREL:
             idx = gArcadeEntities[entIndex].param2;
             gArcadeEntities[entIndex].param -= 1;
             if (gArcadeEntities[entIndex].param == arcadeMinFloat(gArcadeLevel, 3.0f) * 3.0f) {
                 gArcadeEntities[entIndex].param = 51.0f - arcadeMinFloat(gArcadeLevel, 3.0f) * 5.0f + (arcadeRand() & 0xF);
-                gArcadeEntities[entIndex].state = 0xC;
+                gArcadeEntities[entIndex].state = ARCADE_KONG_STOMP;
                 gArcadeEntities[entIndex].sprite = gArcadeKongStandSprite;
                 gArcadeEntities[entIndex].facing = 0;
                 return;
@@ -3188,17 +3188,17 @@ void arcadeUpdateDonkeyKongStage1(s32 entIndex) {
             if (gArcadeEntities[entIndex].param == 0x28) {
                 gArcadeEntities[entIndex].sprite = gArcadeKongSideSprite;
                 gArcadeEntities[entIndex].facing = 1;
-                gArcadeEntities[idx].state = 0;
+                gArcadeEntities[idx].state = ARCADE_BARREL_WAIT;
                 gArcadeEntities[idx].x = 122.0f;
                 gArcadeEntities[idx].y = 83.0f;
                 return;
             }
             if (gArcadeEntities[entIndex].param == 0x14) {
-                gArcadeEntities[idx].state = 2;
+                gArcadeEntities[idx].state = ARCADE_BARREL_ROLL;
                 return;
             }
             break;
-        case 5:
+        case ARCADE_KONG_CLIMB_AWAY:
             if (gArcadeEntities[entIndex].animTimer++ > 60.0f) {
                 if (gArcadePaulineVisible != 0) {
                     gArcadeEntities[entIndex].sprite = gArcadeKongClimbSprite;
@@ -3245,7 +3245,7 @@ void arcadeUpdateDonkeyKongStage4(s32 entIndex) {
     s32 tmp; // case 2: the incremented param byte; case 8: the dazed-eyes frame selector
 
     switch (gArcadeEntities[entIndex].state) {
-    case 2:
+    case ARCADE_KONG_ACTIVE:
         if (gArcadeFrozen == 0) {
             if (gArcadeScreenTimer % 120 == 0) {
                 gArcadeBonusTimer -= 1;
@@ -3267,7 +3267,7 @@ void arcadeUpdateDonkeyKongStage4(s32 entIndex) {
             gArcadeEntities[entIndex].facing = !((gArcadeEntities[entIndex].param & 0x20) / 32);
         }
         break;
-    case 8:
+    case ARCADE_KONG_DEFEATED:
         if (gArcadeEntities[entIndex].animTimer++ == 720.0f) {
             gArcadeRound += 1;
             if (gArcadeAdventureMode != 0) {
@@ -3370,7 +3370,7 @@ void arcadeUpdateDonkeyKongStage3(s32 entIndex) {
     s32 flash;
 
     switch (gArcadeEntities[entIndex].state) {
-    case 2:
+    case ARCADE_KONG_ACTIVE:
         if (gArcadeFrozen != 0) {
             return;
         }
@@ -3394,13 +3394,13 @@ void arcadeUpdateDonkeyKongStage3(s32 entIndex) {
             gArcadeEntities[entIndex].facing = flash;
         }
         break;
-    case 5:
+    case ARCADE_KONG_CLIMB_AWAY:
         if (gArcadeEntities[entIndex].x > 100.0f) {
             gArcadeEntities[entIndex].vx = -1.0f;
         } else if (gArcadeEntities[entIndex].x < 100.0f) {
             gArcadeEntities[entIndex].vx = 1.0f;
         } else {
-            gArcadeEntities[entIndex].type = 0x16;
+            gArcadeEntities[entIndex].type = ARCADE_ENTITY_KONG_STAGE1;
             gArcadeEntities[entIndex].vx = 0.0f;
             gArcadeEntities[entIndex].animTimer = 41.0f;
         }
@@ -3417,14 +3417,14 @@ void arcadeUpdateScorePopup(s32 entIndex) {
         n_alSndpPlay(gSfxBank, 0x45, 0x7FFF, 0x3F, 1.0f, 0, 0);
     }
     if (gArcadeEntities[entIndex].animTimer++ > 40.0f) {
-        gArcadeEntities[entIndex].type = 0;
+        gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
     }
 }
 
 void arcadeUpdateCollectibleItem(s32 entIndex) {
     if (gArcadeEntities[entIndex].x == (f32)(s32)gArcadeEntities[gArcadePlayerIndex].x &&
         gArcadeEntities[entIndex].y == (f32)(s32)gArcadeEntities[gArcadePlayerIndex].y) {
-        gArcadeEntities[entIndex].type = 0x14;
+        gArcadeEntities[entIndex].type = ARCADE_ENTITY_SCORE_POPUP;
         if (gArcadeLevel == 1) {
             gArcadeEntities[entIndex].sprite = gArcadeScoreThreeHundredSprite;
             arcadeAddScore(0x12C);
@@ -3449,18 +3449,18 @@ void arcadeUpdateHammerEntity(u8 entIndex) {
 
     if (gArcadeFrozen == 0) {
         switch (gArcadeEntities[entIndex].state) {
-        case 0:
+        case ARCADE_HAMMER_GROUND:
             if (gArcadeEntities[entIndex].x - gArcadeEntities[gArcadePlayerIndex].x < 8.0f && gArcadeEntities[entIndex].x - gArcadeEntities[gArcadePlayerIndex].x > -8.0f) {
                 if (gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y < 8.0f && gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y > -8.0f) {
                     arcadeStopSound(0x49);
                     gArcadeHammerTimer = 0x258;
-                    gArcadeEntities[entIndex].state = 2;
+                    gArcadeEntities[entIndex].state = ARCADE_HAMMER_HELD;
                 }
             }
             break;
-        case 2:
+        case ARCADE_HAMMER_HELD:
             gArcadeEntities[entIndex].facing = gArcadeEntities[gArcadePlayerIndex].facing;
-            if ((gArcadeHammerTimer & 8) || gArcadeEntities[gArcadePlayerIndex].state != 2) {
+            if ((gArcadeHammerTimer & 8) || gArcadeEntities[gArcadePlayerIndex].state != ARCADE_PLAYER_WALK) {
                 if (gArcadeHammerTimer >= 0xF1 || (gArcadeHammerTimer & 4)) {
                     gArcadeEntities[entIndex].sprite = gArcadeHammerUpSprite;
                 } else {
@@ -3482,24 +3482,24 @@ void arcadeUpdateHammerEntity(u8 entIndex) {
                 gArcadeEntities[entIndex].y = gArcadeEntities[gArcadePlayerIndex].y;
             }
             for (i = 0; i < 0x50; i++) {
-                if (gArcadeEntities[i].type == 1 || gArcadeEntities[i].type == 4 || gArcadeEntities[i].type == 2) {
+                if (gArcadeEntities[i].type == ARCADE_ENTITY_BARREL || gArcadeEntities[i].type == ARCADE_ENTITY_CEMENT_PAN || gArcadeEntities[i].type == ARCADE_ENTITY_FIREBALL) {
                     if (arcadeAbs(gArcadeEntities[i].x - gArcadeEntities[entIndex].x) < 0xD) {
                         if (arcadeAbs(gArcadeEntities[i].y - gArcadeEntities[entIndex].y) < 8) {
                             n_alSndpPlay(gSfxBank, 0x4B, 0x7FFF, 0x3F, 1.0f, 0, 0);
                             idx = arcadeFindFreeEntitySlot39();
                             gArcadeEntities[idx] = gArcadeBonusItemTemplate;
-                            gArcadeEntities[idx].type = 7;
+                            gArcadeEntities[idx].type = ARCADE_ENTITY_HAMMER_SMASH;
                             gArcadeEntities[idx].param2 = gArcadeEntities[i].type;
                             gArcadeEntities[idx].x = gArcadeEntities[entIndex].x;
                             gArcadeEntities[idx].y = gArcadeEntities[entIndex].y;
-                            gArcadeEntities[i].type = 0;
+                            gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
                             gArcadeFrozen = 1;
                         }
                     }
                 }
             }
             if (gArcadeHammerTimer-- == 1) {
-                gArcadeEntities[entIndex].type = 0;
+                gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
                 arcadeStopSound(0);
                 arcadeSetStageMusic();
             }
@@ -3526,7 +3526,7 @@ void arcadeUpdateHammerSmash(u8 entIndex) {
         }
     }
     if (entity->param++ == 0x42) {
-        entity->type = 0x14;
+        entity->type = ARCADE_ENTITY_SCORE_POPUP;
         roll = arcadeRand();
         if (entity->param2 == 2 && (roll & 3) == 0) {
             entity->sprite = gArcadeScoreEightHundredSprite;
@@ -3552,7 +3552,7 @@ void arcadeUpdateRivetEntity(u8 entIndex) {
         }
     }
     if (gArcadeEntities[entIndex].param2 != 0) {
-        gArcadeEntities[entIndex].type = 0;
+        gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
         gArcadeRivetMask = gArcadeEntities[entIndex].param ^ gArcadeRivetMask;
         if (gArcadeRivetMask) {
             u8 slot = arcadeFindFreeEntitySlot39();
@@ -3590,7 +3590,7 @@ void arcadeUpdateCementPanEntity(u8 entIndex) {
     if (gArcadeFrozen == 0) {
         gArcadeEntities[entIndex].x += gArcadeConveyorSpeeds[gArcadeEntities[entIndex].param];
         if (gArcadeEntities[entIndex].x > 288.0f || gArcadeEntities[entIndex].x < 32.0f || (gArcadeEntities[entIndex].x == 160.0f && gArcadeEntities[entIndex].y == 127.0f)) {
-            gArcadeEntities[entIndex].type = 0;
+            gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
         }
         if (arcadeAbs(gArcadeEntities[entIndex].x - gArcadeEntities[gArcadePlayerIndex].x) < 12) {
             if (gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y < 4.0f && gArcadeEntities[entIndex].y - gArcadeEntities[gArcadePlayerIndex].y > -8.0f) {
@@ -3601,7 +3601,7 @@ void arcadeUpdateCementPanEntity(u8 entIndex) {
 }
 
 void arcadeUpdateVictoryPauline(u8 entIndex) {
-    if (460.0f < gArcadeEntities[arcadeFindEntityByType(0x17)].animTimer) {
+    if (460.0f < gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE2)].animTimer) {
         return;
     }
     gArcadeEntities[entIndex].facing = (gArcadeEntities[entIndex].param++ / 8) & 1;
@@ -3664,7 +3664,7 @@ void arcadeUpdateNameEntryCursor(u8 entIndex) {
 
 void arcadeUpdateBonusBox(u8 entIndex) {
     if (gArcadeEntities[entIndex].param >= gArcadeBonusTimer) {
-        gArcadeEntities[entIndex].type = 0;
+        gArcadeEntities[entIndex].type = ARCADE_ENTITY_FREE;
     }
 }
 
@@ -3674,79 +3674,79 @@ void arcadeDispatchEntities(void) {
 
     do {
         switch (gArcadeEntities[i].type) {
-        case 1:
+        case ARCADE_ENTITY_BARREL:
             arcadeUpdateBarrelEntity(i);
             break;
-        case 2:
+        case ARCADE_ENTITY_FIREBALL:
             arcadeUpdateFireballEntity(i);
             break;
-        case 3:
+        case ARCADE_ENTITY_SPRING:
             arcadeUpdateSpringEntity(i);
             break;
-        case 19:
+        case ARCADE_ENTITY_OIL_FIRE:
             arcadeUpdateOilDrumEntity(i);
             break;
-        case 13:
+        case ARCADE_ENTITY_PLAYER:
             arcadeUpdatePlayerEntity(i);
             break;
-        case 26:
+        case ARCADE_ENTITY_PAULINE_UPPER:
             arcadeUpdatePaulineUpper(i);
             break;
-        case 30:
+        case ARCADE_ENTITY_COIN:
             arcadeUpdateHeartEntity(i);
             break;
-        case 29:
+        case ARCADE_ENTITY_HELP_BUBBLE:
             arcadeUpdateHelpSpeechBubble(i);
             break;
-        case 27:
+        case ARCADE_ENTITY_PAULINE_LOWER:
             arcadeUpdatePaulineLower(i);
             break;
-        case 18:
+        case ARCADE_ENTITY_CONVEYOR_PULLEY:
             arcadeUpdateConveyorPulleys(i);
             break;
-        case 21:
+        case ARCADE_ENTITY_KONG_INTRO:
             arcadeUpdateDonkeyKongIntro(i);
             break;
-        case 22:
+        case ARCADE_ENTITY_KONG_STAGE1:
             arcadeUpdateDonkeyKongStage1(i);
             break;
-        case 23:
+        case ARCADE_ENTITY_KONG_STAGE2:
             arcadeUpdateDonkeyKongStage4(i);
             break;
-        case 24:
+        case ARCADE_ENTITY_KONG_STAGE3:
             arcadeUpdateDonkeyKongStage2(i);
             break;
-        case 25:
+        case ARCADE_ENTITY_KONG_STAGE4:
             arcadeUpdateDonkeyKongStage3(i);
             break;
-        case 20:
+        case ARCADE_ENTITY_SCORE_POPUP:
             arcadeUpdateScorePopup(i);
             break;
-        case 5:
+        case ARCADE_ENTITY_BONUS_ITEM:
             arcadeUpdateCollectibleItem(i);
             break;
-        case 6:
+        case ARCADE_ENTITY_HAMMER:
             arcadeUpdateHammerEntity(i);
             break;
-        case 7:
+        case ARCADE_ENTITY_HAMMER_SMASH:
             arcadeUpdateHammerSmash(i);
             break;
-        case 11:
+        case ARCADE_ENTITY_RIVET:
             arcadeUpdateRivetEntity(i);
             break;
-        case 12:
+        case ARCADE_ENTITY_RETRACTABLE_LADDER:
             arcadeUpdateRetractableLadder(i);
             break;
-        case 9:
+        case ARCADE_ENTITY_NAME_CURSOR:
             arcadeUpdateNameEntryCursor(i);
             break;
-        case 4:
+        case ARCADE_ENTITY_CEMENT_PAN:
             arcadeUpdateCementPanEntity(i);
             break;
-        case 15:
+        case ARCADE_ENTITY_KONG_STARS:
             arcadeUpdateVictoryPauline(i);
             break;
-        case 10:
+        case ARCADE_ENTITY_BARREL_STACK:
             arcadeUpdateBonusBox(i);
             break;
         }
@@ -3772,7 +3772,7 @@ void arcadeSpawnStage4Enemies(void) {
             gArcadeConveyorSpeeds[i++] = 0;
         } while (i < 4);
     }
-    if (gArcadeScreenTimer % 120 == 0 && arcadeCountEntitiesByType(4) < 5) {
+    if (gArcadeScreenTimer % 120 == 0 && arcadeCountEntitiesByType(ARCADE_ENTITY_CEMENT_PAN) < 5) {
         i = arcadeFindFreeEntityAfterPlayer();
         gArcadeEntities[i] = gArcadeCementPanTemplate;
         if (arcadeRand() > 0x4000) {
@@ -3798,7 +3798,7 @@ void arcadeSpawnStage2Enemies(void) {
     u8 idx;
     u8 point;
 
-    if (gArcadeScreenTimer % 200 == 0 && arcadeCountEntitiesByType(2) < 5) {
+    if (gArcadeScreenTimer % 200 == 0 && arcadeCountEntitiesByType(ARCADE_ENTITY_FIREBALL) < 5) {
         idx = arcadeFindFreeEntityAfterPlayer();
         gArcadeEntities[idx] = gArcadeFireballTemplate;
         gArcadeEntities[idx].facing = 0;
@@ -3821,7 +3821,7 @@ void arcadeSpawnStage2Enemies(void) {
         gArcadeRivetMask = 1;
         gArcadeGirderState = 1;
         gArcadeFrozen = 2;
-        gArcadeEntities[arcadeFindEntityByType(0x17)].state = 8;
+        gArcadeEntities[arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE2)].state = ARCADE_KONG_DEFEATED;
     }
 }
 

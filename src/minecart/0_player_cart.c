@@ -199,7 +199,7 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
         /* fallthrough */
     case 1:
         minecartFollowTrack(cart, yawDeltaOverride, maxTiltLimit);
-        camSetTargetScaled(playerState->camActor, gCurrentActor, 4, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
+        camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
         gCurrentActor->state++;
         break;
 
@@ -219,7 +219,7 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
             if (camIsCutsceneActive() != 0) {
                 playerState->stateFlags |= 8;
             } else {
-                camSetTargetScaled(playerState->camActor, gCurrentActor, 4, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
+                camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
                 playerState->stateFlags &= ~8;
                 cart->targetSpeed = 0x3C;
                 gCurrentActor->subState++;

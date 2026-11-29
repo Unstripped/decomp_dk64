@@ -733,6 +733,14 @@ typedef struct ZoneTable {
     /* 0x4 */ Zone *zones;
 } ZoneTable;
 
+enum BonusChallengeType {
+    BONUS_DEFEAT_ENEMIES = 0,
+    BONUS_COLLECT_COINS = 2,
+    BONUS_SURVIVE_TIMER = 3,
+    BONUS_PICK_RANDOM_NODE = 9,
+    BONUS_FORCED_KONG = 15
+};
+
 // Map spawn node; a behaviour actor's gBehaviourAnimState and gBehaviourExtraState both point
 // at its node (behaviourFrameBegin: both = gBehaviourWorkState->node).
 typedef struct SpawnNode {
@@ -1229,6 +1237,22 @@ typedef struct CamZoomEntry {
 } CamZoomEntry;
 
 extern CamZoomEntry gCamZoomTable[][4];
+
+enum CamMode {
+    CAM_MODE_FOLLOW = 1,
+    CAM_MODE_ZONE = 2,
+    CAM_MODE_FIRST_PERSON = 3,
+    CAM_MODE_TARGET = 4,
+    CAM_MODE_SWIM = 5,
+    CAM_MODE_TARGET_LOCKED = 6,
+    CAM_MODE_FIXED_EYE = 7,
+    CAM_MODE_TARGET_EYE = 8,
+    CAM_MODE_HOLD = 9,
+    CAM_MODE_THRUST_FLIGHT = 10,
+    CAM_MODE_FAIRY_CAMERA = 11,
+    CAM_MODE_PATH_ATTACHED = 12,
+    CAM_MODE_CROUCH = 13
+};
 
 // customState of the camera actor (type 0xBC, component 4: 0x100 bytes, gActorComponentSizes[4]);
 // reached as gCamActor->customState or PlayerState.camActor->customState.

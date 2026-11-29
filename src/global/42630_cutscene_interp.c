@@ -44,6 +44,22 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/F9450_grid_nodes.h"
 #include "proto/global/FCCD0_slot_queue.h"
+
+enum CsSnapMode {
+    CS_SNAP_TO_GROUND = 0
+};
+
+enum CsCompareOp {
+    CS_CMP_ABS_DIFF = 0,
+    CS_CMP_GREATER = 1,
+    CS_CMP_LESS = 2
+};
+
+enum CsCamLook {
+    CS_CAM_LOOK_PATH_ACTOR = 0,
+    CS_CAM_LOOK_PLAYER = 1,
+    CS_CAM_LOOK_SPAWN_NODE = 2
+};
 void effectSetDepth(s8); // ORIG: csCmdSpawnSparkAndLight loads the argument with li a0,1 at 0x51cc; the shared u8 prototype gives andi a0,s4,0xff there; owner 119370 stores a0 with sb at 0x354 (type-blind) and an s8 or s32 owner breaks 478F0/80150/89250/9DD70
 
 extern Actor *gCurrentActor;
@@ -293,7 +309,7 @@ void csModelStateSetByte(s16 modelIndex, s16 val, s16 byteOffset) {
     slot = hashTableLookup(gCsModelIds[modelIndex]);
     if (slot != -1) {
         gModelSlots[slot].csState->stateBytes[byteOffset] = val;
-        gModelSlots[slot].csState->updateMode = 1;
+        gModelSlots[slot].csState->updateMode = CS_UPDATE_ALWAYS;
     }
 }
 
@@ -446,9 +462,9 @@ void csStateInit(CsState *cs) {
     cs->nextStateBytes[2] = 0;
     cs->transformChanged = 0;
     cs->floorGrabbable = 0;
-    cs->pushMode = 0;
+    cs->pushMode = CS_PUSH_NONE;
     cs->pushContact = 0;
-    cs->pushInput = 0;
+    cs->pushInput = CS_PUSH_INPUT_NONE;
     cs->prevPushInput = 0;
     cs->pushMinX = 0;
     cs->pushMinZ = 0;
@@ -457,7 +473,7 @@ void csStateInit(CsState *cs) {
     cs->pushArcMin = 0;
     cs->pushArcMax = 0xFFF;
     cs->camPathActor = NULL;
-    cs->updateMode = 0;
+    cs->updateMode = CS_UPDATE_VISIBLE;
     cs->hitId = 0;
     cs->collisionRebuildMode = 0;
     cs->contactCallbacks = 1;
@@ -574,7 +590,7 @@ void csStateEndUpdate(CsState *cs) {
     cs->stateBytes[2] = cs->nextStateBytes[2];
     cs->prevPushInput = cs->pushInput;
     cs->pushContact = 0;
-    cs->pushInput = 0;
+    cs->pushInput = CS_PUSH_INPUT_NONE;
     cs->hitId = 0;
     cs->runFlags |= 1;
     if (cs->camPathActor != NULL) {
@@ -617,10 +633,10 @@ void csStepAlpha(CsState *cs) {
 
 void csStateIntegrateMotion(CsState *cs) {
     switch (cs->pushMode) {
-        case 0:
+        case CS_PUSH_NONE:
             break;
-        case 1:
-            if (cs->pushInput != 0) {
+        case CS_PUSH_SLIDE:
+            if (cs->pushInput != CS_PUSH_INPUT_NONE) {
                 cs->pushSpeed += cs->pushAccel;
                 if (cs->pushSpeedMax < cs->pushSpeed) {
                     cs->pushSpeed = cs->pushSpeedMax;
@@ -648,13 +664,13 @@ void csStateIntegrateMotion(CsState *cs) {
                 }
             }
             break;
-        case 2:
-            if (cs->pushInput != 0) {
+        case CS_PUSH_ROTATE:
+            if (cs->pushInput != CS_PUSH_INPUT_NONE) {
                 switch (cs->pushInput) {
-                    case 1:
+                    case CS_PUSH_INPUT_FORWARD:
                         cs->pushSpeed += cs->pushAccel;
                         break;
-                    case 2:
+                    case CS_PUSH_INPUT_BACKWARD:
                         cs->pushSpeed -= cs->pushAccel;
                         break;
                 }
@@ -733,33 +749,33 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
     }
     type = cond->op & 0x7FFF;
     switch (type) {
-    case 0x0:
+    case CS_COND_ALWAYS:
         ret = 1;
         break;
-    case 0x3D:
+    case CS_COND_SCRIPT_FLAG:
         ret = gCsCondFlag;
         break;
-    case 0x3C:
+    case CS_COND_CAM_CHUNK:
         ret = gPlayerSlots->camChunk == cond->arg[0];
         break;
-    case 0x3A:
+    case CS_COND_FLAG_BIT:
         if ((1 << cond->arg[0]) & gCsFlagBits) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x39:
+    case CS_COND_PLAYER_INTERACTION:
         if (cond->arg[0] & gPrimaryPlayerActor->interactionType) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x38:
+    case CS_COND_PLAYER_IS_KONG:
         ret = gPlayerCharacterId[0] < 5;
         break;
-    case 0x37:
+    case CS_COND_ANIM_KEY:
         modelAnimEntryGetState(csId, cond->arg[0], &animKey, &animTime, &animState);
         if (animKey == cond->arg[1]) {
             ret = 1;
@@ -767,54 +783,54 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x32:
+    case CS_COND_PREVIOUS_MAP:
         ret = gPreviousMap == cond->arg[0];
         break;
-    case 0x30:
+    case CS_COND_FLOOR_SLOPE:
         if (gPrimaryPlayerActor->floorSlopeType == cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x35:
+    case CS_COND_FLOOR_SURFACE:
         if (gPrimaryPlayerActor->floorSurfaceType == cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x2E:
+    case CS_COND_ACTOR_LIST_STATE:
         if (actorListGetOrSetState(cond->arg[0], 0, 0) == cond->arg[1]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x2D:
+    case CS_COND_SAVE_FLAG:
         ret = flagGet(cond->arg[0], 0);
         break;
-    case 0x36:
+    case CS_COND_TEMP_FLAG:
         ret = flagGet(cond->arg[0], 2);
         break;
-    case 0x3B:
+    case CS_COND_GLOBAL_SAVE_FLAG:
         ret = flagGet(cond->arg[0], 1);
         break;
-    case 0x2C:
+    case CS_COND_ACTOR_ID_ACTIVE:
         if (actorListIsIdActive(cond->arg[0]) != 0) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x28:
+    case CS_COND_FIRST_UPDATE:
         if (cs->runFlags & 1) {
             ret = 0;
         } else {
             ret = 1;
         }
         break;
-    case 0x26:
+    case CS_COND_PLAYER_FLAGS:
         playerState = gPlayerSlots->actor->customState;
         if (((cond->arg[0] << 16) + cond->arg[1]) & playerState->stateFlags) {
             ret = 1;
@@ -822,7 +838,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x27:
+    case CS_COND_PLAYER_PREV_FLAGS:
         playerState = gPlayerSlots->actor->customState;
         if (((cond->arg[0] << 16) + cond->arg[1]) & playerState->prevStateFlags) {
             ret = 1;
@@ -830,14 +846,14 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x25:
+    case CS_COND_SLAM_LEVEL:
         if (gCurrentKongInventory->slamLevel >= cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x34:
+    case CS_COND_MOVE_LEVEL:
         kong = playerLookupKongByActorType(cond->arg[0]);
         moveLevel = &gPlayerInventoryTable[gCurrentPlayerIndex].kong[kong].moveLevel;
         if (*moveLevel >= cond->arg[1]) {
@@ -846,7 +862,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x24:
+    case CS_COND_SPAWN_NODE_STATE:
         actor = spawnNodeActivate(cond->arg[0], 0);
         if (actor->state == cond->arg[1]) {
             ret = 1;
@@ -854,21 +870,21 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x23:
+    case CS_COND_CAM_PATH_RUNNING:
         if (gGameMode == 1) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x1D:
+    case CS_COND_STATE_BYTE_COMPARE:
         if ((cond->arg[0] == 0 && cs->stateBytes[cond->arg[2]] < cond->arg[1]) || (cond->arg[0] == 1 && cond->arg[1] < cs->stateBytes[cond->arg[2]])) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x1C:
+    case CS_COND_ANIM_SPEED_COMPARE:
         value = modelAnimEntryGetUnkC(csId, cond->arg[0]);
         if ((cond->arg[1] == 0 && value < cond->arg[2]) || (cond->arg[1] == 1 && cond->arg[2] < value)) {
             ret = 1;
@@ -876,7 +892,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x16:
+    case CS_COND_PAUSE_FLAGS:
         mask = (cond->arg[0] << 16) + cond->arg[1];
         if (gGlobalPauseFlags & mask) {
             ret = 1;
@@ -884,10 +900,10 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x15:
+    case CS_COND_ANIM_ACTIVE:
         ret = modelAnimEntryIsActive(csId, cond->arg[0]);
         break;
-    case 0xC:
+    case CS_COND_MOVED:
         if (gCsPrevPosX != gCsPosX || gCsPrevPosY != gCsPosY || gCsPrevPosZ != gCsPosZ ||
             gCsPrevRotX != gCsRotX || gCsPrevRotY != gCsRotY || gCsPrevRotZ != gCsRotZ ||
             gCsPrevScale != gCsScale) {
@@ -896,44 +912,44 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x8:
+    case CS_COND_PUSH_CONTACT:
         ret = cs->pushContact;
         break;
-    case 0x9:
-        if (cs->pushInput != 0) {
+    case CS_COND_PUSH_INPUT:
+        if (cs->pushInput != CS_PUSH_INPUT_NONE) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x7:
+    case CS_COND_VAR_COMPARE:
         ret = csCompareVar(cs->vars, cond->arg[0], cond->arg[1]);
         break;
-    case 0x31:
+    case CS_COND_MODEL_STATE_BYTE_EQ:
         if (gModelSlots[hashTableLookup(gCsModelIds[cond->arg[0]])].csState->stateBytes[cond->arg[2]] == cond->arg[1]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x1:
+    case CS_COND_STATE_BYTE_EQ:
         if (cs->stateBytes[cond->arg[1]] == cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x5:
+    case CS_COND_PREV_ROT_COMPARE:
         ret = csEvaluateParamCondition(cond->arg[0], cond->arg[1]);
         break;
-    case 0x4:
+    case CS_COND_TIMER_EQ:
         if (cs->timers[cond->arg[1]] == cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x2:
+    case CS_COND_PLAYER_STANDING_ON:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -945,7 +961,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0xD:
+    case CS_COND_PLAYER_STANDING_ON_PART:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -957,7 +973,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x11:
+    case CS_COND_ACTOR_STANDING_ON:
         found = 0;
         for (j = 0; j < gActiveActorCount && !found; j++) {
             activeActor = gActiveActors[j].actor;
@@ -971,7 +987,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x12:
+    case CS_COND_ACTOR_STANDING_ON_PART:
         found = 0;
         for (j = 0; j < gActiveActorCount && !found; j++) {
             activeActor = gActiveActors[j].actor;
@@ -986,7 +1002,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x14:
+    case CS_COND_ACTOR_PART_COUNT:
         count = 0;
         for (j = 0; j < gActiveActorCount; j++) {
             activeActor = gActiveActors[j].actor;
@@ -1000,7 +1016,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0xB:
+    case CS_COND_PLAYER_AT_NODE:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -1012,7 +1028,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0xA:
+    case CS_COND_PLAYER_ON_DYNAMIC_FLOOR:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -1026,25 +1042,25 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0xE:
+    case CS_COND_ON_SCREEN_NEAR_PLAYER:
         ret = csPosOnScreenOfNearPlayer(cond->arg[0]);
         break;
-    case 0x13:
+    case CS_COND_PLAYER_NEAR:
         ret = csPlayerNearPos(cond->arg[0]);
         break;
-    case 0x20:
+    case CS_COND_PLAYER_CAM_NEAR:
         ret = csPlayerSavedPosNearPos(cond->arg[0]);
         break;
-    case 0x29:
+    case CS_COND_SPAWN_NODE_NEAR:
         ret = csSpawnNodeNearPos(cond->arg[0], cond->arg[1], cond->arg[2]);
         break;
-    case 0x6:
+    case CS_COND_TABLE_CALL:
         ret = gCsCondTable[cond->arg[0]](cs, csId, cond->arg[1], cond->arg[2]);
         break;
-    case 0xF:
+    case CS_COND_PATH_ACTIVE:
         ret = pathPlaybackIsActive(cs->pathHandle);
         break;
-    case 0x10:
+    case CS_COND_HIT_BY_CLASS:
         if (cs->hitId != 0 && (cond->arg[1] == -1 || cs->hitId == cond->arg[1]) &&
             (cond->arg[0] & actorLookupClass(cs->hitActorType)) && csIsPlayerInCutsceneState() != 0) {
             csSetDamageCooldownForModel(gModelSlots[hashTableLookup(csId)].modelType);
@@ -1053,7 +1069,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x18:
+    case CS_COND_HIT_BY_ACTOR_TYPE:
         if (cs->hitId != 0 && (cond->arg[1] == -1 || cs->hitId == cond->arg[1]) && cs->hitActorType == cond->arg[0] &&
             csIsPlayerInCutsceneState() != 0) {
             csSetDamageCooldownForModel(gModelSlots[hashTableLookup(csId)].modelType);
@@ -1062,7 +1078,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 0;
         }
         break;
-    case 0x17:
+    case CS_COND_PLAYER_STATE:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -1081,7 +1097,7 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x21:
+    case CS_COND_PLAYER_SUBSTATE:
         ret = 0;
         for (i = 0; i < gPlayerCount; i++) {
             player = &CS_COND_PLAYER[i];
@@ -1090,32 +1106,32 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x19:
+    case CS_COND_PLAYER_ACTOR_TYPE:
         if (gPrimaryPlayerActor->actorType == cond->arg[0]) {
             ret = 1;
         } else {
             ret = 0;
         }
         break;
-    case 0x1A:
+    case CS_COND_PLAYER_SIZE_MODE:
         ret = gPlayerSlots->sizeMode == cond->arg[0];
         break;
-    case 0x1B:
+    case CS_COND_PLAYER_SIZE_CHANGED:
         ret = gPlayerSlots->sizeModeDirty;
         break;
-    case 0x1E:
+    case CS_COND_SPAWN_NODE_HAS_ACTOR:
         ret = spawnNodeHasActor(cond->arg[0]);
         break;
-    case 0x2F:
+    case CS_COND_SPAWN_NODE_COOLDOWN:
         ret = spawnNodeIsInCooldown(cond->arg[0]);
         break;
-    case 0x1F:
+    case CS_COND_NEVER:
         ret = 0;
         break;
-    case 0x22:
+    case CS_COND_COLLECTED:
         ret = listContainsS16(cond->arg[0]);
         break;
-    case 0x2A:
+    case CS_COND_COUNTDOWN_EXPIRED:
         if (gCsCountdown.active != 0) {
             if (gCsCountdown.timerActor->state == 5) {
                 ret = 1;
@@ -1126,10 +1142,10 @@ u8 csCondEval(CsCond *cond, CsState *cs, s16 csId) {
             ret = 1;
         }
         break;
-    case 0x2B:
+    case CS_COND_COUNTDOWN_ACTIVE:
         ret = gCsCountdown.active;
         break;
-    case 0x33:
+    case CS_COND_PLAYER_ANIM_PROGRESS:
         animProgress = actorGetAnimProgress(gPrimaryPlayerActor);
         ret = 0;
         if (cond->arg[0] == 0 && cond->arg[1] < (s16)animProgress) {
@@ -1200,51 +1216,51 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
 
     bit = 0;
     switch (cmd->op) {
-    case 0x95:
+    case CS_CMD_CAM_PATH_LOCK:
         gCsCamPathLockFlag = 0x80;
         break;
-    case 0x92:
+    case CS_CMD_PLAYER_FORCE_REVERT:
         playerState = gPlayerSlots->actor->customState;
         playerState->stateFlags |= 0x40000800;
         break;
-    case 0x91:
+    case CS_CMD_PLAYER_SPEED_SET:
         gPrimaryPlayerActor->speedXZ = cmd->a;
         break;
-    case 0x93:
+    case CS_CMD_CAM_ZONE_WEIGHT_SET:
         camSetZoneWeight(cmd->a, cmd->b);
         break;
-    case 0x94:
+    case CS_CMD_SPAWN_NODE_RESET:
         spawnNodesSendVolumeTrigger(2, cmd->a, 0, 0, 0);
         break;
-    case 0x90:
+    case CS_CMD_INVULNERABLE_SET:
         gCsInvulnerable = cmd->a;
         break;
-    case 0x96:
+    case CS_CMD_SCRIPT_FLAG_SET:
         gCsCondFlag = cmd->a;
         break;
-    case 0x8E:
+    case CS_CMD_BOX_BUFFER_FREE:
         dynamicBufferFree(&gModelSlots[hashTableLookup(csId)].boxBuffer);
         break;
-    case 0x8F:
+    case CS_CMD_TRI_BUFFER_RELEASE:
         modelSlotTriBufferRelease(&gModelSlots[hashTableLookup(csId)].triBuffer);
         break;
-    case 0x85:
+    case CS_CMD_MAP_RESOLVE_NODE_ASSETS:
         mapResolveNodeAssets();
         break;
-    case 0x83:
+    case CS_CMD_SLOT_QUEUE_DISPLAY_MODE_SET:
         slotQueueSetDisplayMode(cmd->a, cmd->b, cmd->c);
         break;
-    case 0x80:
+    case CS_CMD_SAVE_PLAYER_DATA:
         eepromSavePlayerData();
         break;
-    case 0x81:
+    case CS_CMD_FLAG_BIT_SET:
         gCsFlagBits |= 1 << cmd->a;
         break;
-    case 0x82:
+    case CS_CMD_FLAG_BIT_CLEAR:
         gCsFlagBits &= ~(1 << cmd->a);
         break;
-    case 0x7F:
-        switch (cmd->b) {
+    case CS_CMD_PROX_PATH_END_BEHAVIOR_SET:
+        switch (cmd->b) { // NUMERIC: proxPathSetEndBehavior bit mask (bits 1/2) from cmd->b, copied to sel
         case 0:
             sel = 0;
             break;
@@ -1260,17 +1276,17 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         }
         proxPathSetEndBehavior(csId, cmd->a, sel);
         break;
-    case 0x7C:
+    case CS_CMD_SFX_NODE_SET:
         gCsSfxNode = cmd->a;
         break;
-    case 0x7B:
+    case CS_CMD_VOLUME_TRIGGER_TO_NODE:
         modelSlotGetNodePos(csId, 1, cmd->b, &x, &y, &z);
         volumeTriggerSetPosition(cmd->a, x, y, z);
         break;
-    case 0x7A:
+    case CS_CMD_WATER_ALPHA_SET:
         effectNodeSetSubVal(cmd->a, cmd->b);
         break;
-    case 0x76:
+    case CS_CMD_ATTACHED_ACTORS_DAMAGE:
         i = 0; // LAYOUT: the init on its own line schedules move t0,zero ahead of the gActiveActors address at 0x23f4 (on the for line, or one line with it: after it; Q0186)
         for (; i < gActiveActorCount; i++) {
             actor = gActiveActors[i].actor;
@@ -1279,44 +1295,44 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x75:
+    case CS_CMD_VOLUME_TRIGGER_ENABLED_SET:
         volumeTriggerSetEnabled(cmd->a, cmd->b);
         break;
-    case 0x78:
+    case CS_CMD_PLAYER_SAVED_POS_FROM_NODE:
         modelSlotGetNodePos(csId, 1, cmd->a, &px, &py, &pz);
         playerState = gPlayerSlots->actor->customState;
         playerState->savedX = px;
         playerState->savedY = py;
         playerState->savedZ = pz;
         break;
-    case 0x74:
+    case CS_CMD_MODEL_FLAGS_SET:
         cs->modelFlags |= cmd->a;
         break;
-    case 0x73:
+    case CS_CMD_PLAYER_CALLBACK_PARAMS_SET:
         playerStateSetCallbackParameters(0, cmd->a, cmd->b, cmd->c);
         break;
-    case 0x72:
+    case CS_CMD_ACTOR_LIST_STATE_SET:
         actorListGetOrSetState(cmd->a, cmd->b, 1);
         break;
-    case 0x6E:
+    case CS_CMD_CAM_GLOBAL_PATHS_SET:
         gCsCamUseGlobalPaths = cmd->a;
         break;
-    case 0x6D:
+    case CS_CMD_SCALE_XZ_SET:
         modelSlotSetScaleXZ(csId, 1, cmd->a / 100.0);
         break;
-    case 0x6C:
+    case CS_CMD_MODEL_SKIP_LIST_ADD:
         modelSkipListAdd(cmd->a);
         break;
-    case 0x6B:
+    case CS_CMD_SAVE_FLAG_SET:
         flagSet(cmd->a, cmd->b, 0);
         break;
-    case 0x79:
+    case CS_CMD_TEMP_FLAG_SET:
         flagSet(cmd->a, cmd->b, 2);
         break;
-    case 0x84:
+    case CS_CMD_GLOBAL_SAVE_FLAG_SET:
         flagSet(cmd->a, cmd->b, 1);
         break;
-    case 0x66:
+    case CS_CMD_COUNTDOWN_SPAWN:
         if (gCsCountdown.active == 0) {
             actorSpawn(0xB1, 0);
             actor = gCurrentActor;
@@ -1328,12 +1344,12 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             gCurrentActor = actor;
         }
         break;
-    case 0x67:
+    case CS_CMD_COUNTDOWN_START:
         if (gCsCountdown.active != 0) {
             hudCountdownTimerStart(gCsCountdown.timerActor);
         }
         break;
-    case 0x68:
+    case CS_CMD_COUNTDOWN_DESPAWN:
         if (gCsCountdown.active != 0) {
             actorDespawn(gCsCountdown.timerActor);
             bit = (s32)gCsCountdown.hostActor; if (bit) {} // FAKE: the dead read keeps bit (a3) live between the despawns, splitting the &gCsCountdown lda range: v0 at 0x2670-0x2688, folded lui/lw %lo(gCsCountdown+4) at 0x268c/0x2694 (Q1157, Q1253)
@@ -1341,47 +1357,47 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             gCsCountdown.active = 0;
         }
         break;
-    case 0x62:
+    case CS_CMD_LIGHT_INDEX_SET:
         gCsLightIndex = cmd->a;
         break;
-    case 0x60:
+    case CS_CMD_LIGHT_KEYFRAME_SET:
         actorSetTargetSlotByte(csId, cmd->a);
         break;
-    case 0x5F:
+    case CS_CMD_PLAYER_FLAGS_SET:
         playerState = gPlayerSlots->actor->customState;
         playerState->stateFlags |= (cmd->a << 16) + cmd->b;
         break;
-    case 0x3B:
+    case CS_CMD_PLAYER_FLAGS_CLEAR:
         playerState = gPlayerSlots->actor->customState;
         playerState->stateFlags &= ~((cmd->a << 16) + cmd->b);
         break;
-    case 0x8C:
+    case CS_CMD_PLAYER_FLAGS2_SET:
         playerState = gPlayerSlots->actor->customState;
         playerState->stateFlags2 |= (cmd->a << 16) + cmd->b;
         break;
-    case 0x8B:
+    case CS_CMD_PLAYER_FLAGS2_CLEAR:
         playerState = gPlayerSlots->actor->customState;
         playerState->stateFlags2 &= ~((cmd->a << 16) + cmd->b);
         break;
-    case 0x5D:
+    case CS_CMD_TRANSITION_FADE_SET:
         screenSetTransitionFadeType(cmd->a);
         break;
-    case 0x5C:
+    case CS_CMD_ZONE_ENTRY_DISABLED_SET:
         zoneEntrySetDisabled(cmd->a, cmd->b, cmd->c);
         break;
-    case 0x5B:
+    case CS_CMD_PLAYER_RESPAWN:
         playerRespawnResetPhysics(cmd->a);
         break;
-    case 0x5A:
+    case CS_CMD_COLLISION_REBUILD_RADIUS_SET:
         cs->collisionRebuildRadiusX = cmd->a;
         cs->collisionRebuildRadiusY = cmd->b;
         cs->collisionRebuildRadiusZ = cmd->c;
         break;
-    case 0x57:
+    case CS_CMD_LIGHT_COLOR_ADD:
         lightGetColor(&cr, &cg, &cb, gCsLightIndex);
         lightSetColor(cmd->a / 1000.0 + cr, cmd->b / 1000.0 + cg, cmd->c / 1000.0 + cb, gCsLightIndex);
         break;
-    case 0x4F:
+    case CS_CMD_TRACKED_MODEL_ADD:
         if (gCsTrackedModelCount != 16) {
             if (cmd->a != -2) {
                 gCsTrackedModels[gCsTrackedModelCount] = cmd->a;
@@ -1392,111 +1408,111 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x50:
+    case CS_CMD_SPAWN_POS_FROM_MODEL_NODE:
         if (gCsModelIds[cmd->a] != -1) {
             modelSlotGetNodePos(gCsModelIds[cmd->a], 1, cmd->b, &gCsSpawnX, &gCsSpawnY, &gCsSpawnZ);
         }
         break;
-    case 0x4E:
+    case CS_CMD_EFFECT_AT_MODEL_NODE:
         asset = effectGridFindByTargetId(cmd->a);
         effectSetDepth(1);
         effectCreateAtModelNode(asset, cmd->b / 100.0, csId, cmd->c, 0);
         break;
-    case 0x4C:
+    case CS_CMD_ANIM_SPEED_ADD:
         h = (s16)(modelAnimEntryGetUnkC(csId, cmd->a) + cmd->b);
         if (h < 0) {
             h = 0;
         }
         modelAnimEntrySetUnkC(csId, cmd->a, h);
         break;
-    case 0x4B:
+    case CS_CMD_PROX_PATH_ENABLED_SET:
         proxPathSetEnabled(csId, cmd->a, cmd->b);
         break;
-    case 0x46:
+    case CS_CMD_COLLISION_ENABLED_SET:
         cs->collisionEnabled = cmd->a;
         break;
-    case 0x47:
+    case CS_CMD_FLOOR_ENABLED_SET:
         cs->floorEnabled = cmd->a;
         break;
-    case 0x4A:
+    case CS_CMD_DISABLED_PART_UPDATE:
         modelSlotUpdateTailKey(csId, 1, cmd->a, cmd->b);
         break;
-    case 0x45:
+    case CS_CMD_ALPHA_FADE_SET:
         cs->alphaOverride = cmd->a;
         cs->alphaTarget = cmd->b;
         cs->alphaStep = cmd->c;
         break;
-    case 0x40:
+    case CS_CMD_PAUSE_FLAGS_SET:
         gGlobalPauseFlags |= ((u16)cmd->a << 16) + (u16)cmd->b;
         break;
-    case 0x88:
+    case CS_CMD_GLOBAL_CS_FLAGS_SET:
         gGlobalCutsceneFlags |= ((u16)cmd->a << 16) + (u16)cmd->b;
         break;
-    case 0x89:
+    case CS_CMD_GLOBAL_CS_FLAGS_CLEAR:
         gGlobalCutsceneFlags &= ~(((u16)cmd->a << 16) + (u16)cmd->b);
         break;
-    case 0x3F:
+    case CS_CMD_CONTACT_CALLBACKS_SET:
         cs->contactCallbacks = cmd->a;
         break;
-    case 0x3E:
+    case CS_CMD_DEFERRED_PUSH_SET:
         cs->deferredPush = cmd->a;
         break;
-    case 0x3D:
+    case CS_CMD_COLLISION_REBUILD_MODE_SET:
         cs->collisionRebuildMode = cmd->a;
         break;
-    case 0x39:
+    case CS_CMD_FLOOR_GRABBABLE_SET:
         cs->floorGrabbable = cmd->a;
         break;
-    case 0x36:
+    case CS_CMD_ACTOR_TYPE_ALPHA_SET:
         csSetActorAlphaByType(cmd->a, cmd->b, csId);
         break;
-    case 0x35:
+    case CS_CMD_ACTOR_TYPE_SCALE_FADE:
         csSetActorScaleFadeByType(cmd->a, cmd->b, csId);
         break;
-    case 0x33:
+    case CS_CMD_MAP_OFFSET_TARGET_SET:
         mapOffsetSlotSetTarget(cmd->a, cmd->b, cmd->c / 100.0f);
         break;
-    case 0x55:
+    case CS_CMD_MAP_OFFSET_ENABLED_SET:
         mapOffsetSlotSetEnabled(cmd->a, cmd->b);
         break;
-    case 0x34:
+    case CS_CMD_MAP_OFFSET_TARGET_ADD:
         mapOffsetSlotAddTarget(cmd->a, cmd->b, cmd->c / 100.0f);
         break;
-    case 0x6A:
+    case CS_CMD_WATER_LEVEL_ADD:
         effectNodeAddTargetAndStep(cmd->a, cmd->b, cmd->c / 100.0f);
         break;
-    case 0x69:
+    case CS_CMD_WATER_LEVEL_SET:
         effectNodeSetTargetAndStep(cmd->a, cmd->b, cmd->c / 100.0f);
         break;
-    case 0x26:
+    case CS_CMD_UPDATE_MODE_SET:
         csSetObjectTrackParam(cs, cmd->a, cmd->b);
         break;
-    case 0x54:
+    case CS_CMD_MODEL_UPDATE_MODE_SET:
         slot = hashTableLookup(gCsModelIds[cmd->a]);
         if (slot != -1) {
             csSetObjectTrackParam(gModelSlots[slot].csState, cmd->b, cmd->c);
         }
         break;
-    case 0x25:
+    case CS_CMD_CAM_PATH_START:
         csStartCamPath(cs, cmd->a, cmd->b, cmd->c);
         break;
-    case 0x3C:
+    case CS_CMD_CAM_PATH_ACTOR_DESPAWN:
         if (cs->camPathActor != NULL) {
             actorDespawn(cs->camPathActor);
             cs->camPathActor = NULL;
         }
         break;
-    case 0x30:
+    case CS_CMD_MAP_TRANSITION:
         mapRequestTransition(cmd->a, 0);
         break;
-    case 0x86:
+    case CS_CMD_MAP_THROW_HELD_SAVE_SLOT:
         playerThrowHeldActor(gActivePlayerActor);
         mapSaveSlotAndTransition(0x2A, 0, cmd->a, 2);
         break;
-    case 0x87:
+    case CS_CMD_MAP_EXIT_TO_PREVIOUS:
         mapTransitionToPreviousOrExit();
         break;
-    case 0x8D:
+    case CS_CMD_MAP_WORLD_OR_LOBBY:
         gNextTransitionFadeType = 2;
         playerThrowHeldActor(gActivePlayerActor);
         hub = mapGetHubWorldIndex(gCurrentMap, 0);
@@ -1517,12 +1533,12 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             mapTransitionToWorldHub(hub);
         }
         break;
-    case 0x31:
+    case CS_CMD_MAP_SAVE_SLOT_TRANSITION:
         if (cmd->c & 0x100) {
             transitionSetState(2);
             screenSetTransitionFadeType(0);
         }
-        switch (cmd->c & 0xFF) {
+        switch (cmd->c & 0xFF) { // NUMERIC: low byte of cmd->c indexes the mapSaveSlotAndTransition flags 0/1/3
         case 0:
             flag = 0;
             break;
@@ -1535,40 +1551,40 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         }
         mapSaveSlotAndTransition(cmd->a, cmd->b, 0, flag);
         break;
-    case 0x32:
+    case CS_CMD_MAP_EXIT_CURRENT:
         mapTransitionExitCurrent(cmd->a, cmd->b);
         break;
-    case 0x2F:
+    case CS_CMD_DEMO_PLAYBACK_START:
         demoPlaybackStart(gActivePlayerActor, cmd->a);
         break;
-    case 0x11:
+    case CS_CMD_ANIM_START:
         modelAnimEntryStart(csId, cmd->a, cmd->b);
         break;
-    case 0x12:
+    case CS_CMD_ANIM_STOP:
         modelAnimEntryStop(csId, cmd->a);
         break;
-    case 0x13:
+    case CS_CMD_ANIM_TIME_CLEAR:
         modelAnimEntryClearTime(csId, cmd->a);
         break;
-    case 0x14:
+    case CS_CMD_ANIM_SPEED_SET:
         modelAnimEntrySetUnkC(csId, cmd->a, cmd->b);
         break;
-    case 0x15:
+    case CS_CMD_ANIM_DIRECTION_SET:
         modelAnimEntrySetUnkF(csId, cmd->a, cmd->b);
         break;
-    case 0x16:
+    case CS_CMD_ANIM_LOOP_MODE_SET:
         modelAnimEntrySetUnk10(csId, cmd->a, cmd->b);
         break;
-    case 0x17:
+    case CS_CMD_ANIM_FRAME_RESET:
         modelAnimEntryResetFrame(csId, cmd->a, cmd->b);
         break;
-    case 0x18:
+    case CS_CMD_ANIM_MOTION_FLAGS_SET:
         modelAnimEntrySetUnk12(csId, cmd->a, cmd->b);
         break;
-    case 0x1A:
+    case CS_CMD_ANIM_TIME_SET:
         modelAnimEntrySetTime(csId, cmd->a, cmd->b, cmd->c / 100.0);
         break;
-    case 0xE:
+    case CS_CMD_SFX_SOURCE_START:
         pitch = (cmd->b / 128) & 0xFF;
         vol = (cmd->c / 128) & 0xFF;
         range = cmd->c & 0x7F;
@@ -1584,7 +1600,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             cs->sfxSources[i] = sfxSlotAllocateSource(csId, cmd->a, range, bit, vol, (u32)pitch / 127.0, 0);
         }
         break;
-    case 0x7D:
+    case CS_CMD_SFX_SOURCE_START_AT_NODE:
         pitch = (cmd->b / 128) & 0xFF;
         vol = (cmd->c / 128) & 0xFF;
         range = cmd->c & 0x7F;
@@ -1600,7 +1616,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             cs->sfxSources[i] = sfxSlotAllocateSource(csId, cmd->a, range, bit, vol, (u32)pitch / 127.0, gCsSfxNode);
         }
         break;
-    case 0xF:
+    case CS_CMD_SFX_PLAY:
         pitch = (cmd->b / 128) & 0xFF;
         vol = (cmd->c / 128) & 0xFF;
         range = cmd->c & 0x7F;
@@ -1613,7 +1629,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         i = cmd->b & 0x7F; // the spread, in i as in case 0x7E
         sfxPlayFromTargetSlot(csId, cmd->a, vol, pitch, i, range, 0.3f);
         break;
-    case 0x7E:
+    case CS_CMD_SFX_PLAY_AT_NODE:
         pitch7 = (cmd->b / 128) & 0xFF;
         vol7 = (cmd->c / 128) & 0xFF;
         range7 = cmd->c & 0x7F;
@@ -1631,74 +1647,74 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             sfxPlayOnFreeSlot(cmd->a, 0x7FFF, 63.0f, (u32)pitch7 / 127.0, 0, 0);
         }
         break;
-    case 0x10:
+    case CS_CMD_SFX_SOURCE_FREE:
         if (cs->sfxSources[cmd->b] >= 0) {
             sfxSlotFreeSource(cs->sfxSources[cmd->b]);
             cs->sfxSources[cmd->b] = -1;
         }
         break;
-    case 0x48:
+    case CS_CMD_SFX_SOURCE_VOLUME_PAN:
         sfxSetVolumeAndPan(cs->sfxSources[cmd->a], cmd->b * 0.0001220703125, cmd->c);
         break;
-    case 0xA:
+    case CS_CMD_PUSH_MODE_SET:
         cs->pushMode = cmd->a;
         cs->pushSpeedMax = cmd->b / 100.0f;
         cs->pushAccel = cmd->c / 100.0f;
         break;
-    case 0xB:
+    case CS_CMD_PUSH_MIN_SET:
         cs->pushMinX = (f32)cmd->a;
         cs->pushMinZ = (f32)cmd->b;
         break;
-    case 0xC:
+    case CS_CMD_PUSH_MAX_SET:
         cs->pushMaxX = (f32)cmd->a;
         cs->pushMaxZ = (f32)cmd->b;
         break;
-    case 0xD:
+    case CS_CMD_PUSH_ARC_SET:
         cs->pushArcMin = (f32)cmd->a;
         cs->pushArcMax = (f32)cmd->b;
         break;
-    case 0x9:
+    case CS_CMD_SNAP_TO_GROUND:
         if (gCsPrevPosX != gCsPosX || gCsPrevPosZ != gCsPosZ) {
             csSnapToGround(cmd->a, csId);
         }
         break;
-    case 0x41:
+    case CS_CMD_GROUND_UPDATE:
         gCsGroundUpdatePending = 1;
         break;
-    case 0x6:
+    case CS_CMD_VAR_SET:
         cs->vars[cmd->a] = cmd->b / 10.0f;
         break;
-    case 0x0:
+    case CS_CMD_ROT_ADD:
         csSetRot(cmd->a, cmd->b, cs, csId, 1);
         break;
-    case 0x8:
+    case CS_CMD_POS_ADD:
         csSetPos(cmd->a, cmd->b, cs, csId, 1);
         break;
-    case 0x1E:
+    case CS_CMD_ROT_SET:
         csSetRot(cmd->a, cmd->b, cs, csId, 0);
         break;
-    case 0x1D:
+    case CS_CMD_POS_SET:
         csSetPos(cmd->a, cmd->b, cs, csId, 0);
         break;
-    case 0x3:
+    case CS_CMD_TIMER_SET:
         if (cmd->a == 0) {
             cs->timers[cmd->c] = cmd->b;
         } else {
             cs->timers[cmd->c] = cs->vars[cmd->b];
         }
         break;
-    case 0x65:
+    case CS_CMD_STATE_BYTE_ADD:
         cs->nextStateBytes[cmd->b] += cmd->a;
         break;
-    case 0x1:
+    case CS_CMD_STATE_BYTE_SET:
         cs->nextStateBytes[cmd->b] = cmd->a;
         break;
-    case 0x5:
+    case CS_CMD_MODEL_STATE_BYTE_SET:
         if (csModelStateTrySetByte(cmd->a, cmd->b, cmd->c) == 0) {
             return;
         }
         break;
-    case 0x2D:
+    case CS_CMD_ATTACHED_ACTORS_ALPHA_SET:
         i = 0; // LAYOUT: the init on its own line schedules move t0,zero ahead of the gActiveActors address at 0x3664 (on the for line, or one line with it: after it; Q0186)
         for (; i < gActiveActorCount; i++) {
             actor = gActiveActors[i].actor;
@@ -1711,28 +1727,28 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             }
         }
         break;
-    case 0x7:
+    case CS_CMD_TABLE_CALL:
         gCsCmdTable[cmd->a](cs, csId, cmd->b, cmd->c);
         break;
-    case 0x37:
+    case CS_CMD_PLAYER_FORCED_CONTACT:
         actorAppendCallback(gPlayerSlots->actor, 0, 0x400000, cmd->a, 0, 0);
         break;
-    case 0x19:
+    case CS_CMD_PLAYER_QUEUE_STATE:
         playerStateQueueCallback(cmd->a, 0, 0);
         break;
-    case 0x2C:
+    case CS_CMD_PLAYER_DEST_POINT:
         modelSlotGetNodePos(csId, 1, cmd->a, &cx, &cy, &cz);
         actorAppendCallbackVec3f(0, gPlayerSlots->actor, cx, cy, cz);
         break;
-    case 0x2B:
+    case CS_CMD_DISTANCE_OVERRIDE_SET:
         modelSlotSetDistanceOverride(csId, 1, cmd->a);
         break;
-    case 0x1B:
+    case CS_CMD_POS_FROM_MODEL_NODE:
         if (gCsModelIds[cmd->a] != -1) {
             modelSlotGetNodePos(gCsModelIds[cmd->a], 1, cmd->b, &gCsPosX, &gCsPosY, &gCsPosZ);
         }
         break;
-    case 0x1C:
+    case CS_CMD_MODEL_STATE_BYTE_ADD:
         if (gCsModelIds[cmd->a] != -1) {
             idx = hashTableLookup(gCsModelIds[cmd->a]);
             if (idx != -1) {
@@ -1746,75 +1762,75 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             return;
         }
         break;
-    case 0x2:
+    case CS_CMD_PATH_SPEED_SET:
         pathPlaybackSetSpeed(cs->pathHandle, cmd->a);
         break;
-    case 0x1F:
+    case CS_CMD_PATH_LOOP_MODE_SET:
         pathPlaybackSetLoopMode(cs->pathHandle, cmd->a);
         break;
-    case 0x20:
+    case CS_CMD_PATH_DIRECTION_SET:
         pathPlaybackSetDirection(cs->pathHandle, cmd->a);
         break;
-    case 0x21:
+    case CS_CMD_PATH_LOOP_LIMIT_SET:
         pathPlaybackSetLoopLimit(cs->pathHandle, cmd->a);
         break;
-    case 0x24:
+    case CS_CMD_PATH_ACTIVE_SET:
         pathPlaybackSetActive(cs->pathHandle, cmd->a);
         break;
-    case 0x22:
+    case CS_CMD_PATH_START:
         cs->pathHandle = pathPlaybackStart(0, cmd->a, cmd->b, gCsPosX, gCsPosY, gCsPosZ, cmd->c);
         break;
-    case 0x23:
+    case CS_CMD_PATH_FREE:
         pathPlaybackFree(cs->pathHandle);
         cs->pathHandle = -1;
         break;
-    case 0x4:
+    case CS_CMD_PATH_STEP:
         pathPlaybackAdvance(cs->pathHandle);
         pathPlaybackGetPosition(cs->pathHandle, &gCsPosX, &gCsPosY, &gCsPosZ);
         break;
-    case 0x27:
+    case CS_CMD_NODE_ANIM_MODE_SET:
         modelSlotSetNodeAnimMode(csId, cmd->a, cmd->b);
         break;
-    case 0x28:
+    case CS_CMD_NODE_FRAME_SET:
         modelSlotSetNodeFrame(csId, cmd->a, cmd->b, cmd->c);
         break;
-    case 0x42:
+    case CS_CMD_NODE_SCROLL_SPEED_SET:
         modelSlotSetNodeScrollSpeed(csId, cmd->a, cmd->b, cmd->c);
         break;
-    case 0x29:
+    case CS_CMD_CAM_SHAKE:
         playerState = gPlayerSlots->actor->customState;
         camStartShakeFromPoint(playerState->camActor, cmd->a, cmd->b, gCsPosX, gCsPosY, gCsPosZ, gCsShakeInnerRadius, gCsShakeOuterRadius);
         break;
-    case 0x44:
+    case CS_CMD_SHAKE_RADIUS_SET:
         gCsShakeInnerRadius = cmd->a;
         gCsShakeOuterRadius = cmd->b;
         break;
-    case 0x2A:
+    case CS_CMD_PUSH_BOTH_SIDES_SET:
         gModelSlots[hashTableLookup(csId)].boxBuffer.pushBothSides = cmd->a;
         break;
-    case 0x2E:
+    case CS_CMD_MAP_CHUNK_ENABLED_SET:
         mapChunkSetEnabled(cmd->a, cmd->b);
         break;
-    case 0x38:
+    case CS_CMD_MAP_PORTAL_ENABLED_SET:
         mapPortalSlotSetEnabled(cmd->a, cmd->b, cmd->c);
         break;
-    case 0x61:
+    case CS_CMD_SFX_CHANNEL_ALLOCATE:
         if (cmd->c != 0) {
             sfxAllocateChannel(cmd->a, cmd->c / 255.0);
         } else {
             sfxAllocateChannel(cmd->a, 1.0f);
         }
         break;
-    case 0x6F:
+    case CS_CMD_SFX_CHANNEL_STOP:
         sfxStopChannel(cmd->a, (u8)cmd->b);
         break;
-    case 0x70:
+    case CS_CMD_SEQ_CHANNEL_VOLUME_SET:
         seqRouteChannelVolume(cmd->a, cmd->b / 255.0);
         break;
-    case 0x71:
+    case CS_CMD_SFX_CHANNEL_TEMPO_SET:
         sfxSetChannelTempo(cmd->a, cmd->b * 0.0001220703125);
         break;
-    case 0x43:
+    case CS_CMD_RIDER_DRIFT_SET:
         if (cmd->a == 1) {
             cs->riderDriftX = cs->vars[cmd->b];
             cs->riderDriftZ = cs->vars[cmd->c];
@@ -1823,42 +1839,42 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
             cs->riderDriftZ = cmd->c / 10.0f;
         }
         break;
-    case 0x49:
+    case CS_CMD_PLAYER_EVENT:
         actorAppendEvent(0, gPlayerSlots->actor, cmd->a, cmd->b, cmd->c, gCsPosX, gCsPosY, gCsPosZ);
         break;
-    case 0x4D:
+    case CS_CMD_MODEL_SPAWN:
         modelId = modelSlotAppend(cmd->a, gCsSpawnX, gCsSpawnY, gCsSpawnZ, gCsSpawnY - gCsPrevGroundOffset, 0);
         if (cmd->b == 0) {
             csStateShareScript(modelId, csId, cmd->c);
         }
         break;
-    case 0x51:
+    case CS_CMD_GRID_MOVE_NODE:
         gridMoveNode(csId, gCsPosX, gCsPosY, gCsPosZ);
         break;
-    case 0x5E:
+    case CS_CMD_ACTOR_MESSAGE_SEND:
         csSendActorMessagePayload(cmd->a, cmd->b);
         break;
-    case 0x8A:
+    case CS_CMD_ACTOR_TYPE_MESSAGE_SEND:
         csSendMsgByActorType(cmd->a, cmd->b);
         break;
-    case 0x63:
+    case CS_CMD_WEATHER_MODE_SET:
         weatherSetMode(cmd->a, cmd->b, cmd->c);
         break;
-    case 0x64:
+    case CS_CMD_WEATHER_STOP:
         weatherStop();
         break;
-    case 0x56:
+    case CS_CMD_SPAWN_NODE_SPAWN:
         spawnNodesSendVolumeTrigger(1, cmd->a, 0, 0, 0);
         break;
-    case 0x59:
+    case CS_CMD_SPAWN_NODE_STATE_SET:
         spawnNodesSendVolumeTrigger(3, cmd->a, cmd->b, 0, 0);
         break;
-    case 0x58:
+    case CS_CMD_MAP_SLOT_RECORD_SET:
         if (mapSlotSetModelRecord(cmd->a, cmd->b, cmd->c) == 0) {
             csTimerQueueAdd(cmd->a, cmd->b, cmd->c);
         }
         break;
-    case 0x77:
+    case CS_CMD_ANIM_SCALE_MODE_SET:
         modelAnimEntrySetUnk13(csId, cmd->a, cmd->b, cmd->c / 1000.0);
         break;
     }
@@ -1931,12 +1947,12 @@ s32 csModelStateTrySetByte(s16 modelIndex, s16 val, s16 byteOffset) {
 void csSetObjectTrackParam(CsState *cs, s16 mode, s16 value) {
     cs->updateMode = mode;
     switch (mode & 0xFF) {
-    case 3:
-    case 4:
-    case 6:
+    case CS_UPDATE_NEAR_EYE:
+    case CS_UPDATE_VISIBLE_NEAR_EYE:
+    case CS_UPDATE_NEAR_PLAYER:
         cs->updateRangeSq = value * value;
         break;
-    case 5:
+    case CS_UPDATE_QUEUED:
         cs->queueKey = value;
         break;
     }
@@ -1992,7 +2008,7 @@ void csSetActorScaleFadeByType(s16 actorType, s16 mode, s16 csId) {
     s32 i;
     Actor *actor;
 
-    switch (mode) {
+    switch (mode) { // NUMERIC: mode indexes the collision-mode value 1/2/0x3C sent with callback 0x800
     case 0:
         fadeArg = 1;
         break;
@@ -2031,13 +2047,13 @@ void csStartCamPath(CsState *cs, s16 camIdx, s16 mode, s16 c) {
             flag = 0;
         }
         switch (mode) {
-        case 0:
+        case CS_CAM_LOOK_PATH_ACTOR:
             camStartPath(cs->camPathActor, camIdx, flag | 1 | gCsCamPathLockFlag);
             return;
-        case 1:
+        case CS_CAM_LOOK_PLAYER:
             camStartPath(NULL, camIdx, flag | 1 | gCsCamPathLockFlag);
             return;
-        case 2:
+        case CS_CAM_LOOK_SPAWN_NODE:
             camStartPath(spawnNodeActivate(c, 0x400), camIdx, flag | 1 | gCsCamPathLockFlag);
             break;
         }
@@ -2159,7 +2175,7 @@ void csSnapToGround(s16 mode, s16 csId) {
     f32 y;
 
     switch (mode) {
-    case 0:
+    case CS_SNAP_TO_GROUND:
         y = gCsPosY;
         if (collisionCheckGroundAtPoint(gCsPosX, gCsPosZ, &y)) {
             gCsPosY = y + gCsGroundOffset;
@@ -2182,18 +2198,18 @@ s32 csCompareVar(f32 *varsArray, s16 packedParam, s16 compareValue) {
     varIndex = (packedParam >> 8) & 0xFF;
     value = varsArray[varIndex];
     switch (mode) {
-    case 0:
+    case CS_CMP_ABS_DIFF:
         threshold = compareValue / 10.0f;
         if (((threshold < value) ? (value - threshold) : (threshold - value)) < 0.05) {
             ret = 1;
         }
         break;
-    case 1:
+    case CS_CMP_GREATER:
         if (compareValue / 10.0f < value) {
             ret = 1;
         }
         break;
-    case 2:
+    case CS_CMP_LESS:
         if (value < compareValue / 10.0f) {
             ret = 1;
         }
@@ -2211,7 +2227,7 @@ s32 csEvaluateParamCondition(s16 packedParam, s16 compareValue) {
 
     threshold = compareValue / 10.0f;
     ret = 0;
-    switch ((u8)((packedParam >> 8) % 255)) {
+    switch ((u8)((packedParam >> 8) % 255)) { // NUMERIC: axis index (packedParam >> 8) selecting gCsPrevRotX/Y/Z
     case 0:
         value = gCsPrevRotX;
         break;
@@ -2224,17 +2240,17 @@ s32 csEvaluateParamCondition(s16 packedParam, s16 compareValue) {
     }
     mode = packedParam & 0xFF;
     switch (mode) {
-    case 0:
+    case CS_CMP_ABS_DIFF:
         if (((threshold < value) ? (value - threshold) : (threshold - value)) != 0.1) {
             ret = 1;
         }
         break;
-    case 1:
+    case CS_CMP_GREATER:
         if (threshold < value) {
             ret = 1;
         }
         break;
-    case 2:
+    case CS_CMP_LESS:
         if (value < threshold) {
             ret = 1;
         }
@@ -2255,7 +2271,7 @@ void csSetRot(s16 modeAndAxis, s16 rotValue, CsState *cs, s16 csId, u8 isRelativ
     if (mode == 1) {
         v = cs->vars[rotValue];
     }
-    switch (axis) {
+    switch (axis) { // NUMERIC: axis index (modeAndAxis >> 8) selecting gCsRotX/Y/Z
     case 0:
         if (isRelative == 1) {
             gCsRotX += v;
@@ -2291,7 +2307,7 @@ void csSetPos(s16 modeAndAxis, s16 posValue, CsState *cs, s16 csId, u8 isRelativ
     if (mode == 1) {
         v = cs->vars[posValue];
     }
-    switch (axis) {
+    switch (axis) { // NUMERIC: axis index (modeAndAxis >> 8) selecting gCsPosX/Y/Z
     case 0:
         if (isRelative == 1) {
             gCsPosX += v;

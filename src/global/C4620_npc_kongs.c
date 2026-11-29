@@ -137,6 +137,34 @@ void actorStepMotionAndBounds(void) {
 
 
 
+enum ScriptCommandOpcode {
+    SCRIPT_CMD_SET_VERTICAL_SPEED = 0,
+    SCRIPT_CMD_RUN_ANIM_SCRIPT = 2,
+    SCRIPT_CMD_SET_ANIM = 3,
+    SCRIPT_CMD_RAMP_ANIM_SPEED = 4,
+    SCRIPT_CMD_WALK_TO_WAYPOINT = 5,
+    SCRIPT_CMD_PLACE_AT_ZONE_ENTRY = 6,
+    SCRIPT_CMD_SET_GROUND_VELOCITY = 7,
+    SCRIPT_CMD_TURN_YAW = 8,
+    SCRIPT_CMD_SPAWN_NODE_ACTOR = 9,
+    SCRIPT_CMD_SET_LERP_STEPS = 11,
+    SCRIPT_CMD_LERP_ZONE_XZ = 12,
+    SCRIPT_CMD_BLEND_TO_ANIM = 13,
+    SCRIPT_CMD_LERP_ZONE_XYZ = 14,
+    SCRIPT_CMD_SET_TINT = 15,
+    SCRIPT_CMD_SCALE = 16,
+    SCRIPT_CMD_FADE_OUT = 17,
+    SCRIPT_CMD_CLEAR_TINT = 18,
+    SCRIPT_CMD_TURN_PITCH = 19,
+    SCRIPT_CMD_TURN_ROLL = 20,
+    SCRIPT_CMD_START_FALL = 21,
+    SCRIPT_CMD_RESUME_WALK = 22,
+    SCRIPT_CMD_FOLLOW_PATH = 23,
+    SCRIPT_CMD_PATH_PARTICLES = 24,
+    SCRIPT_CMD_SET_PARTICLE_SPRITE = 25,
+    SCRIPT_CMD_ATTACH_TO_SPAWNED_ACTOR = 26
+};
+
 typedef struct ScriptCommand {
     /* 0x00 */ u8 pad0[2];
     /* 0x02 */ u16 opcode;
@@ -203,11 +231,11 @@ void actorScriptedCommandUpdate(void) {
         if (gActorGlobalState.volumeTriggerQueueOp[i] == 3) {
             cmd = (ScriptCommand *)gActorGlobalState.volumeTriggerQueueId[i];
             switch (cmd->opcode) {
-                case 25:
+                case SCRIPT_CMD_SET_PARTICLE_SPRITE:
                     state->particleSprite = cmd->args[0];
                     state->particleScalePct = cmd->args[1];
                     break;
-                case 24:
+                case SCRIPT_CMD_PATH_PARTICLES:
                     state->particlePath = pathPlaybackStart(gCurrentActor, state->pathId, 0, 0.0f, 0.0f, 0.0f, 0);
                     state->particleCount = cmd->args[0];
                     state->particleColor = cmd->args[1];
@@ -215,7 +243,7 @@ void actorScriptedCommandUpdate(void) {
                     pathPlaybackSetLoopLimit(state->particlePath, 1);
                     pathPlaybackSetActive(state->particlePath, 1);
                     break;
-                case 23:
+                case SCRIPT_CMD_FOLLOW_PATH:
                     state->pathId = cmd->args[0];
                     state->pathSpeed = cmd->args[1];
                     state->pathPlayback = pathPlaybackStart(gCurrentActor, state->pathId, 0, 0.0f, 0.0f, 0.0f, 0);
@@ -225,21 +253,21 @@ void actorScriptedCommandUpdate(void) {
                     gCurrentActor->state = 0xC;
                     gCurrentActor->subState = 0;
                     break;
-                case 0:
+                case SCRIPT_CMD_SET_VERTICAL_SPEED:
                     gCurrentActor->speedY = cmd->args[0];
                     break;
-                case 7:
+                case SCRIPT_CMD_SET_GROUND_VELOCITY:
                     gCurrentActor->speedXZ = cmd->args[0];
                     gCurrentActor->moveYaw = (cmd->args[1] << 12) / 360;
                     break;
-                case 2:
+                case SCRIPT_CMD_RUN_ANIM_SCRIPT:
                     gCurrentActor->sub4->model->animId = -1;
                     actorScriptStart(gCurrentActor, gScriptAnimScriptIds[cmd->args[0]]);
                     if (cmd->args[1] != 0) {
                         scriptSetActorRampTarget(gCurrentActor, cmd->args[1] / 100.0, 0.0f);
                     }
                     break;
-                case 3:
+                case SCRIPT_CMD_SET_ANIM:
                     if (gCurrentActor->sub4->animId != 0) {
                         actorScriptStart(gCurrentActor, 0);
                     }
@@ -247,7 +275,7 @@ void actorScriptedCommandUpdate(void) {
                     scriptSetActorRampTarget(gCurrentActor, 1.0f, 0.0f);
                     actorScriptedAnimSideEffects(sScriptAnimBase[cmd->args[0]] + cmd->args[1]);
                     break;
-                case 13:
+                case SCRIPT_CMD_BLEND_TO_ANIM:
                     if (gCurrentActor->sub4->animId != 0) {
                         actorScriptStart(gCurrentActor, 0);
                     }
@@ -255,10 +283,10 @@ void actorScriptedCommandUpdate(void) {
                     scriptSetActorRampTarget(gCurrentActor, 1.0f, 0.0f);
                     actorScriptedAnimSideEffects(sScriptAnimBase[cmd->args[0]] + cmd->args[1]);
                     break;
-                case 4:
+                case SCRIPT_CMD_RAMP_ANIM_SPEED:
                     scriptSetActorRampTarget(gCurrentActor, cmd->args[0] / 100.0, cmd->args[1]);
                     break;
-                case 5:
+                case SCRIPT_CMD_WALK_TO_WAYPOINT:
                     gCurrentActor->state = 2;
                     gCurrentActor->subState = 0;
                     if (gBehaviourAnimState->path != NULL) {
@@ -271,7 +299,7 @@ void actorScriptedCommandUpdate(void) {
                     gBehaviourWorkState->waypointIndex = 0;
                     actorSetTargetSpeed(gCurrentActor, cmd->args[1]);
                     break;
-                case 6:
+                case SCRIPT_CMD_PLACE_AT_ZONE_ENTRY:
                     gCurrentActor->speedXZ = 0.0f;
                     gCurrentActor->speedY = 0.0f;
                     gCurrentActor->x = gBehaviourZone->entries[cmd->args[0]].x;
@@ -280,7 +308,7 @@ void actorScriptedCommandUpdate(void) {
                     gCurrentActor->yaw = (cmd->args[1] << 12) / 360;
                     gCurrentActor->moveYaw = gCurrentActor->yaw;
                     break;
-                case 8:
+                case SCRIPT_CMD_TURN_YAW:
                     if (cmd->args[1] != 0) {
                         state->yawFrom = gCurrentActor->yaw;
                         state->yawTo = (cmd->args[0] << 12) / 360;
@@ -290,7 +318,7 @@ void actorScriptedCommandUpdate(void) {
                         gCurrentActor->yaw = (cmd->args[0] << 12) / 360;
                     }
                     break;
-                case 19:
+                case SCRIPT_CMD_TURN_PITCH:
                     if (cmd->args[1] != 0) {
                         state->pitchFrom = gCurrentActor->pitch;
                         state->pitchTo = (cmd->args[0] << 12) / 360;
@@ -300,7 +328,7 @@ void actorScriptedCommandUpdate(void) {
                         gCurrentActor->pitch = (cmd->args[0] << 12) / 360;
                     }
                     break;
-                case 20:
+                case SCRIPT_CMD_TURN_ROLL:
                     if (cmd->args[1] != 0) {
                         state->rollFrom = gCurrentActor->roll;
                         state->rollTo = (cmd->args[0] << 12) / 360;
@@ -310,12 +338,12 @@ void actorScriptedCommandUpdate(void) {
                         gCurrentActor->roll = (cmd->args[0] << 12) / 360;
                     }
                     break;
-                case 21:
+                case SCRIPT_CMD_START_FALL:
                     gCurrentActor->accelY = cmd->args[0];
                     gCurrentActor->speedY = 0.0f;
                     gCurrentActor->state = 0x1D;
                     break;
-                case 16:
+                case SCRIPT_CMD_SCALE:
                     if (cmd->args[1] != 0) {
                         state->scaleFrom = gCurrentActor->sub4->scaleY;
                         gBehaviourWorkState->scale = cmd->args[0] * 0.01;
@@ -325,20 +353,20 @@ void actorScriptedCommandUpdate(void) {
                         actorSetUniformScale(gCurrentActor, cmd->args[0] * 0.01);
                     }
                     break;
-                case 9:
+                case SCRIPT_CMD_SPAWN_NODE_ACTOR:
                     gBehaviourWorkState->targetActor = spawnNodeActivate(cmd->args[0], 0);
                     break;
-                case 11:
+                case SCRIPT_CMD_SET_LERP_STEPS:
                     state->lerpSteps = cmd->args[0];
                     break;
-                case 12:
+                case SCRIPT_CMD_LERP_ZONE_XZ:
                     state->zoneTo = cmd->args[0];
                     state->zoneFrom = cmd->args[1];
                     state->lerpTimer = state->lerpSteps;
                     gCurrentActor->state = 0xE;
                     gCurrentActor->subState = 0;
                     break;
-                case 14:
+                case SCRIPT_CMD_LERP_ZONE_XYZ:
                     state->zoneTo = cmd->args[0];
                     state->zoneFrom = cmd->args[1];
                     state->lerpTimer = state->lerpSteps;
@@ -349,26 +377,26 @@ void actorScriptedCommandUpdate(void) {
                     state->unk18 = (cmd->args[0] << 12) / 360;
                     state->unk1A = cmd->args[1];
                     break;
-                case 15:
+                case SCRIPT_CMD_SET_TINT:
                     gCurrentActor->tintR = sScriptTintColors[cmd->args[0]].r;
                     gCurrentActor->tintG = sScriptTintColors[cmd->args[0]].g;
                     gCurrentActor->tintB = sScriptTintColors[cmd->args[0]].b;
                     break;
-                case 17:
+                case SCRIPT_CMD_FADE_OUT:
                     gCurrentActor->flags &= ~0x8000;
                     gCurrentActor->state = 0x37;
                     gCurrentActor->subState = 0;
                     break;
-                case 18:
+                case SCRIPT_CMD_CLEAR_TINT:
                     gCurrentActor->flags &= ~0x800000;
                     break;
-                case 26:
+                case SCRIPT_CMD_ATTACH_TO_SPAWNED_ACTOR:
                     gBehaviourWorkState->targetActor = spawnNodeActivate(cmd->args[0], 0);
                     gCurrentActor->followNode = cmd->args[1];
                     gCurrentActor->state = 0xD;
                     gCurrentActor->subState = 0;
                     break;
-                case 22:
+                case SCRIPT_CMD_RESUME_WALK:
                     gCurrentActor->state = 2;
                     gCurrentActor->subState = 0;
                     break;
