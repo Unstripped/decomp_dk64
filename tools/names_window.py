@@ -6,8 +6,10 @@
 
 --fields: `rename.py fields` batches (`<path> <Struct> <field> <new>` lines); --globals/--funcs: `<old> <new>` lines
 (tab or space separated) for `rename.py global|func <SEG>`; --enums / --numeric: `rename.py enums|numeric` batches
-(`<target> <EnumName> <subjects> <scope> <constants> [@file:line:col]...` / `<file>:<line> <reason>`), applied after
-the symbol renames. Steps: dry-run everything (refusals printed and skipped;
+(`<target> <EnumName> <subjects> <scope> <constants> [@file:line:col]...` / `<file>:<line> <reason>`), applied
+before the field and symbol renames, numeric first (an enum inserted into a .c would move the lines a numeric batch
+names); each apply must print exactly its dry run's edits and refusals, else `NAMES_WINDOW_FAIL: <name>: apply
+differs from its dry run`. Steps: dry-run everything (refusals printed and skipped;
 `--dry-run` stops here), snapshot every src file a rename touches, apply, `tools/dk make split`, touch src, `tools/dk
 make` (must end `build/dk64.us.z64: OK`), `make expected`, `unit_check.py vanished`, one `merge_gate.sh --commit`
 staging every changed include/, symbol and data_inc file, then `quality.py carry --rev <gate>^` once per touched src
@@ -80,6 +82,34 @@ def carry_failed(cmd, r, left, gate, unit, header_carve=False):
     fail("carry" + (f" (not yet carried: {' '.join(left)})" if left else " --header-carve"))
 
 
+# numeric first: an enum inserted into a .c moves the lines a numeric batch names, a NUMERIC tag adds no line
+VALUE_BATCHES = ("numeric", "enums")
+
+
+def value_effects(out):
+    """(edit lines, REFUSE lines) of `rename.py enums|numeric` output."""
+    lines = out.splitlines()
+    return [l for l in lines if LOC.match(l)], [l for l in lines if l.startswith("REFUSE ")]
+
+
+def run_value_batches(batches, dry_run, runner=None):
+    """Run `rename.py numeric` then `enums` over BATCHES {name: batch path} (empty paths skipped). DRY_RUN None:
+    `--dry-run`, returning {name: `value_effects`}; else apply and fail unless each apply prints exactly the
+    edits and refusals of its dry run DRY_RUN[name] (a batch whose positions moved under it)."""
+    runner = runner or run
+    effects = {}
+    for name in VALUE_BATCHES:
+        if not batches.get(name):
+            continue
+        r = runner(["uv", "run", "tools/rename.py", name, batches[name], *(["--dry-run"] if dry_run is None else [])])
+        if r.returncode not in (0, 2):
+            fail(f"{name}{' dry-run' if dry_run is None else ''}", r.stdout + r.stderr)
+        effects[name] = value_effects(r.stdout)
+        if dry_run is not None and effects[name] != dry_run[name]:
+            fail(f"{name}: apply differs from its dry run", r.stdout + r.stderr)
+    return effects
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--unit", required=True)
@@ -115,7 +145,7 @@ def main(argv=None):
     syms = [("global", *x) for s in a.globals for x in pairs(s)] + [("func", *x) for s in a.funcs for x in pairs(s)]
 
     touched, refused, ok_syms = set(), [], []
-    refused_enums, refused_numeric = [], []
+    values = {"enums": enums_batch if enum_rows else None, "numeric": numeric_batch if numeric_rows else None}
     if rows:
         margs = [x for m in a.macro_arg for x in ("--macro-arg", m)]
         r = run(["uv", "run", "tools/rename.py", "fields", batch, "--dry-run", *margs])
@@ -136,14 +166,9 @@ def main(argv=None):
             continue
         touched |= {m.group(1) for l in r.stdout.splitlines() if (m := LOC.match(l))}
         ok_syms.append((kind, seg, old, new))
-    for name, path, rows_, out in (("enums", enums_batch, enum_rows, refused_enums),
-                                   ("numeric", numeric_batch, numeric_rows, refused_numeric)):
-        if rows_:
-            r = run(["uv", "run", "tools/rename.py", name, path, "--dry-run"])
-            touched |= {m.group(1) for l in r.stdout.splitlines() if (m := LOC.match(l))}
-            out += [l for l in r.stdout.splitlines() if l.startswith("REFUSE ")]
-            if r.returncode not in (0, 2):
-                fail(f"{name} dry-run", r.stdout + r.stderr)
+    dry_values = run_value_batches(values, None)
+    touched |= {LOC.match(l).group(1) for locs, _ in dry_values.values() for l in locs}
+    refused_enums, refused_numeric = (dry_values.get(n, ([], []))[1] for n in ("enums", "numeric"))
     for l in refused + refused_enums + refused_numeric:
         print(l)
     n_fields = len(rows) - sum(1 for l in refused if not l.startswith(("REFUSE global", "REFUSE func")))
@@ -157,6 +182,9 @@ def main(argv=None):
     r = run([sys.executable, "tools/merge_drafts.py", "snapshot", *srcs])
     if r.returncode:
         fail("snapshot", r.stdout + r.stderr)
+    # value batches first, numeric before enums: both apply to the text their dry runs saw (token and field
+    # renames re-scan afterwards; the reverse would move the positions these batches name)
+    run_value_batches(values, dry_values)
     if rows:
         r = run(["uv", "run", "tools/rename.py", "fields", batch, *margs])
         if r.returncode not in (0, 2):
@@ -166,11 +194,6 @@ def main(argv=None):
                  *(["--in-macros"] if old in a.in_macros else [])])
         if r.returncode:
             fail(f"{kind} {seg} {old} {new}", r.stdout + r.stderr)
-    for name, path, rows_ in (("enums", enums_batch, enum_rows), ("numeric", numeric_batch, numeric_rows)):
-        if rows_:
-            r = run(["uv", "run", "tools/rename.py", name, path])
-            if r.returncode not in (0, 2):
-                fail(name, r.stdout + r.stderr)
 
     if ok_syms:  # one prototype-header regeneration for the whole batch (rename.py --no-gen)
         r = run(["uv", "run", "tools/protos.py", "gen"])
