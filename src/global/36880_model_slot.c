@@ -2700,7 +2700,7 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
             gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
             if (gRenderSetupKind != 2 || texA != (s32)gRenderLoadedTexture) {
                 switch (obj->texSize) {
-                case 0:
+                case G_IM_SIZ_4b:
                     gDPLoadTextureBlock_4b(gfx++, texA + 0x80000000, obj->texFormat, obj->texWidth, obj->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     if (obj->texFormat == 2) {
                         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, obj->palettes[i]);
@@ -2711,7 +2711,7 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
                         usedTlut = 1;
                     }
                     break;
-                case 1:
+                case G_IM_SIZ_8b:
                     gDPLoadTextureBlock(gfx++, texA + 0x80000000, obj->texFormat, G_IM_SIZ_8b, obj->texWidth, obj->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     if (obj->texFormat == 2) {
                         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, obj->palettes[i]);
@@ -2722,10 +2722,10 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
                         usedTlut = 1;
                     }
                     break;
-                case 2:
+                case G_IM_SIZ_16b:
                     gDPLoadTextureBlock(gfx++, texA + 0x80000000, obj->texFormat, G_IM_SIZ_16b, obj->texWidth, obj->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
-                case 3:
+                case G_IM_SIZ_32b:
                     gDPLoadTextureBlock(gfx++, texA + 0x80000000, obj->texFormat, G_IM_SIZ_32b, obj->texWidth, obj->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
                 }
@@ -3412,13 +3412,13 @@ Gfx *spriteListRender(Gfx *gfx, SpriteDisplayNode *list) {
             }
             if (list->key != lastTex) {
                 switch (list->texSize) {
-                case 0:
+                case G_IM_SIZ_4b:
                     gDPLoadTextureBlock_4b(gfx++, list->key + 0x80000000, list->texFormat, list->texWidth, list->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
-                case 1:
+                case G_IM_SIZ_8b:
                     gDPLoadTextureBlock(gfx++, list->key + 0x80000000, list->texFormat, G_IM_SIZ_8b, list->texWidth, list->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
-                case 2:
+                case G_IM_SIZ_16b:
                     gDPLoadTextureBlock(gfx++, list->key + 0x80000000, list->texFormat, G_IM_SIZ_16b, list->texWidth, list->texHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
                 }

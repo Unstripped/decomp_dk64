@@ -28,21 +28,21 @@ void dlAppendTextureLoad(Gfx **glistp, TextureDescriptor *texture) {
     lrs = width; lrt = height;  // FAKE: copy locals for the tile lower-right corner (gDPLoadTextureTile lrs/lrt): after copy propagation each case counts one more width use in its second tile node (LoadTile to SetTileSize), raising width from 23/12 to 26/12 over the gCurrentTexture address (25/12) so width keeps a3 and the address t0; without them the two swap (score 52) (replaces a dead width test, Q0938) (Q0406, Q0523)
 
     switch (gCurrentTexture->type) {
-    case 1:
+    case G_IM_SIZ_8b:
         if (!(width & 7)) {
             gDPLoadTextureBlock(gfx++, gCurrentTexture->image, gCurrentTexture->format, G_IM_SIZ_8b, width, height, gCurrentTexture->pal, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         } else {
             gDPLoadTextureTile(gfx++, gCurrentTexture->image, gCurrentTexture->format, G_IM_SIZ_8b, width, height, uls, ult, lrs, lrt, gCurrentTexture->pal, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         }
         break;
-    case 2:
+    case G_IM_SIZ_16b:
         if (!(width & 3)) {
             gDPLoadTextureBlock(gfx++, gCurrentTexture->image, gCurrentTexture->format, G_IM_SIZ_16b, width, height, gCurrentTexture->pal, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         } else {
             gDPLoadTextureTile(gfx++, gCurrentTexture->image, gCurrentTexture->format, G_IM_SIZ_16b, width, height, uls, ult, lrs, lrt, gCurrentTexture->pal, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         }
         break;
-    case 3:
+    case G_IM_SIZ_32b:
         if (!(width & 1)) {
             gDPLoadTextureBlock(gfx++, gCurrentTexture->image, gCurrentTexture->format, G_IM_SIZ_32b, width, height, gCurrentTexture->pal, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         } else {

@@ -854,16 +854,16 @@ Gfx *effectGridBuildDisplayList(EffectNode *effect, Gfx *inGlist, s16 chunk) {
         if (gRenderSetupKind != 5 || gRenderLoadedTexture != effect->frames[i]) {
             gDPPipeSync(glist++);
             switch (effect->grid->size) {
-                case 0:
+                case G_IM_SIZ_4b:
                     gDPLoadTextureBlock_4b(glist++, effect->frames[i], effect->grid->format, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
-                case 1:
+                case G_IM_SIZ_8b:
                     gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_8b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
-                case 2:
+                case G_IM_SIZ_16b:
                     gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_16b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
-                case 3:
+                case G_IM_SIZ_32b:
                     gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_32b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
                     break;
             }

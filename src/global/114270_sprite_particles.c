@@ -360,13 +360,13 @@ u8 effectSpriteParticleUpdateFlutter(EffectSpriteParticle *particle) {
 
 Gfx *effectSpritePoolLoadTexture(Gfx *glist, u8 textureIndex) {
     switch (gEffectSpriteTextureSetups[gEffectSpritePoolType].texSize) {
-    case 1:
+    case G_IM_SIZ_8b:
         gDPLoadTextureBlock(glist++, gEffectSpriteTextures[textureIndex], gEffectSpriteTextureSetups[gEffectSpritePoolType].format, G_IM_SIZ_8b, gEffectSpriteTexWidth, gEffectSpriteTexHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 2:
+    case G_IM_SIZ_16b:
         gDPLoadTextureBlock(glist++, gEffectSpriteTextures[textureIndex], gEffectSpriteTextureSetups[gEffectSpritePoolType].format, G_IM_SIZ_16b, gEffectSpriteTexWidth, gEffectSpriteTexHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 3:
+    case G_IM_SIZ_32b:
         gDPLoadTextureBlock(glist++, gEffectSpriteTextures[textureIndex], gEffectSpriteTextureSetups[gEffectSpritePoolType].format, G_IM_SIZ_32b, gEffectSpriteTexWidth, gEffectSpriteTexHeight, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
     }
