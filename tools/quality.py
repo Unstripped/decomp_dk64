@@ -1846,6 +1846,90 @@ def enum_literal_pairs(old_toks, new_toks):
     return out
 
 
+def macro_int_value(d):
+    """Value of object-like macro definition D whose replacement list is one suffix-free non-negative integer
+    literal, parenthesized or not (`#define G_IM_SIZ_8b 1`), else None."""
+    params, body = macro_signature(d)
+    if params is not None:
+        return None
+    if len(body) == 3 and body[0] == "(" and body[2] == ")":
+        body = body[1:2]
+    return clint.int_spelling_value(body[0]) if len(body) == 1 else None
+
+
+def macro_literal_pairs(old_toks, new_toks, old_scope, new_scope):
+    """{id(new token): old token} for each position where OLD_TOKS has a suffix-free non-negative integer
+    literal and NEW_TOKS an object-like macro of that value (`macro_int_value`) whose definition has the
+    same text at REV (OLD_SCOPE, REV's text parsed with REV's headers) and HEAD (NEW_SCOPE); {} when the
+    lists differ in length or no position pairs."""
+    if len(old_toks) != len(new_toks):
+        return {}
+    out = {}
+    for x, y in zip(old_toks, new_toks):
+        if x.kind != TokenKind.LITERAL or y.kind != TokenKind.IDENTIFIER:
+            continue
+        v, d = clint.int_spelling_value(x.spelling), macro_def(y)
+        if v is None or d is None or macro_int_value(d) != v:
+            continue
+        defs = new_scope.direct(y.spelling)[0]
+        if defs and defs == old_scope.direct(y.spelling)[0]:
+            out[id(y)] = x
+    return out
+
+
+def enum_decl(scope, name):
+    """The ENUM_DECL cursor declaring enum constant NAME in SCOPE (`top_index`), else None."""
+    return next((c for c in scope.idx.get(name, ()) if c.kind == CursorKind.ENUM_DECL), None)
+
+
+def enum_renamed(old_scope, new_scope, old_name, new_name):
+    """(enum spelling, {old constant: new}, every name of the enum on both sides) when enum constant
+    OLD_NAME of OLD_SCOPE (REV) was renamed in place to NEW_NAME of NEW_SCOPE (HEAD): both enums in the
+    same file, the same constant values in order, each renamed name declared on its own side only, and
+    the declaration tokens equal once the renames apply; else None."""
+    oe, ne = enum_decl(old_scope, old_name), enum_decl(new_scope, new_name)
+    if oe is None or ne is None or rel(os.path.join(ROOT, oe.location.file.name)) != rel(
+            os.path.join(ROOT, ne.location.file.name)):
+        return None
+    oc, nc = ([(c.spelling, c.enum_value) for c in e.get_children() if c.kind == CursorKind.ENUM_CONSTANT_DECL]
+              for e in (oe, ne))
+    if len(oc) != len(nc) or any(ov != nv for (_, ov), (_, nv) in zip(oc, nc)):
+        return None
+    m = {o: n for (o, _), (n, _) in zip(oc, nc) if o != n}
+    if m.get(old_name) != new_name or any(new_scope.idx.get(o) for o in m) or any(
+            old_scope.idx.get(n) for n in m.values()):
+        return None
+    if [m.get(t.spelling, t.spelling) for t in decl_tokens(oe)] != [t.spelling for t in decl_tokens(ne)]:
+        return None
+    names = {n for n in (oe.spelling, ne.spelling) if re.fullmatch(r"\w+", n)} | {n for n, _ in oc + nc}
+    return oe.spelling, m, names
+
+
+def enum_constant_renames(old_toks, rev_toks, new_toks, old_scope, new_scope):
+    """({id(new token): old token}, [(old, new, value, enum spelling)], names of those enums) for each
+    position where REV_TOKS (OLD_TOKS' text parsed with REV's headers, OLD_SCOPE) names an enum constant
+    and NEW_TOKS (NEW_SCOPE) another constant of the same value (`enum_value`) of the same enum renamed in
+    place (`enum_renamed`); ({}, [], set()) when the lists differ in length or no position pairs."""
+    out, renames, names = {}, [], set()
+    if not len(old_toks) == len(rev_toks) == len(new_toks):
+        return out, renames, names
+    for x, r, y in zip(old_toks, rev_toks, new_toks):
+        if r.kind != TokenKind.IDENTIFIER or y.kind != TokenKind.IDENTIFIER or r.spelling == y.spelling \
+                or x.spelling != r.spelling:
+            continue
+        rref, yref = ((c.referenced if c is not None else None) or c for c in (r.cursor, y.cursor))
+        if rref is None or yref is None or rref.kind != CursorKind.ENUM_CONSTANT_DECL \
+                or yref.kind != CursorKind.ENUM_CONSTANT_DECL or rref.enum_value != yref.enum_value:
+            continue
+        hit = enum_renamed(old_scope, new_scope, r.spelling, y.spelling)
+        if hit is None:
+            continue
+        out[id(y)] = x
+        renames.append((r.spelling, y.spelling, yref.enum_value, hit[0]))
+        names |= hit[2]
+    return out, renames, names
+
+
 def file_tokens(tu, path):
     """Non-comment tokens of PATH's own text, in order."""
     want = os.path.realpath(os.path.join(ROOT, path))
@@ -2622,7 +2706,9 @@ def carry_renames(a, by_site, by_func):
     the body's and those declarations' types), or only by file-scope text of the .c it does not use
     or by declarations it uses moving unchanged between the .c and an include/ header
     (`scope_equivalent`), or by integer literals respelled as enum constants of the same value
-    (`enum_literal_pairs`; the enum may be new in the .c or an include/ header), with HEAD's
+    (`enum_literal_pairs`; the enum may be new in the .c or an include/ header) or as object-like macros
+    of the same value whose definition is unchanged (`macro_literal_pairs`), or by enum constants renamed
+    in place with the same value, their enum otherwise identical (`enum_constant_renames`), with HEAD's
     fingerprints and site keys.
     REV's text is analysed (parsed, fingerprinted and compiled for its warning sites) with REV's
     headers. A.func: only functions so named at REV or HEAD."""
@@ -2673,18 +2759,36 @@ def carry_renames(a, by_site, by_func):
             nbody = [t for i, t in ntoks if fn["line"] <= i <= fn["end"]]
             how, hdr_moved = "identifier renames only", False
             otop, ntop = [t for i, t in otoks if i in lo], [t for i, t in ntoks if i in ln]
-            # integer literals respelled as enum constants of the same value compare as the literals; the
-            # constants (and so their enum, new in the .c or a header) are left out of the body's reach
-            sub, enum_names, note = enum_literal_pairs(obody, nbody), set(), None
+            # integer literals respelled as enum constants or as object-like macros of the same value (the macro's
+            # definition unchanged since REV), and enum constants renamed in place keeping their value, compare
+            # as REV's tokens; the new names are left out of the body's reach, and a renamed enum (equal to
+            # REV's modulo the renames) out of the reached declarations compared and hashed
+            obt = [t for t in old["toks"] if fo["line"] <= t.location.line <= fo["end"]]
+            lit = enum_literal_pairs(obody, nbody)
+            mac = macro_literal_pairs(obody, nbody, old["scope"], nscope)
+            ren, renamed, enum_skip = enum_constant_renames(obody, obt, nbody, old["scope"], nscope)
+            sub, enum_names, note = {**lit, **mac, **ren}, set(), None
             if sub:
                 enum_names = {t.spelling for t in nbody if id(t) in sub} - {
                     t.spelling for t in nbody if id(t) not in sub and t.kind == TokenKind.IDENTIFIER}
-                note = "literals respelled as enum constants (" + ", ".join(sorted(
-                    {f"{t.spelling} = {clint.int_spelling_value(sub[id(t)].spelling)}" for t in nbody
-                     if id(t) in sub})) + ")"
+                notes = []
+                for pairs_of, what in ((lit, "enum constants"), (mac, "macros of unchanged definitions")):
+                    if pairs_of:
+                        notes.append(f"literals respelled as {what} (" + ", ".join(sorted(
+                            {f"{t.spelling} = {clint.int_spelling_value(pairs_of[id(t)].spelling)}" for t in nbody
+                             if id(t) in pairs_of})) + ")")
+                if renamed:
+                    notes.append("enum constants renamed in place (" + ", ".join(sorted(
+                        {f"{o} -> {n} = {v}" for o, n, v, _ in renamed})) + "), " + ", ".join(sorted(
+                        {e or "their enum" for *_, e in renamed})) + " otherwise identical")
+                note = "; ".join(notes)
                 nbody = [sub.get(id(t), t) for t in nbody]
                 ntop = [sub.get(id(t), t) for t in ntop]
             nfn_names = [n for n in body_names(nnames, fn) if n not in enum_names]
+
+            def unrenamed(cl):  # CL without the names of the enums renamed in place
+                return {k: v for k, v in cl.items() if k not in enum_skip} if enum_skip else cl
+
             via_rename_map = False
             # type names respelled through an alias and macros renamed take the full check below, which
             # compares the declarations they reach with REV's (automatic results carry too)
@@ -2694,8 +2798,8 @@ def carry_renames(a, by_site, by_func):
                 if not sites_match:
                     skipped.append(f"{path}: {fn['name']}: sites changed")
                     continue
-                ocl = oscope.closure(body_names(onames, fo), pastes=True)
-                ncl = nscope.closure(nfn_names, pastes=True)
+                ocl = unrenamed(oscope.closure(body_names(onames, fo), pastes=True))
+                ncl = unrenamed(nscope.closure(nfn_names, pastes=True))
                 paste = oscope.unbounded(ocl) or nscope.unbounded(ncl)
                 if paste:
                     skipped.append(f"{path}: {fn['name']}: token-pasting macro {paste}: dependencies not tracked")
@@ -2713,23 +2817,22 @@ def carry_renames(a, by_site, by_func):
                     ncl = params_renamed(ocl, ncl, fo["name"], fn["name"])
                 moved, why = scope_equivalent(
                     path, obody, obody if body_renamed else nbody, ocl, ncl, oscope, nscope,
-                    rev=(old["scope"], old["scope"].closure(rnames, pastes=True)))
+                    rev=(old["scope"], unrenamed(old["scope"].closure(rnames, pastes=True))))
                 if moved is None:
                     # renamed fields of a reached record only resolve in REV's text against REV's
                     # headers: compare that parse of the body with HEAD's (identical, or renaming
                     # names), and every declaration the body reaches (the .c's own ones too, so unused
                     # file-scope text may differ) modulo the renames
-                    obt = [t for t in old["toks"] if fo["line"] <= t.location.line <= fo["end"]]
                     if types is None:
                         types = renamed_types(old["scope"], nscope)
                     fwd = rename_map(obt, nbody, lambda n: sym_addr(seg, n, a.rev), lambda n: sym_addr(seg, n, None),
                                      types)
                     recs = None
                     if fwd is not None:
-                        ocl = old["scope"].closure(rnames, pastes=True)
+                        ocl = unrenamed(old["scope"].closure(rnames, pastes=True))
                         paste = old["scope"].unbounded(ocl)
                         recs, hmoved, hwhy = (None, None, f"token-pasting macro {paste}") if paste else header_renames(
-                            path, old["scope"], ocl, nscope, nscope.closure(nfn_names, pastes=True),
+                            path, old["scope"], ocl, nscope, unrenamed(nscope.closure(nfn_names, pastes=True)),
                             fwd, obt, nbody, lambda n: sym_addr(seg, n, a.rev), lambda n: sym_addr(seg, n, None),
                             types)
                         why = why or hwhy
@@ -2749,14 +2852,15 @@ def carry_renames(a, by_site, by_func):
                         how = "; ".join(sorted({m for m in moved.values() if m}))
                     # the reached include/ declarations apart from the moved ones unchanged since REV:
                     # automatic results carry too
-                    hdr_moved = old["scope"].fp_hdr2(rnames, fo["fp_hdr"], skip=moved) == nscope.fp_hdr2(
-                        nfn_names, fn["fp_hdr"], skip=moved)
+                    hdr_moved = old["scope"].fp_hdr2(rnames, fo["fp_hdr"], skip=set(moved) | enum_skip) == nscope.fp_hdr2(
+                        nfn_names, fn["fp_hdr"], skip=set(moved) | enum_skip)
                 if body_renamed:
                     how = f"renames; {how}"
             elif sub:
-                # the reached include/ declarations unchanged since REV apart from the new enum constants
-                hdr_moved = old["scope"].fp_hdr2(body_names(old["by_line"], fo), fo["fp_hdr"]) == nscope.fp_hdr2(
-                    nfn_names, fn["fp_hdr"])
+                # the reached include/ declarations unchanged since REV apart from the new enum constants and
+                # the enums renamed in place
+                hdr_moved = old["scope"].fp_hdr2(body_names(old["by_line"], fo), fo["fp_hdr"],
+                                                 skip=enum_skip) == nscope.fp_hdr2(nfn_names, fn["fp_hdr"], skip=enum_skip)
             if sub:
                 how = note if how == "identifier renames only" else f"{how}; {note}"
             nfp = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2"))
