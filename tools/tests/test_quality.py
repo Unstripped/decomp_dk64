@@ -1531,6 +1531,32 @@ def test_carry_header_carve_field_type_through_renamed_record(tmp_path, monkeypa
     assert "would carry 2 events" in out and "skipped" not in out
 
 
+CARVE_ENUM = "enum MapKind {\n    MAP_SPLIT = 0,\n    MAP_LEAF = 2,\n    MAP_HUB = 4\n};\n"
+
+
+@pytest.mark.parametrize("new,reason", [
+    # fa50c402: MapId gained 61 maps, every other one kept its value
+    (CARVE_ENUM.replace("    MAP_LEAF", "    MAP_ROOT = 1,\n    MAP_LEAF").replace("= 4\n", "= 4,\n    MAP_END = 7\n"),
+     None),
+    # one the body does not use revalued (beside one added), or one removed
+    (CARVE_ENUM.replace("MAP_SPLIT = 0", "MAP_SPLIT = 1").replace("    MAP_HUB", "    MAP_ROOT = 3,\n    MAP_HUB"),
+     "enum MAP_HUB changed"),
+    (CARVE_ENUM.replace(",\n    MAP_HUB = 4", ""), "enum MAP_HUB changed"),
+])
+def test_carry_header_carve_enum_superset(tmp_path, monkeypatch, capsys, new, reason):
+    _, rev_a = _carve_repo(tmp_path, monkeypatch, CARVE_H + new, ret="p->b + MAP_LEAF", old_header=CARVE_H + CARVE_ENUM)
+    capsys.readouterr()
+    q.main(["carry", "--rev", rev_a, "--unit", "u2", "--header-carve", "--dry-run"])
+    out = capsys.readouterr().out
+    if reason is not None:
+        assert f"skipped src/global/x.c: f: {reason}" in out and "would carry 0 events" in out, out
+        return
+    assert "would carry src/global/x.c: f: remove, views (enum MapKind superset, 2 constants added)" in out, out
+    assert "would carry 2 events" in out and "skipped" not in out
+    q.main(["carry", "--rev", rev_a, "--unit", "u2", "--header-carve"])
+    assert _carve_state()["f"] == {"views": "✓", "review": "✓", "remove": "✓"}
+
+
 MOVE_REC = "    int a;\n    char b;\n    short pad6;\n"
 MOVE_FN = "extern Info gInfo[];\nint f(int i) {\n    if (gInfo[i].a) {} // FAKE: steers\n    return gInfo[i].b;\n}\n"
 

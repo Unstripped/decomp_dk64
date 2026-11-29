@@ -1882,6 +1882,11 @@ def enum_decl(scope, name):
     return next((c for c in scope.idx.get(name, ()) if c.kind == CursorKind.ENUM_DECL), None)
 
 
+def enum_constants(e):
+    """[(name, value)] of the constants enum declaration E declares, in order."""
+    return [(c.spelling, c.enum_value) for c in e.get_children() if c.kind == CursorKind.ENUM_CONSTANT_DECL]
+
+
 def enum_renamed(old_scope, new_scope, old_name, new_name):
     """(enum spelling, {old constant: new}, every name of the enum on both sides) when enum constant
     OLD_NAME of OLD_SCOPE (REV) was renamed in place to NEW_NAME of NEW_SCOPE (HEAD): both enums in the
@@ -1891,8 +1896,7 @@ def enum_renamed(old_scope, new_scope, old_name, new_name):
     if oe is None or ne is None or rel(os.path.join(ROOT, oe.location.file.name)) != rel(
             os.path.join(ROOT, ne.location.file.name)):
         return None
-    oc, nc = ([(c.spelling, c.enum_value) for c in e.get_children() if c.kind == CursorKind.ENUM_CONSTANT_DECL]
-              for e in (oe, ne))
+    oc, nc = enum_constants(oe), enum_constants(ne)
     if len(oc) != len(nc) or any(ov != nv for (_, ov), (_, nv) in zip(oc, nc)):
         return None
     m = {o: n for (o, _), (n, _) in zip(oc, nc) if o != n}
@@ -1903,6 +1907,35 @@ def enum_renamed(old_scope, new_scope, old_name, new_name):
         return None
     names = {n for n in (oe.spelling, ne.spelling) if re.fullmatch(r"\w+", n)} | {n for n, _ in oc + nc}
     return oe.spelling, m, names
+
+
+def enum_superset(old_scope, new_scope, old_name, new_name):
+    """'enum <tag> superset, N constants added' when NEW_NAME is the tag or a constant (`top_index`) of an enum of
+    NEW_SCOPE (HEAD) that extends, in the same file and under the same tag, the one enum of OLD_SCOPE (REV) declaring
+    the constants they share: each constant that enum had at REV is still declared with the same value. OLD_NAME
+    must be that REV enum's tag or constant, or undeclared at REV (a constant added). Else None: a constant removed
+    or revalued, or moved in from another enum."""
+    ncur, ocur = new_scope.idx.get(new_name, []), old_scope.idx.get(old_name, [])
+    if len(ncur) != 1 or ncur[0].kind != CursorKind.ENUM_DECL or len(ocur) > 1:
+        return None
+    ne = ncur[0]
+    nc = dict(enum_constants(ne))
+
+    def key(c):
+        return rel(os.path.join(ROOT, c.location.file.name)), c.extent.start.offset
+
+    olds = {key(e): e for e in (enum_decl(old_scope, n) for n in nc) if e is not None}
+    if len(olds) != 1:
+        return None
+    (oe,) = olds.values()
+    if (ocur and key(ocur[0]) != key(oe)) or key(oe)[0] != key(ne)[0]:
+        return None
+    tags = [e.spelling if re.fullmatch(r"\w+", e.spelling) else None for e in (oe, ne)]
+    oc = enum_constants(oe)
+    if tags[0] != tags[1] or any(nc.get(n) != v for n, v in oc):
+        return None
+    added = len(nc) - len(oc)
+    return f"enum {tags[1] or 'of ' + oc[0][0]} superset, {added} constant{'' if added == 1 else 's'} added"
 
 
 def enum_constant_renames(old_toks, rev_toks, new_toks, old_scope, new_scope):
@@ -3122,9 +3155,10 @@ def carve_changes(old_scope, new_scope, old_names, new_names, body, types=None):
     accesses that field) or that only one version declares (a type introduced or dropped by such a
     carve). A typedef or record renamed with the same declaration (TYPES: `renamed_types`) is
     unchanged under its new name, as is a declaration whose text, record field types (`respell`)
-    or, for a function or variable declaration, `decl_signature` only differ by such renames
-    (RENAMES: "type <old> renamed <new>, identical", "<name> declaration respelled, same type");
-    else (names so far, reason, renames so far)."""
+    or, for a function or variable declaration, `decl_signature` only differ by such renames, and
+    an enum that only gained constants, the others keeping their values (`enum_superset`)
+    (RENAMES: "type <old> renamed <new>, identical", "<name> declaration respelled, same type",
+    "enum <tag> superset, N constants added"); else (names so far, reason, renames so far)."""
     types = types or {}
     ocl, ncl = old_scope.closure(old_names), new_scope.closure(new_names)
     olds = {types.get(k, k): k for k in ocl}
@@ -3139,6 +3173,11 @@ def carve_changes(old_scope, new_scope, old_names, new_names, body, types=None):
         if types and ocur and renamed_texts(old_scope, o, types) == nv:
             if o != name:
                 renames.append(f"type {o} renamed {name}, identical")
+            continue
+        sup = enum_superset(old_scope, new_scope, o, name)
+        if sup is not None:
+            if sup not in renames:
+                renames.append(sup)
             continue
         ot, nt = record_type(ocur), record_type(ncur)
         if (ocur and ot is None) or (ncur and nt is None):
@@ -3219,9 +3258,9 @@ def carry_carves(a, by_site, by_func):
     """(events, skipped, carried lines) re-stamping the newest automatic-method events fresh at REV
     (REV's text of the file and REV's headers) of every function whose fp_local (so its body text)
     and site keys are unchanged and whose reached include/ declarations changed only by layout-
-    keeping record carves or typedef/record renames (`carve_changes`, `renamed_types`). The other
-    methods depend on fp_local alone and stay fresh by themselves. A function is listed as skipped
-    only when it had something to carry."""
+    keeping record carves, typedef/record renames or enums gaining constants (`carve_changes`,
+    `renamed_types`, `enum_superset`). The other methods depend on fp_local alone and stay fresh by
+    themselves. A function is listed as skipped only when it had something to carry."""
     hdrs = rev_headers(a.rev)
     added = {p for p, t in hdrs.items() if t is None}
     jobs = []
