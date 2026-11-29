@@ -998,7 +998,7 @@ void throwableBarrelUpdate(void) {
         if (brightness > 130.0) {
             brightness = 200.0f;
         }
-        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, brightness, 0, 0xFF, 0xFF, 0xFF);
+        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, brightness, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
         camStartShakeFromPoint(((PlayerState *)gPrimaryPlayerActor->customState)->camActor, 5, 10, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 200.0f, 400.0f);
         break;
     }
@@ -1607,7 +1607,7 @@ void transformBarrelUpdate(void) {
         case ACTOR_CHUNKY_SIZE_BARREL:
         case ACTOR_TINY_SIZE_BARREL:
         case 0x60:
-            if (gPlayerSlots[playerState->playerIndex].sizeMode != 1) {
+            if (gPlayerSlots[playerState->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
                 hide = 1;
             }
             break;
@@ -1945,11 +1945,11 @@ void movingLaunchBarrelUpdate(void) {
 
 
 void tagBarrelUpdateInteractable(void) {
-    if (gPlayerSlots->sizeMode != 1 || (gActivePlayerState->stateFlags2 & 0x40) || gPlayerCharacterId[0] >= 5) {
+    if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL || (gActivePlayerState->stateFlags2 & 0x40) || gPlayerCharacterId[0] >= 5) {
         gCurrentActor->interactionType = 4;
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0x7F;
-    } else if (gPlayerSlots->sizeMode == 1 && !(gActivePlayerState->stateFlags & 0x40) && gPlayerCharacterId[0] < 5) {
+    } else if (gPlayerSlots->sizeMode == PLAYER_SIZE_NORMAL && !(gActivePlayerState->stateFlags & 0x40) && gPlayerCharacterId[0] < 5) {
         gCurrentActor->flags |= 0x8000;
         gCurrentActor->interactionType = 1;
     }
@@ -3055,7 +3055,7 @@ void tagBarrelUpdateSelection(TagBarrelData *data) {
                     player->yaw = data->playerYaw;
                     camRestoreYaw(playerState->camActor);
                     camResetPlayer(player, 0);
-                    screenWipeStart(3);
+                    screenWipeStart(SCREEN_WIPE_SPLIT);
                     healthRefill(0);
                     gPlayerSlots->healthHudFlags |= 0x11;
                     return;

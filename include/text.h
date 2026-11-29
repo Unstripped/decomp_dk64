@@ -3,6 +3,24 @@
 
 #include "common.h"
 
+enum TextFontId {
+    TEXT_FONT_LABEL = 1,
+    TEXT_FONT_DIGITS = 3,
+    TEXT_FONT_DIALOGUE = 6
+};
+
+enum TextAnimMode {
+    TEXT_ANIM_ARC = 1,
+    TEXT_ANIM_WAVE = 2,
+    TEXT_ANIM_SCATTER_PULSE = 3,
+    TEXT_ANIM_CENTERED = 4,
+    TEXT_ANIM_SHIMMER = 5,
+    TEXT_ANIM_SWING = 6,
+    TEXT_ANIM_HUD_LABEL = 8,
+    TEXT_ANIM_WORLD = 9,
+    TEXT_ANIM_WORLD_DEPTH = 10
+};
+
 // Per-font metrics table entry (gTextFonts[font]); 6 bytes.
 typedef struct TextFontInfo {
     /* 0x0 */ u8 firstSheet;

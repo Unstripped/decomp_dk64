@@ -216,7 +216,7 @@ void bossKRoolLankyStep(void) {
                 break;
             case 1:
                 if (currentActorTestClearFlag() != 0) {
-                    screenSetTransitionFadeType(0);
+                    screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                     mapRequestTransition(0xCE, 0);
                     gCurrentActor->subState++;
                 }

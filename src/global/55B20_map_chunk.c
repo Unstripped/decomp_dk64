@@ -560,7 +560,7 @@ void mapChunkUpdateEntryNode(RenderEntry *entry) {
 
     entry->chunkIndex = mapChunkFindByPosition(entry->x, entry->y, entry->z, entry->chunkIndex);
     layer = renderEntryIsTranslucent(entry->type, entry->object);
-    if (entry->type == 0) {
+    if (entry->type == RENDER_OBJ_ACTOR) {
         ((Actor *)entry->object)->chunkIndex = entry->chunkIndex;
     }
     switch (layer) {
@@ -723,7 +723,7 @@ u8 mapChunkCheckActorCollision(Actor *actor, f32 x, f32 z, f32 y, f32 *outFloorY
                 }
                 if (node != NULL) {
                     do {
-                        if (node->type == 1) {
+                        if (node->type == RENDER_OBJ_MODEL) {
                             result |= collisionTestDynamicActorFloor(actor, node->modelId, x, z, y, outFloorY);
                         }
                         node = node->next;

@@ -580,7 +580,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
     f32 dist;
 
     gDPPipeSync(dl++);
-    if ((gScreenFadeRate != 0.0f) && (gTransitionFadeType == 3)) {
+    if ((gScreenFadeRate != 0.0f) && (gTransitionFadeType == SCREEN_FADE_SHRINK_TO_CENTER)) {
         dl = gfxClearScreenSetViewportScissor(dl);
     }
     switch (gCurrentMap) {

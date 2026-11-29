@@ -430,21 +430,21 @@ void raceVehicleBehaviorUpdate(void) {
         racePlayEngineSfx();
     }
     if (gActorGlobalState.bossFightPhase == 5 && pathState->stunTimer == 0) {
-        if (participant->raceStatus == 2) {
+        if (participant->raceStatus == RACE_STATUS_RACING) {
             behaviourAddSlotQueueValueB(3);
         }
         pathState->stunTimer = 0x1E;
     }
     if (participant->statusStep == 0) {
-        if (participant->raceStatus == 1) {
+        if (participant->raceStatus == RACE_STATUS_COUNTDOWN) {
             slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             participant->statusStep++;
-        } else if (participant->raceStatus == 5) {
+        } else if (participant->raceStatus == RACE_STATUS_POST_RACE) {
             slotQueueCancel(SLOT_MINIGAME_COINS, 0);
             participant->statusStep++;
         }
     }
-    if (participant->raceStatus == 1) {
+    if (participant->raceStatus == RACE_STATUS_COUNTDOWN) {
         manager = participant->actor;
         managerData = manager->customState;
         if (managerData->phaseTimer == 8 || managerData->phaseTimer == 0x13) {
@@ -474,7 +474,7 @@ void raceVehicleBehaviorUpdate(void) {
         racePathFollowStep(pathState, participant, 1);
         gCurrentActor->y += 20.0f * mathSinF(shakeAngle * 0.5f);
         raceUpdateEngineSoundPitch(gCurrentActor->speedXZ);
-    } else if (participant->raceStatus == 5) {
+    } else if (participant->raceStatus == RACE_STATUS_POST_RACE) {
         gCurrentActor->flags &= ~4;
         gCurrentActor->speedXZ = 0.0f;
         for (i = 0; i < 2; i++) {
@@ -487,7 +487,7 @@ void raceVehicleBehaviorUpdate(void) {
         raceSpawnProjectile(participant);
     }
     if (participant->raceStatus < 5) {
-        if (participant->raceStatus == 2) {
+        if (participant->raceStatus == RACE_STATUS_RACING) {
             nodeYOffset = 10.0;
         } else {
             nodeYOffset = -200.0f;

@@ -96,7 +96,7 @@ void actorUpdateNearestSpotlight(void) {
             break;
     }
     light->brightness = mathSinF(gFrameCounter * 130) * 35.0 + 220.0;
-    lightAdd(lightPos[0], lightPos[1], lightPos[2], lightTarget[0], lightTarget[1], lightTarget[2], 0.0f, 1, light->brightness, light->brightness, light->brightness);
+    lightAdd(lightPos[0], lightPos[1], lightPos[2], lightTarget[0], lightTarget[1], lightTarget[2], 0.0f, LIGHT_SPOT, light->brightness, light->brightness, light->brightness);
 }
 
 void spotlightFollowerStep(s16 yOffset, s16 stopDist, u16 flags) {

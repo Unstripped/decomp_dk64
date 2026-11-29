@@ -263,7 +263,7 @@ void hudPauseMenuUpdate(void) {
         hudPauseMenuRefreshTotals();
         hudPauseMenuBuildPage(hud, 0);
         gGlobalPauseFlags &= 0xFFFEFFCF;
-        screenWipeStart(7);
+        screenWipeStart(SCREEN_WIPE_BLUR);
     }
     if (hud->fade == 0.0f && sPauseExitRequested == 0) {
         moved = hud->worldIndex[hud->buffer] != hud->worldIndex[1 - hud->buffer];
@@ -629,7 +629,7 @@ Gfx *hudPauseMenuRender(Gfx *dl, Actor *actor) {
                 off = (s16)((u32)off + (it->entries + j)->offsetX * 4); // FAKE: no-op (u32)off orders addu t8,s0,t7 at 0x1364; the (s16) store gives its move s0,t8 (Q0374)
                 y += (it->entries + j)->offsetY * 4;
                 y += hud->slideY[i] * 4;
-                dl = textDrawStringVtx(dl, 1, off, y, (it->entries + j)->text, 1);
+                dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, off, y, (it->entries + j)->text, 1);
             }
         }
     }
@@ -851,8 +851,8 @@ Gfx *hudDrawCountPair(s16 x, s16 y, s16 n1, s16 n2, Gfx *dl, s8 flag, f32 scale)
     gSPMatrix(dl++, mtx, G_MTX_PUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     _sprintf(buf1, "%d", n1);
     _sprintf(buf2, "%d", n2);
-    dl = textDrawStringVtx(dl, 1, 0, -0x28, buf1, 0x80);
-    dl = textDrawStringVtx(dl, 1, w, 0x28, buf2, 0);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0, -0x28, buf1, 0x80);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, w, 0x28, buf2, 0);
     gSPPopMatrix(dl++, G_MTX_MODELVIEW);
     gDPPipeSync(dl++);
     return renderRotatedSprite(dl, 0x9F, 0, 2, 0x20, 0x20, x + (w - 0x10) * scale, y + 45.0f * scale, scale * 3.125, scale * 3.125, 0, 0.0f);
@@ -1237,16 +1237,16 @@ void hudPauseMenuAddCounter(HudEntry *hud, s16 x, s16 y, s16 dx, s16 dy, s32 val
         break;
     case PAUSE_COUNTER_CENTERED:
         _sprintf(buf, "%d", value);
-        dx -= textGetStringWidth(1, buf) >> 1;
+        dx -= textGetStringWidth(TEXT_FONT_LABEL, buf) >> 1;
         break;
     default:
         _sprintf(buf, "%d", value);
         break;
     }
     if (rightAlign != 0) {
-        dx -= textGetStringWidth(1, buf);
+        dx -= textGetStringWidth(TEXT_FONT_LABEL, buf);
     }
-    sPauseCounterTextWidth = textGetStringWidth(1, buf);
+    sPauseCounterTextWidth = textGetStringWidth(TEXT_FONT_LABEL, buf);
     idx = sPauseTextCounts[hud->buffer];
     list = sPauseTextLists[hud->buffer]->entries;
     fx = 640.0f - (f32)(x * 4);
@@ -1284,7 +1284,7 @@ Gfx *hudDrawItemLabel(Gfx *dl, HudEntry *entry, s32 itemIndex) {
     gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
     y2 = y + 0x40;
     dl = hudDrawScaledText(hudDrawScaledText(dl, 0x280, y2, 0.7f, label), 0x280, y2 + 0x38, 0.5f, sPauseMenuStrings[kong + 9]);
-    sPauseLevelLabelHalfWidth = (f32)textGetStringWidth(1, label) * 1.4;
+    sPauseLevelLabelHalfWidth = (f32)textGetStringWidth(TEXT_FONT_LABEL, label) * 1.4;
     return dl;
 }
 
@@ -1300,7 +1300,7 @@ Gfx *hudDrawScaledText(Gfx *dl, s16 x, s16 y, f32 scale, void *text) {
     guMtxCatF(m1, m2, m1);
     guMtxF2L(m1, mtx);
     gSPMatrix(dl++, mtx, G_MTX_PUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    dl = textDrawStringVtx(dl, 1, 0, 0, text, 0x80);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0, 0, text, 0x80);
     gSPPopMatrix(dl++, G_MTX_MODELVIEW);
     return dl;
 }
@@ -1617,11 +1617,11 @@ Gfx *hudDrawTextScreen(Gfx *dl, Actor *actor) {
     dl = hudSetupTextState(gfxFillScreenColor(dl, 0, 0, 0, val));
     gDPSetCombineLERP(dl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
     gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, actor->alpha);
-    dl = textDrawStringVtx(dl, 1, 0x168, 0x104, sPauseMenuStrings[0], 1);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x168, 0x104, sPauseMenuStrings[0], 1);
     _sprintf(buf, "q %s", sPauseMenuStrings[1]);
-    dl = textDrawStringVtx(dl, 1, 0x208, 0x190, buf, 1);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x208, 0x190, buf, 1);
     _sprintf(buf, "b %s", sPauseMenuStrings[2]);
-    return textDrawStringVtx(dl, 1, 0x208, 0x21C, buf, 1);
+    return textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x208, 0x21C, buf, 1);
 }
 
 void hudSpawnTextScreen(u8 textId) {
@@ -1721,7 +1721,7 @@ void hudTwoOptionMenuUpdate(void) {
             i++;
         } while (i != 4);
         gGlobalPauseFlags &= ~0x10030;
-        screenWipeStart(7);
+        screenWipeStart(SCREEN_WIPE_BLUR);
         sPauseStickHeld = 0;
         gCurrentActor->optionCursor = 0;
     }

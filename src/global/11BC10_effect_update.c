@@ -19,6 +19,13 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum LightPulseMode {
+    LIGHT_PULSE_WHITE = 0,
+    LIGHT_PULSE_ORANGE = 1,
+    LIGHT_PULSE_ORANGE_WIDE = 2,
+    LIGHT_PULSE_WHITE_WIDE = 3
+};
+
 
 extern u8 gGfxBufferIndex;
 extern s32 gCurrentMap;
@@ -121,7 +128,7 @@ void effectPuffRiseUpdate(EffectNode *effect, u8 *isDone) {
     state->radius += state->radiusStep;
     if (effect->speed != 0) {
         lightSetFlags(1);
-        lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 40.0f, 0, 0xFF,
+        lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 40.0f, LIGHT_POINT, 0xFF,
                  0xFF, (randomNonNegative() >> 15) % 0xFF);
     }
 }
@@ -1092,7 +1099,7 @@ void effectTimedLightIntensityFade(EffectNode *effect, u8 *isDone) {
     if ((gActivePlayerState->actor == effect->target) && (effect == gMinecartWheelEffect)) {
         lightSetFlags(1);
         lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f,
-                 ratio * 50.0, 0, 0xFF,
+                 ratio * 50.0, LIGHT_POINT, 0xFF,
                  (-80.0f * ratio) + 255.0f,
                  (-205.0f * ratio) + 255.0f);
     }
@@ -1111,7 +1118,7 @@ void timedLightOrbitUpdate(EffectNode *effect, u8 *isDone) {
         if (effect == gRaceSparkEffects[i]) {
             lightSetFlags(1);
             lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f,
-                     ratio * 50.0, 0, 0xFF,
+                     ratio * 50.0, LIGHT_POINT, 0xFF,
                      (-80.0f * ratio) + 255.0f,
                      (-205.0f * ratio) + 255.0f);
             return;
@@ -1138,7 +1145,7 @@ void effectLightPulseOscillate(EffectNode *effect, u8 *isDone) {
         radius = params & 0xFFFF;
     }
     lightSetFlags(1);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, 0, 0xFF, (-80.0f * ratio) + 255.0f, (-205.0f * ratio) + 255.0f);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, LIGHT_POINT, 0xFF, (-80.0f * ratio) + 255.0f, (-205.0f * ratio) + 255.0f);
 }
 
 void effectLightFlickerDecay(EffectNode *effect, u8 *isDone) {
@@ -1159,7 +1166,7 @@ void effectLightFlickerDecay(EffectNode *effect, u8 *isDone) {
         radius = params & 0xFFFF;
     }
     lightSetFlags(1);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
 }
 
 typedef struct RadialSprayMotion {
@@ -1388,7 +1395,7 @@ void effectFadeRatioStepUpdate(EffectNode *effect, u8 *isDone) {
         ratio = 1.0f;
     }
     intensity = (u32)((-155.0f * ratio) + 255.0f);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 50.0f, 0, intensity, intensity, intensity);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 50.0f, LIGHT_POINT, intensity, intensity, intensity);
 }
 
 void effectPuffExpandFadeUpdate(EffectNode *effect, u8 *isDone) {
@@ -1578,13 +1585,13 @@ void timedLightPulse(EffectNode *effect, u8 *isDone) {
             elapsed = timer * 2 + effect->frameTimer;
             ratio = (total - elapsed) / total;
             frac = 1.0 - ratio;
-            lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f * frac, 0, 0xFF, color[1], color[2]);
+            lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f * frac, LIGHT_POINT, 0xFF, color[1], color[2]);
             return;
         case 1:
             total = effect->grid->frameCount * 2;
             elapsed = effect->frame * 2 + effect->frameTimer;
             frac = (total - elapsed) / total;
-            lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f * frac, 0, 0xFF, color[1], color[2]);
+            lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f * frac, LIGHT_POINT, 0xFF, color[1], color[2]);
             return;
     }
 }
@@ -1625,7 +1632,7 @@ void effectFallingSparkUpdate(EffectNode *effect, u8 *isDone) {
         effectSetStartFrame(7);
         effectCreateAtPosition(&gEffectSpriteBurstOrange, 0.667f, effect->x, groundY + 10.0f, effect->z);
     }
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f, 0, color[0], color[1], color[2]);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f, LIGHT_POINT, color[0], color[1], color[2]);
 }
 
 
@@ -1647,7 +1654,7 @@ void effectLightPulseTealUpdate(EffectNode *effect, u8 *isDone) {
         radius = (s32)(params & 0xFFFF);
     }
     lightSetFlags(1);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, 0, 0,
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, radius, LIGHT_POINT, 0,
              (-80.0f * ratio) + 255.0f, 0xFF);
 }
 
@@ -1767,7 +1774,7 @@ void effectWispWanderUpdate(EffectNode *effect, u8 *isDone) {
         state->homeZ = home[2];
     }
     lightSetFlags(1);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 150.0f, 0, 0x96, 0x96, 0xFF);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 150.0f, LIGHT_POINT, 0x96, 0x96, 0xFF);
     if (!(gFrameCounter & 3)) {
         effectSetDepth(1);
         effectSetCallback(effectShrinkFadeMatrixUpdate);
@@ -1815,7 +1822,7 @@ void effectWispHomeUpdate(EffectNode *effect, u8 *isDone) {
     effect->z += state->speed * mathCosF(state->angle);
     effect->y = mathSinF((state->speed + 0x32) * gFrameCounter) * 40.0 + (state->y + 0x28);
     lightSetFlags(1);
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 150.0f, 0, 0x96, 0x96, 0xFF);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 150.0f, LIGHT_POINT, 0x96, 0x96, 0xFF);
     if (!(gFrameCounter & 3)) {
         effectSetDepth(1);
         effectSetCallback(effectShrinkFadeMatrixUpdate);
@@ -1953,7 +1960,7 @@ void effectShockwaveRingUpdate(EffectNode *effect, u8 *isDone) {
     player = gPrimaryPlayerActor;
     if ((player->y <= effect->y) && (effect->y < player->y + player->eyeHeight)) {
         if ((((player->x - effect->x) * (player->x - effect->x)) + ((player->z - effect->z) * (player->z - effect->z))) < radius * radius) {
-            playerStateQueueCallback(0x2E, 0, 0);
+            playerStateQueueCallback(PLAYER_CALLBACK_DAMAGE, 0, 0);
         }
     }
     guScaleF(mtx, effect->scaleX, effect->scaleY, 0.0f);
@@ -2278,28 +2285,28 @@ void effectLightGrowShrinkUpdate(EffectNode *effect, u8 *isDone) {
     lightSetTargetId(state->chunk);
     mode = effect->speed;
     switch (mode) {
-    case 0:
+    case LIGHT_PULSE_WHITE:
         red = 1.0f;
         green = 1.0f;
         blue = 1.0f;
         lightSetFlags(2);
         lightSetRadius(1000);
         break;
-    case 1:
+    case LIGHT_PULSE_ORANGE:
         red = 1.0f;
         green = 0.5f;
         blue = 0.3f;
         lightSetFlags(3);
         lightSetRadius(1000);
         break;
-    case 2:
+    case LIGHT_PULSE_ORANGE_WIDE:
         red = 1.0f;
         green = 0.5f;
         blue = 0.3f;
         lightSetFlags(2);
         lightSetRadius(2000);
         break;
-    case 3:
+    case LIGHT_PULSE_WHITE_WIDE:
         red = 1.0f;
         green = 1.0f;
         blue = 1.0f;
@@ -2308,7 +2315,7 @@ void effectLightGrowShrinkUpdate(EffectNode *effect, u8 *isDone) {
         break;
     }
     brightness = 255.0f * intensity;
-    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, state->size, 0, brightness * red, brightness * green, brightness * blue);
+    lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, state->size, LIGHT_POINT, brightness * red, brightness * green, brightness * blue);
 }
 
 typedef struct {

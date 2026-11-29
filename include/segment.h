@@ -3,6 +3,19 @@
 
 #include "common.h"
 
+enum OverlayId {
+    OVERLAY_NONE = 1,
+    OVERLAY_MENU = 2,
+    OVERLAY_MULTIPLAYER = 3,
+    OVERLAY_MINECART = 4,
+    OVERLAY_RACE = 5,
+    OVERLAY_CRITTER = 6,
+    OVERLAY_BOSS = 7,
+    OVERLAY_BONUS = 8,
+    OVERLAY_ARCADE = 9,
+    OVERLAY_JETPAC = 10
+};
+
 // ROM/VRAM/BSS bounds of one code segment: boot main() fills the table, loadOverlay
 // and the boot DMA helpers read it.
 typedef struct SegmentTableEntry {

@@ -24,6 +24,28 @@
 #include "proto/minecart/0_player_cart.h"
 #include "proto/minecart/25F0_followers_obstacles.h"
 
+enum MinecartObstacleState {
+    MINECART_OBSTACLE_WAIT_TRIGGER = 0,
+    MINECART_OBSTACLE_RIDING = 1,
+    MINECART_OBSTACLE_ROUTE_END = 2
+};
+
+enum MinecartFollowerState {
+    MINECART_FOLLOWER_RISE_OUT = 0,
+    MINECART_FOLLOWER_TRAIL = 1,
+    MINECART_FOLLOWER_LUNGE_PLAIN = 2,
+    MINECART_FOLLOWER_LUNGE_MIRRORED = 3,
+    MINECART_FOLLOWER_SWOOP_PLAIN = 4,
+    MINECART_FOLLOWER_SWOOP_MIRRORED = 5,
+    MINECART_FOLLOWER_SPAWNING = 6
+};
+
+enum MinecartFollowerPhase {
+    FOLLOWER_PHASE_BEGIN = 0,
+    FOLLOWER_PHASE_ACTIVE = 1,
+    FOLLOWER_PHASE_OVER = 255
+};
+
 struct MinecartElem;
 
 // Track cursor of a minecart (the player's cart is the player actor's customState, an obstacle's
@@ -84,28 +106,28 @@ void minecartFollowerBehaviour(void) {
         gSpawnedActor->yawSpeed = 1;
         gSpawnedActor->sideAngle = 0x2BC;
         sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x301, 0xFF, 0x7F, 0, 0, 0.0f, 0);
-        gCurrentActor->state = 1;
+        gCurrentActor->state = MINECART_FOLLOWER_TRAIL;
         gCurrentActor->roll = 0x12C;
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0x96;
     }
     if (volumeTriggerApplyActorState()) {
         if (gActivePlayerState->actor->state == 5) {
-            if (gCurrentActor->state == 6) {
-                gCurrentActor->state = 5;
-            } else if (gCurrentActor->state == 5) {
-                gCurrentActor->state = 6;
+            if (gCurrentActor->state == MINECART_FOLLOWER_SPAWNING) {
+                gCurrentActor->state = MINECART_FOLLOWER_SWOOP_MIRRORED;
+            } else if (gCurrentActor->state == MINECART_FOLLOWER_SWOOP_MIRRORED) {
+                gCurrentActor->state = MINECART_FOLLOWER_SPAWNING;
             }
         }
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case MINECART_FOLLOWER_RISE_OUT:
         gCurrentActor->y += 5.0f;
         if (gCurrentActor->subState++ >= 0x10) {
-            gCurrentActor->state = 0x3B;
+            gCurrentActor->state = ENEMY_DESPAWN;
         }
         break;
-    case 6:
+    case MINECART_FOLLOWER_SPAWNING:
         followDist = 0xFA;
         if ((gFrameCounter % gBehaviourExtraState->followerSpawnInterval) == 0) {
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x182, 0xFF, 0x7F, 0, 0, 0.3f, 0);
@@ -115,16 +137,16 @@ void minecartFollowerBehaviour(void) {
             gCurrentActor->followerCount++;
         }
         /* fallthrough */
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-        if (gCurrentActor->subState == 0xFF) {
+    case MINECART_FOLLOWER_LUNGE_PLAIN:
+    case MINECART_FOLLOWER_LUNGE_MIRRORED:
+    case MINECART_FOLLOWER_SWOOP_PLAIN:
+    case MINECART_FOLLOWER_SWOOP_MIRRORED:
+        if (gCurrentActor->subState == FOLLOWER_PHASE_OVER) {
             actorScriptStart(gCurrentActor, 0x311);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = MINECART_FOLLOWER_TRAIL;
         }
         /* fallthrough */
-    case 1:
+    case MINECART_FOLLOWER_TRAIL:
         gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, (gPrimaryPlayerActor->yaw + 0x800) & 0xFFF, 8.0f);
         gCurrentActor->x = (mathSinF(gPrimaryPlayerActor->yaw) * followDist + gPrimaryPlayerActor->x - gCurrentActor->x) * 0.3 + gCurrentActor->x;
         gCurrentActor->z = (mathCosF(gPrimaryPlayerActor->yaw) * followDist + gPrimaryPlayerActor->z - gCurrentActor->z) * 0.3 + gCurrentActor->z;
@@ -190,21 +212,21 @@ void minecartFollowerChildBehaviour(void) {
     gCurrentActor->z = (mathCosF(parent->yaw + angleOffset) * 47.0f + parent->z - gCurrentActor->z) * 0.3 + gCurrentActor->z;
     gCurrentActor->y += (parent->y - 10.0f - gCurrentActor->y) * 0.3;
     switch (parent->state) {
-    case 2:
-    case 3:
-        if ((gCurrentActor->yawSpeed == 1 && parent->state == 2) || (gCurrentActor->yawSpeed == -1 && parent->state == 3)) {
+    case MINECART_FOLLOWER_LUNGE_PLAIN:
+    case MINECART_FOLLOWER_LUNGE_MIRRORED:
+        if ((gCurrentActor->yawSpeed == 1 && parent->state == MINECART_FOLLOWER_LUNGE_PLAIN) || (gCurrentActor->yawSpeed == -1 && parent->state == MINECART_FOLLOWER_LUNGE_MIRRORED)) {
             playerCart = gActivePlayerState->actor->customState;
             minecartSpawnRandomParticle();
             switch (parent->subState) {
-            case 0:
+            case FOLLOWER_PHASE_BEGIN:
                 if (playerCart->jumpHeight == 0) {
                     gCurrentActor->subState = 0;
                     actorScriptStart(gCurrentActor, 0x312);
-                    parent->subState = 1;
+                    parent->subState = FOLLOWER_PHASE_ACTIVE;
                     minecartSetTargetAheadOfPlayer(targetState, 2.2f);
                 }
                 break;
-            case 1:
+            case FOLLOWER_PHASE_ACTIVE:
                 frameProgress = gCurrentActor->sub4->model->frame / 17.0;
                 clampedProgress = MIN(1.0, frameProgress);
                 blend = mathCosF(clampedProgress * 2048.0f + 2048.0f) * 0.5 + 0.5;
@@ -217,23 +239,23 @@ void minecartFollowerChildBehaviour(void) {
                     gCurrentActor->interactionType = 0;
                 }
                 if (gCurrentActor->subState != 0) {
-                    parent->subState = 0xFF;
+                    parent->subState = FOLLOWER_PHASE_OVER;
                 }
                 break;
             }
         }
         break;
-    case 4:
-    case 5:
-        if ((gCurrentActor->yawSpeed == 1 && parent->state == 4) || (gCurrentActor->yawSpeed == -1 && parent->state == 5)) {
+    case MINECART_FOLLOWER_SWOOP_PLAIN:
+    case MINECART_FOLLOWER_SWOOP_MIRRORED:
+        if ((gCurrentActor->yawSpeed == 1 && parent->state == MINECART_FOLLOWER_SWOOP_PLAIN) || (gCurrentActor->yawSpeed == -1 && parent->state == MINECART_FOLLOWER_SWOOP_MIRRORED)) {
             minecartSpawnRandomParticle();
             switch (parent->subState) {
-            case 0:
+            case FOLLOWER_PHASE_BEGIN:
                 targetState->timer = 0x46;
-                parent->subState = 1;
+                parent->subState = FOLLOWER_PHASE_ACTIVE;
                 gCurrentActor->interactionType = 1;
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x301, 0xFF, 0x7F, 0, 0, 0.0f, 0);
-            case 1:
+            case FOLLOWER_PHASE_ACTIVE:
                 minecartSetTargetAheadOfPlayer(targetState, 0.3f);
                 timer = targetState->timer;
                 targetState->timer = timer - 1;
@@ -249,7 +271,7 @@ void minecartFollowerChildBehaviour(void) {
                         gCurrentActor->interactionType = 0;
                     }
                 } else {
-                    parent->subState = 0xFF;
+                    parent->subState = FOLLOWER_PHASE_OVER;
                 }
                 break;
             }
@@ -260,10 +282,10 @@ void minecartFollowerChildBehaviour(void) {
             }
         }
         break;
-    case 6:
-        if (parent->subState == 0) {
+    case MINECART_FOLLOWER_SPAWNING:
+        if (parent->subState == FOLLOWER_PHASE_BEGIN) {
             targetState->timer = gBehaviourExtraState->followerPhaseFrames;
-            parent->subState = 1;
+            parent->subState = FOLLOWER_PHASE_ACTIVE;
         }
         if (gCurrentActor->yawSpeed == 1) {
             gCurrentActor->pitch = mathAngleEaseToward(gCurrentActor->pitch, 0xC00, 16.0f);
@@ -274,7 +296,7 @@ void minecartFollowerChildBehaviour(void) {
         if (timer != 0) {
             targetState->timer = timer - 1;
         } else {
-            parent->subState = 0xFF;
+            parent->subState = FOLLOWER_PHASE_OVER;
         }
         if (gCurrentActor->subState == 0 && parent->followerCount == 4) {
             gActivePlayerState->stateFlags |= 0x10000000;
@@ -283,19 +305,19 @@ void minecartFollowerChildBehaviour(void) {
         }
         gCurrentActor->sideAngle = mathAngleEaseToward(gCurrentActor->sideAngle, 0x64, 10.0f);
         break;
-    case 0x3B:
+    case ENEMY_DESPAWN:
         actorDespawn(gCurrentActor);
         break;
-    case 1:
+    case MINECART_FOLLOWER_TRAIL:
         break;
     }
-    if (parent->state == 6) {
+    if (parent->state == MINECART_FOLLOWER_SPAWNING) {
         if (gCurrentActor->camEyeYawDeg != 0) {
             gCurrentActor->camEyeYawDeg -= 0xC;
             camSetTarget(gActivePlayerState->camActor, gActivePlayerState->actor, CAM_MODE_TARGET, (gCurrentActor->camEyeYawDeg << 12) / 360, 0x64, 0, 5, 0x23, 0x14, 0, 0.2f);
         }
     }
-    if (parent->state != 6) {
+    if (parent->state != MINECART_FOLLOWER_SPAWNING) {
         if (gCurrentActor->pitch != 0) {
             gCurrentActor->pitch = mathAngleEaseToward(gCurrentActor->pitch, 0, 8.0f);
             gCurrentActor->sideAngle = mathAngleEaseToward(gCurrentActor->sideAngle, 0x2BC, 10.0f);
@@ -324,7 +346,7 @@ void minecartUpdateFollower(void) {
         if (gCurrentActor->parentActor->followerCount == 1) {
             gCurrentActor->trackIndex = *playerCart->routeCursor & ~0xC0;
         } else {
-            switch (*playerCart->routeCursor & ~0xC0) {
+            switch (*playerCart->routeCursor & ~0xC0) { // NUMERIC: player cart's track index (route byte without lane bits 0x80/0x40)
             case 1:
             case 2:
                 gCurrentActor->trackIndex = (gCurrentActor->parentActor->followerCount ^ 1) + 1;
@@ -385,7 +407,7 @@ void minecartUpdateFollower(void) {
     dist = delta * delta + dist;
     delta = gCurrentActor->z - gPlayerSlots->camZ;
     dist = delta * delta + dist;
-    switch (gCurrentActor->flybySfxStage) {
+    switch (gCurrentActor->flybySfxStage) { // NUMERIC: flyby sound pass stage, advanced by ++: even stages wait for the camera within 80 and play 0x128, odd ones wait for it beyond 100, 3 ends
     case 0:
     case 2:
         if (dist < 6400.0f) {
@@ -476,11 +498,11 @@ void minecartUpdateObstacleType1(void) {
     if (gActorGlobalState.damaged != 0) {
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0xF6, 0xFF, 0x7F, 0x1E);
         camStartShake(gCamActor, 0xA, 0x14);
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         tagBarrelSpawnActorSmokePuffs(0, 1);
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case MINECART_OBSTACLE_WAIT_TRIGGER:
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
             routeInfo = gActorGlobalState.volumeTriggerQueueId[0];
             alloc = heapAlloc(2);
@@ -492,14 +514,14 @@ void minecartUpdateObstacleType1(void) {
             gCurrentActor->speedXZ = 0.0f;
             gCurrentActor->state++;
         } else {
-            actorTrackBoneTowardTarget(1);
+            actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER_YAW);
             minecartStartScriptNearPlayer();
             actorUpdateModelMatrix(gCurrentActor, 0);
             return;
         }
         /* fallthrough */
-    case 1:
-        actorTrackBoneTowardTarget(1);
+    case MINECART_OBSTACLE_RIDING:
+        actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER_YAW);
         minecartStartScriptNearPlayer();
         minecartAdjustTargetSpeed();
         actorSpawnNodeEffectFacingCamera(6, 0xFF);
@@ -509,8 +531,8 @@ void minecartUpdateObstacleType1(void) {
         commandQueuePush(gCurrentActor, nodePosX, nodePosY, nodePosZ, 0xFF, 0xFF, 0xFF, 0xFF, 0);
         minecartPlayPassBySfx(cart);
         return;
-    case 2:
-        gCurrentActor->state = 0x40;
+    case MINECART_OBSTACLE_ROUTE_END:
+        gCurrentActor->state = ENEMY_DEAD;
         actorUpdateModelMatrix(gCurrentActor, 0);
         return;
     default:
@@ -540,15 +562,15 @@ void minecartUpdateObstacleType2(void) {
         effectSetDepth(1);
         effectSetDuration(-1);
         effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 0xB, 2);
-        gCurrentActor->state = 0;
+        gCurrentActor->state = MINECART_OBSTACLE_WAIT_TRIGGER;
     }
     if ((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) {
         tagBarrelSpawnActorSmokePuffs(0, 1);
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         camStartShake(gCamActor, 0xA, 0x14);
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case MINECART_OBSTACLE_WAIT_TRIGGER:
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
             routeInfo = gActorGlobalState.volumeTriggerQueueId[0];
             alloc = heapAlloc(4);
@@ -565,7 +587,7 @@ void minecartUpdateObstacleType2(void) {
             return;
         }
         /* fallthrough */
-    case 1:
+    case MINECART_OBSTACLE_RIDING:
         if ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82)) {
             minecartChooseBranchSide(cart);
             minecartApplyJunction(cart, gMinecartJunctionTable, 0, 3);
@@ -574,16 +596,16 @@ void minecartUpdateObstacleType2(void) {
         }
         actorApproachTargetSpeed(0x200);
         minecartFollowTrack(cart, 0x7FFF, 0x23);
-        if ((gCurrentActor->state == 2) && ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82))) {
-            gCurrentActor->state = 1;
+        if ((gCurrentActor->state == MINECART_OBSTACLE_ROUTE_END) && ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82))) {
+            gCurrentActor->state = MINECART_OBSTACLE_RIDING;
             cart->routeCursor--;
         }
         actorGetNodePos(gCurrentActor, 5, &node1X, &node1Y, &node1Z);
         commandQueuePush(gCurrentActor, node1X, node1Y, node1Z, 0xFF, 0xFF, 0xFF, 0xFF, 0);
         minecartPlayPassBySfx(cart);
         return;
-    case 2:
-        gCurrentActor->state = 0x40;
+    case MINECART_OBSTACLE_ROUTE_END:
+        gCurrentActor->state = ENEMY_DEAD;
         actorUpdateModelMatrix(gCurrentActor, 0);
         return;
     default:
@@ -621,7 +643,7 @@ void minecartUpdateObstacleType3(void) {
     }
     volumeTriggerApplyActorState();
     switch (gCurrentActor->state) {
-    case 0:
+    case MINECART_OBSTACLE_WAIT_TRIGGER:
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
             switch (gCurrentMap) {
             case MAP_FUNGI_FOREST_MINECART:
@@ -641,7 +663,7 @@ void minecartUpdateObstacleType3(void) {
             break;
         }
         /* fallthrough */
-    case 1:
+    case MINECART_OBSTACLE_RIDING:
         if (mathAngleDistance(mathAngleBetweenPoints2D(gPrimaryPlayerActor->x, gPrimaryPlayerActor->z, gCurrentActor->x, gCurrentActor->z), gCurrentActor->yaw) >= 0x201 &&
             (gCurrentActor->x - gPrimaryPlayerActor->x) * (gCurrentActor->x - gPrimaryPlayerActor->x) + (gCurrentActor->z - gPrimaryPlayerActor->z) * (gCurrentActor->z - gPrimaryPlayerActor->z) < 22500.0f) {
             gBehaviourWorkState->targetSpeed = 0;
@@ -658,9 +680,9 @@ void minecartUpdateObstacleType3(void) {
             gCurrentActor->state++;
         }
         break;
-    case 2:
+    case MINECART_OBSTACLE_ROUTE_END:
         tagBarrelSpawnActorSmokePuffs(0, 1);
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         actorUpdateModelMatrix(gCurrentActor, 0);
         break;
     default:

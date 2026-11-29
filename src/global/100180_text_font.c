@@ -266,11 +266,11 @@ s32 textMapCharToGlyph(s16 font, u8 *ch) {
         }
         *ch -= 0x21;
         break;
-    case 1:
+    case TEXT_FONT_LABEL:
         charsetA = sCharsetFont1;
         *ch = _strchr(charsetA.b, *ch) - charsetA.b;
         break;
-    case 6:
+    case TEXT_FONT_DIALOGUE:
         charsetB = sCharsetFont6;
         *ch = _strchr(charsetB.b, *ch) - charsetB.b;
         break;
@@ -278,7 +278,7 @@ s32 textMapCharToGlyph(s16 font, u8 *ch) {
         charsetC = sCharsetFont2;
         *ch = _strchr(charsetC.b, *ch) - charsetC.b;
         break;
-    case 3:
+    case TEXT_FONT_DIGITS:
     case 7: {
         u8 digits[] = "0123456789%/";
 
@@ -383,19 +383,19 @@ Gfx *textLoadFontSheetGfx(Gfx *dl, u8 font, s16 line) {
     sheet = gTextFonts[font].firstSheet + line - 1;
     textFontLoadSheet(sheet);
     switch (font) {
-    case 6:
+    case TEXT_FONT_DIALOGUE:
         gDPLoadTextureBlock(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_IA, G_IM_SIZ_8b, 176, 13, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
     case 0:
         gDPLoadTextureBlock_4b(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_IA, 512, 16, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 1:
+    case TEXT_FONT_LABEL:
         gDPLoadTextureBlock(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 76, 24, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
     case 2:
         gDPLoadTextureBlock_4b(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_I, 512, 8, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 3:
+    case TEXT_FONT_DIGITS:
     case 7:
         gDPLoadTextureBlock(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;

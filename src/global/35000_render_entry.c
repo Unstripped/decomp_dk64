@@ -371,30 +371,30 @@ Gfx *renderEntryListBuildDisplayList(Gfx *glist, RenderEntry *list, f32 camX, f3
     while (list != NULL) {
         type = list->type;
         model = list->object;
-        if ((renderMask & 0x20) == 0 && type != 0 && type != 5) {
+        if ((renderMask & 0x20) == 0 && type != RENDER_OBJ_ACTOR && type != RENDER_OBJ_EFFECT_GRID) {
             ok = 0;
         }
-        if ((renderMask & 0x20000) == 0 && type == 5) {
+        if ((renderMask & 0x20000) == 0 && type == RENDER_OBJ_EFFECT_GRID) {
             ok = 0;
         }
-        if ((renderMask & 0x10000) == 0 && type == 0 && (!(((Actor *)model)->flags & 0x40000000) || (gGlobalPauseFlags & 2))) {
+        if ((renderMask & 0x10000) == 0 && type == RENDER_OBJ_ACTOR && (!(((Actor *)model)->flags & 0x40000000) || (gGlobalPauseFlags & 2))) {
             ok = 0;
         }
         if (ok != 0) {
             switch (type) {
-            case 0:
+            case RENDER_OBJ_ACTOR:
                 glist = renderActorEntryBuildDisplayList(gGfxCurrentFrameBuffer, model, glist, playerIndex);
                 gSPMatrix(glist++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 gRenderSetupKind = 0;
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 glist = renderModelAnimatedSlot(model, glist, list->x, list->y, list->z, 1, layer, playerIndex);
                 gRenderSetupKind = 1;
                 break;
-            case 2:
+            case RENDER_OBJ_QUAD:
                 glist = renderModelQuadGfx(model, glist, camX, camY, camZ, 1, layer, playerIndex);
                 break;
-            case 5:
+            case RENDER_OBJ_EFFECT_GRID:
                 glist = effectGridBuildDisplayList(model, glist, layer);
                 break;
             }

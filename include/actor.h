@@ -4,6 +4,68 @@ struct CollisionStaticTri;
 
 #include "common.h"
 
+enum ScreenFadeType {
+    SCREEN_FADE_BLACK = 0,
+    SCREEN_FADE_SPIN_TEXTURE = 1,
+    SCREEN_FADE_GRADIENT = 2,
+    SCREEN_FADE_SHRINK_TO_CENTER = 3
+};
+
+enum ProxPathOwnerKind {
+    PROX_PATH_OWNER_ACTOR = 0,
+    PROX_PATH_OWNER_MODEL_SLOT = 1
+};
+
+enum LightType {
+    LIGHT_POINT = 0,
+    LIGHT_SPOT = 1
+};
+
+enum HazardFloorKind {
+    HAZARD_FLOOR_NONE = 0,
+    HAZARD_FLOOR_DAMAGE = 1,
+    HAZARD_FLOOR_LETHAL = 2
+};
+
+enum EepromField {
+    EEPROM_FIELD_COLORED_BANANAS = 1,
+    EEPROM_FIELD_BANANAS_DELIVERED = 2,
+    EEPROM_FIELD_GOLDEN_BANANAS = 3,
+    EEPROM_FIELD_MOVE_LEVEL = 4,
+    EEPROM_FIELD_SLAM_LEVEL = 5,
+    EEPROM_FIELD_WEAPON_FLAGS = 6,
+    EEPROM_FIELD_AMMO_BELT_LEVEL = 7,
+    EEPROM_FIELD_INSTRUMENT_FLAGS = 8,
+    EEPROM_FIELD_COINS = 9,
+    EEPROM_FIELD_MELONS = 12,
+    EEPROM_FIELD_FILE_USED = 13,
+    EEPROM_FIELD_PLAY_TIME = 14,
+    EEPROM_FIELD_FILE_INDEX = 15,
+    EEPROM_FIELD_SAVE_COUNT = 16,
+    EEPROM_FIELD_JETPAC_HIGH_SCORE = 17,
+    EEPROM_FIELD_ARCADE_INITIAL_0 = 18,
+    EEPROM_FIELD_ARCADE_INITIAL_1 = 19,
+    EEPROM_FIELD_ARCADE_INITIAL_2 = 20,
+    EEPROM_FIELD_ARCADE_HIGH_SCORE = 21,
+    EEPROM_FIELD_RAMBI_INITIAL_0 = 22,
+    EEPROM_FIELD_RAMBI_INITIAL_1 = 23,
+    EEPROM_FIELD_RAMBI_INITIAL_2 = 24,
+    EEPROM_FIELD_RAMBI_HIGH_SCORE = 25,
+    EEPROM_FIELD_ENGUARDE_INITIAL_0 = 26,
+    EEPROM_FIELD_ENGUARDE_INITIAL_1 = 27,
+    EEPROM_FIELD_ENGUARDE_INITIAL_2 = 28,
+    EEPROM_FIELD_ENGUARDE_HIGH_SCORE = 29,
+    EEPROM_FIELD_AUDIO_OUTPUT_MODE = 30,
+    EEPROM_FIELD_LANGUAGE = 31,
+    EEPROM_FIELD_CAM_AUTO_ROTATE = 32
+};
+
+enum AnimModelSlot {
+    ANIM_MODEL_ANIM_STATE = 0,
+    ANIM_MODEL_OVERRIDE = 1,
+    ANIM_MODEL_STATE = 2
+};
+
 enum SlotId {
     SLOT_COLORED_BANANAS = 0,
     SLOT_COINS = 1,
@@ -500,6 +562,19 @@ enum ActorMessageOp {
     ACTOR_MSG_COMMAND = 3
 };
 
+enum PlayerEventKind {
+    PLAYER_EVENT_MAP_EXIT_JUMP = 0,
+    PLAYER_EVENT_BOOSTED_JUMP = 1,
+    PLAYER_EVENT_HOVER = 2,
+    PLAYER_EVENT_WARP_FADE = 3,
+    PLAYER_EVENT_ANIMAL_TRANSFORM = 4,
+    PLAYER_EVENT_WARP_PAD = 5,
+    PLAYER_EVENT_TWIRL = 6,
+    PLAYER_EVENT_SPARKLE_MAP_EXIT = 7,
+    PLAYER_EVENT_WARP_SHRINK = 9,
+    PLAYER_EVENT_MAP_TRANSITION = 10
+};
+
 typedef struct ActorGlobalState {
     /* 0x000 */ u8 notifyReceived; // set by actorDispatchCallbacks for a 0x2000000 callback; cleared by actorGlobalStateClearEvents
     /* 0x001 */ u8 notifyValue[1]; // its subtype (A2F10 sends 1 to attached children, 936B0 0); a plain u8 changes C8C10 registers
@@ -583,6 +658,16 @@ typedef struct PathFollowState {
     /* 0x10 */ s16 speed;
     /* 0x12 */ s16 pathId;
 } PathFollowState; // size = 0x14
+
+enum PlaybackLoopMode {
+    PLAYBACK_LOOP_WRAP = 0,
+    PLAYBACK_LOOP_PING_PONG = 1
+};
+
+enum PlaybackDirection {
+    PLAYBACK_DIR_FORWARD = 0,
+    PLAYBACK_DIR_REVERSE = 1
+};
 
 // One entry of an actor's segment-animation list (Actor.animList; 8CA50 animListInit builds it from
 // the model asset, animListUpdate steps it, animSetSegments binds each node's current frame to its segment).
@@ -840,6 +925,14 @@ enum ActorType {
     ACTOR_NPC_CHUNKY = 200,
     ACTOR_DOGADON = 294,
     ACTOR_TEXT_BOX = 299
+};
+
+enum ScriptedMoveState {
+    SCRIPTED_MOVE_FOLLOW_PATH = 12,
+    SCRIPTED_MOVE_RIDE_ACTOR = 13,
+    SCRIPTED_MOVE_LERP_XZ = 14,
+    SCRIPTED_MOVE_LERP_XYZ = 15,
+    SCRIPTED_MOVE_FALL = 29
 };
 
 typedef struct Actor {
@@ -1341,6 +1434,14 @@ typedef struct BehaviourWorkState {
     /* 0x3A */ u8 pad3A[6];
 } BehaviourWorkState; // size = 0x40
 
+enum MpPickupEffect {
+    MP_PICKUP_LARGE = 0,
+    MP_PICKUP_KNOCKBACK_OTHERS = 1,
+    MP_PICKUP_SPRINT = 2,
+    MP_PICKUP_LIGHT_PULSE = 3,
+    MP_PICKUP_RANDOM = 4
+};
+
 // gActivePlayerState: typedef only; other files still declare gActivePlayerState with their own types.
 typedef struct PlayerState {
     /* 0x000 */ s16 prevState;
@@ -1532,7 +1633,7 @@ typedef struct PlayerState {
     /* 0x238 */ f32 floatBaseY;
     union {
         /* 0x23C */ u16 stateCountdown;    // frame countdown ending a state step (D5E10.c death/tag-barrel states; EFDC0.c, E4090.c)
-        /* 0x23C */ u16 rampLevel; // ramped magnitude: sparkle spin (playerStateTransformSparkles), model scale (playerStateStationaryInteraction), D5E10.c
+        /* 0x23C */ u16 rampLevel; // ramped magnitude: sparkle spin (playerStateTransformSparkles), model scale (playerStateWarpShrink), D5E10.c
         /* 0x23C */ u16 bobPhase;  // sine angle of the Y bob (playerStatePonytailFloat, D5E10.c)
     };
     /* 0x23E */ u8 sparkTimer;
@@ -1645,6 +1746,17 @@ typedef struct FlagTableEntry {
 } FlagTableEntry; // size = 0x8
 // 0x1F entries, ended by map 0xFF (hudPauseMenu's scan in ACDC0.c).
 extern FlagTableEntry gSpawnFlagConditions[0x1F];
+
+enum ModelAssetId {
+    MODEL_ASSET_DIDDY = 1,
+    MODEL_ASSET_DONKEY = 4,
+    MODEL_ASSET_LANKY = 6,
+    MODEL_ASSET_TINY = 9,
+    MODEL_ASSET_CHUNKY = 12,
+    MODEL_ASSET_RAMBI = 20,
+    MODEL_ASSET_ENGUARDE = 24,
+    MODEL_ASSET_KRUSHA = 219
+};
 
 // One row of the per-character table gKongCharacterTable (CC800 data, 0x10 per character id): the kong actor type, the
 // character index the row selects (gCurrentCharacterIndex), its model, and the actor flags.
@@ -1841,6 +1953,11 @@ typedef struct MirrorActorState {
     /* 0x0F */ u8 alpha;
 } MirrorActorState; // size = 0x10
 
+enum SplitScreenMode {
+    SPLIT_SCREEN_PER_PLAYER_VIEW = 0,
+    SPLIT_SCREEN_SHARED_VIEW = 1
+};
+
 // Viewport layout entry (gViewportLayouts[], cameraFindViewportEntry).
 typedef struct ViewportLayout {
     /* 0x0 */ u8 playerCount;
@@ -1865,6 +1982,12 @@ typedef struct {
     s16 x1;
     s16 y1;
 } FillRectEntry;
+
+enum SpawnPointKind {
+    SPAWN_POINT_PLACE = 0,
+    SPAWN_POINT_WAYPOINT_PATH = 1,
+    SPAWN_POINT_UNDERWATER = 2
+};
 
 // Spawn position (mapGetSpawnPoint).
 typedef struct SpawnPoint {
@@ -1949,6 +2072,22 @@ typedef struct ActorTypeStat {
     s16 health;
     s16 damage;
 } ActorTypeStat;
+
+enum MpMatchPhase {
+    MP_PHASE_INACTIVE = 0,
+    MP_PHASE_PLAYING = 1,
+    MP_PHASE_DECIDED = 2,
+    MP_PHASE_LEAVING = 3
+};
+
+enum MpGameMode {
+    MP_MODE_TIMED_KILLS = 0,
+    MP_MODE_KILL_LIMIT = 1,
+    MP_MODE_COIN_HOARD = 2,
+    MP_MODE_TIMED_CROWN = 3,
+    MP_MODE_SURVIVAL = 4,
+    MP_MODE_CROWN_LIMIT = 5
+};
 
 typedef struct MpSettings {
     s32 matchType;

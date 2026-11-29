@@ -416,7 +416,7 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
             gCurrentActor->speedY = sBounceMinSpeedY;
         }
         if ((gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
-            switch (state->bounceCount) {
+            switch (state->bounceCount) { // NUMERIC: landings so far (bounceCount: 0 at drop, incremented after each landing)
             case 0:
                 if (gCurrentActor->dropMode != 1) {
                     state->collectable = 1;
@@ -583,7 +583,7 @@ void actorBounceFadeInSpinUpdate(u8 fadeAlpha) {
         }
         if ((gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
             volume = 0xC8;
-            switch (state->bounceCount) {
+            switch (state->bounceCount) { // NUMERIC: landings so far (bounceCount: 0 at drop, incremented after each landing)
             case 0:
                 gCurrentActor->speedY = 1600.0f;
                 gCurrentActor->speedXZ /= 2;

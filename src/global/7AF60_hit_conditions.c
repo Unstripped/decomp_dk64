@@ -167,7 +167,7 @@ s32 actorCheckPlayerProximityVertical(Actor *actor, Actor *player, ActorCallback
 u8 actorTargetIsGiantKong(Actor *actor, Actor *player, ActorCallbackNode *node) {
     if (player->actorType == ACTOR_PLAYER_CHUNKY) {
         u8 index = ((PlayerState *)player->customState)->playerIndex;
-        if (gPlayerSlots[index].sizeMode != 1) {
+        if (gPlayerSlots[index].sizeMode != PLAYER_SIZE_NORMAL) {
             return 1;
         }
     }
@@ -177,7 +177,7 @@ u8 actorTargetIsGiantKong(Actor *actor, Actor *player, ActorCallbackNode *node) 
 u8 actorTargetIsMiniKong(Actor *actor, Actor *player, ActorCallbackNode *node) {
     if (player->actorType == ACTOR_PLAYER_TINY) {
         u8 index = ((PlayerState *)player->customState)->playerIndex;
-        if (gPlayerSlots[index].sizeMode != 1) {
+        if (gPlayerSlots[index].sizeMode != PLAYER_SIZE_NORMAL) {
             return 1;
         }
     }
@@ -193,7 +193,7 @@ u8 playerIsGiantAgainstEnemy(Actor *actor, Actor *target, ActorCallbackNode *nod
     u8 ret = 0;
 
     if (target->collisionFlags & 2) {
-        ret = gPlayerSlots[index].sizeMode == 2;
+        ret = gPlayerSlots[index].sizeMode == PLAYER_SIZE_LARGE;
         if (ret && gPlayerCount == 1) {
             ret = actor->actorType == ACTOR_PLAYER_CHUNKY;
         }
@@ -211,7 +211,7 @@ u8 playerIsGiantLandingOnEnemy(Actor *actor, Actor *target, ActorCallbackNode *n
 
 u8 actorTargetIsLargeMode(Actor *actor, Actor *target, ActorCallbackNode *node) {
     u8 index = ((PlayerState *)target->customState)->playerIndex;
-    return gPlayerSlots[index].sizeMode == 2;
+    return gPlayerSlots[index].sizeMode == PLAYER_SIZE_LARGE;
 }
 
 u8 actorCheckTargetOnSurfaceOrSmaller(Actor *actor, Actor *target, ActorCallbackNode *node) {

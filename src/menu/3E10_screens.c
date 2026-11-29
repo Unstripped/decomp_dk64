@@ -527,7 +527,7 @@ Gfx *menuDrawMainScreenTitle(Actor *actor, Gfx *dl) {
     guMtxCatF(mScale, mTrans, mScale);
     guMtxF2L(mScale, mtx);
     g = dl++; g->words.w0 = 0xDA380003; g->words.w1 = (u32)mtx;
-    return textDrawStringVtx(dl, 1, 0, 0, sMenuTextTable[strIdx], 0x80);
+    return textDrawStringVtx(dl, TEXT_FONT_LABEL, 0, 0, sMenuTextTable[strIdx], 0x80);
 }
 
 extern s8 sMenuNextElementBright;
@@ -547,7 +547,7 @@ void menuInitMainScreen(Actor *actor, s32 unused) {
     sMenuMainInputLockFrames = 0;
     gPrimaryPlayerActor->state = PLAYER_STATE_MENU_KIOSK;
     gPrimaryPlayerActor->subState = MENU_KIOSK_RISE;
-    gAudioOutputMode = eepromGetField(0x1E, 0, 0, 0);
+    gAudioOutputMode = eepromGetField(EEPROM_FIELD_AUDIO_OUTPUT_MODE, 0, 0, 0);
     menuSetAudioMode();
     state->selection = gMenuScreenSelection[MENU_SCREEN_MAIN];
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, 0);
@@ -743,13 +743,13 @@ Gfx *menuDrawFileSummary(Actor *actor, Gfx *dl) {
     textY = sMenuSummaryTextY;
     textY -= 0x140;
     _sprintf(strBuf, "%d%%", sMenuFilePercent);
-    dl = textDrawStringVtx(dl, 1, 0x280, textY, strBuf, 0x81);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, textY, strBuf, 0x81);
     textY += 0x8C;
     _sprintf(strBuf, "%03d", sMenuFileGoldenBananas);
-    dl = textDrawStringVtx(dl, 1, 0x280, textY, strBuf, 0x81);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, textY, strBuf, 0x81);
     textY += 0x8C;
     _sprintf(strBuf, "%03d:%02d", sMenuFilePlayHours, sMenuFilePlayMinutes);
-    dl = textDrawStringVtx(dl, 1, 0x280, textY, strBuf, 0x81);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, textY, strBuf, 0x81);
     scale = 0.5f;
     ang = (gFrameCounter * 0x78) & 0xFFF;
     bob = mathSinF(ang) * 0.1f + 0.5f;
@@ -1048,7 +1048,7 @@ Gfx *menuDrawSubmenuRing(Actor *actor, Gfx *dl) {
     gGlobalPauseFlags &= ~0x10;
     gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
     idx = menuComputeElementPosition(state, 160.0f, 20.0f, &posX, &posY, 2, 1, 0.7f);
-    dl = textDrawStringVtx(dl, 1, posX * 4.0f, posY * 4.0f, sMenuTextTable[idx + 12], 0x81);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX * 4.0f, posY * 4.0f, sMenuTextTable[idx + 12], 0x81);
     if (idx == 0) {
         _sprintf(strBuf, "%s %d", sMenuTextTable[14], gMenuMpMapSel + 1);
         menuComputeElementPosition(state, 160.0f, 207.0f, &posX, &posY, 2, 0, 0.7f);
@@ -1443,13 +1443,13 @@ Gfx *menuDrawCharacterSelect(Actor *actor, Gfx *dl) {
         }
         gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
         menuComputeElementPosition(state, 160.0f, 25.0f, &posX, &posY, 2, 0, 0.6f);
-        dl = textDrawStringVtx(dl, 1, posX * 4.0f, posY * 4.0f, sMenuTextTable[gMenuMpMatchTypeSel + 12], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX * 4.0f, posY * 4.0f, sMenuTextTable[gMenuMpMatchTypeSel + 12], 0x81);
     }
     if (state->scrollY < -1.0f && state->scrollY > -479.0f) {
         gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
         menuComputeElementPosition(state, 160.0f, 30.0f, &posX, &posY, 2, 0, 1.5f);
         posY += 240.0f;
-        dl = textDrawStringVtx(dl, 1, 0x280, posY * 4.0f, sMenuTextTable[15], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, posY * 4.0f, sMenuTextTable[15], 0x81);
         idx = state->selection;
         if (state->scroll != 0.0f) {
             if (state->scroll > 0.5f) {
@@ -1471,7 +1471,7 @@ Gfx *menuDrawCharacterSelect(Actor *actor, Gfx *dl) {
         offset = slide;
         menuComputeElementPosition(state, offset + 160.0, 80.0f, &posX, &posY, 2, 0, 2.0f);
         posY += 240.0f;
-        dl = textDrawStringVtx(dl, 1, posX * 4.0f, posY * 4.0f, sMenuTextTable[idx + 16], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX * 4.0f, posY * 4.0f, sMenuTextTable[idx + 16], 0x81);
         menuComputeElementPosition(state, 160.0 - offset, 160.0f, &posX, &posY, 2, 0, 1.5f);
         posY += 240.0f;
         textY = (s16)(posY * 4.0f);
@@ -1501,13 +1501,13 @@ Gfx *menuDrawCharacterSelect(Actor *actor, Gfx *dl) {
             _sprintf(strBuf, "%d", gMenuMpLimit);
             break;
         }
-        dl = textDrawStringVtx(dl, 1, posX * 4.0f, textY, strBuf, 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX * 4.0f, textY, strBuf, 0x81);
     }
     if (state->scrollY < -241.0f) {
         gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
         menuComputeElementPosition(state, 160.0f, 40.0f, &posX, &posY, 2, 0, 1.5f);
         posY += 480.0f;
-        dl = textDrawStringVtx(dl, 1, 0x280, posY * 4.0f, sMenuTextTable[28], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, posY * 4.0f, sMenuTextTable[28], 0x81);
         menuComputeElementPosition(state, 160.0f, 180.0f, &posX, &posY, 2, 0, 1.5f);
         posY = (posY + 480.0f) * 4.0f;
         posX = (posX + 16.0f) * 4.0f;
@@ -1836,8 +1836,8 @@ void menuHandleSoundOptionsInput(Actor *actor, s32 buttons) {
                 break;
             }
             if (buttons & 2) {
-                if (eepromGetField(0x1E, 0, 0, 0) != gAudioOutputMode) {
-                    eepromSetField(0x1E, 0, 0, 0, gAudioOutputMode);
+                if (eepromGetField(EEPROM_FIELD_AUDIO_OUTPUT_MODE, 0, 0, 0) != gAudioOutputMode) {
+                    eepromSetField(EEPROM_FIELD_AUDIO_OUTPUT_MODE, 0, 0, 0, gAudioOutputMode);
                     eepromRequestSaveRecords();
                 }
                 sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
@@ -1872,7 +1872,7 @@ Gfx *menuFormatOptionValues(Actor *actor, Gfx *dl) {
     gGlobalPauseFlags &= ~0x10;
     menuComputeElementPosition(state, 160.0f, 20.0f, &posX, &posY, 2, 0, 1.5f);
     dl = menuDrawScrollSelector(
-        textDrawStringVtx(dl, 1, 0x280, posY * 4.0f, sMenuTextTable[0x20], 0x81),
+        textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, posY * 4.0f, sMenuTextTable[0x20], 0x81),
         state,
         sMenuTextTable + 0x21,
         4,
@@ -1889,13 +1889,13 @@ Gfx *menuFormatOptionValues(Actor *actor, Gfx *dl) {
 
     switch (selectedOption) {
     case MENU_SOUND_OUTPUT_MODE:
-        dl = textDrawStringVtx(dl, 1, posX, y, sMenuTextTable[gAudioOutputMode + 0x25], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y, sMenuTextTable[gAudioOutputMode + 0x25], 0x81);
         break;
     case MENU_SOUND_SFX_VOLUME:
     case MENU_SOUND_MUSIC_VOLUME:
-        dl = textDrawStringVtx(dl, 1, posX, y, sMenuTextTable[0x28], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y, sMenuTextTable[0x28], 0x81);
         _sprintf(strBuf, "%d", ((selectedOption == MENU_SOUND_SFX_VOLUME ? gSfxVolume : gMusicVolume) + 1) >> 1);
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x78, strBuf, 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x78, strBuf, 0x81);
         break;
     case MENU_SOUND_RESET_DEFAULTS:
         sMenuZPromptOffsetY = 0;
@@ -1974,8 +1974,8 @@ void menuHandleGameOptionsInput(Actor *actor, s32 buttons) {
                 break;
             }
             if (buttons & 2) {
-                eepromSetField(0x1F, 0, 0, 0, sLanguageIndex);
-                eepromSetField(0x20, 0, 0, 0, gCamAutoRotate);
+                eepromSetField(EEPROM_FIELD_LANGUAGE, 0, 0, 0, sLanguageIndex);
+                eepromSetField(EEPROM_FIELD_CAM_AUTO_ROTATE, 0, 0, 0, gCamAutoRotate);
                 eepromRequestSaveRecords();
                 sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
                 state->transitionPhase = 0;
@@ -2013,7 +2013,7 @@ Gfx *menuDrawGameOptions(Actor *actor, Gfx *dl) {
     gGlobalPauseFlags &= ~0x10;
     menuComputeElementPosition(state, 160.0f, 20.0f, &posX, &posY, sMenuGameOptionCount, 0, 1.5f);
     dl = menuDrawScrollSelector(
-        textDrawStringVtx(dl, 1, 0x280, posY * 4.0f, sMenuTextTable[0x29], 0x81),
+        textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, posY * 4.0f, sMenuTextTable[0x29], 0x81),
         state,
         sMenuTextTable + 0x2A,
         sMenuGameOptionCount,
@@ -2030,19 +2030,19 @@ Gfx *menuDrawGameOptions(Actor *actor, Gfx *dl) {
 
     switch (selectedOption) {
     case MENU_GAME_WIDESCREEN:
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gWidescreenEnabled + 0x2F], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gWidescreenEnabled + 0x2F], 0x81);
         break;
     case MENU_GAME_SKIP_CUTSCENES:
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gSkipCutscenes + 0x31], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gSkipCutscenes + 0x31], 0x81);
         break;
     case MENU_GAME_RESET_CONFIGS:
         sMenuZPromptOffsetY = 0;
         break;
     case MENU_GAME_CAMERA_AUTO_ROTATE:
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gCamAutoRotate + 0x34], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gCamAutoRotate + 0x34], 0x81);
         break;
     case MENU_GAME_LANGUAGE:
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[0x33], 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[0x33], 0x81);
         break;
     }
 
@@ -2179,7 +2179,7 @@ Gfx *menuDrawCheats(Actor *actor, Gfx *dl) {
     menuComputeElementPosition(state, 160.0f, 20.0f, &posX, &posY, 2, 0, 1.5f);
     y = (s16)(posY * 4.0f);
     dl = menuDrawScrollSelector(
-        textDrawStringVtx(dl, 1, 0x280, y, sMenuTextTable[0x36], 0x81),
+        textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, y, sMenuTextTable[0x36], 0x81),
         state,
         sMenuTextTable + 0x37,
         5,
@@ -2190,7 +2190,7 @@ Gfx *menuDrawCheats(Actor *actor, Gfx *dl) {
         sMenuCheatRowMask
     );
     _sprintf(strBuf, "%d", sMenuCheatFairiesRequired[row]);
-    dl = textDrawStringVtx(dl, 3, 0x2A8, y + 0xC8, strBuf, 1);
+    dl = textDrawStringVtx(dl, TEXT_FONT_DIGITS, 0x2A8, y + 0xC8, strBuf, 1);
     sMenuZPromptOffsetY = 0x3E8;
     menuComputeElementPosition(state, 160.0f, 160.0f, &posX, &posY, 1, 0, 1.5f);
     y = (s16)(posY * 4.0f);
@@ -2199,26 +2199,26 @@ Gfx *menuDrawCheats(Actor *actor, Gfx *dl) {
     if (sMenuCheatOptionCounts[row] > 0) {
         switch (row) {
         case MENU_CHEAT_WARP:
-            dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[0] + 0x3C], 0x81);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[0] + 0x3C], 0x81);
             break;
         case MENU_CHEAT_MAP_CHARACTER:
-            dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[1] + 0x52], 0x81);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[1] + 0x52], 0x81);
             break;
         case MENU_CHEAT_LOADOUT:
-            dl = textDrawStringVtx(dl, 1, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[2] + 0x4A], 0x81);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, sMenuTextTable[gMenuCheatOptions[2] + 0x4A], 0x81);
             break;
         case MENU_CHEAT_EXTRA_CHARACTER:
             _sprintf(strBuf, "%s:%s", sMenuTextTable[0x5E], sMenuTextTable[(gCheatFlags & 1) + 0x31]);
-            dl = textDrawStringVtx(dl, 1, posX, y + 0x40, strBuf, 0x81);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, strBuf, 0x81);
             break;
         case MENU_CHEAT_FLAGS:
             cheat = gMenuCheatOptions[4];
             _sprintf(strBuf, "%s:%s", sMenuTextTable[cheat + 0x56], sMenuTextTable[(((1 << (cheat + 1)) & gCheatFlags) != 0) + 0x31]);
-            dl = textDrawStringVtx(dl, 1, posX, y + 0x40, strBuf, 0x81);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, strBuf, 0x81);
             break;
         }
     } else {
-        dl = textDrawStringVtx(dl, 1, posX, y + 0x40, (u8 *)"???", 0x81);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, posX, y + 0x40, (u8 *)"???", 0x81);
     }
     return dl;
 }
@@ -2341,15 +2341,15 @@ void menuLoadHighScores(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        gRambiHighScores[i].score = eepromGetField(0x19, 0, i, 0);
-        gRambiHighScores[i].initials[0] = eepromGetField(0x16, 0, i, 0);
-        gRambiHighScores[i].initials[1] = eepromGetField(0x17, 0, i, 0);
-        gRambiHighScores[i].initials[2] = eepromGetField(0x18, 0, i, 0);
+        gRambiHighScores[i].score = eepromGetField(EEPROM_FIELD_RAMBI_HIGH_SCORE, 0, i, 0);
+        gRambiHighScores[i].initials[0] = eepromGetField(EEPROM_FIELD_RAMBI_INITIAL_0, 0, i, 0);
+        gRambiHighScores[i].initials[1] = eepromGetField(EEPROM_FIELD_RAMBI_INITIAL_1, 0, i, 0);
+        gRambiHighScores[i].initials[2] = eepromGetField(EEPROM_FIELD_RAMBI_INITIAL_2, 0, i, 0);
         gRambiHighScores[i].initials[3] = 0;
-        gEnguardeHighScores[i].score = eepromGetField(0x1D, 0, i, 0);
-        gEnguardeHighScores[i].initials[0] = eepromGetField(0x1A, 0, i, 0);
-        gEnguardeHighScores[i].initials[1] = eepromGetField(0x1B, 0, i, 0);
-        gEnguardeHighScores[i].initials[2] = eepromGetField(0x1C, 0, i, 0);
+        gEnguardeHighScores[i].score = eepromGetField(EEPROM_FIELD_ENGUARDE_HIGH_SCORE, 0, i, 0);
+        gEnguardeHighScores[i].initials[0] = eepromGetField(EEPROM_FIELD_ENGUARDE_INITIAL_0, 0, i, 0);
+        gEnguardeHighScores[i].initials[1] = eepromGetField(EEPROM_FIELD_ENGUARDE_INITIAL_1, 0, i, 0);
+        gEnguardeHighScores[i].initials[2] = eepromGetField(EEPROM_FIELD_ENGUARDE_INITIAL_2, 0, i, 0);
         gEnguardeHighScores[i].initials[3] = 0;
     }
 }
@@ -2358,14 +2358,14 @@ void menuSaveHighScores(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        eepromSetField(0x19, 0, i, 0, gRambiHighScores[i].score);
-        eepromSetField(0x16, 0, i, 0, gRambiHighScores[i].initials[0]);
-        eepromSetField(0x17, 0, i, 0, gRambiHighScores[i].initials[1]);
-        eepromSetField(0x18, 0, i, 0, gRambiHighScores[i].initials[2]);
-        eepromSetField(0x1D, 0, i, 0, gEnguardeHighScores[i].score);
-        eepromSetField(0x1A, 0, i, 0, gEnguardeHighScores[i].initials[0]);
-        eepromSetField(0x1B, 0, i, 0, gEnguardeHighScores[i].initials[1]);
-        eepromSetField(0x1C, 0, i, 0, gEnguardeHighScores[i].initials[2]);
+        eepromSetField(EEPROM_FIELD_RAMBI_HIGH_SCORE, 0, i, 0, gRambiHighScores[i].score);
+        eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_0, 0, i, 0, gRambiHighScores[i].initials[0]);
+        eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_1, 0, i, 0, gRambiHighScores[i].initials[1]);
+        eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_2, 0, i, 0, gRambiHighScores[i].initials[2]);
+        eepromSetField(EEPROM_FIELD_ENGUARDE_HIGH_SCORE, 0, i, 0, gEnguardeHighScores[i].score);
+        eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_0, 0, i, 0, gEnguardeHighScores[i].initials[0]);
+        eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_1, 0, i, 0, gEnguardeHighScores[i].initials[1]);
+        eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_2, 0, i, 0, gEnguardeHighScores[i].initials[2]);
     }
     eepromRequestSaveRecords();
 }
@@ -2488,7 +2488,7 @@ Gfx *menuDrawHighScoreTable(Actor *actor, Gfx *dl) {
     state = actor->customState;
     gGlobalPauseFlags &= ~0x10;
     menuComputeElementPosition(state, 160.0f, 20.0f, &posX, &posY, 2, 0, 1.0f);
-    dl = textDrawStringVtx(dl, 1, 0x280, posY * 4.0, sMenuTextTable[gMenuHighScoreGame + 0x5F], 0x81);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x280, posY * 4.0, sMenuTextTable[gMenuHighScoreGame + 0x5F], 0x81);
     menuComputeElementPosition(state, 160.0f, 205.0f, &posX, &posY, 2, 0, 1.0f);
     i = 0; // FAKE: loop counter i doubles as the message-drawn flag; a separate flag local recolours
     yPos = posY * 4.0;
@@ -2512,7 +2512,7 @@ Gfx *menuDrawHighScoreTable(Actor *actor, Gfx *dl) {
     }
     for (i = 0; i < 5; i++) {
         _sprintf(strBuf, "%d.", i + 1);
-        dl = textDrawStringVtx(dl, 1, xBase + 0x50, yPos, strBuf, 1);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, xBase + 0x50, yPos, strBuf, 1);
         _sprintf(strBuf, "%c %c %c", scoreTable[i].initials[0], scoreTable[i].initials[1], scoreTable[i].initials[2]);
         dl = textDrawStringVtx(dl, 0x81, xBase + 0x118, yPos, strBuf, 1);
         _sprintf(strBuf, "%d", scoreTable[i].score);
@@ -3612,7 +3612,7 @@ void menuUpdateKioskPodActor(void) {
 
 
 s32 menuCheckSaveFile(s32 fileSlot) {
-    return eepromGetField(0xD, 0, 0, fileSlot) == 0;
+    return eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, fileSlot) == 0;
 }
 
 s32 menuCalculateGamePercentage(void) {

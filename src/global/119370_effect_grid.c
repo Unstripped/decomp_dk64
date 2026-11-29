@@ -592,9 +592,9 @@ void effectUpdateAll(u8 paused) {
                     } else {
                         listIndex = 1;
                     }
-                    renderEntryAddOrUpdate(0, 5, effect, effect->x, effect->y, effect->z, effect->maxDistance, 0, 1, -1, listIndex);
+                    renderEntryAddOrUpdate(0, RENDER_OBJ_EFFECT_GRID, effect, effect->x, effect->y, effect->z, effect->maxDistance, 0, 1, -1, listIndex);
                 } else {
-                    renderEntryAddOrUpdate(0, 5, effect, effect->x, effect->y, effect->z, 0, 0, 1, -1, 3);
+                    renderEntryAddOrUpdate(0, RENDER_OBJ_EFFECT_GRID, effect, effect->x, effect->y, effect->z, 0, 0, 1, -1, 3);
                 }
                 effectLoadFrameAssets(effect->grid->data, effect->grid->altCategory, effect->grid->slots,
                                       effect->cellCount, effect->frame, effect->frames);

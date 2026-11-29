@@ -153,7 +153,7 @@ void lightFlushQueued(void) {
             }
             lightSetTargetId(gLightQueue[i].targetId);
             lightSetRadius(gLightQueue[i].activeRadius);
-            lightAdd(gLightQueue[i].x, gLightQueue[i].y, gLightQueue[i].z, 0.0f, 0.0f, 0.0f, gLightQueue[i].radius, 0, gLightQueue[i].r, gLightQueue[i].g, gLightQueue[i].b);
+            lightAdd(gLightQueue[i].x, gLightQueue[i].y, gLightQueue[i].z, 0.0f, 0.0f, 0.0f, gLightQueue[i].radius, LIGHT_POINT, gLightQueue[i].r, gLightQueue[i].g, gLightQueue[i].b);
         }
     }
     gLightQueueCount = 0;
@@ -169,10 +169,10 @@ void actorSetTargetSlotByte(s32 modelId, u8 keyframeSetIndex) {
     if (slotIdx != -1) {
         // the model object layout depends on the slot type; the byte is its keyframed light set (lightQueueKeyframed)
         switch (gModelSlots[slotIdx].modelKind) {
-            case 2:
+            case RENDER_OBJ_QUAD:
                 dst = (u8 *)gModelSlots[slotIdx].renderObj + 0x5B;
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 dst = (u8 *)gModelSlots[slotIdx].renderObj + 0xC3;
                 break;
         }

@@ -15,8 +15,8 @@ void playerStateDispatchQueuedCallback(void);
 #ifndef PROTO_SKIP_playerStateInitApproachVelocity
 void playerStateInitApproachVelocity(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterState3D
-void playerStateEnterState3D(void);
+#ifndef PROTO_SKIP_playerStateEnterCrouchExit
+void playerStateEnterCrouchExit(void);
 #endif
 #ifndef PROTO_SKIP_playerCanTakeHit
 s32 playerCanTakeHit(Actor *);
@@ -36,20 +36,20 @@ void playerStateInitLaunchParams(void);
 #ifndef PROTO_SKIP_playerStateInitTumble
 void playerStateInitTumble(void);
 #endif
-#ifndef PROTO_SKIP_playerStateTakeDamagePrep
-void playerStateTakeDamagePrep(void);
+#ifndef PROTO_SKIP_playerEnterViewModeCommon
+void playerEnterViewModeCommon(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterKnockbackState2
-void playerStateEnterKnockbackState2(void);
+#ifndef PROTO_SKIP_playerStateEnterFirstPerson
+void playerStateEnterFirstPerson(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterKnockbackState4
-void playerStateEnterKnockbackState4(void);
+#ifndef PROTO_SKIP_playerStateEnterFairyCamera
+void playerStateEnterFairyCamera(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterKnockbackState3
-void playerStateEnterKnockbackState3(void);
+#ifndef PROTO_SKIP_playerStateEnterFirstPersonSwim
+void playerStateEnterFirstPersonSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterKnockbackState5
-void playerStateEnterKnockbackState5(void);
+#ifndef PROTO_SKIP_playerStateEnterFairyCameraSwim
+void playerStateEnterFairyCameraSwim(void);
 #endif
 #ifndef PROTO_SKIP_playerStateEnterState4F
 void playerStateEnterState4F(void);
@@ -105,11 +105,11 @@ void playerStateEnterState3C(void);
 #ifndef PROTO_SKIP_playerStateEnterWaterFromAir
 void playerStateEnterWaterFromAir(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterKnockbackRecovery
-void playerStateEnterKnockbackRecovery(void);
+#ifndef PROTO_SKIP_playerStateEnterWaterJump
+void playerStateEnterWaterJump(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterDamageKnockback
-void playerStateEnterDamageKnockback(void);
+#ifndef PROTO_SKIP_playerStateEnterSwimExit
+void playerStateEnterSwimExit(void);
 #endif
 #ifndef PROTO_SKIP_playerStateEnterHoldPickup
 void playerStateEnterHoldPickup(void);
@@ -123,11 +123,11 @@ void playerStateEnterAction24(void);
 #ifndef PROTO_SKIP_playerStateEnterLedgeHang
 void playerStateEnterLedgeHang(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterState57
-void playerStateEnterState57(void);
+#ifndef PROTO_SKIP_playerStateEnterSwingHang
+void playerStateEnterSwingHang(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterState59
-void playerStateEnterState59(void);
+#ifndef PROTO_SKIP_playerStateEnterMapPathHang
+void playerStateEnterMapPathHang(void);
 #endif
 #ifndef PROTO_SKIP_playerStateEnterState17
 void playerStateEnterState17(void);
@@ -147,8 +147,8 @@ void playerStateEnterState12(void);
 #ifndef PROTO_SKIP_playerStateEnterState29
 void playerStateEnterState29(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterState15ThrowHeldActor
-void playerStateEnterState15ThrowHeldActor(void);
+#ifndef PROTO_SKIP_playerStateEnterLaunchWait
+void playerStateEnterLaunchWait(void);
 #endif
 #ifndef PROTO_SKIP_playerStateDamageTargetCheck
 void playerStateDamageTargetCheck(void);
@@ -177,11 +177,11 @@ void playerStateThrowHeldActorWithScript(void);
 #ifndef PROTO_SKIP_playerStateEnterDamageTake
 void playerStateEnterDamageTake(void);
 #endif
-#ifndef PROTO_SKIP_playerStateAttachHeldActorToPlayer
-void playerStateAttachHeldActorToPlayer(void);
+#ifndef PROTO_SKIP_playerStateEnterLongFall
+void playerStateEnterLongFall(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterSlideRecover
-void playerStateEnterSlideRecover(void);
+#ifndef PROTO_SKIP_playerStateEnterFellOut
+void playerStateEnterFellOut(void);
 #endif
 #ifndef PROTO_SKIP_playerStateDamageSelector
 void playerStateDamageSelector(void);
@@ -195,14 +195,14 @@ void playerStateStopSfxAndClearCarried(void);
 #ifndef PROTO_SKIP_playerStateEnterFallAndSetGravity
 void playerStateEnterFallAndSetGravity(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSwimTreadWithScript
-void playerStateSwimTreadWithScript(void);
+#ifndef PROTO_SKIP_playerStateEnterWarpPad
+void playerStateEnterWarpPad(void);
 #endif
 #ifndef PROTO_SKIP_playerStateEnterFadeWarp
 void playerStateEnterFadeWarp(void);
 #endif
-#ifndef PROTO_SKIP_playerResumeLocomotionAndThrow
-void playerResumeLocomotionAndThrow(void);
+#ifndef PROTO_SKIP_playerStateEnterWarpShrink
+void playerStateEnterWarpShrink(void);
 #endif
 #ifndef PROTO_SKIP_playerStateDamageCheck
 void playerStateDamageCheck(void);
@@ -300,8 +300,8 @@ void playerStateEnterShrinkToSavedPoint(void);
 #ifndef PROTO_SKIP_playerStateEnterGrowFromSavedPoint
 void playerStateEnterGrowFromSavedPoint(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterDoubleJumpWithSfx
-void playerStateEnterDoubleJumpWithSfx(void);
+#ifndef PROTO_SKIP_playerStateEnterBoostedJump
+void playerStateEnterBoostedJump(void);
 #endif
 #ifndef PROTO_SKIP_playerStateEnterSlideBrake
 void playerStateEnterSlideBrake(void);

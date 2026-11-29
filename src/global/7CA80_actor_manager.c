@@ -1284,13 +1284,13 @@ void actorDispatchCallbacks(Actor *actor) {
                 case 0:
                     gActorGlobalState.stompBounceReceived = 1;
                     if (actor == gActivePlayerActor) {
-                        playerStateQueueCallback(0x10, NULL, gCurrentPlayerIndex);
+                        playerStateQueueCallback(PLAYER_CALLBACK_BOUNCE, NULL, gCurrentPlayerIndex);
                     }
                     break;
                 case 1:
                     gActorGlobalState.takeHitReceived = 1;
                     if (actor == gActivePlayerActor) {
-                        playerStateQueueCallback(0xE, node->source, gCurrentPlayerIndex);
+                        playerStateQueueCallback(PLAYER_CALLBACK_HIT, node->source, gCurrentPlayerIndex);
                     }
                     break;
                 case 2:
@@ -1302,7 +1302,7 @@ void actorDispatchCallbacks(Actor *actor) {
                 case 3:
                     gActorGlobalState.chargeHitReceived = 1;
                     if (actor == gActivePlayerActor) {
-                        playerStateQueueCallback(0x13, NULL, gCurrentPlayerIndex);
+                        playerStateQueueCallback(PLAYER_CALLBACK_RUN_ATTACK, NULL, gCurrentPlayerIndex);
                     }
                     break;
                 case 6:
@@ -1315,7 +1315,7 @@ void actorDispatchCallbacks(Actor *actor) {
                 case 5:
                     if (actor == gActivePlayerActor) {
                         if (node->subtype == 4) {
-                            playerStateQueueCallback(0x2B, node->source, gCurrentPlayerIndex);
+                            playerStateQueueCallback(PLAYER_CALLBACK_LIGHT_HIT, node->source, gCurrentPlayerIndex);
                         } else {
                             playerStateQueueCallback(0x32, node->source, gCurrentPlayerIndex);
                         }
@@ -1345,7 +1345,7 @@ void actorDispatchCallbacks(Actor *actor) {
                 gActivePlayerState->launchSpeedXZ = launchPayload->speedXZ;
                 gActorGlobalState.playerLaunchReceived = 1;
                 if (actor == gActivePlayerActor) {
-                    playerStateQueueCallback(0x17, node->source, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_LAUNCH, node->source, gCurrentPlayerIndex);
                 }
                 break;
             case ACTOR_CB_MOVE_TARGET_2D:
@@ -1401,7 +1401,7 @@ void actorDispatchCallbacks(Actor *actor) {
             case 0x80:
                 actor->flags |= 8;
                 if (actor == gActivePlayerActor) {
-                    playerStateQueueCallback(0x16, node->source, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_LAUNCH_WAIT, node->source, gCurrentPlayerIndex);
                 }
                 break;
             case 0x40:
@@ -1519,11 +1519,11 @@ void playerHandleDamageReaction(Actor *actor, Actor *attacker, u8 heavy) {
 
     gActorGlobalState.damaged = 1;
     if (actor == gActivePlayerActor) {
-        if (!(gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == 2 && attacker != NULL && (attacker->collisionFlags & 2))) {
-            reaction = 0x2E;
+        if (!(gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == PLAYER_SIZE_LARGE && attacker != NULL && (attacker->collisionFlags & 2))) {
+            reaction = PLAYER_CALLBACK_DAMAGE;
             queueReaction = 1;
             if (heavy != 0) {
-                reaction = 0x30;
+                reaction = PLAYER_CALLBACK_HEAVY_DAMAGE;
             }
             if (attacker != NULL && attacker->actorType == 0x116) {
                 effectSpawnBurstParticleCluster(actor);
@@ -1533,7 +1533,7 @@ void playerHandleDamageReaction(Actor *actor, Actor *attacker, u8 heavy) {
                     gActivePlayerState->stateFlags ^= 0x80;
                     break;
                 case 2:
-                    reaction = 0x27;
+                    reaction = PLAYER_CALLBACK_STATUS_EFFECT;
                     break;
                 case 3:
                     effectSetDuration(0xF0);
@@ -1557,16 +1557,16 @@ void playerHandleDamageReaction(Actor *actor, Actor *attacker, u8 heavy) {
             } else if (attacker != NULL && ((attacker->collisionFlags & 1) || (attacker->collisionFlags & 4) || (attacker->collisionFlags & 2))) {
                 if (mpIsMatchType(0) != 0) {
                     if (playerIsSmallerThanAttacker(actor, attacker) != 0) {
-                        reaction = 0x31;
+                        reaction = PLAYER_CALLBACK_HIT_BY_LARGER;
                     } else {
                         damageLevel = 1;
                         if (attacker->collisionFlags & 4) {
                             damageLevel = 3;
                         }
                         if (attacker->state != 0x28 && damageLevel < 3) {
-                            reaction = 0x2B;
+                            reaction = PLAYER_CALLBACK_LIGHT_HIT;
                         } else {
-                            reaction = 0xE;
+                            reaction = PLAYER_CALLBACK_HIT;
                         }
                     }
                 }

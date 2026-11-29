@@ -94,7 +94,7 @@ JetpacActor *jetpacFindFreeLaser(JetpacState *state) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (state->lasers[i].head.state == 0) {
+        if (state->lasers[i].head.state == JETPAC_ENTITY_FREE) {
             return &state->lasers[i];
         }
     }
@@ -102,7 +102,7 @@ JetpacActor *jetpacFindFreeLaser(JetpacState *state) {
 }
 
 void jetpacResetActorState(JetpacActor *actor) {
-    actor->head.state = 4;
+    actor->head.state = JETPAC_ENTITY_EXPLODING;
     actor->head.timer = 0;
 }
 
@@ -115,15 +115,15 @@ void jetpacUpdateLaser(JetpacActor *laser) {
     s32 step;
     s32 width;
 
-    if (laser->head.state == 3 && laser->lifetime < laser->head.timer) {
+    if (laser->head.state == JETPAC_ENTITY_ACTIVE && laser->lifetime < laser->head.timer) {
         jetpacResetActorState(laser);
     }
-    if (laser->head.state == 4 && laser->head.boxX2 == laser->head.boxX1) {
-        laser->head.state = 0;
+    if (laser->head.state == JETPAC_ENTITY_EXPLODING && laser->head.boxX2 == laser->head.boxX1) {
+        laser->head.state = JETPAC_ENTITY_FREE;
         laser->head.timer = 0;
     }
-    if (laser->head.state != 0) {
-        if (laser->head.state == 3) {
+    if (laser->head.state != JETPAC_ENTITY_FREE) {
+        if (laser->head.state == JETPAC_ENTITY_ACTIVE) {
             if (laser->head.flip != 0) {
                 x1 = laser->head.boxX1;
                 step = laser->head.timer < 4 ? laser->head.timer : 4;
@@ -161,7 +161,7 @@ void jetpacUpdateLaser(JetpacActor *laser) {
             laser->head.timer++;
             return;
         }
-        if (laser->head.state == 4) {
+        if (laser->head.state == JETPAC_ENTITY_EXPLODING) {
             width = laser->head.boxX2 - laser->head.boxX1;
             if (laser->head.timer + width / 8 >= 0xD) {
                 if (laser->head.flip != 0) {
@@ -199,7 +199,7 @@ void jetpacDrawLaser(JetpacActor *laser) {
     if (state >= 2) {
         y = laser->head.y;
         count = (laser->head.boxX2 - laser->head.boxX1) / 8;
-        if (state == 4) {
+        if (state == JETPAC_ENTITY_EXPLODING) {
             frame = laser->head.timer;
         }
         if (flip != 0) {
@@ -269,7 +269,7 @@ void jetpacFireLaser(JetpacPlayerActor *player) {
         }
         laser->head.color[2] = 0xFF;
         laser->head.color[3] = 1;
-        laser->head.state = 3;
+        laser->head.state = JETPAC_ENTITY_ACTIVE;
         laser->head.timer = 0;
         laser->lifetime = (s32)(jetpacRandFloat() * 8.0f) + 13;
         laser->update = jetpacUpdateLaser;
@@ -381,7 +381,7 @@ void jetpacUpdatePlayerMovement(JetpacPlayerActor *player) {
         }
     } else {
         edge = jetpacCheckLedgeEdge(player->ledge, head->boxX1 + head->x + vx, head->boxX2 + head->x + vx);
-        switch (edge) {
+        switch (edge) { // NUMERIC: signed ledge overhang from jetpacCheckLedgeEdge: sign = side, 1 = partly past the edge, 2 = clear of it
         case -2:
         case 2:
             jetpacSetFlying(player, 1);
@@ -413,7 +413,7 @@ void jetpacUpdatePlayerMovement(JetpacPlayerActor *player) {
         head->y = 168.0f;
     }
     if (jetpacIsOverRocket(head->x) != 0 && pData->rocketProgress == 8 && head->y > 152.0f) {
-        jetpacSetState(4);
+        jetpacSetState(JETPAC_STATE_TAKEOFF);
     }
 }
 
@@ -440,7 +440,7 @@ void jetpacDrawPlayer(void) {
     player = &jetpacPlayer.player;
     draw = 1;
     if (jetpacGame.player.head.state >= 2) {
-        if (player->head.state == 4 && player->explosion.timer >= 8) {
+        if (player->head.state == JETPAC_ENTITY_EXPLODING && player->explosion.timer >= 8) {
             draw = 0;
         }
         frame = jetpacGetAnimFrame(player);
@@ -497,16 +497,16 @@ void jetpacPlayerStateUpdate(void) {
     if (!jetpacIsSpawnDelay()) {
         s32 state = jetpacGame.player.head.state;
 
-        if (state == 1) {
+        if (state == JETPAC_ENTITY_SPAWNING) {
             jetpacPlaySound(3);
-            state = 3;
+            state = JETPAC_ENTITY_ACTIVE;
         }
         jetpacGame.player.head.state = state;
-        if (state == 3) {
+        if (state == JETPAC_ENTITY_ACTIVE) {
             jetpacUpdatePlayerMovement(&jetpacGame.player);
         }
         state = jetpacGame.player.head.state;
-        if (state == 4) {
+        if (state == JETPAC_ENTITY_EXPLODING) {
             jetpacUpdatePlayerDeath(&jetpacGame.player);
         }
     }
@@ -524,7 +524,7 @@ void jetpacInitPlayer(void) {
     player->head.color[1] = 0xFF;
     player->head.color[2] = 0xFF;
     player->head.color[3] = 1;
-    player->head.state = 1;
+    player->head.state = JETPAC_ENTITY_SPAWNING;
     player->head.timer = 0;
     player->head.flip = 0;
     player->explosion.timer = 14;
@@ -545,7 +545,7 @@ void jetpacInitPlayer(void) {
 }
 
 s32 jetpacIsSpawnDelay(void) {
-    s32 ret = jetpacGame.player.head.state == 1;
+    s32 ret = jetpacGame.player.head.state == JETPAC_ENTITY_SPAWNING;
 
     if (ret) {
         return jetpacPlayer.player.head.timer < 180;

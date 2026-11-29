@@ -1104,13 +1104,13 @@ void camLoopPathStep(u8 loopStep, u8 loopCount) {
 }
 
 void screenFadeOutCompleteCallback(s32 unused0, s32 unused1, s32 unused2) {
-    gTransitionFadeType = 0;
+    gTransitionFadeType = SCREEN_FADE_BLACK;
     gScreenFadeRate = -0.8f;
 }
 
 void screenFadeInStartCallback(s32 unused0, s32 unused1, s32 unused2) {
     gScreenRenderFlags |= 0x40;
-    gTransitionFadeType = 0;
+    gTransitionFadeType = SCREEN_FADE_BLACK;
     gScreenFadeRate = 0.8f;
     timerQueueAdd(screenFadeOutCompleteCallback, 0x8000003C, 0, 0, 0);
 }
@@ -1942,7 +1942,7 @@ void camFindClearYaw(Actor *camActor, f32 unused, s16 yaw, u8 failCount) {
         return;
     }
     if (tgt->actorType == ACTOR_PLAYER_TINY) {
-        if (gPlayerSlots[cam->playerIndex].sizeMode != 1) {
+        if (gPlayerSlots[cam->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
             f = 0.333f;
         }
     }
@@ -2226,7 +2226,7 @@ u8 camComputeFollowPos(Actor *camActor, Actor *target, f32 *outX, f32 *outY, f32
             } else if (target->state == PLAYER_STATE_MAP_PATH_HANG || target->state == PLAYER_STATE_SURFACE_SWIM || target->state == PLAYER_STATE_TWIRL) {
                 camHandleOcclusion(camActor, 0, 0);
             } else if (hudCanRender() != 0 && cam->repositionFrames == 0) {
-                if (target->actorType != ACTOR_PLAYER_RAMBI && target->actorType != ACTOR_PLAYER_ENGUARDE && gPlayerSlots->sizeMode != 2) {
+                if (target->actorType != ACTOR_PLAYER_RAMBI && target->actorType != ACTOR_PLAYER_ENGUARDE && gPlayerSlots->sizeMode != PLAYER_SIZE_LARGE) {
                     if (target->state != PLAYER_STATE_SKID_TURN && target->state != PLAYER_STATE_LAUNCH_WAIT && target->state != PLAYER_STATE_SWING_HANG && target->state != PLAYER_STATE_HOLD_IDLE &&
                         target->state != PLAYER_STATE_HOLD_MOVE && target->state != PLAYER_STATE_HOLD_JUMP && target->state != PLAYER_STATE_HOLD_PICKUP && target->state != PLAYER_STATE_CROUCH_HIGH_JUMP &&
                         !(cam->flags & 0x12000) && !(gGlobalCutsceneFlags & 2) && target->state != PLAYER_STATE_SWING_LEAP && target->state != PLAYER_STATE_THRUST_FLIGHT &&
@@ -2404,7 +2404,7 @@ u8 camSetZoomLevel(Actor *cam, s16 level) {
     u8 old;
     s16 zoomSet;
 
-    zoomSet = (gPlayerCharacterId[st->playerIndex] * 2 + (gPlayerSlots[st->playerIndex].sizeMode != 1)) + 7;
+    zoomSet = (gPlayerCharacterId[st->playerIndex] * 2 + (gPlayerSlots[st->playerIndex].sizeMode != PLAYER_SIZE_NORMAL)) + 7;
     old = st->zoomLevel;
     if ((st->flags & 0x2000) && level > 1) {
         level = 1;
@@ -2439,7 +2439,7 @@ void camSetZoomForDistance(Actor *cam, s16 distance) {
     s16 best;
     s16 i;
 
-    zoomSet = gPlayerCharacterId[st->playerIndex] * 2 + (gPlayerSlots[st->playerIndex].sizeMode != 1) + 7;
+    zoomSet = gPlayerCharacterId[st->playerIndex] * 2 + (gPlayerSlots[st->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) + 7;
     best = 1;
     if (gCurrentMap == MAP_FRANTIC_FACTORY_BOSS) {
         zoomSet = 0;
@@ -2679,7 +2679,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
         } else {
             switch (target->state) {
                 case PLAYER_STATE_DEATH:
-                    if (gPlayerCount >= 2 && gSplitScreenMode != 0) { // ORIG: the target loads gPlayerCount and gSplitScreenMode and tests both into an empty body (lbu/slti/bnezl/lbu/beqzl at 0x7904-0x7928)
+                    if (gPlayerCount >= 2 && gSplitScreenMode != SPLIT_SCREEN_PER_PLAYER_VIEW) { // ORIG: the target loads gPlayerCount and gSplitScreenMode and tests both into an empty body (lbu/slti/bnezl/lbu/beqzl at 0x7904-0x7928)
                     }
                     break;
                 case PLAYER_STATE_SWING_HANG:

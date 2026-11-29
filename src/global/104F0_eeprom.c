@@ -246,37 +246,37 @@ void eepromGetKongFieldOffset(s32 field, u8 index, u8 subIndex, u16 *offset, u8 
     case 10:
         if (*width == 0) *width = 3;
         *offset += 8;
-    case 9:
+    case EEPROM_FIELD_COINS:
         if (*width == 0) *width = 8;
         *offset += 4;
-    case 8:
+    case EEPROM_FIELD_INSTRUMENT_FLAGS:
         if (*width == 0) *width = 4;
         *offset += 2;
-    case 7:
+    case EEPROM_FIELD_AMMO_BELT_LEVEL:
         if (*width == 0) *width = 2;
         *offset += 3;
-    case 6:
+    case EEPROM_FIELD_WEAPON_FLAGS:
         if (*width == 0) *width = 3;
         *offset += 2;
-    case 5:
+    case EEPROM_FIELD_SLAM_LEVEL:
         if (*width == 0) *width = 2;
         *offset += 2;
-    case 4:
+    case EEPROM_FIELD_MOVE_LEVEL:
         if (*width == 0) *width = 2;
         *offset += 0x18;
-    case 3:
+    case EEPROM_FIELD_GOLDEN_BANANAS:
         if (*width == 0) {
             *width = 3;
             *offset += subIndex * 3;
         }
         *offset += 0x38;
-    case 2:
+    case EEPROM_FIELD_BANANAS_DELIVERED:
         if (*width == 0) {
             *width = 7;
             *offset += subIndex * 7;
         }
         *offset += 0x38;
-    case 1:
+    case EEPROM_FIELD_COLORED_BANANAS:
         if (*width == 0) {
             *width = 7;
             *offset += subIndex * 7;
@@ -288,27 +288,27 @@ void eepromGetSaveDataSectionOffset(s32 field, u8 index, u16 *offset, u8 *width)
     *offset = gModelCountTotal + *offset + 0x645;
     *width = 0;
     switch (field) {
-    case 15:
+    case EEPROM_FIELD_FILE_INDEX:
         if (*width == 0) {
             *width = 2;
         }
         *offset += 0x18;
-    case 16:
+    case EEPROM_FIELD_SAVE_COUNT:
         if (*width == 0) {
             *width = 0x18;
         }
         *offset += 0x16;
-    case 14:
+    case EEPROM_FIELD_PLAY_TIME:
         if (*width == 0) {
             *width = 0x16;
         }
         *offset += 1;
-    case 13:
+    case EEPROM_FIELD_FILE_USED:
         if (*width == 0) {
             *width = 1;
         }
         *offset += 2;
-    case 12:
+    case EEPROM_FIELD_MELONS:
         if (*width == 0) {
             *width = 2;
         }
@@ -319,22 +319,22 @@ void eepromGetGlobalFieldOffset(s32 field, u8 index, u16 *offset, u8 *width) {
     *offset = (((((((gModelCountTotal + 0x6B7) & 0xFFC0) + 0x27) & 0xFFF8) * 4) + 0x3F) & 0xFFC0) + 0x40;
     *width = 0;
     switch (field) {
-    case 32: if (*width == 0) *width = 1; *offset += 3;
-    case 31: if (*width == 0) *width = 3; *offset += 2;
-    case 30: if (*width == 0) *width = 2; *offset += 0x2D;
-    case 29: if (*width == 0) { *width = 9; *offset += index * 9; } *offset += 0x19;
-    case 28: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 27: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 26: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x2D;
-    case 25: if (*width == 0) { *width = 9; *offset += index * 9; } *offset += 0x19;
-    case 24: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 23: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 22: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x4B;
-    case 21: if (*width == 0) { *width = 0xF; *offset += index * 0xF; } *offset += 0x19;
-    case 20: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 19: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
-    case 18: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x11;
-    case 17: if (*width == 0) *width = 0x12;
+    case EEPROM_FIELD_CAM_AUTO_ROTATE: if (*width == 0) *width = 1; *offset += 3;
+    case EEPROM_FIELD_LANGUAGE: if (*width == 0) *width = 3; *offset += 2;
+    case EEPROM_FIELD_AUDIO_OUTPUT_MODE: if (*width == 0) *width = 2; *offset += 0x2D;
+    case EEPROM_FIELD_ENGUARDE_HIGH_SCORE: if (*width == 0) { *width = 9; *offset += index * 9; } *offset += 0x19;
+    case EEPROM_FIELD_ENGUARDE_INITIAL_2: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_ENGUARDE_INITIAL_1: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_ENGUARDE_INITIAL_0: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x2D;
+    case EEPROM_FIELD_RAMBI_HIGH_SCORE: if (*width == 0) { *width = 9; *offset += index * 9; } *offset += 0x19;
+    case EEPROM_FIELD_RAMBI_INITIAL_2: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_RAMBI_INITIAL_1: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_RAMBI_INITIAL_0: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x4B;
+    case EEPROM_FIELD_ARCADE_HIGH_SCORE: if (*width == 0) { *width = 0xF; *offset += index * 0xF; } *offset += 0x19;
+    case EEPROM_FIELD_ARCADE_INITIAL_2: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_ARCADE_INITIAL_1: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x19;
+    case EEPROM_FIELD_ARCADE_INITIAL_0: if (*width == 0) { *width = 5; *offset += index * 5; } *offset += 0x11;
+    case EEPROM_FIELD_JETPAC_HIGH_SCORE: if (*width == 0) *width = 0x12;
     }
 }
 
@@ -373,29 +373,29 @@ s32 eepromScaleFieldValue(s32 field, u32 value, s32 encode) {
     f32 scale;
 
     switch (field) {
-    case 17:
+    case EEPROM_FIELD_JETPAC_HIGH_SCORE:
         scale = 5.0f;
         if (encode != 0) {
             scale = 1.0f / scale;
         }
         value = value * scale;
         break;
-    case 21:
+    case EEPROM_FIELD_ARCADE_HIGH_SCORE:
         scale = 50.0f;
         if (encode != 0) {
             scale = 1.0f / scale;
         }
         value = value * scale;
         break;
-    case 18:
-    case 19:
-    case 20:
-    case 22:
-    case 23:
-    case 24:
-    case 26:
-    case 27:
-    case 28:
+    case EEPROM_FIELD_ARCADE_INITIAL_0:
+    case EEPROM_FIELD_ARCADE_INITIAL_1:
+    case EEPROM_FIELD_ARCADE_INITIAL_2:
+    case EEPROM_FIELD_RAMBI_INITIAL_0:
+    case EEPROM_FIELD_RAMBI_INITIAL_1:
+    case EEPROM_FIELD_RAMBI_INITIAL_2:
+    case EEPROM_FIELD_ENGUARDE_INITIAL_0:
+    case EEPROM_FIELD_ENGUARDE_INITIAL_1:
+    case EEPROM_FIELD_ENGUARDE_INITIAL_2:
         if (encode != 0) {
             value = _strchr(gInitialsCharset, value) - gInitialsCharset;
         } else {
@@ -429,7 +429,7 @@ s32 eepromGetField(s32 field, u8 index, u8 subIndex, u8 slot) {
 
 
 s32 eepromGetNextSaveCount(u8 slot) {
-    return eepromGetField(0x10, 0, 0, slot) + 1;
+    return eepromGetField(EEPROM_FIELD_SAVE_COUNT, 0, 0, slot) + 1;
 }
 
 
@@ -448,8 +448,8 @@ int save;
     dst += sector * size;
     gEepromCurrentSlot = slotId;
     bzero(dst, size);
-    eepromSetField(0xC, 0, 0, slot, 1);
-    eepromSetField(0xF, 0, 0, slot, slotId);
+    eepromSetField(EEPROM_FIELD_MELONS, 0, 0, slot, 1);
+    eepromSetField(EEPROM_FIELD_FILE_INDEX, 0, 0, slot, slotId);
     if (save != 0) {
         eepromDispatchCommand(1);
     }
@@ -460,7 +460,7 @@ void eepromSetCurrentSlot(u8 slotId, s32 save) {
 
     gEepromCurrentSlot = slot;
     eepromClearSlotData(slot, 0);
-    if (eepromGetField(0xF, 0, 0, 3) == slotId) {
+    if (eepromGetField(EEPROM_FIELD_FILE_INDEX, 0, 0, 3) == slotId) {
         eepromClearSlotData(3, 0);
     }
     if (save != 0) {
@@ -475,39 +475,39 @@ void eepromInitConfigs(u8 mask) {
     s32 i;
 
     if (mask & 1) {
-        eepromSetField(0x11, 0, 0, 0, 0);
+        eepromSetField(EEPROM_FIELD_JETPAC_HIGH_SCORE, 0, 0, 0, 0);
     }
     if (mask & 2) {
         for (i = 0; i != 5; i++) {
-            eepromSetField(0x15, 0, i, 0, gEepromDefaultScores[i]);
-            eepromSetField(0x12, 0, i, 0, ' ');
-            eepromSetField(0x13, 0, i, 0, ' ');
-            eepromSetField(0x14, 0, i, 0, ' ');
+            eepromSetField(EEPROM_FIELD_ARCADE_HIGH_SCORE, 0, i, 0, gEepromDefaultScores[i]);
+            eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_0, 0, i, 0, ' ');
+            eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_1, 0, i, 0, ' ');
+            eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_2, 0, i, 0, ' ');
         }
     }
     if (mask & 4) {
         for (i = 0; i != 5; i++) {
-            eepromSetField(0x19, 0, i, 0, sRambiDefaultHighScores[i].score);
-            eepromSetField(0x16, 0, i, 0, sRambiDefaultHighScores[i].initials[0]);
-            eepromSetField(0x17, 0, i, 0, sRambiDefaultHighScores[i].initials[1]);
-            eepromSetField(0x18, 0, i, 0, sRambiDefaultHighScores[i].initials[2]);
+            eepromSetField(EEPROM_FIELD_RAMBI_HIGH_SCORE, 0, i, 0, sRambiDefaultHighScores[i].score);
+            eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_0, 0, i, 0, sRambiDefaultHighScores[i].initials[0]);
+            eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_1, 0, i, 0, sRambiDefaultHighScores[i].initials[1]);
+            eepromSetField(EEPROM_FIELD_RAMBI_INITIAL_2, 0, i, 0, sRambiDefaultHighScores[i].initials[2]);
             gRambiHighScores[i] = sRambiDefaultHighScores[i];
         }
     }
     if (mask & 8) {
         for (i = 0; i != 5; i++) {
-            eepromSetField(0x1D, 0, i, 0, sEnguardeDefaultHighScores[i].score);
-            eepromSetField(0x1A, 0, i, 0, sEnguardeDefaultHighScores[i].initials[0]);
-            eepromSetField(0x1B, 0, i, 0, sEnguardeDefaultHighScores[i].initials[1]);
-            eepromSetField(0x1C, 0, i, 0, sEnguardeDefaultHighScores[i].initials[2]);
+            eepromSetField(EEPROM_FIELD_ENGUARDE_HIGH_SCORE, 0, i, 0, sEnguardeDefaultHighScores[i].score);
+            eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_0, 0, i, 0, sEnguardeDefaultHighScores[i].initials[0]);
+            eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_1, 0, i, 0, sEnguardeDefaultHighScores[i].initials[1]);
+            eepromSetField(EEPROM_FIELD_ENGUARDE_INITIAL_2, 0, i, 0, sEnguardeDefaultHighScores[i].initials[2]);
             gEnguardeHighScores[i] = sEnguardeDefaultHighScores[i];
         }
     }
     if (mask & 0x10) {
-        eepromSetField(0x1E, 0, 0, 0, 0);
+        eepromSetField(EEPROM_FIELD_AUDIO_OUTPUT_MODE, 0, 0, 0, 0);
     }
     if (mask & 0x20) {
-        eepromSetField(0x1F, 0, 0, 0, 0);
+        eepromSetField(EEPROM_FIELD_LANGUAGE, 0, 0, 0, 0);
     }
 }
 
@@ -561,24 +561,24 @@ void eepromValidateSaveSlots(void) {
         if (stored != crc) {
             ok = 0;
             eepromClearSlotData((u8)i & 0xFF, 0);  // ORIG: andi s3,s4,0xff at 0x14ec ((u8)i) then andi a0,s3,0xff at 0x14f4 (& 0xFF) for this unprototyped K&R call
-            eepromSetField(0xF, 0, 0, i, 0xFF);
+            eepromSetField(EEPROM_FIELD_FILE_INDEX, 0, 0, i, 0xFF);
         }
         failed |= (ok == 0);
         valid[i] = ok;
     }
     for (i = 0; i < 4; i++) {
         if (valid[i] != 0) {
-            if (eepromGetField(0xD, 0, 0, i) != 0) {
-                found = version = eepromGetField(0xF, 0, 0, i);
+            if (eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, i) != 0) {
+                found = version = eepromGetField(EEPROM_FIELD_FILE_INDEX, 0, 0, i);
                 for (j = 0; j < 4 && found == version; j++) {
                     if (j != i && valid[j] != 0) {
-                        if (eepromGetField(0xD, 0, 0, j) != 0 && eepromGetField(0xF, 0, 0, j) == version) {
-                            if ((u32)eepromGetField(0x10, 0, 0, i) > (u32)eepromGetField(0x10, 0, 0, j)) {
+                        if (eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, j) != 0 && eepromGetField(EEPROM_FIELD_FILE_INDEX, 0, 0, j) == version) {
+                            if ((u32)eepromGetField(EEPROM_FIELD_SAVE_COUNT, 0, 0, i) > (u32)eepromGetField(EEPROM_FIELD_SAVE_COUNT, 0, 0, j)) {
                                 continue;
                             }
                             found = 0xFF;
                             eepromClearSlotData((u8)i & 0xFF, 0);  // ORIG: andi a0,s3,0xff at 0x1630 re-masks the (u8)i value (andi s3,s4,0xff at 0x156c) for this unprototyped K&R call
-                            eepromSetField(0xF, 0, 0, i, 0xFF);
+                            eepromSetField(EEPROM_FIELD_FILE_INDEX, 0, 0, i, 0xFF);
                             failed |= 1;
                         }
                     }
@@ -599,7 +599,7 @@ void eepromValidateSaveSlots(void) {
                 if (sectorOrder[j] == 0xFF) {
                     sectorOrder[j] = i;
                     hit = 1;
-                    eepromSetField(0xF, 0, 0, j, i);
+                    eepromSetField(EEPROM_FIELD_FILE_INDEX, 0, 0, j, i);
                 }
             }
         }
@@ -617,11 +617,11 @@ void eepromValidateSaveSlots(void) {
         eepromResetGlobalData();
     }
     failed |= (globalOk == 0);
-    sLanguageIndex = eepromGetField(0x1F, 0, 0, 0);
-    gCamAutoRotate = eepromGetField(0x20, 0, 0, 0);
+    sLanguageIndex = eepromGetField(EEPROM_FIELD_LANGUAGE, 0, 0, 0);
+    gCamAutoRotate = eepromGetField(EEPROM_FIELD_CAM_AUTO_ROTATE, 0, 0, 0);
     if (sLanguageIndex > 0) {
         sLanguageIndex = 0;
-        eepromSetField(0x1F, 0, 0, 0, sLanguageIndex);
+        eepromSetField(EEPROM_FIELD_LANGUAGE, 0, 0, 0, sLanguageIndex);
     }
     if (failed != 0) {
         eepromDispatchCommand(1);
@@ -809,30 +809,30 @@ void eepromLoadPlayerData(u8 slot, s32 fromCopy) {
     memcpy(sEepromSlotBuffer, sEepromImage, 0x800);
     gEepromCurrentSlot = slot;
     gPlayerCharacterId[0] = CHARACTER_DONKEY;
-    if (eepromGetField(0xD, 0, 0, slot) == 0) {
+    if (eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, slot) == 0) {
         eepromClearSlotData(slot & 0xFF, 0);  // ORIG: the target re-masks the u8 slot for this unprototyped (K&R) call, andi a0,s5,0xff at 0x24e0
     }
     if (fromCopy != 0) {
         eepromCopySlot();
     }
     gPlayerCount = 0;
-    gPlayerInventoryTable[0].melons = eepromGetField(0xC, 0, 0, slot);
+    gPlayerInventoryTable[0].melons = eepromGetField(EEPROM_FIELD_MELONS, 0, 0, slot);
     healthRefill(0);
     collectibleCountsClear();
-    gPlayTimeBaseSeconds = eepromGetField(0xE, 0, 0, slot);
+    gPlayTimeBaseSeconds = eepromGetField(EEPROM_FIELD_PLAY_TIME, 0, 0, slot);
     for (i = 0; i != 5; i++, entry++) {
         for (j = 0; j != 5; j++) {
             entry->upgrades[j] = eepromGetField(j + 4, i, 0, slot);
         }
-        entry->coins = eepromGetField(9, i, 0, slot);
+        entry->coins = eepromGetField(EEPROM_FIELD_COINS, i, 0, slot);
         entry->unk5 = eepromGetField(0xA, i, 0, slot);
         if (eepromGetField(0xB, i, 0, slot) != 0) {
             entry->unk5 |= 0x80;
         }
         for (k = 0; k != 8; k++) {
-            entry->coloredBananas[k] = eepromGetField(1, i, k, slot);
-            gLevelCollectibleCounts[k] += entry->bananasDelivered[k] = eepromGetField(2, i, k, slot);
-            entry->goldenBananas[k] = eepromGetField(3, i, k, slot);
+            entry->coloredBananas[k] = eepromGetField(EEPROM_FIELD_COLORED_BANANAS, i, k, slot);
+            gLevelCollectibleCounts[k] += entry->bananasDelivered[k] = eepromGetField(EEPROM_FIELD_BANANAS_DELIVERED, i, k, slot);
+            entry->goldenBananas[k] = eepromGetField(EEPROM_FIELD_GOLDEN_BANANAS, i, k, slot);
         }
     }
     if (fromCopy != 0) {
@@ -862,22 +862,22 @@ void eepromSavePlayerData(void) {
             if (total >= 0x400000U) {
                 total = -1;
             }
-            eepromSetField(0xD, 0, 0, gEepromCurrentSlot, 1);
-            eepromSetField(0xE, 0, 0, gEepromCurrentSlot, total);
-            eepromSetField(0xC, 0, 0, gEepromCurrentSlot, gPlayerInventoryTable[0].melons);
-            eepromSetField(0xF, 0, 0, gEepromCurrentSlot, gEepromCurrentSlot);
-            eepromSetField(0x10, 0, 0, gEepromCurrentSlot, saveCount);
+            eepromSetField(EEPROM_FIELD_FILE_USED, 0, 0, gEepromCurrentSlot, 1);
+            eepromSetField(EEPROM_FIELD_PLAY_TIME, 0, 0, gEepromCurrentSlot, total);
+            eepromSetField(EEPROM_FIELD_MELONS, 0, 0, gEepromCurrentSlot, gPlayerInventoryTable[0].melons);
+            eepromSetField(EEPROM_FIELD_FILE_INDEX, 0, 0, gEepromCurrentSlot, gEepromCurrentSlot);
+            eepromSetField(EEPROM_FIELD_SAVE_COUNT, 0, 0, gEepromCurrentSlot, saveCount);
             for (i = 0; i < 5; i++, entry++) {
                 for (j = 0; j < 5; j++) {
                     eepromSetField(j + 4, i, 0, gEepromCurrentSlot, entry->upgrades[j]);
                 }
-                eepromSetField(9, i, 0, gEepromCurrentSlot, entry->coins);
+                eepromSetField(EEPROM_FIELD_COINS, i, 0, gEepromCurrentSlot, entry->coins);
                 eepromSetField(0xA, i, 0, gEepromCurrentSlot, entry->unk5 & 0x7F);
                 eepromSetField(0xB, i, 0, gEepromCurrentSlot, (entry->unk5 >> 7) & 1);
                 for (k = 0; k < 8; k++) {
-                    eepromSetField(1, i, k, gEepromCurrentSlot, entry->coloredBananas[k]);
-                    eepromSetField(2, i, k, gEepromCurrentSlot, entry->bananasDelivered[k]);
-                    eepromSetField(3, i, k, gEepromCurrentSlot, entry->goldenBananas[k]);
+                    eepromSetField(EEPROM_FIELD_COLORED_BANANAS, i, k, gEepromCurrentSlot, entry->coloredBananas[k]);
+                    eepromSetField(EEPROM_FIELD_BANANAS_DELIVERED, i, k, gEepromCurrentSlot, entry->bananasDelivered[k]);
+                    eepromSetField(EEPROM_FIELD_GOLDEN_BANANAS, i, k, gEepromCurrentSlot, entry->goldenBananas[k]);
                 }
             }
             eepromDispatchCommand(1);

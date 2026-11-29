@@ -96,7 +96,7 @@ void csCmdFlickerLight(CsState *cs, s16 csId, s16 b, s16 c) {
     }
     modelSlotGetNodePos(csId, 1, 1, &x, &y, &z);
     g = randomLcgNext() / 10000 % 200 + 0x37;
-    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, t * 200.0, 0, 0, g, randomLcgNext() / 10000 % 80 + 0xAF);
+    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, t * 200.0, LIGHT_POINT, 0, g, randomLcgNext() / 10000 % 80 + 0xAF);
     (*p)++;
     if (*p == 0x14) {
         *p = 0;
@@ -184,13 +184,13 @@ void csCmdBobbingLights(CsState *cs, s16 csId, s16 b, s16 c) {
     // Each light bobs between the heights of two neighbouring track-1 points, blend 0..1 from the sine.
     fy = gMinecartTrackPoints[1][0].y + (gMinecartTrackPoints[1][1].y - gMinecartTrackPoints[1][0].y) * (mathSinF(*ang) * 0.5 + 0.5);
     lightSetRadius(0x5DC);
-    lightAdd(gMinecartTrackPoints[1][0].x, fy, gMinecartTrackPoints[1][0].z, 0.0f, 0.0f, 0.0f, 500.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(gMinecartTrackPoints[1][0].x, fy, gMinecartTrackPoints[1][0].z, 0.0f, 0.0f, 0.0f, 500.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
     fy = gMinecartTrackPoints[1][2].y + (gMinecartTrackPoints[1][3].y - gMinecartTrackPoints[1][2].y) * (mathSinF(*ang + 0x514) * 0.5 + 0.5);
     lightSetRadius(0x5DC);
-    lightAdd(gMinecartTrackPoints[1][2].x, fy, gMinecartTrackPoints[1][2].z, 0.0f, 0.0f, 0.0f, 500.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(gMinecartTrackPoints[1][2].x, fy, gMinecartTrackPoints[1][2].z, 0.0f, 0.0f, 0.0f, 500.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
     fy = gMinecartTrackPoints[1][4].y + (gMinecartTrackPoints[1][5].y - gMinecartTrackPoints[1][4].y) * (mathSinF(*ang + 0xA28) * 0.5 + 0.5);
     lightSetRadius(0x5DC);
-    lightAdd(gMinecartTrackPoints[1][4].x, fy, gMinecartTrackPoints[1][4].z, 0.0f, 0.0f, 0.0f, 500.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(gMinecartTrackPoints[1][4].x, fy, gMinecartTrackPoints[1][4].z, 0.0f, 0.0f, 0.0f, 500.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
     *ang += 0x32;
 }
 
@@ -276,7 +276,7 @@ void csCmdSpawnBurstAtNodeOrPos(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectTumbleBounceUpdate);
         effectSetFrameDelay(2);
         effectSetSpeed(7);
-        switch (r) {
+        switch (r) { // NUMERIC: random variant pick
             case 0:
                 effectCreateAtPosition(&gEffectSpriteBarrelDebrisDark, 0.5f, x, y, z);
                 break;
@@ -330,7 +330,7 @@ void csCmdLightPulse(CsState *cs, s16 csId, s16 b, s16 c) {
     } else {
         f = 2.0 * t;
     }
-    lightAdd(gCsPosX, gCsPosY, gCsPosZ, 0.0f, 0.0f, 0.0f, 200.0f * f, 0, 0xFF,
+    lightAdd(gCsPosX, gCsPosY, gCsPosZ, 0.0f, 0.0f, 0.0f, 200.0f * f, LIGHT_POINT, 0xFF,
              (u32)((-80.0f * f) + 255.0f), (u32)((-205.0f * f) + 255.0f));
     if (t > 0.6 && (gFrameCounter % 6) == 0) {
         effectSetDuration(2);
@@ -445,7 +445,7 @@ void csCmdNodeSpotLight(CsState *cs, s16 csId, s16 b, s16 c) {
 
     modelSlotGetNodePos(csId, 1, 1, &x0, &y0, &z0);
     modelSlotGetNodePos(csId, 1, 2, &x1, &y1, &z1);
-    lightAdd(x0, y0, z0, x1, y1, z1, 0.0f, 1, gCsSpotLightRed, gCsSpotLightGreen, gCsSpotLightBlue);
+    lightAdd(x0, y0, z0, x1, y1, z1, 0.0f, LIGHT_SPOT, gCsSpotLightRed, gCsSpotLightGreen, gCsSpotLightBlue);
 }
 
 
@@ -586,7 +586,7 @@ void csSplineLightStep(f32 *cursor, s16 path, s16 count, f32 step) {
     p1 = gMinecartTrackPoints[path][idx[1]].z;
     p2 = gMinecartTrackPoints[path][idx[2]].z;
     p3 = gMinecartTrackPoints[path][idx[3]].z;
-    lightAdd(px, py, splineEvalCubic(frac, p0, p1, p2, p3), 0.0f, 0.0f, 0.0f, 250.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(px, py, splineEvalCubic(frac, p0, p1, p2, p3), 0.0f, 0.0f, 0.0f, 250.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
 }
 
 void csCmdSplineLights(CsState *cs, s16 csId, s16 b, s16 c) {
@@ -617,7 +617,7 @@ void csCmdNodeSpotLightFov(CsState *cs, s16 csId, s16 b, s16 c) {
     modelSlotGetNodePos(csId, 1, 1, &x1, &y1, &z1);
     modelSlotGetNodePos(csId, 1, 2, &x2, &y2, &z2);
     lightSetFovAngles(gCsSpotLightInnerAngle, gCsSpotLightOuterAngle);
-    lightAdd(x1, y1, z1, x2, y2, z2, 0.0f, 1, gCsSpotLightRed, gCsSpotLightGreen, gCsSpotLightBlue);
+    lightAdd(x1, y1, z1, x2, y2, z2, 0.0f, LIGHT_SPOT, gCsSpotLightRed, gCsSpotLightGreen, gCsSpotLightBlue);
 }
 
 
@@ -697,7 +697,7 @@ void csCmdSpawnMultiRingParticles(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectTumbleBounceUpdate);
         effectSetFrameDelay(2);
         effectSetSpeed(2);
-        switch (sel) {
+        switch (sel) { // NUMERIC: random variant pick
             case 0:
                 p = &gEffectSpriteStrawTuft;
                 break;
@@ -840,11 +840,11 @@ void csCmdNodeTargetLights(CsState *cs, s16 csId, s16 b, s16 c) {
     lightSetRadius(0x9C4);
     lightSetTargetId(9);
     lightSetFlags(2);
-    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 600.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 600.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
     lightSetRadius(0x9C4);
     lightSetTargetId(0xA);
     lightSetFlags(2);
-    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 600.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 600.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
 }
 
 void csCmdExtraObjectAttach(CsState *cs, s16 csId, s16 b, s16 c) {
@@ -1269,7 +1269,7 @@ void csCmdGetModelNodeAndProject(CsState *cs, s16 csId, s16 b, s16 c) {
         r = 0xFF;
         g = 0xC8;
     }
-    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 80.0f, 0, 0xFF, r, g);
+    lightAdd(x, y, z, 0.0f, 0.0f, 0.0f, 80.0f, LIGHT_POINT, 0xFF, r, g);
 }
 
 
@@ -2844,12 +2844,12 @@ s32 csCondFindPlayerSlotByModel(CsState *cs, s16 csId, s16 b, s16 c) {
         return 0;
     }
     modelSlotGetTransformVectors(id, &x, &y, &z, &rotX, &rotY, &rotZ, &extra0, &extra1, 1);
-    actorAppendEvent(0, gPlayerSlots[idx].actor, 9, rotY * 11.377778f, 0, x, y, z);
+    actorAppendEvent(0, gPlayerSlots[idx].actor, PLAYER_EVENT_WARP_SHRINK, rotY * 11.377778f, 0, x, y, z);
     return 0;
 }
 
 u8 csCondIsMpGameMode5(CsState *cs, s16 csId, s16 b, s16 c) {
-    return gMpSettings.gameMode == 5;
+    return gMpSettings.gameMode == MP_MODE_CROWN_LIMIT;
 }
 
 s32 csCondDepositItem(CsState *cs, s16 csId, s16 b, s16 c) {
@@ -3766,7 +3766,7 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
             lightSetRadius(0x1388);
             g = c != 0 ? *q * 0.27 : *q;
             bl = c != 0 ? *q * 0.63 : *q;
-            lightAdd(x, y - 50.0f, z, 0.0f, 0.0f, 0.0f, 240.0f, 0, (u32)g, (u32)bl, *q);
+            lightAdd(x, y - 50.0f, z, 0.0f, 0.0f, 0.0f, 240.0f, LIGHT_POINT, (u32)g, (u32)bl, *q);
             break;
     }
 }
@@ -3836,16 +3836,16 @@ u8 csCondCheckKongItems(CsState *cs, s16 csId, s16 b, s16 c) {
         default:
             idx = 0;
             break;
-        case 3:
+        case ACTOR_PLAYER_DIDDY:
             idx = 1;
             break;
-        case 4:
+        case ACTOR_PLAYER_LANKY:
             idx = 2;
             break;
-        case 5:
+        case ACTOR_PLAYER_TINY:
             idx = 3;
             break;
-        case 6:
+        case ACTOR_PLAYER_CHUNKY:
             idx = 4;
             break;
     }

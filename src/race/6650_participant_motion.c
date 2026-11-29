@@ -223,19 +223,19 @@ void raceParticipantMotionUpdate(void) {
         racePlayEngineSfx();
     }
     switch (racerState->raceStatus) {
-        case 1:
+        case RACE_STATUS_COUNTDOWN:
             if (racerState->statusStep == 0) {
                 racerState->statusStep++;
                 slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             }
-        case 0:
-        case 2:
-        case 3:
-        case 4:
+        case RACE_STATUS_INTRO:
+        case RACE_STATUS_RACING:
+        case RACE_STATUS_FINISHED:
+        case RACE_STATUS_FINISH_CAMERA:
             raceUpdateEngineSoundPitch(gCurrentActor->speedXZ * 0.0307692308f);
             raceUpdateRacerMotion(racerState);
             break;
-        case 5:
+        case RACE_STATUS_POST_RACE:
             if (racerState->statusStep == 0) {
                 racerState->statusStep++;
                 slotQueueCancel(SLOT_MINIGAME_COINS, 0);
@@ -305,8 +305,8 @@ void raceSteerTowardTargetWaypoint(RaceParticipant *racerState, RaceTarget *targ
     }
     racerState->steer += ((steerAngle * 0.0033333334f) - racerState->steer) * 0.5f;
     if (racerState->raceStatus >= 2 && racerState->raceStatus < 5) {
-        if (target->curveMode != 0 && raceGetProgressPercent(route, racerState, managerData) > 0.75) {
-            raceSetPiecewiseCurveMode(target, 0, raceRivalSpeedCurve, &raceRivalSpeedLevels);
+        if (target->curveMode != RACE_CURVE_FINAL_STRETCH && raceGetProgressPercent(route, racerState, managerData) > 0.75) {
+            raceSetPiecewiseCurveMode(target, RACE_CURVE_FINAL_STRETCH, raceRivalSpeedCurve, &raceRivalSpeedLevels);
         }
         targetThrottle = raceEvaluateCurveTargetSpeed(target, gapToTarget, raceRivalSpeedCurve, &raceRivalSpeedLevels);
         gCurrentActor->speedXZ = (gCurrentActor->speedXZ < 650.0f) ? gCurrentActor->speedXZ : 650.0f;
@@ -438,7 +438,7 @@ void raceOpponentRacerMotionUpdate(void) {
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         target->chaseEnabled = 1;
-        raceSetPiecewiseCurveMode(target, 5, raceRivalSpeedCurve, &raceRivalSpeedLevels);
+        raceSetPiecewiseCurveMode(target, RACE_CURVE_BOOST, raceRivalSpeedCurve, &raceRivalSpeedLevels);
         gCurrentActor->collisionMode = 0x3C;
         gCurrentActor->flags &= ~0x20001;
         racerState->steerGain = 1.0f;
@@ -456,16 +456,16 @@ void raceOpponentRacerMotionUpdate(void) {
         actorOrNodeFlags(gCurrentActor, 4, 8);
     }
     switch (racerState->raceStatus) {
-        case 0:
+        case RACE_STATUS_INTRO:
             raceUpdateCountdownState(racerState);
             break;
-        case 1:
+        case RACE_STATUS_COUNTDOWN:
             racePlayIntroCameraCutscene(racerState, target);
             break;
-        case 4:
+        case RACE_STATUS_FINISH_CAMERA:
             raceFinishCameraCutscene(racerState, target->participant);
             break;
-        case 5:
+        case RACE_STATUS_POST_RACE:
             raceHandlePostRaceFinished(racerState, target->participant);
             break;
     }

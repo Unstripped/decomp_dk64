@@ -121,7 +121,7 @@ set_color:
                 targetZ += 80.0f * mathCosF(gFrameCounter * 200);
             }
             lightSetFovAngles(gCutsceneSpotLights[gCutsceneLightIndex - 1].innerAngle, gCutsceneSpotLights[gCutsceneLightIndex - 1].outerAngle);
-            lightAdd(gCutsceneSpotLights[gCutsceneLightIndex - 1].posX, gCutsceneSpotLights[gCutsceneLightIndex - 1].posY, gCutsceneSpotLights[gCutsceneLightIndex - 1].posZ, targetX, targetY, targetZ, 0.0f, 1, *outR, *outG, *outB);
+            lightAdd(gCutsceneSpotLights[gCutsceneLightIndex - 1].posX, gCutsceneSpotLights[gCutsceneLightIndex - 1].posY, gCutsceneSpotLights[gCutsceneLightIndex - 1].posZ, targetX, targetY, targetZ, 0.0f, LIGHT_SPOT, *outR, *outG, *outB);
         }
     }
 }
@@ -154,36 +154,36 @@ s32 cutsceneTriggerCheck(s16 cutsceneId) {
         if (flagGet(flagId, 0) == 0) {
             extraParam = 0;
             switch (cutsceneId) {
-            case 0x7:
+            case MAP_JUNGLE_JAPES:
                 spawnType = 0x1C;
                 entryCutscene = 0xF;
                 break;
-            case 0x26:
+            case MAP_ANGRY_AZTEC:
                 spawnType = 0x1C;
                 entryCutscene = 0x10;
                 break;
-            case 0x1A:
+            case MAP_FRANTIC_FACTORY:
                 spawnType = 0x1C;
                 entryCutscene = 0x11;
                 break;
-            case 0x1E:
+            case MAP_GLOOMY_GALLEON:
                 spawnType = 0x1C;
                 entryCutscene = 0x12;
                 break;
-            case 0x30:
+            case MAP_FUNGI_FOREST:
                 spawnType = 0x1C;
                 entryCutscene = 0x13;
                 break;
-            case 0x48:
+            case MAP_CRYSTAL_CAVES:
                 spawnType = 0x1C;
                 entryCutscene = 0x14;
                 break;
-            case 0x57:
+            case MAP_CREEPY_CASTLE:
                 spawnType = 0x1C;
                 entryCutscene = 0x15;
                 extraParam = 0x15;
                 break;
-            case 0x11:
+            case MAP_HIDEOUT_HELM:
                 spawnType = 0x1C;
                 entryCutscene = 0x16;
                 break;
@@ -201,6 +201,15 @@ s32 cutsceneTriggerCheck(s16 cutsceneId) {
     }
     return 0;
 }
+
+enum WeatherMode {
+    WEATHER_NONE = 0,
+    WEATHER_SNOW = 1,
+    WEATHER_RAIN = 2,
+    WEATHER_STORM = 3,
+    WEATHER_BANANAS = 4,
+    WEATHER_FADE_OUT = 255
+};
 
 // customState of actor type 0xC: gActorUpdateFuncs[12] (7BBD0) is actorCutsceneDispatchEvents, which runs it as
 // gCurrentActor; weatherSetMode and the light-level and stop helpers after it reach it through
@@ -247,7 +256,7 @@ void actorCutsceneDispatchEvents(void) {
 
     state = gCurrentActor->customState;
     if (!(gCurrentActor->flags & 0x10)) {
-        state->weatherMode = 0;
+        state->weatherMode = WEATHER_NONE;
         state->mapChunk = -1;
         state->sfxCooldown = 0;
         lightGetColor(&state->colorR, &state->colorG, &state->colorB, 0);
@@ -258,7 +267,7 @@ void actorCutsceneDispatchEvents(void) {
         switch (gActorGlobalState.volumeTriggerQueueOp[i]) {
         case CS_EVENT_WEATHER_RESET:
             state->fadeTimer = 0;
-            state->weatherMode = 0xFF;
+            state->weatherMode = WEATHER_FADE_OUT;
             break;
         case CS_EVENT_LIGHT_OVERRIDE_COLOR:
             lightSetOverrideColor(eventData[0] / 255.0, eventData[1] / 255.0, eventData[2] / 255.0);
@@ -283,16 +292,16 @@ void actorCutsceneDispatchEvents(void) {
             break;
         case CS_EVENT_WEATHER_STOP:
             if ((gCurrentMap != MAP_FUNGI_FOREST) || !(gActivePlayerState->stateFlags & 0x200000)) {
-                state->weatherMode = 0xFF;
+                state->weatherMode = WEATHER_FADE_OUT;
             }
             break;
         case CS_EVENT_MAP_TRANSITION:
             if (!(gGlobalPauseFlags & 0x400)) {
                 if (eventData[2] != 0) {
                     transitionSetState(2);
-                    screenSetTransitionFadeType(0);
+                    screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                 }
-                if (eventData[0] == 0x11) {
+                if (eventData[0] == MAP_HIDEOUT_HELM) {
                     if (cutsceneTriggerCheck(eventData[0]) == 0) {
                         mapRequestTransition(eventData[0], eventData[1]);
                     }
@@ -314,7 +323,7 @@ void actorCutsceneDispatchEvents(void) {
                     if (mode == 1) {
                         transitionSetState(2);
                     }
-                    screenSetTransitionFadeType(0);
+                    screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                 }
                 mapSaveSlotAndTransition(eventData[0], eventData[1], 0, 0);
                 playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, gVolumeTriggerFiredX, gVolumeTriggerFiredZ, 0x46);
@@ -425,20 +434,20 @@ void actorCutsceneDispatchEvents(void) {
         weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 5);
         break;
     case 0x5:
-        weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 3);
+        weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, EFFECT_SPRITE_POOL_FLUFF);
         break;
-    case 0x1:
+    case WEATHER_SNOW:
         weatherSpawnSnow(state->density, state->windAngle, state->mapChunk);
         break;
-    case 0x4:
+    case WEATHER_BANANAS:
         weatherSpawnBananas(state->density, state->windAngle, 1.0f, state->mapChunk, 4.0f);
         break;
-    case 0x3:
+    case WEATHER_STORM:
         if (((randomNonNegative() >> 15) % 50) == 15) {
             gWeatherLightningRequest = 1;
         }
         /* fallthrough */
-    case 0x2:
+    case WEATHER_RAIN:
         if (state->sfxCooldown != 0) {
             state->sfxCooldown--;
         }
@@ -468,9 +477,9 @@ void actorCutsceneDispatchEvents(void) {
         }
         weatherSpawnRain(state->density, state->windAngle, 1.0f, state->mapChunk, 1.0f);
         break;
-    case 0xFF:
+    case WEATHER_FADE_OUT:
         if (effectSpritePoolFadeOut() != 0) {
-            state->weatherMode = 0;
+            state->weatherMode = WEATHER_NONE;
         }
         break;
     }
@@ -522,7 +531,7 @@ void weatherStop(void) {
 
     actorFindActiveByType(0xC, &actor);
     actorState = actor->customState;
-    actorState->weatherMode = 0xFF;
+    actorState->weatherMode = WEATHER_FADE_OUT;
 }
 
 
@@ -587,7 +596,7 @@ void volumeHookCameraLightUpdate(void) {
         playerState->stateFlags &= ~0x04000000;
     }
     if (camState->flags & 1) {
-        lightAdd(gPlayerSlots->camX, gPlayerSlots->camY, gPlayerSlots->camZ, gPlayerSlots->focusX, gPlayerSlots->focusY, gPlayerSlots->focusZ, 0.0f, 1, 0xFF, 0xFF, 0xFF);
+        lightAdd(gPlayerSlots->camX, gPlayerSlots->camY, gPlayerSlots->camZ, gPlayerSlots->focusX, gPlayerSlots->focusY, gPlayerSlots->focusZ, 0.0f, LIGHT_SPOT, 0xFF, 0xFF, 0xFF);
     }
 }
 

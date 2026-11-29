@@ -380,6 +380,13 @@ void mapOffsetSlotsSetValues(f32 *values) {
 
 
 
+enum MapVisMode {
+    MAP_VIS_BOTH_SIDES = 0,
+    MAP_VIS_CAMERA_SIDE = 1,
+    MAP_VIS_FAR_CAMERA_SIDE = 2,
+    MAP_VIS_CULLED = 3
+};
+
 typedef struct MapVisNode {
     u8 camSide; /* mapBspPlaneSideTest of the camera against the split plane */
     u8 visMode; /* 0 both children drawn, 1/2 one side only, 3 culled */
@@ -399,7 +406,7 @@ MapVisNode *mapTreeCloneShape(MapBspNode *bsp) {
     node = heapAlloc(sizeof(MapVisNode));
     node->entries = NULL;
     node->sprites = NULL;
-    node->visMode = 3;
+    node->visMode = MAP_VIS_CULLED;
     node->child0 = mapTreeCloneShape(bsp->child0);
     node->child1 = mapTreeCloneShape(bsp->child1);
     return node;
@@ -424,7 +431,7 @@ void mapTreeUpdateModelNodes(MapBspNode *node, MapVisNode *vis, u8 allowDefault)
     if (node == NULL) {
         return;
     }
-    if (vis->visMode == 3) {
+    if (vis->visMode == MAP_VIS_CULLED) {
         mapTreeUpdateModelNodes(node->child0, vis->child0, 0);
         mapTreeUpdateModelNodes(node->child1, vis->child1, 0);
         return;
@@ -443,8 +450,8 @@ void mapTreeUpdateModelNodes(MapBspNode *node, MapVisNode *vis, u8 allowDefault)
             break;
         case MAP_BSP_SPLIT:
             switch (vis->visMode) {
-                case 1:
-                case 2:
+                case MAP_VIS_CAMERA_SIDE:
+                case MAP_VIS_FAR_CAMERA_SIDE:
                     if (vis->camSide != 0) {
                         mapTreeUpdateModelNodes(node->child1, vis->child1, allowDefault);
                         mapTreeUpdateModelNodes(node->child0, vis->child0, 0);
@@ -453,7 +460,7 @@ void mapTreeUpdateModelNodes(MapBspNode *node, MapVisNode *vis, u8 allowDefault)
                         mapTreeUpdateModelNodes(node->child1, vis->child1, 0);
                     }
                     break;
-                case 0:
+                case MAP_VIS_BOTH_SIDES:
                     if (vis->camSide != 0) {
                         mapTreeUpdateModelNodes(node->child0, vis->child0, allowDefault);
                         mapTreeUpdateModelNodes(node->child1, vis->child1, allowDefault);
@@ -477,7 +484,7 @@ u8 mapTestModelFloor(Actor *actor, f32 x, f32 z, f32 y, f32 *outFloorY) {
     result = mapTreeTestModelFloor(actor, gMapBspRoot, gMapVisRoot, x, z, y, outFloorY);
     item = gRenderListPending;
     while (item != NULL) {
-        if (item->type == 1) {
+        if (item->type == RENDER_OBJ_MODEL) {
             result |= collisionTestDynamicActorFloor(actor, item->modelId, x, z, y, outFloorY);
         }
         item = item->next;
@@ -498,7 +505,7 @@ u8 mapTreeTestModelFloor(Actor *actor, MapBspNode *node, MapVisNode *vis, f32 x,
         case MAP_BSP_LEAF:
             item = vis->entries;
             while (item != NULL) {
-                if (item->type == 1) {
+                if (item->type == RENDER_OBJ_MODEL) {
                     result |= collisionTestDynamicActorFloor(actor, item->modelId, x, z, y, outFloorY);
                 }
                 item = item->next;
@@ -670,7 +677,7 @@ Gfx *mapTreeRender(Gfx *gfx, MapBspNode *node, MapVisNode *vis, f32 camX, f32 ca
     if (node == NULL) {
         return gfx;
     }
-    if (vis->visMode == 3) {
+    if (vis->visMode == MAP_VIS_CULLED) {
         return gfx;
     }
     switch (node->kind) {
@@ -716,14 +723,14 @@ Gfx *mapTreeRender(Gfx *gfx, MapBspNode *node, MapVisNode *vis, f32 camX, f32 ca
             break;
         case MAP_BSP_SPLIT:
             switch (vis->visMode) {
-                case 1:
-                case 2:
+                case MAP_VIS_CAMERA_SIDE:
+                case MAP_VIS_FAR_CAMERA_SIDE:
                     if (vis->camSide != 0) {
                         return mapTreeRender(gfx, node->child1, vis->child1, camX, camY, camZ, renderMask);
                     } else {
                         return mapTreeRender(gfx, node->child0, vis->child0, camX, camY, camZ, renderMask);
                     }
-                case 0:
+                case MAP_VIS_BOTH_SIDES:
                     if (vis->camSide != 0) {
                         gfx = mapTreeRender(gfx, node->child0, vis->child0, camX, camY, camZ, renderMask);
                         return mapTreeRender(gfx, node->child1, vis->child1, camX, camY, camZ, renderMask);
@@ -916,14 +923,14 @@ void mapTreeFrameUpdate(MapBspNode *node, MapVisNode *vis, RenderEntry *entries,
         return;
     }
     if (noCull == 0 && mapNodeBoxInFrustum(node, camX, camY, camZ) == 0) {
-        vis->visMode = 3;
+        vis->visMode = MAP_VIS_CULLED;
         return;
     }
     kind = node->kind;
     if (kind != MAP_BSP_SPLIT) {
         if (kind != MAP_BSP_LEAF) {
             if (kind == MAP_BSP_CHUNKS) {
-                vis->visMode = 0;
+                vis->visMode = MAP_VIS_BOTH_SIDES;
                 mapChunkFrameUpdate(camX, camY, camZ);
                 if (keepLists == 0) {
                     mapChunkClearNodeFlags(all);
@@ -938,7 +945,7 @@ void mapTreeFrameUpdate(MapBspNode *node, MapVisNode *vis, RenderEntry *entries,
                 }
             }
         } else {
-            vis->visMode = 0;
+            vis->visMode = MAP_VIS_BOTH_SIDES;
             if (keepLists == 0) {
                 renderEntryListClearTouched(vis->entries);
                 while (entries != NULL) {
@@ -965,8 +972,8 @@ void mapTreeFrameUpdate(MapBspNode *node, MapVisNode *vis, RenderEntry *entries,
             mapTreeFrameUpdate(node->child0, vis->child0, listA, camX, camY, camZ, noCull, keepLists, all);
             mapTreeFrameUpdate(node->child1, vis->child1, listB, camX, camY, camZ, noCull, keepLists, all);
         } else {
-            if (vis->visMode != 0) {
-                if (vis->visMode == 1 || vis->visMode == 2) {
+            if (vis->visMode != MAP_VIS_BOTH_SIDES) {
+                if (vis->visMode == MAP_VIS_CAMERA_SIDE || vis->visMode == MAP_VIS_FAR_CAMERA_SIDE) {
                     if (vis->camSide != 0) {
                         mapTreeFrameUpdate(node->child1, vis->child1, listB, camX, camY, camZ, noCull, keepLists, all);
                     } else {

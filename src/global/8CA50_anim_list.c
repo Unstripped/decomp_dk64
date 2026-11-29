@@ -42,8 +42,8 @@ void animListInit(Actor *actor, AnimInitData *initData) {
             node->loopLimit = 0;
             node->loopCount = 0;
             node->finished = 1;
-            node->direction = 0;
-            node->loopMode = 0;
+            node->direction = PLAYBACK_DIR_FORWARD;
+            node->loopMode = PLAYBACK_LOOP_WRAP;
             node->itemCount = num;
             node->endFrame = num;
             alloc_size = num * sizeof(void *);
@@ -102,7 +102,7 @@ void animNodeAdvanceTime(AnimNode *node) {
     s32 frameDelta;
 
     switch (node->direction) {
-    case 0: {
+    case PLAYBACK_DIR_FORWARD: {
         s32 loopCount;
 
         node->subframe += node->speed;
@@ -116,20 +116,20 @@ void animNodeAdvanceTime(AnimNode *node) {
                 node->frame = node->endFrame - 1;
                 node->finished = 1;
                 node->subframe = 1.0f;
-                if (node->loopMode == 1) {
-                    node->direction = 1;
+                if (node->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                    node->direction = PLAYBACK_DIR_REVERSE;
                 }
             } else {
                 switch (node->loopMode) {
-                case 0:
+                case PLAYBACK_LOOP_WRAP:
                     node->frame = node->frame % node->endFrame;
                     if (node->frame < node->startFrame) {
                         node->frame = node->startFrame;
                     }
                     break;
-                case 1:
+                case PLAYBACK_LOOP_PING_PONG:
                     if (loopCount != 0) {
-                        node->direction = 1;
+                        node->direction = PLAYBACK_DIR_REVERSE;
                         node->frame = node->endFrame - 1;
                         node->subframe = 1.0f;
                     }
@@ -139,7 +139,7 @@ void animNodeAdvanceTime(AnimNode *node) {
         }
         break;
     }
-    case 1: {
+    case PLAYBACK_DIR_REVERSE: {
         s32 negFrame;
         s32 loopCount;
 
@@ -156,22 +156,22 @@ void animNodeAdvanceTime(AnimNode *node) {
                 node->frame = 0;
                 node->finished = 1;
                 node->subframe = 0.0f;
-                if (node->loopMode == 1) {
-                    node->direction = 0;
+                if (node->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                    node->direction = PLAYBACK_DIR_FORWARD;
                 }
             } else {
                 switch (node->loopMode) {
-                case 0:
+                case PLAYBACK_LOOP_WRAP:
                     node->frame = negFrame % (node->endFrame - 1);
                     if (node->frame != 0) {
                         node->frame = (node->endFrame - node->frame) - 1;
                     }
                     break;
-                case 1:
+                case PLAYBACK_LOOP_PING_PONG:
                     loopCount = negFrame / node->endFrame + 1;
                     if (loopCount != 0) {
                         node->frame = 0;
-                        node->direction = 0;
+                        node->direction = PLAYBACK_DIR_FORWARD;
                         if (node->frame < node->startFrame) {
                             node->frame = node->startFrame;
                         }

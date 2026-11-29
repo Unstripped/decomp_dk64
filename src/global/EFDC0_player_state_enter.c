@@ -67,18 +67,18 @@ void playerStateSetCallbackParameters(s32 unused, s32 param0, s32 param1, s32 pa
 
 void (*gPlayerStateCallbacks[])(void) = {
     playerStateEnterDamageTake,
-    playerStateEnterKnockbackRecovery,
-    playerStateEnterDamageKnockback,
+    playerStateEnterWaterJump,
+    playerStateEnterSwimExit,
     playerStateEnterHoldPickup,
     playerStateEnterGroundImpact,
-    playerStateEnterKnockbackState2,
-    playerStateEnterKnockbackState4,
-    playerStateEnterKnockbackState3,
-    playerStateEnterKnockbackState5,
+    playerStateEnterFirstPerson,
+    playerStateEnterFairyCamera,
+    playerStateEnterFirstPersonSwim,
+    playerStateEnterFairyCameraSwim,
     playerStateInitApproachVelocity,
     playerStateEnterLedgeHang,
-    playerStateEnterState59,
-    playerStateEnterState57,
+    playerStateEnterMapPathHang,
+    playerStateEnterSwingHang,
     playerStateEnterState17,
     playerStateTakeHitAndDamage,
     playerStateInitLaunchParams,
@@ -88,21 +88,21 @@ void (*gPlayerStateCallbacks[])(void) = {
     playerStateEnterState29,
     playerStateInitState5F,
     playerStateInitState60,
-    playerStateEnterState15ThrowHeldActor,
+    playerStateEnterLaunchWait,
     playerStateSetLaunchVelocity,
     playerStateEnterState4F,
     playerStateLockMovementAndResume,
     playerStateThrowHeldActorAndResume,
     playerStateThrowHeldActorWithScript,
-    playerStateSwimTreadWithScript,
+    playerStateEnterWarpPad,
     playerStateEnterFadeWarp,
-    playerResumeLocomotionAndThrow,
+    playerStateEnterWarpShrink,
     playerStateInitKongAction78,
-    playerStateEnterDoubleJumpWithSfx,
+    playerStateEnterBoostedJump,
     playerStateEnterSlideBrake,
     playerStateEnterSlideReverse,
     playerStateDropAndResume,
-    playerStateEnterState3D,
+    playerStateEnterCrouchExit,
     playerStateInitTumble,
     playerStateEnterAction24,
     playerStateEnterKnockbackState,
@@ -110,8 +110,8 @@ void (*gPlayerStateCallbacks[])(void) = {
     playerStateStopChannelAndClearCarried,
     playerStateEnterPulseForm,
     playerStateTakeDamageAndDrop,
-    playerStateAttachHeldActorToPlayer,
-    playerStateEnterSlideRecover,
+    playerStateEnterLongFall,
+    playerStateEnterFellOut,
     playerStateCutsceneDamageCheck,
     playerTakeQueuedDamage,
     playerStateDamageCheck,
@@ -188,7 +188,7 @@ void playerStateInitApproachVelocity(void) {
     actorScriptStart(gCurrentActor, 0x17B);
 }
 
-void playerStateEnterState3D(void) {
+void playerStateEnterCrouchExit(void) {
     if (gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_RAMBI) {
         playerResumeLocomotion(gActivePlayerActor);
         return;
@@ -207,7 +207,7 @@ s32 playerCanTakeHit(Actor *actor) {
     PlayerState *playerState;
 
     playerState = actor->customState;
-    canHit = (playerState->surfaceTimer == 0) || (gPlayerSlots[gCurrentPlayerIndex].queuedState == 0x3F);
+    canHit = (playerState->surfaceTimer == 0) || (gPlayerSlots[gCurrentPlayerIndex].queuedState == PLAYER_CALLBACK_HAZARD_FLOOR_CONTACT);
     if ((gPlayerCharacterId[gCurrentPlayerIndex] == CHARACTER_ENGUARDE) || (playerState->stateFlags & 0x8000)) {
         return 0;
     }
@@ -284,7 +284,7 @@ void playerStateInitTumble(void) {
     actorScriptStart(gCurrentActor, 0x14F);
 }
 
-void playerStateTakeDamagePrep(void) {
+void playerEnterViewModeCommon(void) {
     CamState *camState;
     s16 heightGoal;
     u8 zoomLevel;
@@ -314,8 +314,8 @@ void playerStateTakeDamagePrep(void) {
     gActivePlayerActor->contactFlags |= 0x2000;
 }
 
-void playerStateEnterKnockbackState2(void) {
-    playerStateTakeDamagePrep();
+void playerStateEnterFirstPerson(void) {
+    playerEnterViewModeCommon();
     gActivePlayerActor->state = PLAYER_STATE_FIRST_PERSON;
     gActivePlayerActor->subState = 0;
     gActivePlayerActor->subState = 0xA;
@@ -328,9 +328,9 @@ void playerStateEnterKnockbackState2(void) {
     gActivePlayerState->targetSpeed = 0.0f;
 }
 
-void playerStateEnterKnockbackState4(void) {
+void playerStateEnterFairyCamera(void) {
     sfxPlayOnFreeSlot(0x1B9, 0x7FFF, 63.0f, 1.0f, 0xA, 0);
-    playerStateTakeDamagePrep();
+    playerEnterViewModeCommon();
     gActivePlayerActor->state = PLAYER_STATE_FAIRY_CAMERA;
     gActivePlayerActor->subState = 0;
     gActivePlayerActor->subState = 0xA;
@@ -340,8 +340,8 @@ void playerStateEnterKnockbackState4(void) {
     slotQueueUpdate(SLOT_CAMERA_FILM, 1, 0);
 }
 
-void playerStateEnterKnockbackState3(void) {
-    playerStateTakeDamagePrep();
+void playerStateEnterFirstPersonSwim(void) {
+    playerEnterViewModeCommon();
     gActivePlayerActor->state = PLAYER_STATE_FIRST_PERSON_SWIM;
     gActivePlayerActor->subState = 0;
     gActivePlayerActor->subState = 0xA;
@@ -350,8 +350,8 @@ void playerStateEnterKnockbackState3(void) {
     gActivePlayerState->targetSpeed = 0.0f;
 }
 
-void playerStateEnterKnockbackState5(void) {
-    playerStateTakeDamagePrep();
+void playerStateEnterFairyCameraSwim(void) {
+    playerEnterViewModeCommon();
     gActivePlayerActor->state = PLAYER_STATE_FAIRY_CAMERA_SWIM;
     gActivePlayerActor->subState = 0;
     gActivePlayerActor->subState = 0xA;
@@ -618,7 +618,7 @@ void playerStateEnterWaterFromAir(void) {
     gActivePlayerState->turnRate = gKongWaterEntryTurnRates[gCurrentCharacterIndex];
 }
 
-void playerStateEnterKnockbackRecovery(void) {
+void playerStateEnterWaterJump(void) {
     gActivePlayerActor->state = PLAYER_STATE_WATER_JUMP;
     gActivePlayerActor->subState = 0;
     gActivePlayerState->jumpVelocityY = gKongWaterJumpVelocityY[gCurrentCharacterIndex];
@@ -631,7 +631,7 @@ void playerStateEnterKnockbackRecovery(void) {
     gActivePlayerState->jumpTimer = gScheduler.tickCount - 0x1E;
 }
 
-void playerStateEnterDamageKnockback(void) {
+void playerStateEnterSwimExit(void) {
     f32 current;
     f32 limit;
 
@@ -693,7 +693,7 @@ void playerStateEnterAction24(void) {
 void playerStateEnterLedgeHang(void) {
     f32 height;
 
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
         height = gKongNormalLedgeHangOffsets[gCurrentCharacterIndex];
     } else {
         height = gKongLedgeHangOffsets[gCurrentCharacterIndex];
@@ -708,7 +708,7 @@ void playerStateEnterLedgeHang(void) {
     actorScriptExecute(gActivePlayerActor);
 }
 
-void playerStateEnterState57(void) {
+void playerStateEnterSwingHang(void) {
     gActivePlayerActor->contactFlags |= 0x40;
     gActivePlayerActor->renderFlags &= ~0x2000;
     gActivePlayerActor->state = PLAYER_STATE_SWING_HANG;
@@ -721,7 +721,7 @@ extern s32 gGlobalCutsceneFlags;
 extern f32 gKongJumpVelocityY[];
 extern s16 gKongChargeLaunchSpeeds[];
 
-void playerStateEnterState59(void) {
+void playerStateEnterMapPathHang(void) {
     CamState *camState;
 
     camState = gActivePlayerState->camActor->customState;
@@ -766,7 +766,7 @@ void playerStateTakeHitAndDamage(void) {
 }
 
 void playerStateEnterState10(void) {
-    if ((gPlayerCount >= 2) || (gActivePlayerActor->actorType != ACTOR_PLAYER_CHUNKY) || (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1)) {
+    if ((gPlayerCount >= 2) || (gActivePlayerActor->actorType != ACTOR_PLAYER_CHUNKY) || (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL)) {
         gActivePlayerActor->speedY = 260.0f;
         playerSetBaseGravity();
         gActivePlayerState->gravityDelay = 0;
@@ -814,7 +814,7 @@ void playerStateEnterState29(void) {
     }
 }
 
-void playerStateEnterState15ThrowHeldActor(void) {
+void playerStateEnterLaunchWait(void) {
     Actor *target;
 
     playerClearCarriedItemState();
@@ -896,17 +896,17 @@ void playerStatePlayFirstAnimalCutscene(u16 damageType) {
     s16 camPath;
 
     switch (damageType) {
-    case 0x12:
+    case ACTOR_RAMBI_CRATE:
         flag = 0x16D;
         camPath = 0x23;
         break;
-    case 0x81:
+    case ACTOR_ENGUARDE_CRATE:
         flag = 0x16E;
         camPath = 0x24;
         break;
     }
     if (flagGet(flag, 0) == 0) {
-        if (damageType == 0x81) {
+        if (damageType == ACTOR_ENGUARDE_CRATE) {
             gActivePlayerActor->speedXZ = 0.0f;
         }
         camStartPath(NULL, camPath, 5);
@@ -934,16 +934,16 @@ void playerStatePlayFirstUseCutscene(Actor *attacker) {
         break;
     }
     switch (type) {
-    case 0x19:
+    case ACTOR_CHUNKY_SIZE_BARREL:
         flag = 0x169;
         break;
-    case 0x28:
+    case ACTOR_TINY_SIZE_BARREL:
         flag = 0x168;
         break;
-    case 0x39:
+    case ACTOR_DK_INVINCIBILITY_BARREL:
         flag = 0x16B;
         break;
-    case 0x38:
+    case ACTOR_LANKY_SPEED_BARREL:
         flag = 0x16A;
         break;
     default:
@@ -1014,9 +1014,9 @@ void playerStateSetLaunchVelocity(void) {
         case ACTOR_TINY_SIZE_BARREL:
         case 0x60:
             if (gPlayerSlots[gCurrentPlayerIndex].queuedActor->actorType == ACTOR_TINY_SIZE_BARREL) {
-                sizeMode = 0;
+                sizeMode = PLAYER_SIZE_SMALL;
             } else {
-                sizeMode = 2;
+                sizeMode = PLAYER_SIZE_LARGE;
             }
             playerSetSizeMode(gActivePlayerActor, sizeMode);
             if (gActivePlayerActor->actorType == ACTOR_PLAYER_CHUNKY) {
@@ -1152,7 +1152,7 @@ void playerStateEnterDamageTake(void) {
     }
 }
 
-void playerStateAttachHeldActorToPlayer(void) {
+void playerStateEnterLongFall(void) {
     Actor *held = gActivePlayerState->heldActor;
 
     if (held != NULL) {
@@ -1167,7 +1167,7 @@ void playerStateAttachHeldActorToPlayer(void) {
     gActivePlayerActor->subState = 0;
 }
 
-void playerStateEnterSlideRecover(void) {
+void playerStateEnterFellOut(void) {
     playerClearCarriedItemState();
     actorScriptStartByIndex(gCurrentActor, 0x1C);
     gActivePlayerActor->state = PLAYER_STATE_FELL_OUT;
@@ -1251,7 +1251,7 @@ void playerStateEnterFallAndSetGravity(void) {
     playerEnterFall(gCurrentActor);
 }
 
-void playerStateSwimTreadWithScript(void) {
+void playerStateEnterWarpPad(void) {
     playerThrowHeldActor(gActivePlayerActor);
     actorScriptStartByIndex(gActivePlayerActor, 0x32);
     gActivePlayerActor->state = PLAYER_STATE_WARP_PAD;
@@ -1265,7 +1265,7 @@ void playerStateEnterFadeWarp(void) {
     gActivePlayerActor->subState = 0;
 }
 
-void playerResumeLocomotionAndThrow(void) {
+void playerStateEnterWarpShrink(void) {
     playerThrowHeldActor(gActivePlayerActor);
     playerResumeLocomotion(gActivePlayerActor);
     gActivePlayerActor->state = PLAYER_STATE_WARP_SHRINK;
@@ -1366,7 +1366,7 @@ void playerTakeDamage(s16 damage) {
     isDeep = 0;
     if (gActivePlayerActor->contactFlags & 4) {
         depth = gCurrentActor->waterY - gCurrentActor->floorY;
-        if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+        if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
             deepThreshold = gKongNormalSwimEnterDepths[gCurrentCharacterIndex];
         } else {
             deepThreshold = gKongSwimEnterDepths[gCurrentCharacterIndex];
@@ -1400,7 +1400,7 @@ void playerTakeDamage(s16 damage) {
                     playerRecordHitSource(gActivePlayerActor, gPlayerSlots[gCurrentPlayerIndex].queuedActor,
                                   gPlayerSlots[gCurrentPlayerIndex].queuedState);
                     if ((mpIsMatchType(0) != 0) && (gActivePlayerActor->state == PLAYER_STATE_CROUCH) &&
-                        (gPlayerSlots[gCurrentPlayerIndex].queuedState != 0xE)) {
+                        (gPlayerSlots[gCurrentPlayerIndex].queuedState != PLAYER_CALLBACK_HIT)) {
                         gActivePlayerState->effectTimer -= damage * 0xA;
                         if (gActivePlayerState->effectTimer < 0) {
                             gActivePlayerState->effectTimer = 0;
@@ -1410,7 +1410,7 @@ void playerTakeDamage(s16 damage) {
                         }
                     }
                 }
-                if (((gPlayerCount != 1) || (gPlayerSlots[gCurrentPlayerIndex].queuedState != 0x2B)) &&
+                if (((gPlayerCount != 1) || (gPlayerSlots[gCurrentPlayerIndex].queuedState != PLAYER_CALLBACK_LIGHT_HIT)) &&
                     (menuIsTransitionType3Or4() == 0)) {
                     healthDelta = playerResolveHitDamage(-damage, gActivePlayerActor);
                     if (healthDelta < 0) {
@@ -1433,13 +1433,13 @@ void playerTakeDamage(s16 damage) {
                     }
                 } else {
                     switch (gPlayerSlots[gCurrentPlayerIndex].queuedState) {
-                    case 0xE:
+                    case PLAYER_CALLBACK_HIT:
                         gActivePlayerActor->state = PLAYER_STATE_HURT_HIT;
                         gActivePlayerActor->subState = 0;
                         actorScriptStartByIndex(gActivePlayerActor, 0x26);
                         gActivePlayerActor->accelY = gKongDamageAccelY[gCurrentCharacterIndex];
                         break;
-                    case 0x31:
+                    case PLAYER_CALLBACK_HIT_BY_LARGER:
                         if (isDeep != 0) {
                             gActivePlayerActor->state = PLAYER_STATE_HURT_SWIM;
                             gActivePlayerActor->subState = 0;
@@ -1451,7 +1451,7 @@ void playerTakeDamage(s16 damage) {
                             actorScriptStartByIndex(gCurrentActor, 0x1E);
                         }
                         break;
-                    case 0x2B:
+                    case PLAYER_CALLBACK_LIGHT_HIT:
                         if (isDeep != 0) {
                             gActivePlayerActor->state = PLAYER_STATE_HURT_SWIM;
                             gActivePlayerActor->subState = 0;
@@ -1478,8 +1478,8 @@ void playerTakeDamage(s16 damage) {
                         gActivePlayerActor->subState = 0;
                         actorScriptStart(gActivePlayerActor, 4);
                         break;
-                    case 0x2E:
-                    case 0x2F:
+                    case PLAYER_CALLBACK_DAMAGE:
+                    case PLAYER_CALLBACK_PARAM_DAMAGE:
                         if (isDeep != 0) {
                             if (gCurrentMap == MAP_GLOOMY_GALLEON_BOSS) {
                                 gActivePlayerActor->state = 0x38;
@@ -1511,8 +1511,8 @@ void playerTakeDamage(s16 damage) {
                 }
                 gActivePlayerActor->moveYaw = yaw;
                 switch (gPlayerSlots[gCurrentPlayerIndex].queuedState) {
-                case 0x2E:
-                case 0x2F:
+                case PLAYER_CALLBACK_DAMAGE:
+                case PLAYER_CALLBACK_PARAM_DAMAGE:
                     if (gActivePlayerActor->contactFlags & 4) {
                         gActivePlayerActor->speedXZ = gKongSwimTurnSpeeds[gCurrentCharacterIndex];
                         gActivePlayerState->surfaceTimer = gKongDamageInvulnFrames[gCurrentCharacterIndex];
@@ -1536,7 +1536,7 @@ void playerTakeDamage(s16 damage) {
                     gActivePlayerActor->speedXZ = gKongSwimPaddleSpeeds[gCurrentCharacterIndex];
                     gActivePlayerActor->accelY = gKongDamageAccelY[gCurrentCharacterIndex];
                     break;
-                case 0xE:
+                case PLAYER_CALLBACK_HIT:
                     if (gPlayerCount >= 2) {
                         playerSetRecentAttacker(actorResolveKillCreditOwner(gPlayerSlots[gCurrentPlayerIndex].queuedActor),
                                       gActivePlayerState);
@@ -1559,7 +1559,7 @@ void playerTakeDamage(s16 damage) {
                 case 0x37:
                     gActivePlayerState->surfaceTimer = gKongDamageInvulnFrames[gCurrentCharacterIndex];
                     break;
-                case 0x2B: // ORIG: target's jump table starts at 0x2B (addiu t6,v0,-43; sltiu at,t6,13 at 0x4360), its .rodata+0x210 entry is the switch exit 0x46bc
+                case PLAYER_CALLBACK_LIGHT_HIT: // ORIG: target's jump table starts at 0x2B (addiu t6,v0,-43; sltiu at,t6,13 at 0x4360), its .rodata+0x210 entry is the switch exit 0x46bc
                     break;
                 }
                 if ((gPlayerCount >= 2) && (isDead == 0)) {
@@ -1841,7 +1841,7 @@ void playerStateSetFlagsByActorType(void) {
         camPath = 4;
         break;
     case ACTOR_PLAYER_TINY:
-        if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+        if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
             camPath = 8;
         } else {
             camPath = 0x1F;
@@ -1900,7 +1900,7 @@ void playerStateEnterGrowFromSavedPoint(void) {
     gActivePlayerState->moveTier = -1;
 }
 
-void playerStateEnterDoubleJumpWithSfx(void) {
+void playerStateEnterBoostedJump(void) {
     sfxPlayFromActorWithAltitudeCheck(gActivePlayerActor, 0xF3, 0xFF, 0x7F, 0x19);
     gActivePlayerActor->state = PLAYER_STATE_BOOSTED_JUMP;
     gActivePlayerActor->subState = 0;

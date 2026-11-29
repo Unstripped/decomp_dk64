@@ -212,7 +212,7 @@ u8 paletteIdx;
         actorSetTintFromPalette(paletteIdx);
         s += strlen(speaker);
     }
-    if ((s16)textGetStringWidth(6, s) >= 0x12D) {
+    if ((s16)textGetStringWidth(TEXT_FONT_DIALOGUE, s) >= 0x12D) {
         idx = (s32)strlen(s) / 2;
         while (s[idx] != ' ') {
             idx--;
@@ -333,7 +333,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             playerState->launchYaw = gPrimaryPlayerActor->yaw;
             playerState->launchSpeedY = b;
             playerState->launchSpeedXZ = a;
-            playerStateQueueCallback(0x17, 0, 0);
+            playerStateQueueCallback(PLAYER_CALLBACK_LAUNCH, 0, 0);
             return;
         case 0x1:
             func_80028EE8((c + 6) & 0xFF, 0, 0xC8, a & 0xFF, 0, b + 0x28, 0x64, 0xFF);
@@ -459,7 +459,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                     actorCopyPoseAndScale(gPrimaryPlayerActor, actor, actor->sub4->scaleY);
                 } else {
                     actorCopyPoseAndScale(gPrimaryPlayerActor, actor, 0.15f);
-                    gPlayerSlots->sizeMode = 1;
+                    gPlayerSlots->sizeMode = PLAYER_SIZE_NORMAL;
                 }
                 playerResumeLocomotion(gPrimaryPlayerActor);
                 gPrimaryPlayerActor->flags |= 4;

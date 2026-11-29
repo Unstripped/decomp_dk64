@@ -238,7 +238,7 @@ void actorUpdatePeriodicParticleEmitter(void) {
         effectCreateAtPosition(&gEffectSpriteFlame, 1.2f, gCurrentActor->x, gCurrentActor->y + 7.0, gCurrentActor->z);
     }
     if (gBehaviourWorkState->timer != 0) {
-        lightAdd(gCurrentActor->x, gCurrentActor->y + 7.0, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 200.0f, 0, 0xFF, 0xC8, 0);
+        lightAdd(gCurrentActor->x, gCurrentActor->y + 7.0, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 200.0f, LIGHT_POINT, 0xFF, 0xC8, 0);
         gBehaviourWorkState->timer--;
         if (gBehaviourWorkState->timer == 0) {
             actorClearNodeFlag(gCurrentActor, 1);
@@ -262,7 +262,7 @@ void actorUpdateAimedProjectileEmitter(void) {
         projectileAimAndSpawn(0x51, 1, 0.3f, gBehaviourTargetActor->x, gBehaviourTargetActor->y, gBehaviourTargetActor->z, 80.0f, gCurrentActor);
     }
     if (gBehaviourWorkState->timer != 0) {
-        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 200.0f, 0, 0xFF, 0xC8, 0);
+        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 200.0f, LIGHT_POINT, 0xFF, 0xC8, 0);
         gBehaviourWorkState->timer--;
     }
 }

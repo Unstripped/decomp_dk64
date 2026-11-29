@@ -405,14 +405,14 @@ PlayerInputHandlers gPlayerInputHandlers[107] = {
     } },
     { {
         playerInputRequestPause, playerStepYawTowardTarget, playerInputRecordAPress, playerInputHandleBButtonPunch,
-        playerInputCheckEnterLongJump, playerInputClearVelocity, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputClearVelocity, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputHandleRButtonCameraLock, playerInputNoop, playerInputHandleRButtonReleaseCameraLock,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerStepYawTowardTarget, playerInputCheckBButtonChargeCallback, playerInputHandleBButtonPunch,
-        playerInputCheckEnterLongJump, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
@@ -426,7 +426,7 @@ PlayerInputHandlers gPlayerInputHandlers[107] = {
     } },
     { {
         playerInputRequestPause, playerStepYawTowardTarget, playerInputNoop, playerInputHandleBButtonGun,
-        playerInputCheckEnterLongJump, playerInputHandlerResumeDecel, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputHandlerResumeDecel, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputHandleRButtonCameraLock, playerInputNoop, playerInputHandleRButtonReleaseCameraLock,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
@@ -447,42 +447,42 @@ PlayerInputHandlers gPlayerInputHandlers[107] = {
     } },
     { {
         playerInputRequestPause, playerInputNoop, playerInputRecordAPress, playerInputHandleBButtonGun,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerInputNoop, playerInputCheckBButtonChargeCallback, playerInputHandleBButtonGun,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerUpdateMoveTargetFromStick, playerInputRecordAPress, playerInputHandleBButtonPunch,
-        playerInputCheckEnterLongJump, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerInputNoop, playerInputCheckBButtonChargeCallback, playerInputHandleBButtonPunch,
-        playerInputCheckEnterLongJump, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputSetBaseGravity, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerStepYawTowardTarget, playerInputRecordAPress, playerInputHandleBButtonGun,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerUpdateMoveTargetFromStick, playerInputRecordAPress, playerInputHandleBButtonGun,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputHandlerNoop3, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
@@ -671,14 +671,14 @@ PlayerInputHandlers gPlayerInputHandlers[107] = {
     } },
     { {
         playerInputRequestPause, playerUpdateMoveTargetFromStick, playerInputRecordAPress, playerInputNoop,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
     } },
     { {
         playerInputRequestPause, playerStepYawTowardTarget, playerInputRecordAPress, playerInputNoop,
-        playerInputCheckEnterLongJump, playerInputNoop, playerInputNoop, playerInputNoop,
+        playerInputCheckGroundPound, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         playerInputNoop, playerInputNoop, playerInputNoop, playerInputNoop,
         (void (*)(void))playerInputPostUpdate,
@@ -2191,13 +2191,13 @@ void playerInputUpdateCannonAim(void) {
         gActivePlayerState->gravityDelay = 0;
         sel = gActivePlayerState->heldActor->actorType;
         switch (sel) {
-            case 0x3D:
-            case 0x3F:
-            case 0x40:
-            case 0x41:
-            case 0x42:
+            case ACTOR_CHUNKY_ROCK:
+            case ACTOR_URN_TYPE_1:
+            case ACTOR_URN_TYPE_2:
+            case ACTOR_URN_TYPE_3:
+            case ACTOR_URN_TYPE_4:
             case 0x55:
-            case 0x82:
+            case ACTOR_WORMS_APPLE:
                 actorScriptStart(gCurrentActor, 0x1CB);
                 break;
             default:
@@ -2447,7 +2447,7 @@ void playerInputHandleBButtonGun(void) {
     }
     if (gActorGlobalState.grabCandidateReceived &&
         (flagGet(0x185, 0) || (gGlobalOverlayFlags & 0x10000000) || (gPlayerCount >= 2) || menuIsTransitionTypeC())) {
-        playerStateQueueCallback(3, 0, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_HOLD_PICKUP, 0, gCurrentPlayerIndex);
         return;
     }
     if (playerInputCheckBButtonTarget()) {
@@ -2522,7 +2522,7 @@ void playerInputHandleBButtonPunch(void) {
             }
         }
         if ((3.0f < v) && (gPlayerCharacterId[gCurrentPlayerIndex] != CHARACTER_RAMBI)) {
-            playerStateQueueCallback(0xF, 0, gCurrentPlayerIndex);
+            playerStateQueueCallback(PLAYER_CALLBACK_AIR_ATTACK, 0, gCurrentPlayerIndex);
         }
     }
 }
@@ -2669,7 +2669,7 @@ void playerInputHandleZButtonFire(void) {
             playerLeaveViewMode(gCurrentActor, 0);
         } else if (!mpIsMatchType(0) && !(gGlobalOverlayFlags & 0x80000200) && (gCurrentKongInventory->weaponFlags & 1) &&
                    !(gActivePlayerState->stateFlags & 0x30) &&
-                   (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1)) {
+                   (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL)) {
             playerToggleGun(gCurrentActor, gActivePlayerState, 1);
         }
         gActivePlayerState->lastZPressTick = gScheduler.tickCount;
@@ -2689,7 +2689,7 @@ void playerInputHandleZButtonShoot(void) {
             gActivePlayerState->gunDrawn = 0;
             playerLeaveViewMode(gCurrentActor, 0);
         } else if (!mpIsMatchType(0) && !(gGlobalOverlayFlags & 0x200) && (gCurrentKongInventory->weaponFlags & 1) &&
-                   (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1)) {
+                   (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL)) {
             playerToggleGun(gCurrentActor, gActivePlayerState, 1);
             gPlayerSlots[gCurrentPlayerIndex].fov = 45.0f;
         }
@@ -2725,13 +2725,13 @@ void playerInputCheckInstrumentPlayback(void) {
 
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 8) && (gFrameCounter >= 3) && (gCurrentKongInventory->instrumentFlags & 1) &&
         !(gGlobalOverlayFlags & 0x4000) && !(gGlobalCutsceneFlags & 1) &&
-        (gPlayerSlots[gCurrentPlayerIndex].sizeMode != 2) &&
+        (gPlayerSlots[gCurrentPlayerIndex].sizeMode != PLAYER_SIZE_LARGE) &&
         (playerInputCheckTargetMoved(gCurrentActor) == 0) && (actorAnyActiveHasFlag2000000() == 0) &&
         (gActivePlayerState->damageCooldown == 0)) {
         onOwnPad = playerIsOnOwnInstrumentPad(gCurrentActor);
         if ((gCurrentMap != 0xCD) || onOwnPad) {
             if (slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, gCurrentPlayerIndex) || onOwnPad) {
-                playerStateQueueCallback(0x53, 0, gActivePlayerState->playerIndex);
+                playerStateQueueCallback(PLAYER_CALLBACK_PLAY_INSTRUMENT, 0, gActivePlayerState->playerIndex);
                 if (!(gGlobalCutsceneFlags & 2)) {
                     gCurrentActor->collisionMode = 1;
                 }
@@ -2826,55 +2826,55 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
 
     if (gActorGlobalState.eventReceived != 0) {
         switch (gActorGlobalState.eventSubtype) {
-            case 9:
+            case PLAYER_EVENT_WARP_SHRINK:
                 if (gActivePlayerState->transitionTimer == 0) {
                     gActivePlayerState->warpX = gActorGlobalState.eventX;
                     gActivePlayerState->warpY = gActorGlobalState.eventY;
                     gActivePlayerState->warpZ = gActorGlobalState.eventZ;
                     gActivePlayerState->warpYaw = gActorGlobalState.eventValue0;
-                    playerStateQueueCallback(0x1E, 0, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_WARP_SHRINK, 0, gCurrentPlayerIndex);
                     playerRestoreKongState(gCurrentActor, gActivePlayerState);
                     return 1;
                 }
                 break;
-            case 5:
+            case PLAYER_EVENT_WARP_PAD:
                 if (gCsCondFlag == 0) {
                     if (++gMapWarpCount < 0x5DD) {
                         gActivePlayerState->warpX = gActorGlobalState.eventX;
                         gActivePlayerState->warpY = gActorGlobalState.eventY;
                         gActivePlayerState->warpZ = gActorGlobalState.eventZ;
-                        playerStateQueueCallback(0x1C, 0, gCurrentPlayerIndex);
+                        playerStateQueueCallback(PLAYER_CALLBACK_WARP_PAD, 0, gCurrentPlayerIndex);
                         playerRestoreKongState(gCurrentActor, gActivePlayerState);
                         return 1;
                     }
                 }
                 break;
-            case 3:
+            case PLAYER_EVENT_WARP_FADE:
                 if (gCsCondFlag == 0) {
                     if (++gMapWarpCount < 0x5DD) {
                         gActivePlayerState->warpX = gActorGlobalState.eventX;
                         gActivePlayerState->warpY = gActorGlobalState.eventY;
                         gActivePlayerState->warpZ = gActorGlobalState.eventZ;
-                        playerStateQueueCallback(0x1D, 0, gCurrentPlayerIndex);
+                        playerStateQueueCallback(PLAYER_CALLBACK_WARP_FADE, 0, gCurrentPlayerIndex);
                         playerRestoreKongState(gCurrentActor, gActivePlayerState);
                         return 1;
                     }
                 }
                 break;
-            case 10:
+            case PLAYER_EVENT_MAP_TRANSITION:
                 if (gMapLoadCountdown == 0) {
                     sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0xE6, 0xFF, 0x7F, 0, 0, 0.3f, 0);
-                    screenSetTransitionFadeType(0);
+                    screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                     mapSaveSlotAndTransition(gActorGlobalState.eventValue0, gActorGlobalState.eventValue1, 0, 0);
                 }
                 return 1;
-            case 4:
+            case PLAYER_EVENT_ANIMAL_TRANSFORM:
                 if (!(gActivePlayerState->stateFlags & 0x40)) {
                     playerTransformAnimalStartSfx(gPrimaryPlayerActor);
                     gActivePlayerState->transformTimer = gActorGlobalState.eventValue0;
                 }
                 return 1;
-            case 0:
+            case PLAYER_EVENT_MAP_EXIT_JUMP:
                 if (gFrameCounter >= 4) {
                     camStartPath(gCurrentActor, 0x26, 5);
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x18, 0xFF, 0x7F, 0x19);
@@ -2895,14 +2895,14 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
                     return 1;
                 }
                 break;
-            case 2:
+            case PLAYER_EVENT_HOVER:
                 gCurrentActor->state = PLAYER_STATE_HOVER;
                 gCurrentActor->subState = 0;
                 gActivePlayerState->jumpVelocityY = gKongHoverLaunchVelocityY[gCurrentCharacterIndex];
                 gActivePlayerState->gravityDelay = 0;
                 actorScriptStartByIndex(gCurrentActor, 0x14);
                 return 1;
-            case 6:
+            case PLAYER_EVENT_TWIRL:
                 gCurrentActor->state = PLAYER_STATE_TWIRL;
                 gCurrentActor->subState = 0;
                 gCurrentActor->speedY = 0.0f;
@@ -2910,7 +2910,7 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
                 gActivePlayerState->twirlTimer = gActorGlobalState.eventValue1;
                 actorScriptStart(gCurrentActor, 0x169);
                 return 1;
-            case 7:
+            case PLAYER_EVENT_SPARKLE_MAP_EXIT:
                 gCurrentActor->collisionMode = 1;
                 gActivePlayerState->destMap = gActorGlobalState.eventValue0;
                 gCurrentActor->state = PLAYER_STATE_SPARKLE_MAP_EXIT;
@@ -2926,7 +2926,7 @@ s32 playerInputCheckMultiplayerPlayerTarget(void) {
 void playerInputStartTransitionToMap(s32 mapId, s32 fade, s32 unused) {
     if (fade != 0) {
         transitionSetState(2);
-        screenSetTransitionFadeType(0);
+        screenSetTransitionFadeType(SCREEN_FADE_BLACK);
     }
     mapSaveSlotAndTransition(mapId, 0, 0, 0);
 }
@@ -2950,9 +2950,9 @@ int playerInputCanSlam(void) {
 }
 
 
-void playerInputCheckEnterLongJump(void) {
+void playerInputCheckGroundPound(void) {
     if (playerInputCanSlam() != 0) {
-        switch (gCurrentKongInventory->slamLevel) {
+        switch (gCurrentKongInventory->slamLevel) { // NUMERIC: slam upgrade level (KongInventory.slamLevel 0-3) picks the ground-pound animation
             case 2:
                 actorScriptStartByIndex(gCurrentActor, 0x17);
                 controllerAnimSetStateRemap(gCurrentActor, 0x18, 0.0f, 3.0f);
@@ -2980,17 +2980,17 @@ void playerInputHandlerNoop2(void) {
 
 void playerInputQueueCrouchCallback(void) {
     if (!(gActivePlayerState->stateFlags & 0x20)) {
-        playerStateQueueCallback(0x24, 0, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_CROUCH_EXIT, 0, gCurrentPlayerIndex);
     }
 }
 
 void playerInputQueueCrouchCallbackDirect(void) {
-    playerStateQueueCallback(0x24, 0, gCurrentPlayerIndex);
+    playerStateQueueCallback(PLAYER_CALLBACK_CROUCH_EXIT, 0, gCurrentPlayerIndex);
 }
 
 void playerInputQueueGunState5F(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 2) && (gCurrentKongInventory->weaponFlags & 1) &&
-        (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) && !(gActivePlayerState->stateFlags & 0x30) &&
+        (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) && !(gActivePlayerState->stateFlags & 0x30) &&
         (mpIsMatchType(0) == 0)) {
         playerStateQueueCallback(0x14, 0, gCurrentPlayerIndex);
     }
@@ -2998,7 +2998,7 @@ void playerInputQueueGunState5F(void) {
 
 void playerInputQueueGunAimState60(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 2) && (gCurrentKongInventory->weaponFlags & 1) && !(gGlobalOverlayFlags & 0x200) &&
-        (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) && !(gActivePlayerState->stateFlags & 0x30) &&
+        (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) && !(gActivePlayerState->stateFlags & 0x30) &&
         (mpIsMatchType(0) == 0)) {
         playerStateQueueCallback(0x15, 0, gCurrentPlayerIndex);
     }
@@ -3011,7 +3011,7 @@ void playerInputHandleRButtonCameraLock(void) {
     obj = gActivePlayerState->camActor->customState;
     obj->flags |= 4;
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x10) {
-        if ((gGlobalOverlayFlags & 1) || ((gPlayerCount >= 2) && (gSplitScreenMode == 0))) {
+        if ((gGlobalOverlayFlags & 1) || ((gPlayerCount >= 2) && (gSplitScreenMode == SPLIT_SCREEN_PER_PLAYER_VIEW))) {
             if (obj->flags & 0x10000) {
                 camClearSecondTarget(gActivePlayerState->camActor);
                 return;
@@ -3034,7 +3034,7 @@ void playerInputHandleRButtonCameraLock(void) {
 void playerInputHandleRButtonReleaseCameraLock(void) {
     CamState *obj;
 
-    if (!(gGlobalOverlayFlags & 1) && ((gPlayerCount < 2) || (gSplitScreenMode != 0))) {
+    if (!(gGlobalOverlayFlags & 1) && ((gPlayerCount < 2) || (gSplitScreenMode != SPLIT_SCREEN_PER_PLAYER_VIEW))) {
         obj = gActivePlayerState->camActor->customState;
         obj->secondTarget = 0;
         obj->flags &= ~4;
@@ -3239,7 +3239,7 @@ void playerInputHandleAButtonJumpQueue(void) {
     if (gScheduler.tickCount - gActivePlayerState->jumpTimer >= 0xF) {
         return;
     }
-    playerStateQueueCallback(1, 0, gCurrentPlayerIndex);
+    playerStateQueueCallback(PLAYER_CALLBACK_WATER_JUMP, 0, gCurrentPlayerIndex);
 }
 
 void playerInputInitDashParams(void) {
@@ -3400,7 +3400,7 @@ void playerInputHandleBButtonDashAttack(void) {
 
 void playerInputHandleCDownFairyCheck(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 4) && !(gGlobalOverlayFlags & 2)) {
-        playerInputTryEnterFairyCamera(8);
+        playerInputTryEnterFairyCamera(PLAYER_CALLBACK_FAIRY_CAMERA_SWIM);
         return;
     }
     gActivePlayerState->subTimer = gCurrentActor->roll;
@@ -3426,16 +3426,16 @@ void playerInputHandleCDownCameraSnap(void) {
 
     btn = gPlayerPadState[gCurrentPlayerIndex].pressedButtons;
     if ((btn & 4) && !(gGlobalOverlayFlags & 2)) {
-        playerInputTryEnterFairyCamera(8);
+        playerInputTryEnterFairyCamera(PLAYER_CALLBACK_FAIRY_CAMERA_SWIM);
         return;
     }
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
         minHeight = gKongNormalSwimEnterDepths[gCurrentCharacterIndex];
     } else {
         minHeight = gKongSwimEnterDepths[gCurrentCharacterIndex];
     }
     if ((btn & 0x2000) && (minHeight < gCurrentActor->distToFloor) && playerInputCanPerformFairySnap()) {
-        playerStateQueueCallback(0x3E, 0, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_DIVE, 0, gCurrentPlayerIndex);
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x10, 0xFF, 0x7F, 1);
     }
 }
@@ -4129,31 +4129,31 @@ s32 playerInputPostUpdate(void) {
         if (gCurrentActor->speedY <= 0.0f) {
             gCurrentActor->speedY = MAX(gCurrentActor->speedY, -150.0f);
             depth = gCurrentActor->waterY - gCurrentActor->y;
-            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 2) {
+            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_LARGE) {
                 snapDepth = 0x3C;
             }
             if ((snapDepth < depth) && playerInputCanPerformFairySnap()) {
-                playerStateQueueCallback(0x3E, 0, gCurrentPlayerIndex);
+                playerStateQueueCallback(PLAYER_CALLBACK_DIVE, 0, gCurrentPlayerIndex);
                 playerClearCarriedItemState();
             } else if (gCurrentActor->contactFlags & 1) {
-                if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+                if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
                     depthLimit = gKongNormalSwimEnterDepths[gCurrentCharacterIndex];
                 } else {
                     depthLimit = gKongSwimEnterDepths[gCurrentCharacterIndex];
                 }
                 if (depthLimit < depth) {
-                    playerStateQueueCallback(0x3D, 0, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_ENTER_WATER, 0, gCurrentPlayerIndex);
                     ret = 1;
                     playerClearCarriedItemState();
                 }
             } else {
-                if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+                if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
                     depthLimit = gKongNormalSwimSurfaceDepths[gCurrentCharacterIndex];
                 } else {
                     depthLimit = gKongSwimSurfaceDepths[gCurrentCharacterIndex];
                 }
                 if (depthLimit < gCurrentActor->distToFloor + depth) {
-                    playerStateQueueCallback(0x3D, 0, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_ENTER_WATER, 0, gCurrentPlayerIndex);
                     actorScriptStart(gCurrentActor, 0);
                     if (gActivePlayerState->sfxHandle) {
                         n_alSndpStop(gActivePlayerState->sfxHandle);
@@ -4177,7 +4177,7 @@ void playerInputTryEnterFairyCamera(s16 callbackId) {
 
 void playerInputTryEnterFairyCameraOnLand(void) {
     if (!(gGlobalOverlayFlags & 2) && (gPlayerCharacterId[gCurrentPlayerIndex] < 5)) {
-        playerInputTryEnterFairyCamera(6);
+        playerInputTryEnterFairyCamera(PLAYER_CALLBACK_FAIRY_CAMERA);
         gPlayerSlots[gCurrentPlayerIndex].fov = 45.0f;
     }
 }
@@ -4196,9 +4196,9 @@ void playerLeaveFairyCamera(PlayerState *ps) {
     flag = (a->state == PLAYER_STATE_FAIRY_CAMERA_SWIM) || (a->state == PLAYER_STATE_FAIRY_PHOTO_SWIM);
     if ((gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000) && (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 4)) {
         if (flag) {
-            playerTryEnterViewMode(7, 3, 0);
+            playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON_SWIM, 3, 0);
         } else {
-            playerTryEnterViewMode(5, 3, 0);
+            playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON, 3, 0);
         }
     } else {
         playerLeaveViewMode(a, flag);
@@ -4235,7 +4235,7 @@ void playerInputTakeFairyPhoto(s32 newState) {
                 gCurrentActor->state = newState;
                 gCurrentActor->subState = 0;
                 slotQueueAddValue(SLOT_CAMERA_FILM, gCurrentPlayerIndex, -1);
-                lightAdd(gPlayerSlots[gCurrentPlayerIndex].camX, gPlayerSlots[gCurrentPlayerIndex].camY, gPlayerSlots[gCurrentPlayerIndex].camZ, gPlayerSlots[gCurrentPlayerIndex].focusX, gPlayerSlots[gCurrentPlayerIndex].focusY, gPlayerSlots[gCurrentPlayerIndex].focusZ, 0.0f, 1, 0xFF, 0xFF, 0xFF);
+                lightAdd(gPlayerSlots[gCurrentPlayerIndex].camX, gPlayerSlots[gCurrentPlayerIndex].camY, gPlayerSlots[gCurrentPlayerIndex].camZ, gPlayerSlots[gCurrentPlayerIndex].focusX, gPlayerSlots[gCurrentPlayerIndex].focusY, gPlayerSlots[gCurrentPlayerIndex].focusZ, 0.0f, LIGHT_SPOT, 0xFF, 0xFF, 0xFF);
             }
         }
     }
@@ -4251,7 +4251,7 @@ void playerInputHandleBButtonFairyPhotoInWater(void) {
 
 
 s32 playerTryEnterViewMode(s16 callbackId, u8 param1, u8 param2) {
-    if (((gPlayerCount < 2) || (gSplitScreenMode != 1)) && (gScreenFadeProgress == 0.0f) && (gCurrentActor->floorSlopeFactor == 0.0f)) {
+    if (((gPlayerCount < 2) || (gSplitScreenMode != SPLIT_SCREEN_SHARED_VIEW)) && (gScreenFadeProgress == 0.0f) && (gCurrentActor->floorSlopeFactor == 0.0f)) {
         playerStateSetCallbackParameters(gCurrentPlayerIndex, param1, param2, 0);
         playerStateQueueCallback(callbackId, 0, gCurrentPlayerIndex);
         gCurrentActor->speedXZ = 0.0f;
@@ -4271,7 +4271,7 @@ void playerInputHandleCUpCameraZoomIn(void) {
             act = gCurrentActor->state;
             if (((act == PLAYER_STATE_GUN_IDLE || act == PLAYER_STATE_GUN_MOVE || act == PLAYER_STATE_GUN_CROUCH) && !(gGlobalOverlayFlags & 0x80000000)) || act == PLAYER_STATE_SURFACE_SWIM || act == PLAYER_STATE_UNDERWATER_SWIM ||
                 act == PLAYER_STATE_MOVE || act == PLAYER_STATE_IDLE) {
-                playerTryEnterViewMode(5, 3, 0);
+                playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON, 3, 0);
             }
         }
     }
@@ -4286,7 +4286,7 @@ void playerInputHandleCLeftEnterFirstPerson(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 2) && (gCurrentActor->contactFlags & 1)) {
         state = gActivePlayerState->camActor->customState;
         if ((mpIsMatchType(0) == 0) && !(state->flags & 0x80000000) && !(gGlobalOverlayFlags & 0x80000000)) {
-            playerTryEnterViewMode(5, 3, 1);
+            playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON, 3, 1);
         }
     }
 }
@@ -4297,14 +4297,14 @@ void playerInputHandleCUpMode7(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 8) && (gCurrentActor->contactFlags & 1)) {
         state = gActivePlayerState->camActor->customState;
         if ((mpIsMatchType(0) == 0) && !(state->flags & 0x80000000) && !(gGlobalOverlayFlags & 0x80000000)) {
-            playerTryEnterViewMode(5, 3, 1);
+            playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON, 3, 1);
         }
     }
 }
 
 void playerInputHandleCUpEnterFirstPersonInWater(void) {
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 8) {
-        playerTryEnterViewMode(7, 3, 0);
+        playerTryEnterViewMode(PLAYER_CALLBACK_FIRST_PERSON_SWIM, 3, 0);
     }
 }
 
@@ -4493,7 +4493,7 @@ void playerInputHandleCUpLeaveFirstPersonInWater(void) {
 
 void playerInputHandleCDownLeaveFirstPersonInWater(void) {
     if ((gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000) && (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 4) && !(gGlobalOverlayFlags & 2)) {
-        playerInputTryEnterFairyCamera(8);
+        playerInputTryEnterFairyCamera(PLAYER_CALLBACK_FAIRY_CAMERA_SWIM);
         return;
     }
     if ((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0xC) == 4) {

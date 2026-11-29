@@ -116,6 +116,13 @@ typedef struct ModelPosNode {
     /* 0xC */ struct ModelPosNode *next;
 } ModelPosNode; // size = 0x10
 
+enum RenderObjKind {
+    RENDER_OBJ_ACTOR = 0,
+    RENDER_OBJ_MODEL = 1,
+    RENDER_OBJ_QUAD = 2,
+    RENDER_OBJ_EFFECT_GRID = 5
+};
+
 // One placed map model (gModelSlots[], indexed by hashTableLookup()); 0x90 bytes.
 typedef struct ModelSlot {
     /* 0x00 */ f32 x;

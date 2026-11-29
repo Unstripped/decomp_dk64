@@ -237,33 +237,33 @@ struct WaypointPathTable *gWaypointPaths = &D_807FD700;
 
 void playerKongStopAudioChannels(Actor *actor, u16 actorType) {
     switch (actorType) {
-    case 0xC5:
-    case 3:
+    case ACTOR_NPC_DIDDY:
+    case ACTOR_PLAYER_DIDDY:
         actorClearSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         actorClearSegmentFlag(actor, 2);
         break;
-    case 0xC8:
-    case 6:
+    case ACTOR_NPC_CHUNKY:
+    case ACTOR_PLAYER_CHUNKY:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 0xC6:
-    case 4:
+    case ACTOR_NPC_LANKY:
+    case ACTOR_PLAYER_LANKY:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 0xC7:
-    case 5:
+    case ACTOR_NPC_TINY:
+    case ACTOR_PLAYER_TINY:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 0xC4:
-    case 2:
+    case ACTOR_NPC_DONKEY:
+    case ACTOR_PLAYER_DONKEY:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 7:
+    case ACTOR_PLAYER_KRUSHA:
         actorSetSegmentFlag(actor, 1);
         actorClearSegmentFlag(actor, 0);
         break;
@@ -296,13 +296,13 @@ void playerKongHolsterGun(Actor *actor) {
     PlayerState *extra;
 
     switch (controllerLookupModelAssetId(actor)) {
-    case 1:
+    case MODEL_ASSET_DIDDY:
     case 2:
     case 3:
         actorClearSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 0xC:
+    case MODEL_ASSET_CHUNKY:
     case 0xD:
     case 0xE:
     case 0xF:
@@ -310,23 +310,23 @@ void playerKongHolsterGun(Actor *actor) {
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 0xDB:
+    case MODEL_ASSET_KRUSHA:
         actorSetSegmentFlag(actor, 1);
         actorClearSegmentFlag(actor, 0);
         break;
-    case 6:
+    case MODEL_ASSET_LANKY:
     case 7:
     case 8:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 9:
+    case MODEL_ASSET_TINY:
     case 0xA:
     case 0xB:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
         break;
-    case 4:
+    case MODEL_ASSET_DONKEY:
     case 5:
         actorSetSegmentFlag(actor, 0);
         actorClearSegmentFlag(actor, 1);
@@ -347,12 +347,12 @@ void playerKongDrawGun(Actor *actor) {
     PlayerState *extra;
 
     switch (controllerLookupModelAssetId(actor)) {
-    case 1:
+    case MODEL_ASSET_DIDDY:
     case 2:
         actorSetSegmentFlag(actor, 0);
         actorSetSegmentFlag(actor, 1);
         break;
-    case 0xC:
+    case MODEL_ASSET_CHUNKY:
     case 0xD:
     case 0xE:
     case 0xF:
@@ -360,21 +360,21 @@ void playerKongDrawGun(Actor *actor) {
         actorClearSegmentFlag(actor, 0);
         actorSetSegmentFlag(actor, 1);
         break;
-    case 0xDB:
+    case MODEL_ASSET_KRUSHA:
         actorClearSegmentFlag(actor, 1);
         actorSetSegmentFlag(actor, 0);
         break;
-    case 6:
+    case MODEL_ASSET_LANKY:
     case 7:
         actorClearSegmentFlag(actor, 0);
         actorSetSegmentFlag(actor, 1);
         break;
-    case 9:
+    case MODEL_ASSET_TINY:
     case 0xA:
         actorClearSegmentFlag(actor, 0);
         actorSetSegmentFlag(actor, 1);
         break;
-    case 4:
+    case MODEL_ASSET_DONKEY:
         actorClearSegmentFlag(actor, 0);
         actorSetSegmentFlag(actor, 1);
         break;

@@ -1061,7 +1061,7 @@ Gfx *screenFadeUpdate(Gfx *dl, u8 mode) {
     f32 val;
 
     if (gScreenFadeRate != 0.0f) {
-        gScreenFadeProgress += gScreenFadeRate * (mode == 2 ? 2 : 1);
+        gScreenFadeProgress += gScreenFadeRate * (mode == SCREEN_FADE_GRADIENT ? 2 : 1);
         if (gScreenFadeProgress < 0.0f) {
             mapGetWorldIndex(gCurrentWorldId);
             if (!(gScreenRenderFlags & 0x20) && mapTitleCheckShow(gCurrentLevelIndex, &textIndex)) {
@@ -1090,19 +1090,19 @@ Gfx *screenFadeUpdate(Gfx *dl, u8 mode) {
             if (gScreenFadeProgress < gScreenFadeRate * 2 + 31.0f && (gScreenRenderFlags & 4)) {
                 gScreenRenderFlags ^= 6;
             }
-            if (gScreenFadeProgress > 28.0f && mode != 3) {
+            if (gScreenFadeProgress > 28.0f && mode != SCREEN_FADE_SHRINK_TO_CENTER) {
                 dl = gfxFillScreenColor(dl, 0, 0, 0, 0xFF);
             } else {
                 switch (mode) {
-                    case 3:
+                    case SCREEN_FADE_SHRINK_TO_CENTER:
                         if (gActivePlayerCount == 1) {
                             viewportShrinkToCenter(alpha);
                             break;
                         }
-                    case 2:
+                    case SCREEN_FADE_GRADIENT:
                         dl = screenFadeDrawGradient(dl, alpha);
                         break;
-                    case 1:
+                    case SCREEN_FADE_SPIN_TEXTURE:
                         dl = screenFadeDrawSpinTexture(dl, alpha);
                         break;
                     default:

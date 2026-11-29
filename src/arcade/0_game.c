@@ -66,7 +66,7 @@ void arcadeRunFrame(void) {
     } else {
         arcadeBuildDisplayList(gGfxCurrentFrameBuffer, &glist);
     }
-    glist = screenFadeUpdate(glist, 0);
+    glist = screenFadeUpdate(glist, SCREEN_FADE_BLACK);
     if (gGameMode != GAME_MODE_ARCADE) {
         subList = gGfxCurrentFrameBuffer->subDisplayList;
         gfxEndDisplayList(glist, gGfxBufferIndex, &gGfxListCommandCount, 0);
@@ -101,10 +101,10 @@ void arcadeSaveHighScores(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        eepromSetField(0x15, 0, i, 0, gArcadeHighScores[i]);
-        eepromSetField(0x12, 0, i, 0, gArcadeHighScoreInitials[i][0]);
-        eepromSetField(0x13, 0, i, 0, gArcadeHighScoreInitials[i][1]);
-        eepromSetField(0x14, 0, i, 0, gArcadeHighScoreInitials[i][2]);
+        eepromSetField(EEPROM_FIELD_ARCADE_HIGH_SCORE, 0, i, 0, gArcadeHighScores[i]);
+        eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_0, 0, i, 0, gArcadeHighScoreInitials[i][0]);
+        eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_1, 0, i, 0, gArcadeHighScoreInitials[i][1]);
+        eepromSetField(EEPROM_FIELD_ARCADE_INITIAL_2, 0, i, 0, gArcadeHighScoreInitials[i][2]);
     }
     gArcadeTopScore = gArcadeHighScores[0];
     eepromRequestSaveRecords();
@@ -114,10 +114,10 @@ void arcadeLoadHighScores(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        gArcadeHighScores[i] = eepromGetField(0x15, 0, i, 0);
-        gArcadeHighScoreInitials[i][0] = eepromGetField(0x12, 0, i, 0);
-        gArcadeHighScoreInitials[i][1] = eepromGetField(0x13, 0, i, 0);
-        gArcadeHighScoreInitials[i][2] = eepromGetField(0x14, 0, i, 0);
+        gArcadeHighScores[i] = eepromGetField(EEPROM_FIELD_ARCADE_HIGH_SCORE, 0, i, 0);
+        gArcadeHighScoreInitials[i][0] = eepromGetField(EEPROM_FIELD_ARCADE_INITIAL_0, 0, i, 0);
+        gArcadeHighScoreInitials[i][1] = eepromGetField(EEPROM_FIELD_ARCADE_INITIAL_1, 0, i, 0);
+        gArcadeHighScoreInitials[i][2] = eepromGetField(EEPROM_FIELD_ARCADE_INITIAL_2, 0, i, 0);
     }
     gArcadeTopScore = gArcadeHighScores[0];
 }

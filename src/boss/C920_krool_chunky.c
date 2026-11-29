@@ -36,7 +36,7 @@ void bossKRoolChunkySetupFight(BossScriptState *unused) {
     gActivePlayerState->transformTimer = 1;
     bossSetCannonsVisible(1);
     gCurrentActor->collisionMode = 0x24;
-    playerStateQueueCallback(0x19, gCurrentActor, 0);
+    playerStateQueueCallback(PLAYER_CALLBACK_LOCK_MOVEMENT, gCurrentActor, 0);
     zoneEntryGetPosition(1, 8, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
     gBehaviourWorkState->targetX = gCurrentActor->x;
     gBehaviourWorkState->targetY = gCurrentActor->y;
@@ -139,7 +139,7 @@ void bossKRoolChunkyStep(void) {
             gCurrentActor->alpha = 0xFF;
         }
     }
-    if (gPlayerSlots->sizeMode != 1 && (gCurrentActor->state == 0x42 || gCurrentActor->state == 0x27)) {
+    if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL && (gCurrentActor->state == 0x42 || gCurrentActor->state == 0x27)) {
         gCurrentActor->collisionMode = 1;
         actorSetTargetSpeed(gCurrentActor, 0);
         gCurrentActor->state = 0x29;
@@ -220,7 +220,7 @@ void bossKRoolChunkyStep(void) {
         case 11:
         case 12:
             if (camIsCutsceneActive() == 0) {
-                playerSetSizeMode(gPrimaryPlayerActor, 1);
+                playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_NORMAL);
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
                 if (gCurrentActor->interactionType != 1) {
                     if (playerAddHealthDelta(0, -1) != 0) {

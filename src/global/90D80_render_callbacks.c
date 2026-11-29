@@ -350,10 +350,10 @@ Gfx *renderHitCounterHUD(Gfx *glist, CsCountdown *countdown) {
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0x96);
     _sprintf(leftStr, "%d", (s32)countdown->left);
-    glist = textDrawStringVtx(glist, 3, 0x424, 0x50, leftStr, 1);
-    glist = textDrawStringVtx(glist, 1, 0x50, 0x50, (const u8 *)"HIT", 1);
+    glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, 0x424, 0x50, leftStr, 1);
+    glist = textDrawStringVtx(glist, TEXT_FONT_LABEL, 0x50, 0x50, (const u8 *)"HIT", 1);
     _sprintf(firedStr, "%d", (s32)countdown->fired);
-    return textDrawStringVtx(glist, 3, 0x50, 0xB0, firedStr, 1);
+    return textDrawStringVtx(glist, TEXT_FONT_DIGITS, 0x50, 0xB0, firedStr, 1);
 }
 
 Gfx *renderRemainingShotsHUD(Gfx *glist, u8 *shots) {
@@ -363,7 +363,7 @@ Gfx *renderRemainingShotsHUD(Gfx *glist, u8 *shots) {
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0x96);
     _sprintf(shotsStr, "%d", *shots);
-    return textDrawStringVtx(glist, 3, 0x104, 0x50, shotsStr, 1);
+    return textDrawStringVtx(glist, TEXT_FONT_DIGITS, 0x104, 0x50, shotsStr, 1);
 }
 
 Gfx *renderCountdownTimerHUD(Gfx *glist, CsCountdown *countdown) {
@@ -373,7 +373,7 @@ Gfx *renderCountdownTimerHUD(Gfx *glist, CsCountdown *countdown) {
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0x96);
     _sprintf(timeStr, "%d", (s32)countdown->left);
-    return textDrawStringVtx(glist, 3, 0x370, 0x50, timeStr, 1);
+    return textDrawStringVtx(glist, TEXT_FONT_DIGITS, 0x370, 0x50, timeStr, 1);
 }
 
 
@@ -431,17 +431,17 @@ Gfx *hudDrawRollingCounter(Gfx *glist, s16 x, s16 y, s16 *curVal, s16 targetVal,
     rollOffset = sinApprox(((*timer / 12.0) * 1.57079637050628662) + 1.57079637050628662) * 96.0;
 
     if (targetVal == *curVal) {
-        glist = textDrawStringVtx(glist, 3, x * 4, y * 4, currTensStr, 1);
-        glist = textDrawStringVtx(glist, 3, (x * 4) + 0x50, y * 4, currOnesStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, x * 4, y * 4, currTensStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) + 0x50, y * 4, currOnesStr, 1);
     } else if (currTensStr[0] != nextTensStr[0]) {
-        glist = textDrawStringVtx(glist, 3, x * 4, y * 4 - 96 + rollOffset, nextTensStr, 1);
-        glist = textDrawStringVtx(glist, 3, x * 4, y * 4 + 4 + rollOffset, currTensStr, 1);
-        glist = textDrawStringVtx(glist, 3, (x * 4) + 0x50, y * 4 - 96 + rollOffset, nextOnesStr, 1);
-        glist = textDrawStringVtx(glist, 3, (x * 4) + 0x50, y * 4 + 4 + rollOffset, currOnesStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, x * 4, y * 4 - 96 + rollOffset, nextTensStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, x * 4, y * 4 + 4 + rollOffset, currTensStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) + 0x50, y * 4 - 96 + rollOffset, nextOnesStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) + 0x50, y * 4 + 4 + rollOffset, currOnesStr, 1);
     } else {
-        glist = textDrawStringVtx(glist, 3, x * 4, y * 4, currTensStr, 1);
-        glist = textDrawStringVtx(glist, 3, (x * 4) + 0x50, y * 4 - 96 + rollOffset, nextOnesStr, 1);
-        glist = textDrawStringVtx(glist, 3, (x * 4) + 0x50, y * 4 + 4 + rollOffset, currOnesStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, x * 4, y * 4, currTensStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) + 0x50, y * 4 - 96 + rollOffset, nextOnesStr, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) + 0x50, y * 4 + 4 + rollOffset, currOnesStr, 1);
     }
 
     if ((*curVal + step) >= 100) {
@@ -452,11 +452,11 @@ Gfx *hudDrawRollingCounter(Gfx *glist, s16 x, s16 y, s16 *curVal, s16 targetVal,
         gDPSetScissor(glist++, G_SC_NON_INTERLACE, scissorX, y, x + 0x34, y + 0x1B);
         _sprintf(hundredsStr, "%d", hundreds);
         if (*curVal >= 100 && *curVal != 199) {
-            glist = textDrawStringVtx(glist, 3, (x * 4) - 0x50, y * 4, hundredsStr, 1);
+            glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) - 0x50, y * 4, hundredsStr, 1);
         } else if (*curVal == 99 || *curVal == 199) {
-            glist = textDrawStringVtx(glist, 3, (x * 4) - 0x50, y * 4 - 96 + rollOffset, hundredsStr, 1);
+            glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) - 0x50, y * 4 - 96 + rollOffset, hundredsStr, 1);
             if (*curVal == 199) {
-                glist = textDrawStringVtx(glist, 3, (x * 4) - 0x50, y * 4 + 4 + rollOffset, sOneDigit, 1);
+                glist = textDrawStringVtx(glist, TEXT_FONT_DIGITS, (x * 4) - 0x50, y * 4 + 4 + rollOffset, sOneDigit, 1);
             }
         }
     }
@@ -516,11 +516,11 @@ Gfx *renderTimerMinutesSecondsHUD(Gfx *glist, f32 x, f32 y, s32 totalSeconds) {
 
     baseY = y - textGetFontHeight(0x86) * 0.5f;
     _sprintf(timeStr, ":");
-    colonHalfWidth = textGetStringWidth(6, timeStr) * 0.5f;
+    colonHalfWidth = textGetStringWidth(TEXT_FONT_DIALOGUE, timeStr) * 0.5f;
     minutes = totalSeconds / 60;
     curX = x - colonHalfWidth;
     vtxY = baseY * 4.0f;
-    glist = textDrawStringVtx(glist, 6, curX * 4.0f, vtxY, timeStr, 1);
+    glist = textDrawStringVtx(glist, TEXT_FONT_DIALOGUE, curX * 4.0f, vtxY, timeStr, 1);
     _sprintf(timeStr, "%2d", minutes);
     curX = curX - textGetStringWidth(0x86, timeStr);
     glist = textDrawStringVtx(glist, 0x86, curX * 4.0f, vtxY, timeStr, 1);

@@ -111,7 +111,7 @@ Gfx *mpDrawTimer(Gfx *glistp, Actor *controller) {
     f32 posY;
 
     state = controller->customState;
-    if (gSplitScreenMode == 1) {
+    if (gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW) {
         posX = 278.0f;
         posY = 210.0f;
     } else {
@@ -122,7 +122,7 @@ Gfx *mpDrawTimer(Gfx *glistp, Actor *controller) {
     gSPDisplayList(glistp++, &D_1000118);
     gSPMatrix(glistp++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gDPPipeSync(glistp++);
-    if (gSplitScreenMode == 1) {
+    if (gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW) {
         gDPSetCombineMode(glistp++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
         gDPSetPrimColor(glistp++, 0, 0, 0, 120, 255, 80);
         glistp = renderRotatedSprite(glistp, 0x60, 4, 0, 0x40, 0x40, posX * 4.0f, posY * 4.0f, 3.7f, 2.0f, 0xB4, 0.0f);
@@ -150,16 +150,16 @@ s32 mpGetPlayerScore(s32 playerIndex) {
 
     score = 0;
     switch (gMpSettings.gameMode) {
-    case 2:
-    case 3:
+    case MP_MODE_COIN_HOARD:
+    case MP_MODE_TIMED_CROWN:
         score = slotQueueGetValue(SLOT_COINS, playerIndex);
         break;
-    case 4:
-    case 5:
+    case MP_MODE_SURVIVAL:
+    case MP_MODE_CROWN_LIMIT:
         score = slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, playerIndex);
         break;
-    case 0:
-    case 1:
+    case MP_MODE_TIMED_KILLS:
+    case MP_MODE_KILL_LIMIT:
         score = mpCalcKillScore(&gPlayerInventoryTable[playerIndex], playerIndex);
         break;
     }
@@ -172,7 +172,7 @@ void mpDetermineWinner(MpControllerState *controllerState) {
     s32 i;
     s32 winnerIndex;
 
-    gMpSettings.matchPhase = 2;
+    gMpSettings.matchPhase = MP_PHASE_DECIDED;
     winnerIndex = 0;
     highestScore = -99999;
     for (i = 0; i < gPlayerCount; i++) {
@@ -274,7 +274,7 @@ Gfx *mpDrawScoreGlyphs(Gfx *glistp, MpControllerState *controllerState, f32 spac
         }
         gDPSetPrimColor(glistp++, 0, 0, 255, 255, 255, alpha);
         inventory = &gPlayerInventoryTable[i];
-        if (gSplitScreenMode == 0) {
+        if (gSplitScreenMode == SPLIT_SCREEN_PER_PLAYER_VIEW) {
             glyphX = viewport->right - 0x30;
         } else {
             glyphX = (i + 1) * spacing - 20.0;
@@ -312,7 +312,7 @@ Gfx *mpDrawPlayerScores(Gfx *glistp, Actor *controller) {
     posY = viewport->top + 8;
     gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, gScreenWidth, gScreenHeight);
     glistp = mpDrawScoreGlyphs(glistp, state, posXStep);
-    if (gMpSettings.gameMode != 3) {
+    if (gMpSettings.gameMode != MP_MODE_TIMED_CROWN) {
         gDPSetPrimColor(glistp++, 0, 0, 255, 255, 255, 180);
         gSPDisplayList(glistp++, &D_1000118);
         gSPMatrix(glistp++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
@@ -323,7 +323,7 @@ Gfx *mpDrawPlayerScores(Gfx *glistp, Actor *controller) {
         posY += 8.0f;
         for (i = 0; i < gPlayerCount; i++) {
             _sprintf(scoreStr, "%d", mpGetPlayerScore(i));
-            glistp = textDrawStringVtx(glistp, 1, ((i + 1) * posXStep - (f32) ((f32) textGetStringWidth(1, scoreStr) * 0.25)) * 8.0f, posY * 8.0f, scoreStr, 4);
+            glistp = textDrawStringVtx(glistp, TEXT_FONT_LABEL, ((i + 1) * posXStep - (f32) ((f32) textGetStringWidth(TEXT_FONT_LABEL, scoreStr) * 0.25)) * 8.0f, posY * 8.0f, scoreStr, 4);
         }
     }
     return glistp;
@@ -362,9 +362,9 @@ Gfx *mpDrawPlayerViewportHud(Gfx *glist, Actor *controller) {
             alpha = (u8) gPlayerSlots[playerIndex].actor->alpha;
             gDPSetPrimColor(curGlist++, 0, 0, 255, 255, 255, 0xFF - alpha);
             _sprintf(textBuf, "BAD LUCK");
-            fx = fx - textGetStringWidth(1, textBuf) * 0.25;
+            fx = fx - textGetStringWidth(TEXT_FONT_LABEL, textBuf) * 0.25;
             fy = fy - fontHeight * 0.25;
-            curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, fy * 8.0f, textBuf, 4);
+            curGlist = textDrawStringVtx(curGlist, TEXT_FONT_LABEL, fx * 8.0f, fy * 8.0f, textBuf, 4);
         } else {
             alpha = 0xFF;
         }
@@ -385,19 +385,19 @@ Gfx *mpDrawPlayerViewportHud(Gfx *glist, Actor *controller) {
                 _sprintf(textBuf, "%d", slotQueueGetValue(SLOT_AMMO, playerIndex));
             }
             textY = fy;
-            curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, textY, textBuf, 4);
+            curGlist = textDrawStringVtx(curGlist, TEXT_FONT_LABEL, fx * 8.0f, textY, textBuf, 4);
             if (bonusValue != 0) {
                 gDPSetColor(curGlist++, G_SETPRIMCOLOR, (alpha & 0xFF) | 0xFFFFFF00);
             }
             _sprintf(textBuf, "%d", slotQueueGetValue(SLOT_THROW_AMMO, playerIndex));
-            fx = rect->right - (textGetStringWidth(1, textBuf) + 8) * 0.5f;
-            curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, textY, textBuf, 4);
+            fx = rect->right - (textGetStringWidth(TEXT_FONT_LABEL, textBuf) + 8) * 0.5f;
+            curGlist = textDrawStringVtx(curGlist, TEXT_FONT_LABEL, fx * 8.0f, textY, textBuf, 4);
         }
         _sprintf(textBuf, "%d", mpGetPlayerScore(playerIndex));
-        fx = rect->right - (textGetStringWidth(1, textBuf) * 0.5f + 50.0f);
+        fx = rect->right - (textGetStringWidth(TEXT_FONT_LABEL, textBuf) * 0.5f + 50.0f);
         fy = rect->top + (8.0 + (8.0f - fontHeight2 * 0.5f) * 0.5);
         fy = fy * 8.0f;
-        curGlist = textDrawStringVtx(curGlist, 1, fx * 8.0f, fy, textBuf, 4);
+        curGlist = textDrawStringVtx(curGlist, TEXT_FONT_LABEL, fx * 8.0f, fy, textBuf, 4);
     }
     return curGlist;
 }
@@ -411,10 +411,10 @@ Gfx *mpDrawHud(Gfx *glistp, Actor *controller) {
     gDPSetScissor(glistp++, G_SC_NON_INTERLACE, 0, 0, gScreenWidth, gScreenHeight);
     if (!paused) {
         if (gMpSettings.matchType == 0) {
-            if ((gMpSettings.matchPhase == 1) || matchOver) {
+            if ((gMpSettings.matchPhase == MP_PHASE_PLAYING) || matchOver) {
                 glistp = mpDrawPlayerScores(glistp, controller);
             }
-        } else if ((gMpSettings.matchPhase == 1) || matchOver) {
+        } else if ((gMpSettings.matchPhase == MP_PHASE_PLAYING) || matchOver) {
             glistp = mpDrawPlayerViewportHud(glistp, controller);
         }
     }
@@ -511,7 +511,7 @@ void mpUpdateCrownSpawns(MpControllerState *controllerState) {
     if (menuIsTransitionType6() == 0 || (gGlobalPauseFlags & 2)) {
         return;
     }
-    if (gMpSettings.gameMode == 3) {
+    if (gMpSettings.gameMode == MP_MODE_TIMED_CROWN) {
         mpUpdateMatchTimer();
     }
     leaderIndex = mpUpdateScoreEffects();
@@ -521,7 +521,7 @@ void mpUpdateCrownSpawns(MpControllerState *controllerState) {
                 delayedSpawnQueueAddModel(0x1D2, spawnPoint->x, spawnPoint->y, spawnPoint->z, 10);
             }
         }
-    } else if (gMpSettings.gameMode == 5 && mpGetPlayerScore(leaderIndex) >= gMpSettings.limit) {
+    } else if (gMpSettings.gameMode == MP_MODE_CROWN_LIMIT && mpGetPlayerScore(leaderIndex) >= gMpSettings.limit) {
         mpDetermineWinner(controllerState);
     }
     if (controllerState->crownSpawnDelay != 0) {
@@ -646,32 +646,32 @@ void mpApplyPendingEffect(s32 playerIndex) {
     playerActor = gPlayerSlots[playerIndex].actor;
     playerState = playerActor->customState;
     switch (playerState->pendingPickupEffect) {
-    case 0:
-        playerSetSizeMode(playerActor, 2);
+    case MP_PICKUP_LARGE:
+        playerSetSizeMode(playerActor, PLAYER_SIZE_LARGE);
         gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
         break;
-    case 1:
+    case MP_PICKUP_KNOCKBACK_OTHERS:
         for (i = 0; i < gPlayerCount; i++) {
             otherActor = gPlayerSlots[i].actor;
             otherState = otherActor->customState;
             if (i != playerIndex && otherState->surfaceTimer == 0 && otherActor->state != PLAYER_STATE_MP_ELIMINATED) {
-                playerStateQueueCallback(0x27, playerActor, i);
+                playerStateQueueCallback(PLAYER_CALLBACK_STATUS_EFFECT, playerActor, i);
                 otherState->statusEffectTimer = 0x96;
             }
         }
         break;
-    case 2:
+    case MP_PICKUP_SPRINT:
         playerState->stateFlags |= 0x20;
         playerState->stateFlags &= ~0x08000000;
         gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
         break;
-    case 3:
+    case MP_PICKUP_LIGHT_PULSE:
         actorSpawnEffectChild(playerActor->x, playerActor->y, playerActor->z, 0.1f, 0.1f, playerActor, 1);
         break;
-    case 4:
-        switch ((randomNonNegative() >> 15) % 5U) {
+    case MP_PICKUP_RANDOM:
+        switch ((randomNonNegative() >> 15) % 5U) { // NUMERIC: random pickup effect roll 0-4 ((randomNonNegative() >> 15) % 5U), one effect per case
         case 0:
-            playerSetSizeMode(playerActor, 0);
+            playerSetSizeMode(playerActor, PLAYER_SIZE_SMALL);
             gridCollectItem(playerIndex, COLLECTABLE_ABILITY_ENERGY, 0);
             break;
         case 1:
@@ -747,7 +747,7 @@ void mpUpdate(void) {
         for (i = 0; i < gPlayerCount; i++) {
             state->viewports[i] = cameraFindViewportEntry(i);
         }
-        gMpSettings.matchPhase = 1;
+        gMpSettings.matchPhase = MP_PHASE_PLAYING;
         state->startTime = osGetTime();
         state->sfxLastTick = gScheduler.tickCount;
         state->sfxStep = 0;
@@ -756,17 +756,17 @@ void mpUpdate(void) {
         n_alSndpPlay(gSfxBank, 0x1E6, 0, 0x40, 1.0f, 0x80, &state->ambientSound);
         mpSfxFlags = 0;
         switch (gMpSettings.gameMode) {
-        case 3:
-        case 5:
+        case MP_MODE_TIMED_CROWN:
+        case MP_MODE_CROWN_LIMIT:
             spawnCrown = 1;
             /* fallthrough */
-        case 2:
+        case MP_MODE_COIN_HOARD:
             if (spawnCrown != 0) {
                 MpSpawnPoint *spawnPoint = mpFindCurrentMapEntry()->items;
                 delayedSpawnQueueAddModel(0x1D2, spawnPoint->x, spawnPoint->y, spawnPoint->z, 10);
             }
             break;
-        case 4:
+        case MP_MODE_SURVIVAL:
             for (i = 0; i < gPlayerCount; i++) {
                 slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, i, gMpSettings.limit);
             }
@@ -790,28 +790,28 @@ void mpUpdate(void) {
     }
     state->startTime += gLastPauseDuration;
     switch (gMpSettings.matchPhase) {
-    case 1:
+    case MP_PHASE_PLAYING:
         switch (gMpSettings.gameMode) {
-        case 3:
-        case 5:
+        case MP_MODE_TIMED_CROWN:
+        case MP_MODE_CROWN_LIMIT:
             mpUpdateCrownSpawns(state);
             break;
-        case 2:
+        case MP_MODE_COIN_HOARD:
             mpUpdateItemSpawns();
             break;
-        case 0:
+        case MP_MODE_TIMED_KILLS:
             mpUpdateMatchTimer();
             break;
-        case 1:
+        case MP_MODE_KILL_LIMIT:
             mpCheckScoreLimit();
             break;
-        case 4:
+        case MP_MODE_SURVIVAL:
             mpCheckLastPlayerStanding();
             break;
         }
         break;
-    case 2:
-    case 3:
+    case MP_PHASE_DECIDED:
+    case MP_PHASE_LEAVING:
         break;
     }
     if (gMpSettings.matchType == 0) {
@@ -921,13 +921,13 @@ void mpResetPlayerOnRespawn(Actor *playerActor, PlayerState *kongState, PlayerIn
     if (mpIsMatchType(0) != 0) {
         gActivePlayerState->fadeLevel = 0;
     }
-    if (gMpSettings.gameMode == 3 || gMpSettings.gameMode == 5) {
+    if (gMpSettings.gameMode == MP_MODE_TIMED_CROWN || gMpSettings.gameMode == MP_MODE_CROWN_LIMIT) {
         slotQueueAddValue(SLOT_COINS, kongState->playerIndex, -10);
     }
 }
 
 void mpDeductDeathPenalty(PlayerState *kongState) {
-    if (gMpSettings.gameMode == 2) {
+    if (gMpSettings.gameMode == MP_MODE_COIN_HOARD) {
         slotQueueAddValue(SLOT_COINS, kongState->playerIndex, -3);
     }
 }
@@ -948,7 +948,7 @@ void mpDropCrownOnHit(u8 playerIndex, s8 delta) {
         ctrl = actorFindByType(0x13E)->customState;
         ctrl->crownSpawnDelay = 1;
         slotQueueAddValue(SLOT_COINS, playerIndex, -10);
-        if (gMpSettings.gameMode == 5) {
+        if (gMpSettings.gameMode == MP_MODE_CROWN_LIMIT) {
             mpResetMapModelStates();
         }
         actorSpawnNodeEntryScaled(0x7A, playerActor->x, playerActor->y, playerActor->z, playerActor->yaw, 1, -1, 0);
@@ -961,16 +961,16 @@ void mpApplyDeathPenalty(s32 playerIndex) {
     playerActor = gPlayerSlots[playerIndex].actor;
     playerActor->collisionMode = 12;
     switch (gMpSettings.gameMode) {
-    case 2:
+    case MP_MODE_COIN_HOARD:
         slotQueueAddValue(SLOT_COINS, playerIndex, -3);
         break;
-    case 5:
+    case MP_MODE_CROWN_LIMIT:
         slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, playerIndex, -0x40);
         /* fallthrough */
-    case 3:
+    case MP_MODE_TIMED_CROWN:
         mpDropCrownOnHit(playerIndex, 0);
         break;
-    case 4:
+    case MP_MODE_SURVIVAL:
         slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, playerIndex, -1);
         break;
     }
@@ -1018,10 +1018,10 @@ s32 mpFindFurthestSpawn(s32 playerIndex) {
 
 
 void mpRespawnPlayer(Actor *playerActor, s32 playerIndex) {
-    if (gMpSettings.gameMode == 4 && mpGetPlayerScore(playerIndex) == 0) {
+    if (gMpSettings.gameMode == MP_MODE_SURVIVAL && mpGetPlayerScore(playerIndex) == 0) {
         gPlayerInventoryTable[playerIndex].health = 0;
         playerActor->subState++;
-        playerStateQueueCallback(0x5B, 0, playerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_MP_ELIMINATED, 0, playerIndex);
         playerActor->collisionMode = 1;
         return;
     }
@@ -1051,7 +1051,7 @@ void mpCreditKill(u8 victimIndex, s8 delta) {
             }
         }
     }
-    if (gMpSettings.gameMode == 3 || gMpSettings.gameMode == 5) {
+    if (gMpSettings.gameMode == MP_MODE_TIMED_CROWN || gMpSettings.gameMode == MP_MODE_CROWN_LIMIT) {
         mpDropCrownOnHit(victimIndex, delta);
     }
 }

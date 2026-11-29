@@ -13,6 +13,13 @@ typedef struct JetpacExplosion {
     /* 0x0C */ u8 color[4];
 } JetpacExplosion; // size 0x10
 
+enum JetpacEntityState {
+    JETPAC_ENTITY_FREE = 0,
+    JETPAC_ENTITY_SPAWNING = 1,
+    JETPAC_ENTITY_ACTIVE = 3,
+    JETPAC_ENTITY_EXPLODING = 4
+};
+
 /* Position, motion, colour and hitbox shared by JetpacActor and JetpacPlayerActor. */
 typedef struct JetpacHead {
     /* 0x00 */ f32 x;
@@ -53,6 +60,10 @@ typedef struct JetpacState {
     /* 0x00 */ JetpacPlayerActor player;
     /* 0x4C */ JetpacActor lasers[4];
 } JetpacState;
+
+enum JetpacBonusKind {
+    JETPAC_BONUS_COIN = 6
+};
 
 /* Rocket parts and bonus items. */
 typedef struct JetpacItem {
@@ -101,6 +112,21 @@ typedef struct JetpacLedge {
     /* 0x2C */ u8 pad2C[4];
     /* 0x30 */ s32 length;
 } JetpacLedge; // size 0x34
+
+enum JetpacPauseOption {
+    JETPAC_PAUSE_EXIT = 0,
+    JETPAC_PAUSE_RESUME = 1,
+    JETPAC_PAUSE_DELETE_HISCORE = 2
+};
+
+enum JetpacGameState {
+    JETPAC_STATE_SELECTION = 0,
+    JETPAC_STATE_LANDING = 1,
+    JETPAC_STATE_GAMEPLAY = 2,
+    JETPAC_STATE_PAUSE = 3,
+    JETPAC_STATE_TAKEOFF = 4,
+    JETPAC_STATE_GAME_OVER = 5
+};
 
 /* jetpacGame; jetpacLedges, jetpacPlayer, jetpacLasers and jetpacActors are symbols inside it. */
 typedef struct JetpacGlobal {

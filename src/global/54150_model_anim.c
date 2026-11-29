@@ -48,8 +48,8 @@ void modelSlotAllocAnimBuffers(ModelData **outAnim, ModelAssetHeader *asset) {
             entry->loopCount = 0;
             entry->loopLimit = 0;
             entry->active = 0;
-            entry->direction = 0;
-            entry->loopMode = 0;
+            entry->direction = PLAYBACK_DIR_FORWARD;
+            entry->loopMode = PLAYBACK_LOOP_WRAP;
             entry->keyIndex = 0;
             entry->speed = 1;
             entry->motionFlags = 0;
@@ -348,7 +348,7 @@ void modelAnimEntryAdvance(ModelAnimEntry *entry) {
         step *= limit * 0.5;
     }
     switch (entry->direction) {
-    case 0:
+    case PLAYBACK_DIR_FORWARD:
         entry->keyFrac += step;
         whole = entry->keyFrac;
         entry->keyIndex += whole;
@@ -361,18 +361,18 @@ void modelAnimEntryAdvance(ModelAnimEntry *entry) {
             entry->keyFrac = 1.0f;
             entry->keyIndex = node->keyCount - 2;
             entry->active = 0;
-            if (entry->loopMode == 1) {
-                entry->direction = 1;
+            if (entry->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                entry->direction = PLAYBACK_DIR_REVERSE;
             }
         } else {
             switch (entry->loopMode) {
-            case 0:
+            case PLAYBACK_LOOP_WRAP:
                 entry->keyIndex = entry->keyIndex % (node->keyCount - 1);
                 break;
-            case 1:
+            case PLAYBACK_LOOP_PING_PONG:
                 loops = entry->keyIndex / (node->keyCount - 1);
                 if (loops != 0) {
-                    entry->direction = 1;
+                    entry->direction = PLAYBACK_DIR_REVERSE;
                     entry->keyIndex = node->keyCount - 2;
                     entry->keyFrac = 1.0f;
                 }
@@ -380,7 +380,7 @@ void modelAnimEntryAdvance(ModelAnimEntry *entry) {
             }
         }
         break;
-    case 1:
+    case PLAYBACK_DIR_REVERSE:
         entry->keyFrac -= step;
         if (entry->keyFrac < 0.0) {
             whole = (s32)entry->keyFrac - 1;
@@ -390,24 +390,24 @@ void modelAnimEntryAdvance(ModelAnimEntry *entry) {
         if (entry->keyIndex < 0) {
             entry->loopCount += (-entry->keyIndex) / node->keyCount + 1;
             if (entry->loopCount >= entry->loopLimit && entry->loopLimit != -1) {
-                if (entry->loopMode == 1) {
-                    entry->direction = 0;
+                if (entry->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                    entry->direction = PLAYBACK_DIR_FORWARD;
                 }
                 entry->keyFrac = 0.0f;
                 entry->keyIndex = 0;
                 entry->active = 0;
             } else {
                 switch (entry->loopMode) {
-                case 0:
+                case PLAYBACK_LOOP_WRAP:
                     entry->keyIndex = (-entry->keyIndex) % (node->keyCount - 1);
                     if (entry->keyIndex != 0) {
                         entry->keyIndex = node->keyCount - entry->keyIndex - 1;
                     }
                     break;
-                case 1:
+                case PLAYBACK_LOOP_PING_PONG:
                     loops = (-entry->keyIndex) / node->keyCount + 1;
                     if (loops != 0) {
-                        entry->direction = 0;
+                        entry->direction = PLAYBACK_DIR_FORWARD;
                         entry->keyIndex = 0;
                         entry->keyFrac = 0.0f;
                     }

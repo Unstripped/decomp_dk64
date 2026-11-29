@@ -465,7 +465,7 @@ void *matrixCacheLookup(s32 lightCount, s32 chunkIndex, s16 cellId, u8 subType) 
                     mismatch = 1;
                     for (j = 0; mismatch && j < lightCount; j++) {
                         cand = &gLightCandidates[j];
-                        if (cand->type == 1) {
+                        if (cand->type == LIGHT_SPOT) {
                             if (lights[i].x == cand->x && lights[i].y == cand->y && lights[i].z == cand->z &&
                                 DIFF(cand->dirX, lights[i].dirX) < 0.05 &&
                                 DIFF(cand->dirY, lights[i].dirY) < 0.05 &&

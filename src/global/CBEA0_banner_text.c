@@ -251,7 +251,7 @@ Gfx *renderBannerText(Gfx *gdl, Actor *actor) {
         sy = gBannerSquash;
     }
     guScaleF(mf, sx * 0.55, sy * 0.55, 1.0f);
-    switch (i) {
+    switch (i) { // NUMERIC: banner strip index of renderBannerText's loop: 0 top, 1 left, 2 bottom, 3 right (slide-in origin)
     case 0:
         x = 160.0f;
         y = *tbl * gBannerSlide + -55.0;
@@ -282,7 +282,7 @@ Gfx *renderBannerText(Gfx *gdl, Actor *actor) {
     }
     yoff = -gBannerTextSteps[gBannerTextStepIndex].lineCount * 0x23;
     for (i = 0; i < gBannerTextSteps[gBannerTextStepIndex].lineCount; i++) {
-        gdl = textDrawStringVtx(gdl, 1, -(s16)(textGetStringWidth(1, p) * 2), yoff, p, 0);
+        gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, -(s16)(textGetStringWidth(TEXT_FONT_LABEL, p) * 2), yoff, p, 0);
         yoff += 0x60;
         while (*p != 0) {
             p++;

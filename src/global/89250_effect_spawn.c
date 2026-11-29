@@ -454,7 +454,7 @@ void effectActorCheckGroundScaleSpawn(Actor *actor) {
     shouldSpawn = 0;
     if (actor->animState != NULL && actor->sub4 != NULL) {
         if (actor->collisionFlags == 1) {
-            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
                 headHeight = gKongNormalWaterRippleDepths[actor->actorType - 2];
             } else {
                 headHeight = gKongWaterRippleDepths[actor->actorType - 2];
@@ -807,7 +807,7 @@ void effectSpawnJointBeam(u8 minBoneA, u8 maxBoneA, u8 minBoneB, u8 maxBoneB) {
     effectCreateAtPosition(&gEffectSpriteLightningArc, screenDist * 0.008, (posAX + posBX) * 0.5, (posAY + posBY) * 0.5, (posAZ + posBZ) * 0.5);
     if (((randomNonNegative() >> 15) % 1000) & 1) {
         lightSetFlags(1);
-        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 150.0f, 0, 150, 100, 255);
+        lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 150.0f, LIGHT_POINT, 150, 100, 255);
     }
     if ((gCurrentActor->actorType == ACTOR_ARMYDILLO) && (((randomNonNegative() >> 15) % 1000) >= 0x385)) {
         effectSpawnBoneSparkAttached((((randomNonNegative() >> 15) % 0x7FFF) % 10) + 13);

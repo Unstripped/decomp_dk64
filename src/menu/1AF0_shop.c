@@ -25,6 +25,71 @@
 #include "proto/menu/1AF0_shop.h"
 #include "sched.h"
 
+enum ShopCaptionFade {
+    SHOP_CAPTION_HIDDEN = 0,
+    SHOP_CAPTION_FADE_IN = 1,
+    SHOP_CAPTION_FADE_OUT = 2
+};
+
+enum CrankyShopPhase {
+    CRANKY_PHASE_SHOP = 0,
+    CRANKY_PHASE_REWARD = 255
+};
+
+enum CrankyArenaRewardState {
+    CRANKY_REWARD_INTRO_TEXT = 0,
+    CRANKY_REWARD_AWAIT_EXIT = 1,
+    CRANKY_REWARD_EXITED = 2,
+    CRANKY_REWARD_PROGRESS_TEXT = 3,
+    CRANKY_REWARD_GRANT_TEXT = 4,
+    CRANKY_REWARD_AWAIT_GRANT_TEXT = 5,
+    CRANKY_REWARD_CELEBRATE = 6,
+    CRANKY_REWARD_CLOSING_TEXT = 7
+};
+
+enum MenuShopPurchaseStep {
+    SHOP_PURCHASE_STEP_AWAIT_SIGNAL = 0,
+    SHOP_PURCHASE_STEP_PROMPT_OPEN = 1,
+    SHOP_PURCHASE_STEP_PROMPT = 5,
+    SHOP_PURCHASE_STEP_CONFIRMED = 10,
+    SHOP_PURCHASE_STEP_DECLINED = 15
+};
+
+enum MenuShopOfferStep {
+    SHOP_OFFER_STEP_SHOW_TEXT = 0,
+    SHOP_OFFER_STEP_AWAIT_TEXT = 1
+};
+
+enum MenuShopMode {
+    SHOP_MODE_OFFER = 0,
+    SHOP_MODE_PURCHASE = 1,
+    SHOP_MODE_DIALOGUE = 2,
+    SHOP_MODE_EXITING = 3
+};
+
+enum MenuShopItemSlot {
+    SHOP_SLOT_MOVES = 0,
+    SHOP_SLOT_SLAM = 1,
+    SHOP_SLOT_WEAPON = 2,
+    SHOP_SLOT_AMMO_BELT = 3,
+    SHOP_SLOT_INSTRUMENT = 4
+};
+
+enum MenuShopExitingStep {
+    SHOP_EXITING_STEP_AWAIT_TEXT = 0,
+    SHOP_EXITING_STEP_CHECK_REFILL = 1,
+    SHOP_EXITING_STEP_AWAIT_REFILL_TEXT = 2,
+    SHOP_EXITING_STEP_LEAVE = 3,
+    SHOP_EXITING_STEP_AWAIT_SIGNAL = 4,
+    SHOP_EXITING_STEP_DONE = 10
+};
+
+enum MenuShopDialogueStep {
+    SHOP_DIALOGUE_STEP_SHOW_TEXT = 0,
+    SHOP_DIALOGUE_STEP_AWAIT_TEXT = 1,
+    SHOP_DIALOGUE_STEP_AWAIT_SIGNAL = 2
+};
+
 typedef struct MenuShopState {
     char pad0[4];
     s16 price;
@@ -127,24 +192,24 @@ Gfx *menuDrawShopCostPrompt(Gfx *dl, MenuShopActor *actor) {
     MenuShopState *st = actor->shop;
     u8 buf[0x28];
 
-    if (st->mode == 1) {
+    if (st->mode == SHOP_MODE_PURCHASE) {
         gSPDisplayList(dl++, D_1000118);
         gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
         gDPPipeSync(dl++);
         gDPSetCombineLERP(dl++, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0);
         switch (st->step) {
-        case 1:
+        case SHOP_PURCHASE_STEP_PROMPT_OPEN:
             actor->base.fadeValue = 0;
-            st->step = 5;
-        case 5: {
+            st->step = SHOP_PURCHASE_STEP_PROMPT;
+        case SHOP_PURCHASE_STEP_PROMPT: {
             s32 diff = 0xFF - actor->base.fadeValue;
 
             actor->base.fadeValue += diff >= 9 ? 8 : diff;
             gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, actor->base.fadeValue);
             _sprintf(buf, "q %s", textTableGetString(0x24, 0x10, 1));
-            dl = textDrawStringVtx(dl, 1, 0x1F4, 0x190, buf, 1);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x1F4, 0x190, buf, 1);
             _sprintf(buf, "b %s", textTableGetString(0x24, 0x11, 1));
-            dl = textDrawStringVtx(dl, 1, 0x1F4, 0x1F4, buf, 1);
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x1F4, 0x1F4, buf, 1);
             break;
         }
         }
@@ -193,23 +258,23 @@ void menuApplyPurchase(MenuShopState *state, u8 *inventory) {
     u8 usedEnergyBefore = kongUsesAbilityEnergy(gPlayerCharacterId[0]);
 
     switch (state->itemSlot) {
-    case 2:
-    case 4:
+    case SHOP_SLOT_WEAPON:
+    case SHOP_SLOT_INSTRUMENT:
         if (state->itemLevel >= 2) {
             menuApplyUpgradeToAllKongs(state, 1);
         } else {
             menuSetBitgridBit(state, gPlayerCharacterId[0]);
         }
         break;
-    case 1:
-    case 3:
+    case SHOP_SLOT_SLAM:
+    case SHOP_SLOT_AMMO_BELT:
         menuApplyUpgradeToAllKongs(state, 0);
         break;
     default:
         menuSetBitgridValue(state, gPlayerCharacterId[0]);
         break;
     }
-    if (state->itemSlot == 4) {
+    if (state->itemSlot == SHOP_SLOT_INSTRUMENT) {
         u8 newMelons = gShopInstrumentMelons[state->itemLevel];
         if (gPlayerInventoryTable[0].melons < newMelons) {
             gPlayerInventoryTable[0].melons = newMelons;
@@ -218,14 +283,14 @@ void menuApplyPurchase(MenuShopState *state, u8 *inventory) {
         }
     }
     switch (state->itemSlot) {
-    case 2:
-    case 3:
+    case SHOP_SLOT_WEAPON:
+    case SHOP_SLOT_AMMO_BELT:
         queueItemId = 2;
         break;
-    case 4:
+    case SHOP_SLOT_INSTRUMENT:
         queueItemId = 7;
         break;
-    case 0:
+    case SHOP_SLOT_MOVES:
         if (usedEnergyBefore == 0 && kongUsesAbilityEnergy(gPlayerCharacterId[0]) != 0) {
             queueItemId = 5;
         }
@@ -272,8 +337,8 @@ void menuSelectNextShopOffer(MenuShopState *state, u8 *inventory, s32 firstVisit
     for (i = 0; i < count && found == 0; i++) {
         if (tbl[i].slot >= 0) {
             switch (tbl[i].slot) {
-            case 2:
-            case 4:
+            case SHOP_SLOT_WEAPON:
+            case SHOP_SLOT_INSTRUMENT:
                 if (!(inventory[tbl[i].slot] & (1 << (tbl[i].level - 1)))) {
                     found = 1;
                 }
@@ -306,12 +371,12 @@ void menuSelectNextShopOffer(MenuShopState *state, u8 *inventory, s32 firstVisit
 s32 menuGetOptionAvailability(MenuShopState *state, s32 hasSecondAction) {
     s32 ret = 0;
 
-    state->nextMode = 3;
+    state->nextMode = SHOP_MODE_EXITING;
     if (state->itemSlot >= 0) {
         s32 val = slotQueueGetValue(1, 0);
         ret = 2;
         if (val >= state->price) {
-            state->nextMode = 1;
+            state->nextMode = SHOP_MODE_PURCHASE;
         } else {
             ret = 3;
         }
@@ -339,7 +404,7 @@ s32 menuIsSpecialMovePurchased(MenuShopState *state) {
 
 void menuResetSubmenuState(MenuShopState *state, s32 *outAvailability) {
     *outAvailability = 0;
-    state->nextMode = 1;
+    state->nextMode = SHOP_MODE_PURCHASE;
     state->itemSlot = -1;
 }
 
@@ -435,7 +500,7 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
             break;
         case ACTOR_FUNKY_SHOP:
             textLines = gShopFunkyTextLines;
-            if (state->itemSlot == 3) {
+            if (state->itemSlot == SHOP_SLOT_AMMO_BELT) {
                 textLines = gShopFunkyAmmoBeltTextLines;
             } else {
                 entry2 = 3;
@@ -465,10 +530,10 @@ void menuFormatShopPurchaseText(MenuShopState *state, void *inventory, s32 hasSe
 
 void menuDispatchSubmenuAction(MenuShopState *state, u8 *inventory, s32 firstVisit) {
     switch (state->step) {
-    case 0:
+    case SHOP_OFFER_STEP_SHOW_TEXT:
         menuFormatShopPurchaseText(state, inventory, firstVisit);
         break;
-    case 1:
+    case SHOP_OFFER_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             state->step = 0;
             state->mode = state->nextMode;
@@ -485,8 +550,8 @@ s32 menuExitSubmenu(MenuShopState *state, u8 *inventory, s32 flagId) {
     s32 firstVisit = flagGet(flagId, 0) == 0;
 
     menuSelectNextShopOffer(state, inventory, firstVisit);
-    state->mode = 0;
-    state->step = 0;
+    state->mode = SHOP_MODE_OFFER;
+    state->step = SHOP_OFFER_STEP_SHOW_TEXT;
     if (flagGet(0x61, 2) == 0) {
         if (firstVisit != 0) {
             playerWaypointPathStartPacked(gPrimaryPlayerActor, gCurrentActor, 0, 0x1B);
@@ -511,8 +576,8 @@ void menuTransitionToSubmenu(MenuShopState *state, u8 *inventory) {
     camStartPath(0, 0xF, 1);
     currentActorClearFlag();
     menuSelectNextShopOffer(state, inventory, 0);
-    state->mode = 0;
-    state->step = 0;
+    state->mode = SHOP_MODE_OFFER;
+    state->step = SHOP_OFFER_STEP_SHOW_TEXT;
     playerStateQueueCallback(0x1B, gCurrentActor, 0);
 }
 
@@ -523,48 +588,48 @@ void menuUpdateShopPurchaseStep(MenuShopState *state, u8 *inventory) {
     s32 textParam2;
 
     switch (state->step) {
-    case 0:
+    case SHOP_PURCHASE_STEP_AWAIT_SIGNAL:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
             state->step++;
         }
         break;
-    case 1:
-    case 5:
+    case SHOP_PURCHASE_STEP_PROMPT_OPEN:
+    case SHOP_PURCHASE_STEP_PROMPT:
         renderCallbacksRegister(menuDrawShopCostPrompt, gCurrentActor, 3);
         break;
-    case 10:
+    case SHOP_PURCHASE_STEP_CONFIRMED:
         if (menuIsSpecialMovePurchased(state) == 0) {
             slotQueueCancel(SLOT_COINS, 0);
             slotQueueCancel(SLOT_TEXT_NUMBER, 0);
             menuApplyPurchase(state, inventory);
             switch (state->itemSlot) {
-            case 0:
-            case 1:
+            case SHOP_SLOT_MOVES:
+            case SHOP_SLOT_SLAM:
                 playerStateQueueCallback(0x52, 0, 0);
                 gGlobalPauseFlags &= ~0x10030;
                 gPlayerSlots->actor->flags |= 0x40000000;
                 break;
-            case 4:
+            case SHOP_SLOT_INSTRUMENT:
                 actorSpawn(0x144, 0);
-                playerStateQueueCallback(0x53, 0, 0);
+                playerStateQueueCallback(PLAYER_CALLBACK_PLAY_INSTRUMENT, 0, 0);
                 break;
-            case 2:
-            case 3:
+            case SHOP_SLOT_WEAPON:
+            case SHOP_SLOT_AMMO_BELT:
                 actorSpawn(0x144, 0);
                 actorScriptStartByIndex(gPlayerSlots->actor, 0x85);
                 break;
             }
             camStartPath(gPlayerSlots->actor, 2, 1);
-            state->mode = 2;
-            state->step = 0;
+            state->mode = SHOP_MODE_DIALOGUE;
+            state->step = SHOP_DIALOGUE_STEP_SHOW_TEXT;
         } else {
             camStartPath(0, 0xA, 1);
             flagSet(0x61, 1, 2);
             state->step++;
         }
         break;
-    case 15:
+    case SHOP_PURCHASE_STEP_DECLINED:
         textParam1 = -1;
         switch (gCurrentActor->actorType) {
         case ACTOR_CRANKY_SHOP:
@@ -588,8 +653,8 @@ void menuUpdateShopPurchaseStep(MenuShopState *state, u8 *inventory) {
         slotQueueCancel(SLOT_COINS, 0);
         slotQueueCancel(SLOT_TEXT_NUMBER, 0);
         camStartPath(gPlayerSlots->actor, 3, 1);
-        state->mode = 3;
-        state->step = 0;
+        state->mode = SHOP_MODE_EXITING;
+        state->step = SHOP_EXITING_STEP_AWAIT_TEXT;
         resQueueAttachActor(gCurrentActor, textParam1, textParam2);
         break;
     }
@@ -602,7 +667,7 @@ void menuUpdateShopDialogueStep(MenuShopState *state, void *inventory, s32 flagI
     s32 extraTextParam;
 
     switch (state->step) {
-    case 0:
+    case SHOP_DIALOGUE_STEP_SHOW_TEXT:
         if (currentActorTestClearFlag() != 0) {
             extraTextParam = -1;
             gGlobalPauseFlags |= 0x10030;
@@ -611,15 +676,15 @@ void menuUpdateShopDialogueStep(MenuShopState *state, void *inventory, s32 flagI
             textParam2 = -1;
             currentActorClearFlag();
             switch (state->itemSlot) {
-            case 0:
+            case SHOP_SLOT_MOVES:
                 textParam2 = gShopCrankyMoveTextIds[gPlayerCharacterId[0]][((u8 *)inventory)[state->itemSlot]];
-            case 1:
+            case SHOP_SLOT_SLAM:
                 if (textParam2 == -1) {
                     textParam2 = gShopCrankySlamTextIds[((u8 *)inventory)[state->itemSlot]];
                 }
                 textParam1 = 8;
                 break;
-            case 4:
+            case SHOP_SLOT_INSTRUMENT:
                 if (state->itemLevel == 1) {
                     if (menuOtherKongHasUpgrade(state, 1) == 0) {
                         extraTextParam = 0x15;
@@ -632,9 +697,9 @@ void menuUpdateShopDialogueStep(MenuShopState *state, void *inventory, s32 flagI
                 }
                 textParam1 = 9;
                 break;
-            case 2:
+            case SHOP_SLOT_WEAPON:
                 textParam2 = gShopFunkyWeaponTextIds[state->itemLevel];
-            case 3:
+            case SHOP_SLOT_AMMO_BELT:
                 if (textParam2 == -1) {
                     gTextNumberArg = slotQueueGetMaxValue(SLOT_AMMO, 0);
                     textParam2 = 0x15;
@@ -649,14 +714,14 @@ void menuUpdateShopDialogueStep(MenuShopState *state, void *inventory, s32 flagI
             state->step++;
         }
         break;
-    case 1:
+    case SHOP_DIALOGUE_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             flagSet(flagId, 1, 0);
             camResumePath();
             state->step++;
         }
         break;
-    case 2:
+    case SHOP_DIALOGUE_STEP_AWAIT_SIGNAL:
         if (currentActorTestClearFlag() != 0) {
             menuTransitionToSubmenu(state, inventory);
         }
@@ -674,18 +739,18 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
     s32 itemSlot;
 
     switch (state->step) {
-    case 0:
+    case SHOP_EXITING_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             camResumePath();
             state->step++;
             flagSet(flagId, 1, 0);
         }
         break;
-    case 2:
+    case SHOP_EXITING_STEP_AWAIT_REFILL_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             slotIndex = -1;
             camResumePath();
-            state->step = 4;
+            state->step = SHOP_EXITING_STEP_AWAIT_SIGNAL;
             switch (gCurrentActor->actorType) {
             case ACTOR_FUNKY_SHOP:
                 slotIndex = 2;
@@ -698,7 +763,7 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
             }
         }
         break;
-    case 1:
+    case SHOP_EXITING_STEP_CHECK_REFILL:
         if (currentActorTestClearFlag() != 0) {
             camPathId = 1;
             queueItemId = -1;
@@ -710,19 +775,19 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
                 textParam1 = 7;
                 textParam2 = 0x11;
                 queueItemId = 2;
-                itemSlot = 2;
+                itemSlot = SHOP_SLOT_WEAPON;
             case ACTOR_CANDY_SHOP:
                 if (queueItemId < 0) {
                     textParam1 = 9;
                     textParam2 = 0x10;
                     queueItemId = 7;
-                    itemSlot = 4;
+                    itemSlot = SHOP_SLOT_INSTRUMENT;
                 }
                 if (itemSlot >= 0 && (inventory[itemSlot] & 1)) {
                     if (slotQueueGetValue(queueItemId, 0) < slotQueueGetMaxValue(queueItemId, 0)) {
                         resQueueAttachActor(gCurrentActor, textParam1, textParam2);
                         slotQueueAddValue(queueItemId, 0, 0x3E7);
-                        state->step = 0;
+                        state->step = SHOP_EXITING_STEP_AWAIT_TEXT;
                         camPathId = 5;
                     }
                 }
@@ -732,12 +797,12 @@ void menuUpdateShopExitingStep(MenuShopState *state, u8 *inventory, s32 flagId) 
             camStartPath(0, camPathId, 1);
         }
         break;
-    case 4:
+    case SHOP_EXITING_STEP_AWAIT_SIGNAL:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
-    case 3: // ORIG: jump-table entry 3 (.rodata 0xb4) targets 0x1514, the one jal mapTransitionToPreviousOrExit inside the case-4 body; split cases emit a second copy (+32 bytes)
+    case SHOP_EXITING_STEP_LEAVE: // ORIG: jump-table entry 3 (.rodata 0xb4) targets 0x1514, the one jal mapTransitionToPreviousOrExit inside the case-4 body; split cases emit a second copy (+32 bytes)
             mapTransitionToPreviousOrExit();
-            state->step = 0xA;
+            state->step = SHOP_EXITING_STEP_DONE;
         }
         break;
     }
@@ -748,16 +813,16 @@ void menuDispatchCurrentMenuAction(MenuShopState *state, u8 *inventory, s32 flag
     s32 firstVisit = flagGet(flagId, 0) == 0;
 
     switch (state->mode) {
-    case 0:
+    case SHOP_MODE_OFFER:
         menuDispatchSubmenuAction(state, inventory, firstVisit);
         break;
-    case 1:
+    case SHOP_MODE_PURCHASE:
         menuUpdateShopPurchaseStep(state, inventory);
         break;
-    case 2:
+    case SHOP_MODE_DIALOGUE:
         menuUpdateShopDialogueStep(state, inventory, flagId);
         break;
-    case 3:
+    case SHOP_MODE_EXITING:
         menuUpdateShopExitingStep(state, inventory, flagId);
         break;
     }
@@ -781,12 +846,12 @@ void menuUpdateCrankyShopActor(void) {
         inventory = gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]].upgrades;
         if (!(gCurrentActor->flags & 0x10)) {
             if (flagGet(0x180, 0) != 0) {
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = CRANKY_PHASE_SHOP;
             } else {
-                gCurrentActor->subState = 0xFF;
+                gCurrentActor->subState = CRANKY_PHASE_REWARD;
             }
         }
-        if (gCurrentActor->subState != 0xFF) {
+        if (gCurrentActor->subState != CRANKY_PHASE_REWARD) {
             flagId = 0x17F;
             if (mapGetHubWorldIndex(gCurrentWorldId, 0) != 7) {
                 flagId = 0x177;
@@ -805,7 +870,7 @@ void menuUpdateCrankyShopActor(void) {
                 if (flagGet(0x17F, 0) == 0) {
                     actorScriptStart(gCurrentActor, 0x26E);
                     camStartPath(0, 5, 1);
-                    gCurrentActor->state = 0;
+                    gCurrentActor->state = CRANKY_REWARD_INTRO_TEXT;
                     flagSet(0x64, 1, 2);
                 } else {
                     count = 0;
@@ -816,11 +881,11 @@ void menuUpdateCrankyShopActor(void) {
                     } while (i != 4);
                     if (count != 4) {
                         camPathId = 0;
-                        gCurrentActor->state = 3;
+                        gCurrentActor->state = CRANKY_REWARD_PROGRESS_TEXT;
                     } else {
                         camPathId = 6;
-                        gCurrentActor->state = 4;
-                        st->itemSlot = 1;
+                        gCurrentActor->state = CRANKY_REWARD_GRANT_TEXT;
+                        st->itemSlot = SHOP_SLOT_SLAM;
                         st->price = 0;
                         st->itemLevel = 1;
                         menuApplyPurchase(st, inventory);
@@ -833,55 +898,55 @@ void menuUpdateCrankyShopActor(void) {
                 }
             }
             switch (gCurrentActor->state) {
-            case 0:
+            case CRANKY_REWARD_INTRO_TEXT:
                 if (currentActorTestClearFlag() != 0) {
                     resQueueAttachActor(gCurrentActor, 8, 0x1C);
-                    gCurrentActor->state = 1;
+                    gCurrentActor->state = CRANKY_REWARD_AWAIT_EXIT;
                 }
                 break;
-            case 1:
+            case CRANKY_REWARD_AWAIT_EXIT:
                 if (!(gCurrentActor->flags & 0x02000000)) {
                     playerResumeLocomotion(gPrimaryPlayerActor);
                     currentActorClearFlag();
                     camStartPath(0, 1, 1);
                     mapTransitionToPreviousOrExit();
-                    gCurrentActor->state = 2;
+                    gCurrentActor->state = CRANKY_REWARD_EXITED;
                 }
                 break;
-            case 3:
+            case CRANKY_REWARD_PROGRESS_TEXT:
                 if (currentActorTestClearFlag() != 0) {
                     resQueueAttachActor(gCurrentActor, 8, 0x1D);
-                    gCurrentActor->state = 1;
+                    gCurrentActor->state = CRANKY_REWARD_AWAIT_EXIT;
                 }
                 break;
-            case 4:
+            case CRANKY_REWARD_GRANT_TEXT:
                 if (currentActorTestClearFlag() != 0) {
                     resQueueAttachActor(gCurrentActor, 8, 0x1E);
-                    gCurrentActor->state = 5;
+                    gCurrentActor->state = CRANKY_REWARD_AWAIT_GRANT_TEXT;
                 }
                 break;
-            case 5:
+            case CRANKY_REWARD_AWAIT_GRANT_TEXT:
                 if (!(gCurrentActor->flags & 0x02000000)) {
                     camResumePath();
-                    gCurrentActor->state = 6;
+                    gCurrentActor->state = CRANKY_REWARD_CELEBRATE;
                 }
                 break;
-            case 6:
+            case CRANKY_REWARD_CELEBRATE:
                 if (currentActorTestClearFlag() != 0) {
                     playerStateQueueCallback(0x52, 0, 0);
                     gGlobalPauseFlags &= ~0x10030;
                     gPlayerSlots->actor->flags |= 0x40000000;
-                    gCurrentActor->state = 7;
+                    gCurrentActor->state = CRANKY_REWARD_CLOSING_TEXT;
                     currentActorClearFlag();
                     camStartPath(gPlayerSlots->actor, 2, 1);
                 }
                 break;
-            case 7:
+            case CRANKY_REWARD_CLOSING_TEXT:
                 if (currentActorTestClearFlag() != 0) {
                     gGlobalPauseFlags |= 0x10030;
                     gTextNumberArg = 0xF;
                     resQueueAttachActor(gCurrentActor, 8, 0x1F);
-                    gCurrentActor->state = 1;
+                    gCurrentActor->state = CRANKY_REWARD_AWAIT_EXIT;
                 }
                 break;
             }
@@ -1007,25 +1072,25 @@ void menuUpdateTransformedWidgets(void) {
             guTranslateF(mB, 0.0f, lineHeight * 4, 0);
             guMtxCatF(mA, mB, mA);
             guMtxF2L(mA, &widget->mtx[1]);
-            if (st->itemSlot == 0) {
+            if (st->itemSlot == SHOP_SLOT_MOVES) {
                 for (i = 0; i < 2; i++) {
                     textIds.id[i] = gShopWidgetMoveTextIds[gPlayerCharacterId[0]][st->itemLevel][i];
                 }
-            } else if (st->itemSlot == 1) {
+            } else if (st->itemSlot == SHOP_SLOT_SLAM) {
                 for (i = 0; i < 2; i++) {
                     textIds.id[i] = gShopWidgetSlamTextIds[st->itemLevel][i];
                 }
-            } else if (st->itemSlot == 2) {
+            } else if (st->itemSlot == SHOP_SLOT_WEAPON) {
                 widget->timer = 0x82;
                 if (st->itemLevel >= 2) {
                     textIds.id[0] = gShopWidgetWeaponUpgradeTextIds[st->itemLevel];
                 } else {
                     textIds.id[0] = gShopWidgetKongWeaponTextIds[gPlayerCharacterId[0]];
                 }
-            } else if (st->itemSlot == 3) {
+            } else if (st->itemSlot == SHOP_SLOT_AMMO_BELT) {
                 widget->timer = 0x82;
                 textIds.id[0] = gShopWidgetAmmoBeltTextIds[st->itemLevel];
-            } else if (st->itemSlot == 4) {
+            } else if (st->itemSlot == SHOP_SLOT_INSTRUMENT) {
                 widget->timer = 0x82;
                 if (st->itemLevel == 1) {
                     textIds.id[0] = gShopWidgetKongInstrumentTextIds[gPlayerCharacterId[0]];
@@ -1049,24 +1114,24 @@ void menuUpdateTransformedWidgets(void) {
                 done = 1;
             }
         }
-        switch (widget->timer) {
+        switch (widget->timer) { // NUMERIC: frames left of the 130-frame caption timer: fade in at 120, fade out at 30
         case 0x78:
-            gCurrentActor->state = 1;
+            gCurrentActor->state = SHOP_CAPTION_FADE_IN;
             break;
         case 0x1E:
-            gCurrentActor->state = 2;
+            gCurrentActor->state = SHOP_CAPTION_FADE_OUT;
             break;
         }
         switch (gCurrentActor->state) {
-        case 1:
+        case SHOP_CAPTION_FADE_IN:
             widget->alpha += (0xFF - widget->alpha > 0x10) ? 0x10 : 0xFF - widget->alpha;
             break;
-        case 2:
+        case SHOP_CAPTION_FADE_OUT:
             widget->alpha -= (widget->alpha > 0x10) ? 0x10 : widget->alpha;
             break;
         }
         if (done == 0) {
-            if (gCurrentActor->state != 0) {
+            if (gCurrentActor->state != SHOP_CAPTION_HIDDEN) {
                 renderCallbacksRegister(menuDrawTransformedWidgets, gCurrentActor, 3);
             }
             if (gCurrentActor->actorType == 0x140) {

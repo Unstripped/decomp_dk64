@@ -142,8 +142,8 @@ s32 pathPlaybackStart(Actor *owner, s32 pathId, u8 prependStartPoint, f32 x, f32
     gPathPlaybacks[i]->loopCount = 0;
     gPathPlaybacks[i]->pointIndex = 0;
     gPathPlaybacks[i]->isLooping = 0;
-    gPathPlaybacks[i]->loopMode = 0;
-    gPathPlaybacks[i]->direction = 0;
+    gPathPlaybacks[i]->loopMode = PLAYBACK_LOOP_WRAP;
+    gPathPlaybacks[i]->direction = PLAYBACK_DIR_FORWARD;
     gPathPlaybacks[i]->loopLimit = 1;
     gPathPlaybacks[i]->active = 0;
     gPathPlaybacks[i]->stepSpeed = 1;
@@ -264,7 +264,7 @@ void pathPlaybackAdvance(s32 slot) {
         ratio = ((path->points[next].speed - path->points[pb->pointIndex].speed) * pb->t + path->points[pb->pointIndex].speed) / 300.0;
         step = pb->stepSpeed * ratio;
         switch (pb->direction) {
-        case 0:
+        case PLAYBACK_DIR_FORWARD:
             pb->t += step;
             pb->pointIndex += (s32)pb->t;
             pb->t -= (s32)pb->t;
@@ -281,21 +281,21 @@ void pathPlaybackAdvance(s32 slot) {
                     pb->pointIndex = pb->path.count - 2;
                     pb->active = 0;
                     pb->t = 1.0f;
-                    if (pb->loopMode == 1) {
-                        pb->direction = 1;
+                    if (pb->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                        pb->direction = PLAYBACK_DIR_REVERSE;
                     }
                 } else {
                     switch (pb->loopMode) {
-                    case 0:
+                    case PLAYBACK_LOOP_WRAP:
                         if (pb->isLooping == 0) {
                             pb->pointIndex = pb->pointIndex % span;
                         } else {
                             pb->pointIndex = pb->pointIndex % pb->path.count;
                         }
                         break;
-                    case 1:
+                    case PLAYBACK_LOOP_PING_PONG:
                         if (quot != 0) {
-                            pb->direction = 1;
+                            pb->direction = PLAYBACK_DIR_REVERSE;
                             pb->pointIndex = pb->path.count - 2;
                             pb->t = 1.0f;
                         }
@@ -304,7 +304,7 @@ void pathPlaybackAdvance(s32 slot) {
                 }
             }
             break;
-        case 1:
+        case PLAYBACK_DIR_REVERSE:
             pb->t -= step;
             if (pb->t < 0.0) {
                 whole = (s32)pb->t - 1;
@@ -317,21 +317,21 @@ void pathPlaybackAdvance(s32 slot) {
                     pb->pointIndex = 0;
                     pb->active = 0;
                     pb->t = 0.0f;
-                    if (pb->loopMode == 1) {
-                        pb->direction = 0;
+                    if (pb->loopMode == PLAYBACK_LOOP_PING_PONG) {
+                        pb->direction = PLAYBACK_DIR_FORWARD;
                     }
                 } else {
                     switch (pb->loopMode) {
-                    case 0:
+                    case PLAYBACK_LOOP_WRAP:
                         pb->pointIndex = -pb->pointIndex % (pb->path.count - 1);
                         if (pb->pointIndex != 0) {
                             pb->pointIndex = pb->path.count - pb->pointIndex - 1;
                         }
                         break;
-                    case 1:
+                    case PLAYBACK_LOOP_PING_PONG:
                         loops = -pb->pointIndex / pb->path.count + 1;
                         if (loops) {
-                            pb->direction = 0;
+                            pb->direction = PLAYBACK_DIR_FORWARD;
                             pb->pointIndex = 0;
                             pb->t = 0.0f;
                         }

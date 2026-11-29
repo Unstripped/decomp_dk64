@@ -175,7 +175,7 @@ s32 chaserEnemyStep(s32 aggroRange, s32 unused) {
             if (lightRadius > 130.0) {
                 lightRadius = 200.0f;
             }
-            lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, lightRadius, 0, 0xFF, 0xFF, 0xFF);
+            lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, lightRadius, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
             step = gCurrentActor->subState;
         }
         if (step < 4) {

@@ -1513,7 +1513,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         mapTransitionToPreviousOrExit();
         break;
     case CS_CMD_MAP_WORLD_OR_LOBBY:
-        gNextTransitionFadeType = 2;
+        gNextTransitionFadeType = SCREEN_FADE_GRADIENT;
         playerThrowHeldActor(gActivePlayerActor);
         hub = mapGetHubWorldIndex(gCurrentMap, 0);
         if (mapIsLobby(gCurrentMap) != 0) {
@@ -1536,7 +1536,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
     case CS_CMD_MAP_SAVE_SLOT_TRANSITION:
         if (cmd->c & 0x100) {
             transitionSetState(2);
-            screenSetTransitionFadeType(0);
+            screenSetTransitionFadeType(SCREEN_FADE_BLACK);
         }
         switch (cmd->c & 0xFF) { // NUMERIC: low byte of cmd->c indexes the mapSaveSlotAndTransition flags 0/1/3
         case 0:
@@ -1963,7 +1963,7 @@ s32 csIsPlayerInCutsceneState(void) {
     PlayerState *playerState = gPlayerSlots->actor->customState;
 
     if ((gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT && (playerState->hitActorType == 0x62 || playerState->hitActorType == 0x88 || playerState->hitActorType == 0x17)) || gPrimaryPlayerActor->state == PLAYER_STATE_WARP_PAD ||
-        gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT || gPlayerSlots->queuedState == 0x1C || gPlayerSlots->queuedState == 0x53) {
+        gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT || gPlayerSlots->queuedState == PLAYER_CALLBACK_WARP_PAD || gPlayerSlots->queuedState == PLAYER_CALLBACK_PLAY_INSTRUMENT) {
         return 0;
     }
     return 1;
@@ -2350,5 +2350,5 @@ void csCmdSpawnSparkAndLight(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectSinkBySpeedUpdate);
         effectCreateAtPosition(&gEffectSpriteSparklePurple, 0.5f, gCsPosX + x, gCsPosY + y, gCsPosZ + z);
     }
-    lightAdd(gCsPosX, gCsPosY, gCsPosZ, 0.0f, 0.0f, 0.0f, 300.0f, 0, 0xA6, 0x30, 0xFF);
+    lightAdd(gCsPosX, gCsPosY, gCsPosZ, 0.0f, 0.0f, 0.0f, 300.0f, LIGHT_POINT, 0xA6, 0x30, 0xFF);
 }

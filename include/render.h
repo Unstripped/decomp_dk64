@@ -3,6 +3,25 @@
 
 #include "common.h"
 
+enum ScreenWipeType {
+    SCREEN_WIPE_EDGE_LEFTWARD = 0,
+    SCREEN_WIPE_FADE = 1,
+    SCREEN_WIPE_EDGE_RIGHTWARD = 2,
+    SCREEN_WIPE_SPLIT = 3,
+    SCREEN_WIPE_RING_FROM_CENTRE = 4,
+    SCREEN_WIPE_RING_FROM_CORNER = 5,
+    SCREEN_WIPE_RADIAL_SWEEP = 6,
+    SCREEN_WIPE_BLUR = 7
+};
+
+enum EffectSpritePoolType {
+    EFFECT_SPRITE_POOL_RAIN = 0,
+    EFFECT_SPRITE_POOL_SNOW = 1,
+    EFFECT_SPRITE_POOL_BANANA = 2,
+    EFFECT_SPRITE_POOL_FLUFF = 3,
+    EFFECT_SPRITE_POOL_NONE = 6
+};
+
 // One entry of a render list (map chunk opaque/translucent lists, BSP vis-node lists).
 typedef struct RenderEntry {
     /* 0x00 */ void *object;

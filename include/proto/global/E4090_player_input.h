@@ -260,8 +260,8 @@ void playerInputStartTransitionToMap(s32, s32, s32);
 #ifndef PROTO_SKIP_playerInputCanSlam
 int playerInputCanSlam(void);
 #endif
-#ifndef PROTO_SKIP_playerInputCheckEnterLongJump
-void playerInputCheckEnterLongJump(void);
+#ifndef PROTO_SKIP_playerInputCheckGroundPound
+void playerInputCheckGroundPound(void);
 #endif
 #ifndef PROTO_SKIP_playerInputHandlerNoop1
 void playerInputHandlerNoop1(void);

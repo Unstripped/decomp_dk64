@@ -1206,7 +1206,7 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                         break;
                                     case 0x79:
                                         playerStateHandleSoundEffects(COLLECTABLE_ABILITY_ENERGY, playerIndex);
-                                        playerState->pendingPickupEffect = 0;
+                                        playerState->pendingPickupEffect = MP_PICKUP_LARGE;
                                         break;
                                     case 0x2F:
                                         playerStateHandleSoundEffects(COLLECTABLE_HEALTH, playerIndex);
@@ -1214,11 +1214,11 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                         break;
                                     case 0x77:
                                         playerStateHandleSoundEffects(COLLECTABLE_STATUS_ATTACK, playerIndex);
-                                        playerState->pendingPickupEffect = 1;
+                                        playerState->pendingPickupEffect = MP_PICKUP_KNOCKBACK_OTHERS;
                                         break;
                                     case 0x78:
                                         playerStateHandleSoundEffects(0x1CF, playerIndex);
-                                        playerState->pendingPickupEffect = 2;
+                                        playerState->pendingPickupEffect = MP_PICKUP_SPRINT;
                                         break;
                                     case 0x33:
                                         playerStateHandleSoundEffects(COLLECTABLE_AMMO_CRATE, playerIndex);
@@ -1232,11 +1232,11 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                         break;
                                     case 0x34:
                                         playerStateHandleSoundEffects(COLLECTABLE_THROW_AMMO, playerIndex);
-                                        playerState->pendingPickupEffect = 3;
+                                        playerState->pendingPickupEffect = MP_PICKUP_LIGHT_PULSE;
                                         break;
                                     case 0x76:
                                         playerStateHandleSoundEffects(COLLECTABLE_RANDOM_EFFECT, playerIndex);
-                                        playerState->pendingPickupEffect = 4;
+                                        playerState->pendingPickupEffect = MP_PICKUP_RANDOM;
                                         break;
                                     }
                                 } else {

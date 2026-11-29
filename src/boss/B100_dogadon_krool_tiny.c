@@ -25,6 +25,62 @@
 #include "proto/global/F56F0_player_weapon.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum KRoolTinyStrikeStep {
+    KROOL_TINY_STRIKE_LOAD = 0,
+    KROOL_TINY_STRIKE_RAISE = 1,
+    KROOL_TINY_STRIKE_HIT = 2,
+    KROOL_TINY_STRIKE_RECOVER = 3
+};
+
+enum KRoolTinyOp {
+    KROOL_TINY_OP_WAIT_TRIGGER = 0,
+    KROOL_TINY_OP_START = 1,
+    KROOL_TINY_OP_PAUSE = 31,
+    KROOL_TINY_OP_TOE_STRIKE = 39,
+    KROOL_TINY_OP_TOE_EXPOSED = 40,
+    KROOL_TINY_OP_HOLD = 41
+};
+
+enum KRoolTinyExposeStep {
+    KROOL_TINY_EXPOSE_START = 0,
+    KROOL_TINY_EXPOSE_OPEN = 1,
+    KROOL_TINY_EXPOSE_CLOSING = 2,
+    KROOL_TINY_EXPOSE_END = 3
+};
+
+enum DogadonOp {
+    DOGADON_OP_ANIM_WAIT = 0,
+    DOGADON_OP_BEGIN = 30,
+    DOGADON_OP_FIRE_RINGS = 39,
+    DOGADON_OP_MOUTH_OPEN = 40,
+    DOGADON_OP_ENTER_MOUTH = 41,
+    DOGADON_OP_RESUME = 49
+};
+
+enum DogadonMouthStep {
+    DOGADON_MOUTH_START = 0,
+    DOGADON_MOUTH_OPEN = 1,
+    DOGADON_MOUTH_END = 3
+};
+
+enum DogadonFireStep {
+    DOGADON_FIRE_LOAD = 0,
+    DOGADON_FIRE_AIM = 1,
+    DOGADON_FIRE_TURN = 2,
+    DOGADON_FIRE_SHOOT = 3,
+    DOGADON_FIRE_COOLDOWN = 4
+};
+
+enum DogadonDefeatStep {
+    DOGADON_DEFEAT_START = 0,
+    DOGADON_DEFEAT_WAIT = 1
+};
+
+enum DogadonAnimStep {
+    DOGADON_ANIM_START = 0,
+    DOGADON_ANIM_END = 2
+};
+
 extern const u8 D_800368C0[34];
 extern const u8 D_800368E4[20];
 extern const u8 D_800368F8[21];
@@ -73,11 +129,11 @@ void bossDogadonStep(void) {
         gCurrentActor->segmentFlags = 5;
         gCurrentActor->floorNodeId = 1;
         actorAllocBoneRotations(2, 1);
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = DOGADON_OP_BEGIN;
         gCurrentActor->subState = 0;
         if (flagGet(0x54, 2) != 0) {
             scriptState->phase = 4;
-            gCurrentActor->state = 0x37;
+            gCurrentActor->state = BOSS_OP_DEFEATED;
             gCurrentActor->subState = 0;
         } else if (flagGet(0x53, 2) != 0) {
             scriptState->phase = 3;
@@ -86,8 +142,8 @@ void bossDogadonStep(void) {
         } else if (flagGet(0x51, 2) != 0) {
             scriptState->phase = 1;
         }
-        if (scriptState->phase != 0 && gCurrentActor->state != 0x37) {
-            gCurrentActor->state = 0x31;
+        if (scriptState->phase != 0 && gCurrentActor->state != BOSS_OP_DEFEATED) {
+            gCurrentActor->state = DOGADON_OP_RESUME;
             gCurrentActor->subState = 0;
             zoneEntryGetPosition(1, 0, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
         }
@@ -95,14 +151,14 @@ void bossDogadonStep(void) {
     scriptOpcodes = gDogadonPhaseScripts[scriptState->phase];
     bossRoundFrame(scriptOpcodes);
     switch (gCurrentActor->state) {
-    case 0x28:
-        if (gActorGlobalState.bossFightPhase == 5 && gPlayerSlots->sizeMode != 1) {
+    case DOGADON_OP_MOUTH_OPEN:
+        if (gActorGlobalState.bossFightPhase == 5 && gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL) {
             gCurrentActor->collisionMode = 1;
             gPrimaryPlayerActor->collisionMode = 1;
             camStartPath(0, 2, 1);
-            gCurrentActor->state = 0x29;
+            gCurrentActor->state = DOGADON_OP_ENTER_MOUTH;
             hudCountdownTimerSaveElapsed(gCurrentActor->parentActor);
-            screenSetTransitionFadeType(1);
+            screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
             transitionSetState(1);
             mapRequestTransition(0xD6, 0);
             gPrimaryPlayerActor->x = mathSinF(gCurrentActor->yaw + 0x320) * 30.0 + gCurrentActor->x;
@@ -111,7 +167,7 @@ void bossDogadonStep(void) {
             playerWaypointPathStartLineFromActor(gPrimaryPlayerActor, offsetSin * 15.0f + gCurrentActor->x, mathCosF(gCurrentActor->yaw + 0x384) * 15.0f + gCurrentActor->z, 0x50);
         } else {
             switch (gCurrentActor->subState) {
-            case 0:
+            case DOGADON_MOUTH_START:
                 if (scriptState->loopPos != 0) {
                     csSendActorMessagePayload(0, 0);
                 }
@@ -119,7 +175,7 @@ void bossDogadonStep(void) {
                 gBehaviourWorkState->timer = scriptOpcodes[scriptState->scriptPos++] * 0x1E;
                 gCurrentActor->subState++;
                 break;
-            case 1:
+            case DOGADON_MOUTH_OPEN:
                 if (gBehaviourWorkState->timer != 0) {
                     gBehaviourWorkState->timer--;
                 } else {
@@ -127,9 +183,9 @@ void bossDogadonStep(void) {
                     gCurrentActor->subState++;
                 }
                 break;
-            case 3:
-                if (gPlayerSlots->sizeMode != 1) {
-                    playerSetSizeMode(gPrimaryPlayerActor, 1);
+            case DOGADON_MOUTH_END:
+                if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL) {
+                    playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_NORMAL);
                 }
                 csSendActorMessagePayload(0, 0xFF);
                 actorScriptStart(gCurrentActor, 0x3E4);
@@ -139,23 +195,23 @@ void bossDogadonStep(void) {
             }
         }
         break;
-    case 0x27:
+    case DOGADON_OP_FIRE_RINGS:
         actorMoveWithinZone(0, 0.0f, 0.0f, 0x4310, 0.0f);
         switch (gCurrentActor->subState) {
-        case 0:
+        case DOGADON_FIRE_LOAD:
             actorSetTargetSpeed(gCurrentActor, 0);
             scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState++;
             /* fallthrough */
-        case 1:
+        case DOGADON_FIRE_AIM:
             gBehaviourWorkState->timer = 4;
             actorScriptStart(gCurrentActor, 0x3E7);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case DOGADON_FIRE_TURN:
             gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, mathAngleBetweenPoints2D(gBehaviourZone->entries->x, gBehaviourZone->entries->z, gCurrentActor->x, gCurrentActor->z), 10.0f);
             break;
-        case 3:
+        case DOGADON_FIRE_SHOOT:
             if (gBehaviourWorkState->timer != 0 && gFrameCounter % 5 == 0) {
                 projectileSpawnWithShockwave(0xB8, 0.14f, 0x64, 0xFF, 150, 3, scriptState->phase * 0.01 + 1.04, 0.0f, 0.0f, 0.0f);
                 if (gBehaviourWorkState->timer-- < 4) {
@@ -170,7 +226,7 @@ void bossDogadonStep(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 4:
+        case DOGADON_FIRE_COOLDOWN:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -182,51 +238,51 @@ void bossDogadonStep(void) {
             break;
         }
         break;
-    case 0x1E:
+    case DOGADON_OP_BEGIN:
         scriptState->phase = 0;
         scriptState->scriptPos = 0;
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed;
         break;
-    case 0:
+    case DOGADON_OP_ANIM_WAIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case DOGADON_ANIM_START:
             actorScriptStart(gCurrentActor, 0x3EA);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case DOGADON_ANIM_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x31:
+    case DOGADON_OP_RESUME:
         switch (gCurrentActor->subState) {
-        case 0:
-            playerSetSizeMode(gPrimaryPlayerActor, 0);
-            playerSetSizeMode(gPrimaryPlayerActor, 1);
+        case DOGADON_ANIM_START:
+            playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_SMALL);
+            playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_NORMAL);
             camStartPath(gCurrentActor, 1, 1);
             actorScriptStart(gCurrentActor, 0x3FB);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case DOGADON_ANIM_END:
             actorScriptStart(gCurrentActor, 0x3E4);
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 0:
+        case DOGADON_DEFEAT_START:
             actorScriptStart(gCurrentActor, 0);
             camStartPath(gCurrentActor, 0x15, 1);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case DOGADON_DEFEAT_WAIT:
             if (currentActorTestClearFlag() != 0) {
-                screenSetTransitionFadeType(0);
+                screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                 mapRequestTransition(0xCF, 0);
                 gCurrentActor->subState++;
             }
@@ -355,7 +411,7 @@ void bossKRoolTinyStep(void) {
         gPrimaryPlayerActor->state = 0x5F;
         gPrimaryPlayerActor->subState = 0;
         actorScriptStartByIndex(gPrimaryPlayerActor, 0x4B);
-        gCurrentActor->state = 0;
+        gCurrentActor->state = KROOL_TINY_OP_WAIT_TRIGGER;
         gCurrentActor->subState = 0;
         actorAllocBoneScales(2, 1);
         bossKRoolTinySpawnMinion(minions, 0, 0x6D);
@@ -393,12 +449,12 @@ void bossKRoolTinyStep(void) {
     bossKRoolTinyCommonStep(gCurrentActor, scriptState->phase);
     bossActorGroupCommand(gCurrentActor, (1 << scriptState->stagesDone) & 0xFF, 1, 0);
     switch (gCurrentActor->state) {
-    case 0x1F:
+    case KROOL_TINY_OP_PAUSE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case BOSS_HOLD_LOAD:
             gBehaviourWorkState->timer = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState++;
-        case 1:
+        case BOSS_HOLD_COUNT:
             if (gBehaviourWorkState->timer) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -408,29 +464,29 @@ void bossKRoolTinyStep(void) {
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         if (gCurrentActor->subState == 0) {
             gPrimaryPlayerActor->state = 0x5F;
             gPrimaryPlayerActor->subState = 0;
             actorScriptStartByIndex(gPrimaryPlayerActor, 0x4A);
-            screenSetTransitionFadeType(1);
+            screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
             transitionSetState(1);
             mapRequestTransition(0xCE, 0);
             flagSet(scriptState->stagesDone + 0x51, 1, 2);
             gCurrentActor->subState++;
         }
         break;
-    case 0:
+    case KROOL_TINY_OP_WAIT_TRIGGER:
         volumeTriggerApplyActorState();
         break;
-    case 1:
+    case KROOL_TINY_OP_START:
         bossActorGroupCommand(gCurrentActor, 0xF, 0x410, 0);
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x27:
+    case KROOL_TINY_OP_TOE_STRIKE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_TINY_STRIKE_LOAD:
             gCurrentActor->subState++;
             bossActorGroupCommand(gCurrentActor, 0xF, -1, 0);
             scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
@@ -442,18 +498,18 @@ void bossKRoolTinyStep(void) {
             bossActorGroupCommand(gCurrentActor, scriptState->byteVars[0], 0x413, 0);
             gBehaviourWorkState->timer = 0x14;
             break;
-        case 1:
+        case KROOL_TINY_STRIKE_RAISE:
             if (gBehaviourWorkState->timer) {
                 gBehaviourWorkState->timer--;
             } else {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case KROOL_TINY_STRIKE_HIT:
             gCurrentActor->subState++;
             bossActorGroupCommand(gCurrentActor, scriptState->byteVars[0], 0x414, (scriptState->byteVars[1] + scriptState->stagesDone * 15) & 0xFF);
             gBehaviourWorkState->timer = scriptState->vars[0];
-        case 3:
+        case KROOL_TINY_STRIKE_RECOVER:
             if (gBehaviourWorkState->timer) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -463,32 +519,32 @@ void bossKRoolTinyStep(void) {
             break;
         }
         break;
-    case 0x28:
+    case KROOL_TINY_OP_TOE_EXPOSED:
         bossActorGroupCommand(gCurrentActor, (1 << scriptState->stagesDone) & 0xFF, 2, 0);
         if (scriptState->phase == scriptState->stagesDone && gCurrentActor->callbackMask == 0) {
-            gCurrentActor->state = 0x37;
+            gCurrentActor->state = BOSS_OP_DEFEATED;
             gCurrentActor->subState = 0;
             break;
         }
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_TINY_EXPOSE_START:
             gBehaviourWorkState->timer = scriptOpcodes[scriptState->scriptPos++];
             bossActorGroupCommand(gCurrentActor, (1 << scriptState->stagesDone) & 0xFF, 0x411, 0);
             gCurrentActor->subState++;
             break;
-        case 1:
-        case 2:
+        case KROOL_TINY_EXPOSE_OPEN:
+        case KROOL_TINY_EXPOSE_CLOSING:
             if (gBehaviourWorkState->timer) {
                 gBehaviourWorkState->timer--;
             } else {
-                if (gCurrentActor->subState == 1 && gCurrentActor->callbackMask) {
+                if (gCurrentActor->subState == KROOL_TINY_EXPOSE_OPEN && gCurrentActor->callbackMask) {
                     bossActorGroupCommand(gCurrentActor, (1 << scriptState->stagesDone) & 0xFF, 0x412, 0);
                 }
                 gBehaviourWorkState->timer = 10;
                 gCurrentActor->subState++;
             }
             break;
-        case 3:
+        case KROOL_TINY_EXPOSE_END:
             if (gCurrentActor->callbackMask == 0) {
                 scriptState->phase++;
                 scriptState->scriptPos = 0;
@@ -499,7 +555,7 @@ void bossKRoolTinyStep(void) {
             break;
         }
         break;
-    case 0x29:
+    case KROOL_TINY_OP_HOLD:
         switch (gCurrentActor->subState) {
         case 0:
             break;

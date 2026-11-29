@@ -81,7 +81,7 @@ void textBoxRenderNode(Gfx **gdl, ResQueueActorState *state, ResRow *row, ResGly
     gDPPipeSync(dl++);
     gDPSetPrimColor(dl++, 0, 0, 0x28, 0x28, 0xFF, glyph->alpha);
     str[0] = text->code;
-    *gdl = textDrawStringVtx(dl, 6, 0, 0, str, 0);
+    *gdl = textDrawStringVtx(dl, TEXT_FONT_DIALOGUE, 0, 0, str, 0);
 }
 
 
@@ -451,24 +451,24 @@ void textBoxUpdatePosition(Actor *actor, ResQueueActorState *state, f32 step) {
             case 0x35:
                 nodeIndex = 3;
                 break;
-            case 0x1:
+            case MODEL_ASSET_DIDDY:
             case 0x2:
             case 0x3:
-            case 0x4:
+            case MODEL_ASSET_DONKEY:
             case 0x5:
-            case 0x6:
+            case MODEL_ASSET_LANKY:
             case 0x7:
             case 0x8:
             case 0xA:
             case 0xB:
-            case 0xC:
+            case MODEL_ASSET_CHUNKY:
             case 0xD:
             case 0xE:
             case 0xF:
             case 0x10:
                 nodeIndex = 6;
                 break;
-            case 0x18:
+            case MODEL_ASSET_ENGUARDE:
                 nodeIndex = 9;
                 break;
             }

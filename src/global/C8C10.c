@@ -32,6 +32,61 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum TargetHostAwaitStep {
+    TARGET_AWAIT_PLAYER = 0,
+    TARGET_AWAIT_INTRO = 3
+};
+
+enum TargetGameHostState {
+    TARGET_HOST_DORMANT = 30,
+    TARGET_HOST_FLY_IN = 39,
+    TARGET_HOST_AWAIT_PLAYER = 40,
+    TARGET_HOST_REWARD_CUTSCENE = 41,
+    TARGET_HOST_AWAIT_TRIGGER = 42,
+    TARGET_HOST_RESTART = 48
+};
+
+enum NumberedTargetsResult {
+    NUMBERED_TARGETS_RUNNING = 0,
+    NUMBERED_TARGETS_FAILED = 1,
+    NUMBERED_TARGETS_CLEARED = 2
+};
+
+enum GatedTargetGameHostState {
+    GATED_HOST_DORMANT = 30,
+    GATED_HOST_INTRO = 39,
+    GATED_HOST_AWAIT_PLAYER = 40,
+    GATED_HOST_ROUND_INTRO = 41,
+    GATED_HOST_RESULT = 42,
+    GATED_HOST_RESTART = 48
+};
+
+enum GatedHostRoundStep {
+    GATED_ROUND_WAIT_RES = 0,
+    GATED_ROUND_PLAY_SCRIPT = 1,
+    GATED_ROUND_START = 2
+};
+
+enum GatedHostResultStep {
+    GATED_RESULT_WAIT_RES = 0,
+    GATED_RESULT_FADE = 1,
+    GATED_RESULT_DESPAWN = 2,
+    GATED_RESULT_AWAIT_TRIGGER = 3
+};
+
+enum GatedHostIntroStep {
+    GATED_INTRO_WAIT_CAMERA = 0,
+    GATED_INTRO_WAIT_SIGNAL = 1,
+    GATED_INTRO_ATTACH_RES = 3,
+    GATED_INTRO_WAIT_RES = 4
+};
+
+enum CarryMiniPlayerState {
+    MINI_CARRY_TO_PICKUP = 39,
+    MINI_CARRY_EMPTY = 40,
+    MINI_CARRY_CARRYING = 41
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 extern PlayerState *gActivePlayerState;
@@ -61,8 +116,8 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
         } else {
             camSetTargetCutsceneUnscaled(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0, 0.1f);
         }
-        gBehaviourExtraState->actorState = 0x27;
-        gCurrentActor->state = 0x27;
+        gBehaviourExtraState->actorState = MINI_CARRY_TO_PICKUP;
+        gCurrentActor->state = MINI_CARRY_TO_PICKUP;
         gCurrentActor->subState = 0;
     }
     {
@@ -75,40 +130,40 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
         }
     }
     switch (gCurrentActor->state) {
-        case 0x27:
+        case MINI_CARRY_TO_PICKUP:
             if ((gBehaviourWorkState->flags & 4) && (gBehaviourWorkState->waypointIndex & 0x7F) == startActionId) {
-                if (gPlayerSlots->sizeMode == 0) {
+                if (gPlayerSlots->sizeMode == PLAYER_SIZE_SMALL) {
                     resQueueAttachActor(gCurrentActor, 0x10, 1);
-                    gCurrentActor->state = 0x29;
+                    gCurrentActor->state = MINI_CARRY_CARRYING;
                     gCurrentActor->subState = 0;
-                    gBehaviourExtraState->actorState = 0x29;
+                    gBehaviourExtraState->actorState = MINI_CARRY_CARRYING;
                     gActivePlayerState->stateFlags |= 0x10000;
                     playerStateQueueCallback(0x54, 0, 0);
                     gBehaviourWorkState->flags |= 0x8000;
                 } else {
                     resQueueAttachActor(gCurrentActor, 0x10, 0);
-                    gCurrentActor->state = 0x28;
+                    gCurrentActor->state = MINI_CARRY_EMPTY;
                     gCurrentActor->subState = 0;
-                    gBehaviourExtraState->actorState = 0x28;
+                    gBehaviourExtraState->actorState = MINI_CARRY_EMPTY;
                     if (!camPathId) {
                         camSetTarget(gCamActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x19, 0, 0xA, 0x14, 0xC, 0x78, 0.1f);
                     }
                 }
             }
-        case 0x28:
-            actorAirPatrolStep(2, 0x23D, 0x23E);
+        case MINI_CARRY_EMPTY:
+            actorAirPatrolStep(ENEMY_PATROL_LOOP, 0x23D, 0x23E);
             break;
-        case 0x26:
-        case 0x29:
+        case ENEMY_SWOOP:
+        case MINI_CARRY_CARRYING:
             if (gBehaviourWorkState->flags & 0x8000) {
                 if ((gBehaviourWorkState->flags & 4) && (gBehaviourWorkState->waypointIndex & 0x7F) == exitActionId) {
                     if (!camPathId) {
                         camSetFollowMode(gCamActor);
                     }
                     camStartPath(gPrimaryPlayerActor, 3, 5);
-                    gCurrentActor->state = 0x28;
+                    gCurrentActor->state = MINI_CARRY_EMPTY;
                     gCurrentActor->subState = 0;
-                    gBehaviourExtraState->actorState = 0x28;
+                    gBehaviourExtraState->actorState = MINI_CARRY_EMPTY;
                     gActivePlayerState->stateFlags &= ~0x10000;
                     gBehaviourWorkState->flags &= ~0x8000;
                 } else {
@@ -123,7 +178,7 @@ void actorCarryMiniPlayerUpdate(u8 startActionId, u8 exitActionId, u8 camPathId)
                     gPrimaryPlayerActor->attachMode = 0;
                 }
             }
-            actorAirPatrolStep((gCurrentActor->state == 0x26) ? 0x26 : 2, 0x23D, 0x23E);
+            actorAirPatrolStep((gCurrentActor->state == ENEMY_SWOOP) ? ENEMY_SWOOP : ENEMY_PATROL_LOOP, 0x23D, 0x23E);
             break;
         case 0:
             break;
@@ -158,14 +213,14 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
     s32 pathId;
 
     gTextNumberArg = targetCount;
-    lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 80.0f, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 80.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
     if (!(gCurrentActor->flags & 0x10)) {
         pathId = -1;
         if (flagGet(rewardFlag, 0) != 0 || menuIsTransitionType3Or4() != 0) {
             if (gBehaviourExtraState->id == startSpawnId) {
                 actorRestoreMapMusic();
             }
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             return;
         }
         actorAllocBoneRotations(1, 1);
@@ -196,7 +251,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
         sfxAllocateChannel(0x14, 1.0f);
     }
     actorPlaceAttachedChildren(-0x1E);
-    actorTrackBoneTowardTarget(0);
+    actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
     gCurrentActor->yaw = (gBehaviourTargetActor->yaw + 0x800) & 0xFFF;
     gCurrentActor->x = mathSinF(gCurrentActor->moveYaw) * 12.0f + gBehaviourTargetActor->x;
     gCurrentActor->z = mathCosF(gCurrentActor->moveYaw) * 15.0f + gBehaviourTargetActor->z;
@@ -226,7 +281,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
     }
     if (gBehaviourWorkState->timer == 0) {
         if (++*heightOffsetPtr >= 0x3D) {
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             actorRestoreMapMusic();
             if (gBehaviourExtraState->id == goalSpawnId) {
                 if (flagGet(rewardFlag, 0) != 0 || slotQueueGetValue(SLOT_MINIGAME_COINS, 0) >= targetCount) {
@@ -304,11 +359,11 @@ u8 actorSpawnNumberedTargetsUpdate(u16 spawnCooldown, u16 maxSpawns) {
         }
     }
     switch (gCurrentActor->state) {
-        case 0x37:
-            actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x22, 0.0f);
+        case ENEMY_DYING:
+            actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x22, 0.0f);
             break;
-        case 2:
-        case 0x26:
+        case ENEMY_PATROL_LOOP:
+        case ENEMY_SWOOP:
             gActivePlayerState->stateFlags2 |= 0x40;
             playerAngle = mathAngleBetweenPointsDeg(gCurrentActor->x, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->z);
             gCurrentActor->arrowAngle = playerAngle - mathAngleBetweenPointsDeg(gPlayerSlots->focusX, gPlayerSlots->focusZ, gPlayerSlots->camX, gPlayerSlots->camZ);
@@ -316,16 +371,16 @@ u8 actorSpawnNumberedTargetsUpdate(u16 spawnCooldown, u16 maxSpawns) {
             gCurrentActor->targetNumber = maxSpawns - gBehaviourWorkState->timer + 1;
             if (gActorGlobalState.notifyReceived != 0) {
                 if (gCurrentActor->targetNumber != gActorGlobalState.notifyValue[0]) {
-                    ret = 1;
+                    ret = NUMBERED_TARGETS_FAILED;
                 } else {
                     gBehaviourWorkState->timer--;
                     if (gBehaviourWorkState->timer == 0) {
-                        ret = 2;
+                        ret = NUMBERED_TARGETS_CLEARED;
                     }
                 }
             }
             if (gPlayerCharacterId[0] != CHARACTER_DIDDY) {
-                ret = 1;
+                ret = NUMBERED_TARGETS_FAILED;
             }
             if (*cooldownPtr != 0) {
                 (*cooldownPtr)--;
@@ -364,7 +419,7 @@ void actorStartRewardCutscene(u8 subAction, u8 succeeded) {
     gBehaviourWorkState->countdown = 0;
     resQueueSetValue(1);
     resQueueAttachActor(gCurrentActor, 0xF, subAction);
-    gCurrentActor->state = 0x29;
+    gCurrentActor->state = TARGET_HOST_REWARD_CUTSCENE;
     gCurrentActor->subState = 0;
     gCurrentActor->yawSpeed = succeeded;
     gCurrentActor->movePitch = 0;
@@ -380,16 +435,16 @@ void actorTargetGameHostUpdate(void) {
     cooldownPtr = COMPONENT_ACTOR->fourthComponent;
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = TARGET_HOST_DORMANT;
         behaviourSetAnimIds(0x244, 0x244, 0x246);
         gCurrentActor->eyeHeight = gCurrentActor->eyeHeight / 2.0;
     }
     gActivePlayerState->stateFlags2 &= ~0x40;
     switch (gCurrentActor->state) {
-        case 0:
-        case 0xE:
-        case 0xF:
-        case 0x1E:
+        case ENEMY_STAND:
+        case SCRIPTED_MOVE_LERP_XZ:
+        case SCRIPTED_MOVE_LERP_XYZ:
+        case TARGET_HOST_DORMANT:
             actorScriptedCommandUpdate();
             if (currentActorTestClearFlag() != 0) {
                 csModelStateSetFirstByte(0x2D, 0x14);
@@ -397,23 +452,23 @@ void actorTargetGameHostUpdate(void) {
                 gBehaviourAnimState->flags |= 0x24;
                 resQueueAttachActor(gCurrentActor, 0xF, 0);
                 actorScriptStart(gCurrentActor, 0x244);
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = TARGET_HOST_FLY_IN;
                 gBehaviourWorkState->countdown = 0xF0;
             }
             break;
-        case 0x27:
+        case TARGET_HOST_FLY_IN:
             gActivePlayerState->stateFlags2 |= 0x40;
-            actorAirPatrolStep(2, 0x244, 0x246);
+            actorAirPatrolStep(ENEMY_PATROL_LOOP, 0x244, 0x246);
             if ((gBehaviourWorkState->flags & 4) && ((gBehaviourWorkState->waypointIndex & 0x7F) == 3)) {
-                gCurrentActor->state = 0x28;
+                gCurrentActor->state = TARGET_HOST_AWAIT_PLAYER;
                 gCurrentActor->subState = 0;
                 actorScriptStart(gCurrentActor, 0x244);
             }
             break;
-        case 0x28:
+        case TARGET_HOST_AWAIT_PLAYER:
             gActivePlayerState->stateFlags2 |= 0x40;
             switch (gCurrentActor->subState) {
-                case 0:
+                case TARGET_AWAIT_PLAYER:
                 case 1:
                 case 2:
                     if (gCurrentActor->floorY + 10.0f < gCurrentActor->y) {
@@ -423,25 +478,25 @@ void actorTargetGameHostUpdate(void) {
                     dy = gPrimaryPlayerActor->y - gCurrentActor->y;
                     dz = gPrimaryPlayerActor->z - gCurrentActor->z;
                     if (dx * dx + dy * dy + dz * dz < 6400.0f) {
-                        gCurrentActor->subState = 3;
+                        gCurrentActor->subState = TARGET_AWAIT_INTRO;
                         camStartPath(gCurrentActor, 0x1A, 1);
                         actorScriptStart(gCurrentActor, 0x245);
                     } else if (gBehaviourWorkState->countdown != 0) {
                         gBehaviourWorkState->countdown--;
                     } else {
-                        gCurrentActor->state = 0x29;
+                        gCurrentActor->state = TARGET_HOST_REWARD_CUTSCENE;
                         gCurrentActor->subState = 0;
                         gBehaviourWorkState->countdown = 0;
                         resQueueSetValue(1);
                         resQueueAttachActor(gCurrentActor, 0xF, 2);
                     }
                     break;
-                case 3:
+                case TARGET_AWAIT_INTRO:
                     if (camIsCutsceneActive() == 0) {
                         csModelStateSetFirstByte(0x2C, 0x1E);
                         *cooldownPtr = 0x78;
                         gBehaviourWorkState->timer = 0xA;
-                        gCurrentActor->state = 2;
+                        gCurrentActor->state = ENEMY_PATROL_LOOP;
                         gCurrentActor->subState = 0;
                         slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
                         actorScriptStart(gCurrentActor, 0x244);
@@ -450,7 +505,7 @@ void actorTargetGameHostUpdate(void) {
             }
             behaviourUpdateShadowAlpha();
             break;
-        case 0x29:
+        case TARGET_HOST_REWARD_CUTSCENE:
             if (gCurrentActor->movePitch == 0) {
                 camStartPath(gCurrentActor, 0x1C, 1);
                 gCurrentActor->movePitch++;
@@ -458,7 +513,7 @@ void actorTargetGameHostUpdate(void) {
                 if (gCurrentActor->yawSpeed == 0) {
                     targetGameEndRound();
                     hudSpawnTextScreen(3);
-                    gCurrentActor->state = 0x2A;
+                    gCurrentActor->state = TARGET_HOST_AWAIT_TRIGGER;
                     gCurrentActor->subState = 0;
                 } else if (gCurrentActor->movePitch == 1) {
                     csModelStateSetFirstByte(0xEB, 0xA);
@@ -469,22 +524,22 @@ void actorTargetGameHostUpdate(void) {
                 if (gBehaviourWorkState->countdown >= 0x83) {
                     gBehaviourAnimState->flags &= ~4;
                     targetGameEndRound();
-                    gCurrentActor->state = 0x3C;
+                    gCurrentActor->state = ENEMY_DESPAWN_RESET;
                 }
             }
             behaviourUpdateShadowAlpha();
             break;
-        case 0x2A:
+        case TARGET_HOST_AWAIT_TRIGGER:
             volumeTriggerApplyActorState();
             break;
-        case 0x30:
+        case TARGET_HOST_RESTART:
             gCurrentActor->yaw = 0xA82;
             gPrimaryPlayerActor->yaw = 0xA82;
             zoneEntryGetPosition(8, 2, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
             actorClearMovementFlags(gPrimaryPlayerActor);
             zoneEntryGetPosition(8, 2, &gPrimaryPlayerActor->x, &gPrimaryPlayerActor->y, &gPrimaryPlayerActor->z);
             gPrimaryPlayerActor->y -= 25.0f;
-            gCurrentActor->state = 0x28;
+            gCurrentActor->state = TARGET_HOST_AWAIT_PLAYER;
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0x244);
             gBehaviourWorkState->waypointIndex = 2;
@@ -492,10 +547,10 @@ void actorTargetGameHostUpdate(void) {
             break;
     }
     switch (actorSpawnNumberedTargetsUpdate(0x78, 0xA)) {
-        case 1:
+        case NUMBERED_TARGETS_FAILED:
             actorStartRewardCutscene(2, 0);
             break;
-        case 2:
+        case NUMBERED_TARGETS_CLEARED:
             actorStartRewardCutscene(3, 1);
             break;
     }
@@ -514,72 +569,72 @@ void actorGatedTargetGameHostUpdate(void) {
     cooldownPtr = COMPONENT_ACTOR->fourthComponent;
     behaviourFrameBegin();
     if (!(gActivePlayerState->stateFlags & 0x100000)) {
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         return;
     }
     if (!(gCurrentActor->flags & 0x10)) {
         behaviourSetAnimIds(0x357, 0x357, 0x359);
         gBehaviourAnimState->flags |= 0x20;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = GATED_HOST_DORMANT;
         gCurrentActor->drawDistance = 0x3E8;
         currentActorAnimFinish(0);
     }
     switch (gCurrentActor->state) {
-        case 0x1E:
+        case GATED_HOST_DORMANT:
             effectSpawnSmoke(1);
             volumeTriggerApplyActorState();
             break;
-        case 0x27:
+        case GATED_HOST_INTRO:
             switch (gCurrentActor->subState) {
-                case 0:
+                case GATED_INTRO_WAIT_CAMERA:
                     if (camIsCutsceneActive() == 0) {
                         currentActorAnimSetFrame(0, 0);
                         camStartPath(gCurrentActor, 0x13, 1);
                         gCurrentActor->subState++;
                     }
                     break;
-                case 1:
+                case GATED_INTRO_WAIT_SIGNAL:
                     if (currentActorTestClearFlag() != 0) {
                         actorScriptStart(gCurrentActor, 0x354);
                         gCurrentActor->subState++;
                     }
                     break;
-                case 3:
+                case GATED_INTRO_ATTACH_RES:
                     resQueueAttachActor(gCurrentActor, 0x15, 0);
                     gCurrentActor->subState++;
                     break;
-                case 4:
+                case GATED_INTRO_WAIT_RES:
                     if (!(gCurrentActor->flags & 0x2000000)) {
                         camResumePath();
-                        gCurrentActor->state = 0x28;
+                        gCurrentActor->state = GATED_HOST_AWAIT_PLAYER;
                     }
                     break;
             }
             break;
-        case 0x28:
-            if (gPrimaryPlayerActor->state == 0x63) {
+        case GATED_HOST_AWAIT_PLAYER:
+            if (gPrimaryPlayerActor->state == PLAYER_STATE_THRUST_FLIGHT) {
                 dx = gCurrentActor->x - gPrimaryPlayerActor->x;
                 dz = gCurrentActor->z - gPrimaryPlayerActor->z;
                 if (dx * dx + dz * dz < 10000.0f) {
                     camStartPath(gCurrentActor, 0x15, 1);
                     resQueueAttachActor(gCurrentActor, 0x15, 1);
-                    gCurrentActor->state = 0x29;
+                    gCurrentActor->state = GATED_HOST_ROUND_INTRO;
                     gCurrentActor->subState = 0;
                 }
             }
             break;
-        case 0x29:
+        case GATED_HOST_ROUND_INTRO:
             switch (gCurrentActor->subState) {
-                case 0:
+                case GATED_ROUND_WAIT_RES:
                     if (!(gCurrentActor->flags & 0x2000000)) {
                         actorScriptStart(gCurrentActor, 0x358);
-                        gCurrentActor->subState = 1;
+                        gCurrentActor->subState = GATED_ROUND_PLAY_SCRIPT;
                     }
                     break;
-                case 2:
+                case GATED_ROUND_START:
                     camResumePath();
                     gBehaviourAnimState->flags |= 0x24;
-                    gCurrentActor->state = 2;
+                    gCurrentActor->state = ENEMY_PATROL_LOOP;
                     slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
                     slotQueueUpdate(SLOT_ABILITY_ENERGY, 1, 0);
                     *cooldownPtr = 0x78;
@@ -589,35 +644,35 @@ void actorGatedTargetGameHostUpdate(void) {
                     break;
             }
             break;
-        case 0x2A:
+        case GATED_HOST_RESULT:
             switch (gCurrentActor->subState) {
-                case 0:
+                case GATED_RESULT_WAIT_RES:
                     gCurrentActor->pitch = 0;
                     gCurrentActor->roll = 0;
                     if (!(gCurrentActor->flags & 0x2000000)) {
                         camResumePath();
                         targetGameHideCounter();
-                        if (gCurrentActor->sub4->animId == 0x35A && gPrimaryPlayerActor->state == 0x63) {
+                        if (gCurrentActor->sub4->animId == 0x35A && gPrimaryPlayerActor->state == PLAYER_STATE_THRUST_FLIGHT) {
                             hudSpawnTextScreen(4);
-                            gCurrentActor->subState = 3;
+                            gCurrentActor->subState = GATED_RESULT_AWAIT_TRIGGER;
                         } else {
                             gCurrentActor->subState++;
                             gCurrentActor->flags &= ~0x8000;
                         }
                     }
                     break;
-                case 1:
+                case GATED_RESULT_FADE:
                     behaviourFadeOutWithinZone(5);
                     break;
-                case 2:
-                    gCurrentActor->state = 0x3C;
+                case GATED_RESULT_DESPAWN:
+                    gCurrentActor->state = ENEMY_DESPAWN_RESET;
                     break;
-                case 3:
+                case GATED_RESULT_AWAIT_TRIGGER:
                     volumeTriggerApplyActorState();
                     break;
             }
             break;
-        case 0x30:
+        case GATED_HOST_RESTART:
             actorScriptStart(gCurrentActor, 0x355);
             actorSetPositionFromPoint(gCurrentActor, gBehaviourExtraState);
             gBehaviourWorkState->waypointIndex = 0;
@@ -629,30 +684,30 @@ void actorGatedTargetGameHostUpdate(void) {
             gPrimaryPlayerActor->yaw = mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->z);
             camStartPath(gCurrentActor, 0x15, 1);
             resQueueAttachActor(gCurrentActor, 0x15, 1);
-            gCurrentActor->state = 0x29;
+            gCurrentActor->state = GATED_HOST_ROUND_INTRO;
             gCurrentActor->subState = 0;
             break;
     }
     gActivePlayerState->stateFlags2 &= ~0x40;
     switch (actorSpawnNumberedTargetsUpdate(0x78, 0x10)) {
-        case 1:
+        case NUMBERED_TARGETS_FAILED:
             actorSetPositionFromPoint(gCurrentActor, gBehaviourExtraState);
             resQueueAttachActor(gCurrentActor, 0x15, 2);
             actorScriptStart(gCurrentActor, 0x35A);
-            gCurrentActor->state = 0x2A;
+            gCurrentActor->state = GATED_HOST_RESULT;
             gCurrentActor->subState = 0;
             camStartPath(gCurrentActor, 0x16, 1);
             break;
-        case 2:
+        case NUMBERED_TARGETS_CLEARED:
             actorSetPositionFromPoint(gCurrentActor, gBehaviourExtraState);
             resQueueAttachActor(gCurrentActor, 0x15, 3);
             actorScriptStart(gCurrentActor, 0x35B);
-            gCurrentActor->state = 0x2A;
+            gCurrentActor->state = GATED_HOST_RESULT;
             gCurrentActor->subState = 0;
             camStartPath(gCurrentActor, 0x14, 1);
             break;
     }
-    if (gCurrentActor->state != 0x1E) {
+    if (gCurrentActor->state != GATED_HOST_DORMANT) {
         currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
     }
 }
@@ -697,8 +752,8 @@ void actorPhotoSubjectUpdate(void) {
     if ((randomNonNegative() >> 15) % 1000 >= 971) {
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed << 2;
     }
-    actorTrackBoneTowardTarget(6);
-    actorMoveWithinZone(1, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x2C9, 0.0f);
+    actorTrackBoneTowardTarget(HEAD_TRACK_CAMERA);
+    actorMoveWithinZone(ENEMY_WANDER, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x2C9, 0.0f);
     if (!(gFrameCounter & 3)) {
         effectSetDepth(1);
         effectSetCallback(effectShrinkFadeMatrixUpdate);
@@ -723,13 +778,13 @@ void actorPhotoSubjectUpdate(void) {
         }
     }
     if ((gActivePlayerState->stateFlags & 0x8000) && gActivePlayerState->photoSubjectStatus == 1) {
-        if (gCurrentActor->state != 0x40) {
+        if (gCurrentActor->state != ENEMY_DEAD) {
             flagSet(spawnFlagLookup(gCurrentLevelIndex, spawnNodeIdForActor(gCurrentActor), &flagIndex), 1, 0);
             eepromSavePlayerData();
         }
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
     }
-    if (gCurrentActor->state != 0x40) {
+    if (gCurrentActor->state != ENEMY_DEAD) {
         sfxAllocateChannel(0x42, 1.0f);
     } else {
         sfxStopChannel(0x42, 0);

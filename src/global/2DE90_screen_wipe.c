@@ -49,7 +49,7 @@ extern u16 *sScreenWipeImage;
 void screenWipeStart(type)
 u8 type;
 {
-    if ((sScreenWipeActive == 0) || (type == 7)) {
+    if ((sScreenWipeActive == 0) || (type == SCREEN_WIPE_BLUR)) {
         if (sScreenWipeActive == 0) {
             sScreenWipeImage = heapAlloc(gScreenWidth * gScreenHeight * 2);
         }
@@ -57,27 +57,27 @@ u8 type;
         sScreenWipeActive = 1;
         sScreenWipeCooldown = 5;
         switch (type) {
-            case 1:
+            case SCREEN_WIPE_FADE:
                 sScreenWipePos = 0xFF;
                 break;
-            case 2:
+            case SCREEN_WIPE_EDGE_RIGHTWARD:
                 sScreenWipePos = 0;
                 break;
-            case 0:
+            case SCREEN_WIPE_EDGE_LEFTWARD:
                 sScreenWipePos = 0x136;
                 break;
-            case 3:
+            case SCREEN_WIPE_SPLIT:
                 sScreenWipePos = 0xA0;
                 sScreenWipeSplitPos = 0xA0;
                 break;
-            case 4:
-            case 5:
+            case SCREEN_WIPE_RING_FROM_CENTRE:
+            case SCREEN_WIPE_RING_FROM_CORNER:
                 sScreenWipeInnerRadius = -5.0f;
                 break;
-            case 6:
+            case SCREEN_WIPE_RADIAL_SWEEP:
                 sScreenWipeSweepAngle = 0.0f;
                 break;
-            case 7:
+            case SCREEN_WIPE_BLUR:
                 blurBuildDivTable();
                 break;
         }
@@ -122,7 +122,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
         gDPSetScissor(glist++, G_SC_NON_INTERLACE, gGfxScreenLeft, gGfxScreenTop, gGfxScreenRight, gGfxScreenBottom);
         gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         switch (sScreenWipeType) {
-            case 7:
+            case SCREEN_WIPE_BLUR:
                 screenBlurApply();
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
@@ -131,7 +131,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 1:
+            case SCREEN_WIPE_FADE:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, sScreenWipePos);
                 gfxDrawTexturedTileGridDefault(&glist, sScreenWipeImage, 0, 0x140, 0xF0, 0x20, 0x20, 0.0f, 0.0f, 319.0f, 239.0f, 0.0f, 0.0f);
@@ -140,7 +140,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 2:
+            case SCREEN_WIPE_EDGE_RIGHTWARD:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
                 gfxDrawTexturedTileGridDefault(&glist, sScreenWipeImage, 0, 0x140, 0xF0, 0x20, 0x20, sScreenWipePos, 0.0f, 319.0f, 239.0f, sScreenWipePos, 0.0f);
@@ -154,7 +154,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 0:
+            case SCREEN_WIPE_EDGE_LEFTWARD:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
                 gfxDrawTexturedTileGridDefault(&glist, sScreenWipeImage, 0, 0x140, 0xF0, 0xA, 0x50, 0.0f, 0.0f, sScreenWipePos, 239.0f, 0.0f, 0.0f);
@@ -167,7 +167,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 3:
+            case SCREEN_WIPE_SPLIT:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
                 gfxDrawTexturedTileGridDefault(&glist, sScreenWipeImage, 0, 0x140, 0xF0, 0x20, 0x20, sScreenWipePos, 0.0f, 319.0f, 239.0f, sScreenWipePos, 0.0f);
@@ -185,7 +185,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 4:
+            case SCREEN_WIPE_RING_FROM_CENTRE:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
                 sScreenWipeInnerRadius += 5.0 * stepScale;
                 sScreenWipeOuterRadius = sScreenWipeInnerRadius + 40.0f;
@@ -194,7 +194,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 5:
+            case SCREEN_WIPE_RING_FROM_CORNER:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
                 sScreenWipeInnerRadius += 12.0 * stepScale;
                 sScreenWipeOuterRadius = sScreenWipeInnerRadius + 40.0f;
@@ -203,7 +203,7 @@ Gfx *screenWipeDraw(Gfx *glist) {
                     sScreenWipeActive = -2;
                 }
                 break;
-            case 6:
+            case SCREEN_WIPE_RADIAL_SWEEP:
                 gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
                 sScreenWipeSweepAngle += 15.0 * stepScale;
                 gfxDrawTexturedTileGrid(&glist, sScreenWipeImage, 0, 0x140, 0xF0, 0x20, 0x20, 0.0f, 0.0f, 320.0f, 239.0f, 0.0f, 0.0f, 1, 0x10, 1, screenWipeAlphaRadialSweep);

@@ -26,6 +26,31 @@
 #include "proto/global/FCCD0_slot_queue.h"
 #include "proto/menu/0_main_state.h"
 
+enum MenuStateStep {
+    MENU_STATE_STEP_SHOW_TEXT = 0,
+    MENU_STATE_STEP_AWAIT_TEXT = 1,
+    MENU_STATE_STEP_AWAIT_SIGNAL = 2,
+    MENU_STATE_STEP_HUB_CAM_FIRST = 3
+};
+
+enum MenuStateOptionsStep {
+    MENU_STATE_OPTIONS_AWARD = 0,
+    MENU_STATE_OPTIONS_OVERLAY = 1,
+    MENU_STATE_OPTIONS_EXITED = 2,
+    MENU_STATE_OPTIONS_PROGRESS_GRID = 3,
+    MENU_STATE_OPTIONS_FIRST_ENTRY = 4,
+    MENU_STATE_OPTIONS_LAUNCHED = 55
+};
+
+enum MenuStateMode {
+    MENU_STATE_MODE_FIRST_VISIT = 0,
+    MENU_STATE_MODE_NONE_PENDING = 1,
+    MENU_STATE_MODE_ALL_AWARDED = 2,
+    MENU_STATE_MODE_AWARD_PENDING = 3,
+    MENU_STATE_MODE_OPTIONS = 4,
+    MENU_STATE_MODE_BONUS_DURATION = 5
+};
+
 // The menu actor's 0x180 component: the medal menu's state machine and its falling effect.
 typedef struct MenuState {
     /* 0x00 */ u8 mode;
@@ -103,12 +128,12 @@ s8 menuGridRecolored = 0;
 
 
 void menuStartNextCamPath(MenuState *menu) {
-    s32 pathId = menuHubCamPaths[mapGetHubWorldIndex(gCurrentWorldId, 0)][menu->step - 3];
+    s32 pathId = menuHubCamPaths[mapGetHubWorldIndex(gCurrentWorldId, 0)][menu->step - MENU_STATE_STEP_HUB_CAM_FIRST];
 
     if (pathId == 0) {
         csModelStateSetFirstByte(menuMedalCsModels[menu->pendingMedals - 1], 9);
-        menu->mode = 4;
-        menu->step = 0;
+        menu->mode = MENU_STATE_MODE_OPTIONS;
+        menu->step = MENU_STATE_OPTIONS_AWARD;
         return;
     }
     if (pathId == 4) {
@@ -170,7 +195,7 @@ void menuMainStateStep(MenuState *menu, s32 playVoice) {
     s32 mode;
 
     switch (menu->step) {
-    case 0:
+    case MENU_STATE_STEP_SHOW_TEXT:
         if (currentActorTestClearFlag() != 0) {
             if (playVoice != 0) {
                 currentActorClearFlag();
@@ -196,25 +221,25 @@ void menuMainStateStep(MenuState *menu, s32 playVoice) {
             menu->step++;
         }
         break;
-    case 1:
+    case MENU_STATE_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             camResumePath();
             menu->step++;
         }
         break;
-    case 2:
+    case MENU_STATE_STEP_AWAIT_SIGNAL:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
             if (menu->pendingMedals != 0) {
                 camStartPath(0, 5, 1);
                 menu->step++;
             } else {
-                menu->mode = 4;
-                menu->step = 0;
+                menu->mode = MENU_STATE_MODE_OPTIONS;
+                menu->step = MENU_STATE_OPTIONS_AWARD;
             }
         }
         break;
-    case 3:
+    case MENU_STATE_STEP_HUB_CAM_FIRST:
     case 4:
     case 5:
     case 6:
@@ -243,23 +268,23 @@ MenuState *menu;
 u8 targetState;
 {
     switch (menu->step) {
-    case 0:
+    case MENU_STATE_STEP_SHOW_TEXT:
         if (currentActorTestClearFlag() != 0) {
             resQueueAttachActor(gCurrentActor, 0xB, targetState);
             menu->step++;
         }
         break;
-    case 1:
+    case MENU_STATE_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             camResumePath();
             menu->step++;
         }
         break;
-    case 2:
+    case MENU_STATE_STEP_AWAIT_SIGNAL:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
-            menu->mode = 4;
-            menu->step = 0;
+            menu->mode = MENU_STATE_MODE_OPTIONS;
+            menu->step = MENU_STATE_OPTIONS_AWARD;
         }
         break;
     }
@@ -277,14 +302,14 @@ Gfx *menuDrawOptionsOverlay(Gfx *glist, MenuRenderActor *actor) {
 
     gSPDisplayList(glist++, D_1000118);
     gDPSetCombine(glist++, 0x119623, 0xFF2FFFFF);
-    if (menu->step >= 4) {
+    if (menu->step >= MENU_STATE_OPTIONS_FIRST_ENTRY) {
         s32 i;
         gSPMatrix(glist++, D_2000180, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gSPMatrix(glist++, D_20000C0, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
         gDPPipeSync(glist++);
         y = 0xF0;
         for (i = 0; i < 8; i++) {
-            if (i + 4 == menu->step) {
+            if (i + MENU_STATE_OPTIONS_FIRST_ENTRY == menu->step) {
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
             } else {
                 gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0x80);
@@ -295,12 +320,12 @@ Gfx *menuDrawOptionsOverlay(Gfx *glist, MenuRenderActor *actor) {
     } else {
         gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, actor->base.fadeValue);
         _sprintf(textBuf, "q %s", textTableGetString(0x2A, 0, 1));
-        glist = textDrawStringVtx(glist, 1, 0x15E, 0x190, textBuf, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_LABEL, 0x15E, 0x190, textBuf, 1);
         _sprintf(textBuf, "b %s", textTableGetString(0x2A, 1, 1));
-        glist = textDrawStringVtx(glist, 1, 0x15E, 0x1F4, textBuf, 1);
+        glist = textDrawStringVtx(glist, TEXT_FONT_LABEL, 0x15E, 0x1F4, textBuf, 1);
         if (menu->allMedals != 0) {
             _sprintf(textBuf, "n %s", textTableGetString(0x2A, 2, 1));
-            glist = textDrawStringVtx(glist, 1, 0x15E, 0x258, textBuf, 1);
+            glist = textDrawStringVtx(glist, TEXT_FONT_LABEL, 0x15E, 0x258, textBuf, 1);
         }
     }
     return glist;
@@ -319,10 +344,10 @@ void menuUpdateOptionsState(MenuState *menu) {
     changed = 0;
     menuShowProgressGrid = 0;
     switch (menu->step) {
-    case 2:
-    case 0x37:
+    case MENU_STATE_OPTIONS_EXITED:
+    case MENU_STATE_OPTIONS_LAUNCHED:
         break;
-    case 0:
+    case MENU_STATE_OPTIONS_AWARD:
         if (listContainsS16(4) != 0) {
             playerSaveData = &gPlayerInventoryTable[0].kong[gPlayerCharacterId[0]];
             for (i = 0; i < 8; i++) {
@@ -345,10 +370,10 @@ void menuUpdateOptionsState(MenuState *menu) {
             playerStateQueueCallback(0x55, 0, 0);
         }
         break;
-    case 1:
+    case MENU_STATE_OPTIONS_OVERLAY:
         if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x8000) {
             gCurrentActor->fadeValue = 0;
-            menu->step = 3;
+            menu->step = MENU_STATE_OPTIONS_PROGRESS_GRID;
         } else {
             menu->allMedals = 1;
             for (i = 0x1FD; i < 0x225; i++) {
@@ -371,21 +396,21 @@ void menuUpdateOptionsState(MenuState *menu) {
             renderCallbacksRegister(menuDrawOptionsOverlay, gCurrentActor, 3);
             if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
                 menuExit();
-                menu->step = 2;
+                menu->step = MENU_STATE_OPTIONS_EXITED;
             } else if (menu->allMedals != 0 && (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 8)) {
-                menu->step = 4;
+                menu->step = MENU_STATE_OPTIONS_FIRST_ENTRY;
             }
         }
         break;
-    case 3:
+    case MENU_STATE_OPTIONS_PROGRESS_GRID:
         menuShowProgressGrid = 1;
         if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0xC000) {
-            menu->step = 1;
+            menu->step = MENU_STATE_OPTIONS_OVERLAY;
         }
         break;
     default:
         if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x4000) {
-            menu->step = 1;
+            menu->step = MENU_STATE_OPTIONS_OVERLAY;
         } else {
             if (gCurrentContPad->stick_y >= 0x29 && menu->prevStickY < 0x29) {
                 menu->step--;
@@ -395,12 +420,12 @@ void menuUpdateOptionsState(MenuState *menu) {
                 menu->step++;
                 sfxPlayOnFreeSlot(0x2A0, 0x7FFF, 64.0f, 1.0f, 0, 0);
             }
-            menu->step = ((menu->step - 4) & 7) + 4;
+            menu->step = ((menu->step - MENU_STATE_OPTIONS_FIRST_ENTRY) & 7) + MENU_STATE_OPTIONS_FIRST_ENTRY;
         }
         if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x8000) {
-            menuTransitionWithStateD(menuOptionTargetStates[menu->step - 4]);
+            menuTransitionWithStateD(menuOptionTargetStates[menu->step - MENU_STATE_OPTIONS_FIRST_ENTRY]);
             menuReturnFromOption = 1;
-            menu->step = 0x37;
+            menu->step = MENU_STATE_OPTIONS_LAUNCHED;
         }
         renderCallbacksRegister(menuDrawOptionsOverlay, gCurrentActor, 3);
         break;
@@ -411,7 +436,7 @@ void menuUpdateOptionsState(MenuState *menu) {
 
 void menuProcessOptionInput(MenuState *menu) {
     switch (menu->step) {
-    case 0:
+    case MENU_STATE_STEP_SHOW_TEXT:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
             menu->step++;
@@ -419,7 +444,7 @@ void menuProcessOptionInput(MenuState *menu) {
             resQueueAttachActor(gCurrentActor, 0xB, 8);
         }
         break;
-    case 1:
+    case MENU_STATE_STEP_AWAIT_TEXT:
         if (!(gCurrentActor->flags & 0x02000000)) {
             camResumePath();
             menu->step++;
@@ -449,25 +474,25 @@ void menuDispatchAction(void) {
         menu->pendingMedals -= flagGridSumRows(0x1FD, 0, 7, gPlayerCharacterId[0]);
         if (gPreviousMap != 0x1C) {
             if (flagGet(0x174, 0) == 0) {
-                menu->mode = 0;
-                menu->step = 0;
+                menu->mode = MENU_STATE_MODE_FIRST_VISIT;
+                menu->step = MENU_STATE_STEP_SHOW_TEXT;
                 camPathIndex = 0;
                 playerWaypointPathStartPacked(gPrimaryPlayerActor, 0, 0, 0);
                 flagSet(0x174, 1, 0);
             } else if (menu->medalCount == 0x28) {
-                menu->mode = 2;
-                menu->step = 0;
+                menu->mode = MENU_STATE_MODE_ALL_AWARDED;
+                menu->step = MENU_STATE_STEP_SHOW_TEXT;
             } else if (menu->pendingMedals == 0) {
-                menu->mode = 1;
-                menu->step = 0;
+                menu->mode = MENU_STATE_MODE_NONE_PENDING;
+                menu->step = MENU_STATE_STEP_SHOW_TEXT;
             } else {
-                menu->mode = 3;
-                menu->step = 0;
+                menu->mode = MENU_STATE_MODE_AWARD_PENDING;
+                menu->step = MENU_STATE_STEP_SHOW_TEXT;
             }
             camStartPath(0, camPathIndex, 1);
         } else {
-            menu->mode = 5;
-            menu->step = 0;
+            menu->mode = MENU_STATE_MODE_BONUS_DURATION;
+            menu->step = MENU_STATE_STEP_SHOW_TEXT;
         }
         currentActorClearFlag();
         menuSpawnFallingEffect(menu);
@@ -475,16 +500,16 @@ void menuDispatchAction(void) {
         menuReturnFromOption = 0;
     }
     switch (menu->mode) {
-    case 0:
+    case MENU_STATE_MODE_FIRST_VISIT:
         menuMainStateStep(menu, 1);
         break;
-    case 3:
+    case MENU_STATE_MODE_AWARD_PENDING:
         menuMainStateStep(menu, 0);
         break;
-    case 1:
+    case MENU_STATE_MODE_NONE_PENDING:
         targetState = 4;
         /* fallthrough */
-    case 2:
+    case MENU_STATE_MODE_ALL_AWARDED:
         if (targetState < 0) {
             targetState = 7;
         }
@@ -493,10 +518,10 @@ void menuDispatchAction(void) {
         }
         menuTransitionStep(menu, targetState);
         break;
-    case 4:
+    case MENU_STATE_MODE_OPTIONS:
         menuUpdateOptionsState(menu);
         break;
-    case 5:
+    case MENU_STATE_MODE_BONUS_DURATION:
         menuProcessOptionInput(menu);
         break;
     }

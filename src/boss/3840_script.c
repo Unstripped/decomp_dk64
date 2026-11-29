@@ -28,6 +28,12 @@
 #include "proto/global/FCCD0_slot_queue.h"
 #include "proto/global/7130_sfx.h"
 
+enum BossTeleportStep {
+    BOSS_TELEPORT_FADE_OUT = 0,
+    BOSS_TELEPORT_MOVE = 1,
+    BOSS_TELEPORT_FADE_IN = 2
+};
+
 typedef struct {
     u8 map;
     u8 pad1;
@@ -140,7 +146,7 @@ u8 bossScriptStep(const u8 *script, u16 turnSpeed, f32 fwdSpeed) {
     didLoop = 0;
     advanceScript = 1;
     switch (BOSS_ACTOR->base.state) {
-    case 0x54:
+    case BOSS_OP_WAIT_FLAG:
         advanceScript = 0;
         if (BOSS_ACTOR->base.subState != 0) {
             if (currentActorTestClearFlag() != 0) {
@@ -151,10 +157,10 @@ u8 bossScriptStep(const u8 *script, u16 turnSpeed, f32 fwdSpeed) {
             BOSS_ACTOR->base.subState = 1;
         }
         break;
-    case 0x5F:
+    case BOSS_OP_CAM_PATH:
         camStartPath(gCurrentActor, script[scriptState->scriptPos++], 1);
         break;
-    case 0x5E:
+    case BOSS_OP_END_CUTSCENE:
         if (gGameMode == GAME_MODE_CAM_PATH) {
             camEndPath(playerData->camActor);
         }
@@ -163,40 +169,40 @@ u8 bossScriptStep(const u8 *script, u16 turnSpeed, f32 fwdSpeed) {
         gScreenRenderFlags |= 0x10;
         scriptState->unk4 = script[scriptState->scriptPos++] * 30;
         break;
-    case 0x5D:
+    case BOSS_OP_SET_SPEED:
         actorSetTargetSpeed(gCurrentActor, script[scriptState->scriptPos++]);
         break;
-    case 0x5C:
+    case BOSS_OP_SET_TYPE_BYTE:
         {
             u8 *p = BOSS_ACTOR->typeState;
             *p = script[scriptState->scriptPos++];
         }
         break;
-    case 0x5A:
+    case BOSS_OP_ATTACH_RESOURCE:
         resQueueAttachActor(gCurrentActor, script[scriptState->scriptPos], script[scriptState->scriptPos + 1]);
         scriptState->scriptPos += 2;
         break;
-    case 0x42:
+    case BOSS_OP_PATROL:
 patrol:
-        actorMoveWithinZone(0x42, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, turnSpeed, fwdSpeed);
+        actorMoveWithinZone(BOSS_OP_PATROL, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, turnSpeed, fwdSpeed);
         if (patrolPathStep(BOSS_ACTOR->base.state, 0) == 0) {
             advanceScript = 0;
         }
         break;
-    case 0x69:
+    case BOSS_OP_SET_FLAG:
         gBehaviourWorkState->flags |= 0x20;
         break;
-    case 0x58:
+    case BOSS_OP_SHOW:
         BOSS_ACTOR->base.flags |= 4;
         break;
-    case 0x59:
+    case BOSS_OP_HIDE:
         BOSS_ACTOR->base.flags &= ~4;
         break;
-    case 0x51:
+    case BOSS_OP_SCRIPT_START:
         actorScriptStart(gCurrentActor, (script[scriptState->scriptPos] << 8) + script[scriptState->scriptPos + 1]);
         scriptState->scriptPos += 2;
         break;
-    case 0x55:
+    case BOSS_OP_WAIT_FRAMES:
         advanceScript = 0;
         if (BOSS_ACTOR->base.subState == 0) {
             pos = scriptState->scriptPos;
@@ -210,7 +216,7 @@ patrol:
             }
         }
         break;
-    case 0x23:
+    case BOSS_OP_CHASE:
         advanceScript = 0;
         if (BOSS_ACTOR->base.subState == 0) {
             pos = scriptState->scriptPos;
@@ -219,7 +225,7 @@ patrol:
             BOSS_ACTOR->base.subState = 1;
             actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->chaseSpeed);
         } else {
-            actorMoveWithinZone(0x23, gBehaviourWorkState->targetActor->x, gBehaviourWorkState->targetActor->z, turnSpeed, fwdSpeed);
+            actorMoveWithinZone(BOSS_OP_CHASE, gBehaviourWorkState->targetActor->x, gBehaviourWorkState->targetActor->z, turnSpeed, fwdSpeed);
             scriptState->vars[0] -= 1;
             if ((scriptState->vars[0] == 0) || (playerData->stateFlags & 0x80000)) {
                 playerData->stateFlags &= ~0x80000;
@@ -228,28 +234,28 @@ patrol:
             }
         }
         break;
-    case 0x52:
+    case BOSS_OP_WAIT_GROUND:
         if (!(BOSS_ACTOR->base.contactFlags & 1)) {
             advanceScript = 0;
         }
         break;
-    case 0x53:
+    case BOSS_OP_WAIT_SIGNAL:
         if (BOSS_ACTOR->base.subState == 0) {
             advanceScript = 0;
         }
         break;
-    case 0x4F:
+    case BOSS_OP_LOOP_MARK:
         scriptState->loopPos = scriptState->scriptPos;
         break;
-    case 0x50:
+    case BOSS_OP_LOOP:
         scriptState->scriptPos = scriptState->loopPos;
         break;
-    case 0x66:
+    case BOSS_OP_LOOP_IF_FLAG:
         if (gBehaviourWorkState->flags & 8) {
             scriptState->scriptPos = scriptState->loopPos;
         }
         break;
-    case 0x63:
+    case BOSS_OP_COUNT_DOWN:
         pos = scriptState->scriptPos;
         if (scriptState->vars[script[pos]] != 0) {
             scriptState->vars[script[pos]] -= 1;
@@ -258,75 +264,75 @@ patrol:
             scriptState->scriptPos = pos + 1;
         }
         break;
-    case 0x62:
+    case BOSS_OP_SET_VAR:
         scriptState->vars[script[scriptState->scriptPos]] = script[scriptState->scriptPos + 1];
         scriptState->scriptPos += 2;
         didLoop = 1;
         break;
-    case 0x64:
+    case BOSS_OP_SET_BYTE_VAR:
         scriptState->byteVars[script[scriptState->scriptPos]] = script[scriptState->scriptPos + 1];
         scriptState->scriptPos += 2;
         didLoop = 1;
         break;
-    case 0x68:
+    case BOSS_OP_CLEAR_FLAG:
         gBehaviourWorkState->flags &= ~0x10;
         didLoop = 1;
         break;
-    case 0x65:
+    case BOSS_OP_SET_TIMER:
         gBehaviourWorkState->timer = script[scriptState->scriptPos++];
         didLoop = 1;
         break;
-    case 0x67:
+    case BOSS_OP_RANDOM_WAYPOINT:
         bossPickRandomWaypoint(scriptState, script);
         advanceScript = 0;
-        BOSS_ACTOR->base.state = 0x42;
+        BOSS_ACTOR->base.state = BOSS_OP_PATROL;
         BOSS_ACTOR->base.subState = 0;
         goto patrol;
-    case 0x4C:
+    case BOSS_OP_FARTHEST_WAYPOINT:
         bossPickFarthestWaypoint(scriptState, script);
         advanceScript = 0;
-        BOSS_ACTOR->base.state = 0x42;
+        BOSS_ACTOR->base.state = BOSS_OP_PATROL;
         BOSS_ACTOR->base.subState = 0;
         goto patrol;
-    case 0x4B:
+    case BOSS_OP_NEXT_WAYPOINT:
         gBehaviourWorkState->waypointIndex++;
         if (script[scriptState->scriptPos + 1] < gBehaviourWorkState->waypointIndex) {
             gBehaviourWorkState->waypointIndex = script[scriptState->scriptPos];
         }
         scriptState->scriptPos += 2;
         advanceScript = 0;
-        BOSS_ACTOR->base.state = 0x42;
+        BOSS_ACTOR->base.state = BOSS_OP_PATROL;
         BOSS_ACTOR->base.subState = 0;
         goto patrol;
-    case 0x41:
+    case BOSS_OP_GOTO_WAYPOINT:
         gBehaviourWorkState->waypointIndex = script[scriptState->scriptPos++];
         advanceScript = 0;
-        BOSS_ACTOR->base.state = 0x42;
+        BOSS_ACTOR->base.state = BOSS_OP_PATROL;
         BOSS_ACTOR->base.subState = 0;
         goto patrol;
-    case 0x49:
-    case 0x4A:
+    case BOSS_OP_TELEPORT:
+    case BOSS_OP_TELEPORT_RANDOM:
         advanceScript = 0;
         switch (BOSS_ACTOR->base.subState) {
-        case 0:
+        case BOSS_TELEPORT_FADE_OUT:
             BOSS_ACTOR->base.alpha -= 0xA;
             if (BOSS_ACTOR->base.alpha < 0) {
                 BOSS_ACTOR->base.alpha = 0;
                 BOSS_ACTOR->base.subState++;
             }
             break;
-        case 1:
-            if (BOSS_ACTOR->base.state == 0x49) {
+        case BOSS_TELEPORT_MOVE:
+            if (BOSS_ACTOR->base.state == BOSS_OP_TELEPORT) {
                 gBehaviourWorkState->waypointIndex = script[scriptState->scriptPos++];
             } else {
                 bossPickRandomWaypoint(scriptState, script);
             }
-            patrolPathStep(0x49, 0);
+            patrolPathStep(BOSS_OP_TELEPORT, 0);
             BOSS_ACTOR->base.x = gBehaviourWorkState->targetX;
             BOSS_ACTOR->base.z = gBehaviourWorkState->targetZ;
             BOSS_ACTOR->base.subState++;
             break;
-        case 2:
+        case BOSS_TELEPORT_FADE_IN:
             BOSS_ACTOR->base.alpha += 0xA;
             if (BOSS_ACTOR->base.alpha >= 0x100) {
                 BOSS_ACTOR->base.alpha = 0xFF;
@@ -335,7 +341,7 @@ patrol:
             break;
         }
         break;
-    case 0x6D:
+    case BOSS_OP_NOP:
         break;
     default:
         advanceScript = 0;
@@ -405,7 +411,7 @@ Gfx *bossDrawRoundText(Gfx *glist, Actor *actor) {
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
     glist = playerViewSetPrimaryViewport(glist);
-    return textDrawStringVtx(glist, 1, 0, 0, textBuf, 0);
+    return textDrawStringVtx(glist, TEXT_FONT_LABEL, 0, 0, textBuf, 0);
 }
 
 static void bossRoundDummy(void) {}
@@ -467,7 +473,7 @@ void bossRoundFrame(const u8 *script) {
                 flagSet(0x55, 0, 2);
                 menuTransitionToMap(0xD7, 0);
                 gBossRoundNumber = 0;
-                BOSS_ACTOR->base.state = 0x6A;
+                BOSS_ACTOR->base.state = BOSS_OP_HALT;
                 BOSS_ACTOR->base.subState = 0;
             }
         }
@@ -476,18 +482,18 @@ void bossRoundFrame(const u8 *script) {
     }
     volumeTriggerApplyActorState();
     switch (BOSS_ACTOR->base.state) {
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         if (BOSS_ACTOR->base.subState == 0) {
             hudCountdownTimerHold(BOSS_ACTOR->base.parentActor);
         }
         break;
-    case 0x6A:
+    case BOSS_OP_HALT:
         if (BOSS_ACTOR->base.subState == 0) {
             actorScriptStart(gCurrentActor, 0);
             BOSS_ACTOR->base.subState++;
         }
         break;
-    case 0x6C:
+    case BOSS_OP_START_ROUND:
         scriptState->flags |= 1;
         bossStartCountdownTimer();
         if ((scriptState->phase != 0) && (BOSS_ACTOR->base.actorType == ACTOR_DOGADON)) {
@@ -499,7 +505,7 @@ void bossRoundFrame(const u8 *script) {
     default:
         if ((BOSS_ACTOR->base.parentActor != NULL) && (BOSS_ACTOR->base.parentActor->state == 5)) {
             bossResetAudioChannels();
-            BOSS_ACTOR->base.state = 0x6A;
+            BOSS_ACTOR->base.state = BOSS_OP_HALT;
             BOSS_ACTOR->base.subState = 0;
             camStartPath(gCurrentActor, sBossRoundTimeUpCamPath[mapOffset], 1);
             flagSet(0x5A, 1, 2);
@@ -532,7 +538,7 @@ void bossRoundFrame(const u8 *script) {
                     flagSet(0x5A, 0, 2);
                 } else {
                     sfxStopChannel(0x2B, 0);
-                    BOSS_ACTOR->base.state = 0x6A;
+                    BOSS_ACTOR->base.state = BOSS_OP_HALT;
                     BOSS_ACTOR->base.subState = 0;
                     flagSet(0x5B, 1, 2);
                     menuTransitionToMap(0xD7, 1);
@@ -543,7 +549,7 @@ void bossRoundFrame(const u8 *script) {
             }
         }
     }
-    if ((gActivePlayerActor->state == 0x67) || (sfxGetChannelVolume(0xF) > 0.1)) {
+    if ((gActivePlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT) || (sfxGetChannelVolume(0xF) > 0.1)) {
         sound->curVolume = 0x1D4C;
         if (sound->targetVolume - 0x3E8 < 0x1D4C) {
             sound->targetVolume = 0x1D4C;

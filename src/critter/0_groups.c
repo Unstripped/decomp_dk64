@@ -84,6 +84,14 @@ typedef struct CritterObj {
     /* 0x1E8 */ void *tex[2];
 } CritterObj;
 
+enum CritterKind {
+    CRITTER_KIND_FLAPPER = 0,
+    CRITTER_KIND_FLAPPER_ALT = 1,
+    CRITTER_KIND_SWIMMER = 2,
+    CRITTER_KIND_WING_PAIR = 3,
+    CRITTER_KIND_GROUNDED = 4
+};
+
 typedef struct CritterGroup {
     /* 0x00 */ u8 type;
     /* 0x01 */ u8 zoneCount;
@@ -276,17 +284,17 @@ CritterZoneRow critterPlayerZoneRows[8][5] = {
 
 void critterSetTargetSpeed(CritterObj *obj, CritterGroup *grp, f32 baseSpeed) {
     switch (grp->type) {
-    case 0:
-    case 1:
+    case CRITTER_KIND_FLAPPER:
+    case CRITTER_KIND_FLAPPER_ALT:
         obj->targetSpeed = baseSpeed * 3.0;
         return;
-    case 2:
+    case CRITTER_KIND_SWIMMER:
         obj->targetSpeed = baseSpeed * 0.5;
         return;
-    case 3:
+    case CRITTER_KIND_WING_PAIR:
         obj->targetSpeed = baseSpeed * 1.1;
         return;
-    case 4:
+    case CRITTER_KIND_GROUNDED:
         obj->targetSpeed = (f64)baseSpeed + baseSpeed;
     default:
         return;
@@ -314,7 +322,7 @@ void critterInitGroupType01(CritterGroup *grp) {
     obj = grp->objs;
     tex0 = 0x7A;
     tex1 = 0x7B;
-    if (grp->type == 1) {
+    if (grp->type == CRITTER_KIND_FLAPPER_ALT) {
         tex0 = 0x80;
         tex1 = 0x81;
     }
@@ -699,20 +707,20 @@ Gfx *critterRenderGroup(Gfx *gdl, CritterGroup *grp) {
 
     obj = grp->objs;
     switch (grp->type) {
-    case 0:
-    case 1:
+    case CRITTER_KIND_FLAPPER:
+    case CRITTER_KIND_FLAPPER_ALT:
         gSPDisplayList(gdl++, critterType1SetupDL);
         drawFn = critterDrawObjType1;
         break;
-    case 3:
+    case CRITTER_KIND_WING_PAIR:
         gSPDisplayList(gdl++, critterType3SetupDL);
         drawFn = critterDrawObjType3;
         break;
-    case 2:
+    case CRITTER_KIND_SWIMMER:
         gSPDisplayList(gdl++, critterType2SetupDL);
         drawFn = critterDrawObjType2;
         break;
-    case 4:
+    case CRITTER_KIND_GROUNDED:
         gSPDisplayList(gdl++, critterType4SetupDL);
         drawFn = critterDrawObjType4;
         break;
@@ -868,11 +876,11 @@ void critterTryActivate(CritterObj *obj, CritterGroup *grp) {
     default:
         lim = 0x1900;
         break;
-    case 3:
+    case CRITTER_KIND_WING_PAIR:
         lim = 0x1900;
         break;
-    case 0:
-    case 1:
+    case CRITTER_KIND_FLAPPER:
+    case CRITTER_KIND_FLAPPER_ALT:
         lim = 0x57E4;
         break;
     }
@@ -1084,17 +1092,17 @@ void critterDispatchAll(CritterGroup *grp) {
 
     obj = grp->objs;
     switch (grp->type) {
-    case 0:
-    case 1:
+    case CRITTER_KIND_FLAPPER:
+    case CRITTER_KIND_FLAPPER_ALT:
         updateFn = critterUpdateObjType1;
         break;
-    case 2:
+    case CRITTER_KIND_SWIMMER:
         updateFn = critterUpdateObjType2;
         break;
-    case 3:
+    case CRITTER_KIND_WING_PAIR:
         updateFn = critterUpdateObjType3;
         break;
-    case 4:
+    case CRITTER_KIND_GROUNDED:
         updateFn = critterUpdateObjType4;
         break;
     default:
@@ -1230,17 +1238,17 @@ void critterInitGroup(CritterGroup *grp) {
         return;
     }
     switch (grp->type) {
-    case 0:
-    case 1:
+    case CRITTER_KIND_FLAPPER:
+    case CRITTER_KIND_FLAPPER_ALT:
         initFn = critterInitGroupType01;
         break;
-    case 3:
+    case CRITTER_KIND_WING_PAIR:
         initFn = critterInitGroupType3;
         break;
-    case 4:
+    case CRITTER_KIND_GROUNDED:
         initFn = critterInitGroupType4;
         break;
-    case 2:
+    case CRITTER_KIND_SWIMMER:
         initFn = critterInitGroupType2;
         break;
     }

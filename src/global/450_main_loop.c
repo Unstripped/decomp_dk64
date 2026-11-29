@@ -290,7 +290,7 @@ void viModeSetup(u8 overlaySlot) {
     s32 overlayParam;
     s8 *firstSetupFlag = &sViModeFirstSetup;
 
-    overlayId = 1;
+    overlayId = OVERLAY_NONE;
     overlayParam = 0;
     mapApplyLevelFlags(gCurrentLevelIndex);
     if (gCurrentMap == MAP_STARTUP) {
@@ -300,10 +300,10 @@ void viModeSetup(u8 overlaySlot) {
     }
     switch (gGameMode) {
     case GAME_MODE_ARCADE:
-        overlayId = 9;
+        overlayId = OVERLAY_ARCADE;
     case GAME_MODE_JETPAC:
-        if (overlayId == 1) {
-            overlayId = 10;
+        if (overlayId == OVERLAY_NONE) {
+            overlayId = OVERLAY_JETPAC;
         }
         gGfxScreenLeft = 0;
         gGfxScreenTop = 0;
@@ -313,19 +313,19 @@ void viModeSetup(u8 overlaySlot) {
     default:
         overlayParam = mapGetOverlayBufferSize(gCurrentMap);
         if (gGlobalOverlayFlags & 1) {
-            overlayId = 7;
+            overlayId = OVERLAY_BOSS;
         } else if (gGlobalOverlayFlags & 0x1000) {
-            overlayId = 6;
+            overlayId = OVERLAY_CRITTER;
         } else if (gGlobalOverlayFlags & 0x104000) {
-            overlayId = 8;
+            overlayId = OVERLAY_BONUS;
         } else if (gGlobalOverlayFlags & 0x80000) {
-            overlayId = 4;
+            overlayId = OVERLAY_MINECART;
         } else if (gGlobalOverlayFlags & 0x2000) {
-            overlayId = 5;
+            overlayId = OVERLAY_RACE;
         } else if (gGlobalOverlayFlags & 0x4000000) {
-            overlayId = 3;
+            overlayId = OVERLAY_MULTIPLAYER;
         } else if (gGlobalOverlayFlags & 0x40000000) {
-            overlayId = 2;
+            overlayId = OVERLAY_MENU;
         }
         gGfxScreenLeft = gHiResScale * 10;
         gGfxScreenTop = gHiResScale * 10;
@@ -384,7 +384,7 @@ void mainResetEngineState(void) {
     osWritebackDCacheAll();
     osInvalDCache((void *)0x80000000, 0x800000);
     gSegment1Data = &gSegment1DataBuffer;
-    dmaReadAssetDecompress(gSegmentTable[12].romStart, gSegment1Data, &gSegment1DataSize, 0, 0, 0, NULL);
+    dmaReadAssetDecompress(gSegmentTable[12].romStart, gSegment1Data, &gSegment1DataSize, 0, 0, ASSET_COMPRESS_NONE, NULL);
     gGfxSubListEnabled = FALSE;
     controllerWaitRead();
     gFrameCounter = 0;
@@ -636,7 +636,7 @@ void playerViewsBuildMatrices(FrameMatrices *frame) {
     s32 *frameCount = sViewFrameCounter;
 
     aspectScale = cameraStepAspectScale();
-    if (gPlayerCount >= 2 && gSplitScreenMode == 1) {
+    if (gPlayerCount >= 2 && gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW) {
         camSetSharedViewEye(camSetSharedViewFocus());
     }
     for (i = 0; i < gViewportCount; i++) {
@@ -762,7 +762,7 @@ void gfxBuildFrameDisplayLists(FrameMatrices *frameGfx, Gfx **outGlist, Gfx **ou
         gLetterboxRetractTimer = 0;
     }
 
-    if (((gScreenRenderFlags & 0x10) || (gLetterboxRetractTimer != 0)) && ((gPlayerCount == 1) || (gSplitScreenMode == 1))) {
+    if (((gScreenRenderFlags & 0x10) || (gLetterboxRetractTimer != 0)) && ((gPlayerCount == 1) || (gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW))) {
         f32 barOffset;
         f32 barProgress;
         gDPPipeSync(glist++);
@@ -1077,7 +1077,7 @@ void mapLoadLevel(void) {
     gScreenFadeProgress = 31.0f;
     gScreenRenderFlags |= 4;
     gScreenFadeRate = -1.0f;
-    if ((gTransitionPhase != TRANSITION_PHASE_IN) && (gTransitionFadeType == 1)) {
+    if ((gTransitionPhase != TRANSITION_PHASE_IN) && (gTransitionFadeType == SCREEN_FADE_SPIN_TEXTURE)) {
         sfxAllocateChannel(0x2B, 1.0f);
     }
     underwaterTintReset();

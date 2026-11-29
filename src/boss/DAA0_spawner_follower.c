@@ -410,7 +410,7 @@ void bossSpawnerUpdate(void) {
         if (gCurrentActor) {} // FAKE: ends the block after i <<= 4 so the intensity spill takes the second temp slot 0x44 (sw/lw v0 at 0xeec/0xf3c; without it 0x48)
         x = gBossSideOffsetX[side] * 0.33 + gCurrentActor->x;
         z = gBossSideOffsetZ[side] * 0.33 + gCurrentActor->z;
-        lightAdd(x, 400.0f, z, x, 300.0f, z, 200.0f, 0, i, i, i);
+        lightAdd(x, 400.0f, z, x, 300.0f, z, 200.0f, LIGHT_POINT, i, i, i);
         if (state->phase == 1) {
             side = state->side + 2;
             if (side >= 4) {
@@ -418,7 +418,7 @@ void bossSpawnerUpdate(void) {
             }
             x = gBossSideOffsetX[side] * 0.33 + gCurrentActor->x;
             z = gBossSideOffsetZ[side] * 0.33 + gCurrentActor->z;
-            lightAdd(x, 400.0f, z, x, 300.0f, z, 200.0f, 0, i, i, i);
+            lightAdd(x, 400.0f, z, x, 300.0f, z, 200.0f, LIGHT_POINT, i, i, i);
         }
     }
     state->aggroTimer--;

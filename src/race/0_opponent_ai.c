@@ -22,6 +22,21 @@
 #include "proto/race/7BD0_manager.h"
 #include "proto/race/A960_route_gates.h"
 
+enum RaceCoinRivalState {
+    RACE_COIN_RIVAL_WAIT_INTRO = 0,
+    RACE_COIN_RIVAL_WAIT_START = 1,
+    RACE_COIN_RIVAL_RUN = 2,
+    RACE_COIN_RIVAL_JUMP_WINDUP = 3,
+    RACE_COIN_RIVAL_JUMP_LAUNCH = 4,
+    RACE_COIN_RIVAL_JUMP_AIRBORNE = 5,
+    RACE_COIN_RIVAL_SLIDE = 6,
+    RACE_COIN_RIVAL_SLIDE_EXIT = 7,
+    RACE_COIN_RIVAL_RESUME_RUN = 8,
+    RACE_COIN_RIVAL_WON = 9,
+    RACE_COIN_RIVAL_LOST = 10,
+    RACE_COIN_RIVAL_KNOCKED = 20
+};
+
 
 typedef struct RaceRouteEvent { // per-route event row: applied when the racer reaches its waypoint (zone entry)
     s16 waypoint;
@@ -190,7 +205,7 @@ void raceOpponentBehaviourUpdate(void) {
         gCurrentActor->collisionMode = 0x1C;
         gCurrentActor->flags |= 0x10400;
         gCurrentActor->flags &= ~0x20000;
-        gCurrentActor->state = 0;
+        gCurrentActor->state = RACE_COIN_RIVAL_WAIT_INTRO;
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = 0.0f;
         gCurrentActor->accelY = -20.0f;
@@ -222,11 +237,11 @@ void raceOpponentBehaviourUpdate(void) {
     if (managerData != NULL && controller->raceStatus < 3 && gActorGlobalState.bossFightPhase == 4) {
         playerStateQueueCallback(0x33, gCurrentActor, 0);
     }
-    if (controller->raceStatus < 3 && gCurrentActor->state == 2 && gActorGlobalState.bossFightPhase == 5) {
+    if (controller->raceStatus < 3 && gCurrentActor->state == RACE_COIN_RIVAL_RUN && gActorGlobalState.bossFightPhase == 5) {
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1CA, 0xFF, 0x7F, 0xA);
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x209, 0xFF, 0x7F, 0xA);
         gCurrentActor->speedXZ = 0.0f;
-        gCurrentActor->state = 0x14;
+        gCurrentActor->state = RACE_COIN_RIVAL_KNOCKED;
         gCurrentActor->accelY = -40.0f;
         gCurrentActor->speedY = 400.0f;
     }
@@ -236,22 +251,22 @@ void raceOpponentBehaviourUpdate(void) {
         gCurrentActor->interactionType = 2;
     }
     switch (gCurrentActor->state) {
-    case 20:
+    case RACE_COIN_RIVAL_KNOCKED:
         gCurrentActor->roll = (gCurrentActor->roll - 0xC8) & 0xFFF;
         if ((gCurrentActor->contactFlags & 1) && gCurrentActor->speedY <= 0.0f) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = RACE_COIN_RIVAL_RUN;
             gCurrentActor->roll = 0;
         }
         break;
-    case 0:
+    case RACE_COIN_RIVAL_WAIT_INTRO:
         if (managerData != NULL && managerData->phaseTimer == 0) {
             gCurrentActor->state++;
             gCurrentActor->subState = 0;
             gCurrentActor->contactFlags |= 0x200;
         }
         break;
-    case 1:
-        if (controller->raceStatus == 2) {
+    case RACE_COIN_RIVAL_WAIT_START:
+        if (controller->raceStatus == RACE_STATUS_RACING) {
             if (gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
                 actorSetTargetSpeed(gCurrentActor, 0x10E);
             } else {
@@ -262,7 +277,7 @@ void raceOpponentBehaviourUpdate(void) {
             gCurrentActor->state++;
             break;
         }
-    case 2:
+    case RACE_COIN_RIVAL_RUN:
         actorApproachTargetSpeed(0);
         dx = gCurrentActor->x - gBehaviourZone->entries[gBehaviourWorkState->waypointIndex].x;
         dz = gCurrentActor->z - gBehaviourZone->entries[gBehaviourWorkState->waypointIndex].z;
@@ -290,28 +305,28 @@ void raceOpponentBehaviourUpdate(void) {
         ang16 = angU = (s32)(mathAtan2(-dx, -dz) * 4096.0 / 6.2831854820251465); // FAKE: one heading held at two widths; the chain feeds the raw trunc.w.d result to the doubled-yaw sum (no sext/andi) and keeps the s16 home sp+0x66 for the moveYaw step; one s16 local adds sll/sra, one u16 local adds andi 0xffff
         mathAngleStepToward(&gCurrentActor->yaw, (angU + angU - gCurrentActor->moveYaw) & 0xFFF, 0x32);
         mathAngleStepToward(&gCurrentActor->moveYaw, ang16, 0xF);
-        if (gBehaviourWorkState->waypointIndex == routeRows[gBehaviourWorkState->routeRow].waypoint && routeRows[gBehaviourWorkState->routeRow].action == 2 && controller->raceStatus == 3) {
+        if (gBehaviourWorkState->waypointIndex == routeRows[gBehaviourWorkState->routeRow].waypoint && routeRows[gBehaviourWorkState->routeRow].action == 2 && controller->raceStatus == RACE_STATUS_FINISHED) {
             if (controller->place == 1) {
-                gCurrentActor->state = 0xA;
+                gCurrentActor->state = RACE_COIN_RIVAL_LOST;
             } else {
-                gCurrentActor->state = 9;
+                gCurrentActor->state = RACE_COIN_RIVAL_WON;
             }
             actorScriptStart(gCurrentActor, 0);
             gCurrentActor->subState = 0;
         }
         break;
-    case 3:
+    case RACE_COIN_RIVAL_JUMP_WINDUP:
         actorApproachTargetSpeed(0x200);
         break;
-    case 4:
+    case RACE_COIN_RIVAL_JUMP_LAUNCH:
         actorApproachTargetSpeed(0x200);
         gCurrentActor->speedY = 200.0f;
         gCurrentActor->state++;
         break;
-    case 5:
+    case RACE_COIN_RIVAL_JUMP_AIRBORNE:
         actorApproachTargetSpeed(0x200);
         break;
-    case 6:
+    case RACE_COIN_RIVAL_SLIDE:
         if (gBehaviourWorkState->countdown != 0) {
             gBehaviourWorkState->countdown--;
         } else if (gCurrentActor->hasArcBounds != 0) {
@@ -357,17 +372,17 @@ void raceOpponentBehaviourUpdate(void) {
         gCurrentActor->yaw = (gCurrentActor->yaw + gBehaviourWorkState->timer) & 0xFFF;
         raceOpponentFollowWaypoints();
         break;
-    case 7:
+    case RACE_COIN_RIVAL_SLIDE_EXIT:
         if (gCurrentMap == MAP_ANGRY_AZTEC_RACE) {
             actorSetTargetSpeed(gCurrentActor, 0xB4);
         }
         raceOpponentFollowWaypoints();
         break;
-    case 8:
-        gCurrentActor->state = 2;
+    case RACE_COIN_RIVAL_RESUME_RUN:
+        gCurrentActor->state = RACE_COIN_RIVAL_RUN;
         gCurrentActor->yaw = gCurrentActor->moveYaw;
         break;
-    case 9:
+    case RACE_COIN_RIVAL_WON:
         gBehaviourWorkState->acceleration = 8;
         actorSetTargetSpeed(gCurrentActor, 0);
         actorApproachTargetSpeed(0x200);
@@ -376,8 +391,8 @@ void raceOpponentBehaviourUpdate(void) {
             gCurrentActor->subState++;
         }
         break;
-    case 10:
-        switch (gCurrentActor->subState) {
+    case RACE_COIN_RIVAL_LOST:
+        switch (gCurrentActor->subState) { // NUMERIC: step index of the rival's LOST sequence (brake, wait for a stop, play script 0x288), advanced as each step ends
         case 0:
             actorSetTargetSpeed(gCurrentActor, 0);
             gBehaviourWorkState->acceleration = 8;
@@ -398,7 +413,7 @@ void raceOpponentBehaviourUpdate(void) {
         break;
     }
     switch (controller->raceStatus) {
-    case 0:
+    case RACE_STATUS_INTRO:
         switch (controller->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (gCurrentActor->flags & 0x02000000) {
@@ -422,13 +437,13 @@ void raceOpponentBehaviourUpdate(void) {
             raceSetIntroCutscenePhase(manager);
         }
         break;
-    case 1:
+    case RACE_STATUS_COUNTDOWN:
         if (controller->statusStep == 0) {
             slotQueueUpdate(SLOT_MINIGAME_COINS, 1, 0);
             controller->statusStep++;
         }
         break;
-    case 3:
+    case RACE_STATUS_FINISHED:
         if (controller->statusStep == 0) {
             callbackId = 0x55;
             if (gPrimaryPlayerActor->contactFlags & 0x200) {
@@ -438,7 +453,7 @@ void raceOpponentBehaviourUpdate(void) {
             controller->statusStep++;
         }
         break;
-    case 4:
+    case RACE_STATUS_FINISH_CAMERA:
         if (controller->statusStep == 0) {
             slotQueueCancel(SLOT_MINIGAME_COINS, 0);
             controller->unkD0 = 0;
@@ -452,7 +467,7 @@ void raceOpponentBehaviourUpdate(void) {
             controller->statusStep++;
         }
         break;
-    case 5:
+    case RACE_STATUS_POST_RACE:
         switch (controller->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(config->rewardFlag, 0) == 0) {
@@ -460,10 +475,10 @@ void raceOpponentBehaviourUpdate(void) {
                 playerStateQueueCallback(0x55, NULL, 0);
                 gCurrentActor->speedXZ = 0.0f;
                 if (raceCheckCoinRequirement(controller, config) != 0) {
-                    gCurrentActor->state = 0xA;
+                    gCurrentActor->state = RACE_COIN_RIVAL_LOST;
                     gCurrentActor->subState = 0;
                 } else {
-                    gCurrentActor->state = 9;
+                    gCurrentActor->state = RACE_COIN_RIVAL_WON;
                     gCurrentActor->subState = 0;
                 }
             }
@@ -519,7 +534,7 @@ void raceOpponentBehaviourUpdate(void) {
     actorApplyVelocity(gCurrentActor);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0);
     billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0xE, 0xE, 1, 0x96, 0x78, 0, 1.0f);
-    if (controller->raceStatus == 2) {
+    if (controller->raceStatus == RACE_STATUS_RACING) {
         raceUpdateLapAndWaypointTracker(controller);
     }
     actorUpdateModelMatrix(gCurrentActor, 0);

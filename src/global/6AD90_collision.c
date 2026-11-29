@@ -165,7 +165,7 @@ extern u8 sFloorSource;
 
 void collisionClearFlags(void) {
     sHazardFloorContact = 0;
-    sHazardFloorKind = 0;
+    sHazardFloorKind = HAZARD_FLOOR_NONE;
     sBelowHazardSurface = 0;
     sVoidFloorContact = 0;
 }
@@ -490,8 +490,8 @@ void collisionCheckSlopeAngle(f32 refY, f32 floorY, u8 scaled, Actor *actor, u8 
     if (refY < floorY) {
         if ((actor != NULL) && (actor->collisionFlags & 1)) {
             sizeMode = gPlayerSlots[gCurrentPlayerIndex].sizeMode;
-            if (sizeMode != 0) {
-                if (sizeMode != 2) {
+            if (sizeMode != PLAYER_SIZE_SMALL) {
+                if (sizeMode != PLAYER_SIZE_LARGE) {
                     minTable = gKongCeilingMinHeights; maxTable = gKongCeilingMaxHeights; // LAYOUT: same-line join steers as1 scheduling (addiu order)
                 } else {
                     minTable = gKongGiantCeilingMinHeights;
@@ -740,10 +740,10 @@ s32 collisionTestGridMeshHeight(f32 posX, f32 posZ, f32 *height, Actor *actor) {
                 if ((node->sub->collisionKind == 2 || node->sub->collisionKind == 3) && (floorY < *height ? *height - floorY : -(*height - floorY)) < 6.0f) {
                     switch (node->sub->collisionKind) {
                     case 2:
-                        sHazardFloorKind = 2;
+                        sHazardFloorKind = HAZARD_FLOOR_LETHAL;
                         break;
                     case 3:
-                        sHazardFloorKind = 1;
+                        sHazardFloorKind = HAZARD_FLOOR_DAMAGE;
                         break;
                     }
                 }
@@ -911,7 +911,7 @@ u8 collisionTestStaticMeshFloor(f32 x, f32 z, f32 *yInOut, Actor *actor) {
                             sHazardFloorContact = 1;
                         }
                         if ((tri->flags & 0x40) && diff < 40.0f) {
-                            sHazardFloorKind = 1;
+                            sHazardFloorKind = HAZARD_FLOOR_DAMAGE;
                         }
                     }
                 } else {
@@ -1056,7 +1056,7 @@ void collisionCellEnsureLoaded(s32 index) {
         if (size != 0) {
             sCollisionCells[index].tris = heapAlloc(size);
             sCollisionCells[index].trisEnd = sCollisionCells[index].tris + size / sizeof(CollisionStaticTri);
-            dmaReadAssetDecompress(sCollisionCells[index].romAddr, sCollisionCells[index].tris, &size, 0, 0, 0, 0);
+            dmaReadAssetDecompress(sCollisionCells[index].romAddr, sCollisionCells[index].tris, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
         }
     }
     sCollisionCells[index].lastUsedFrame = gFrameCounter;
@@ -1952,7 +1952,7 @@ void assetInitTables(void) {
 
     size = 0x80;
     sAssetTableStarts = heapAlloc(0x80);
-    dmaReadAssetDecompress(gSegmentTable[11].romStart, sAssetTableStarts, &size, 0, 0, 0, 0);
+    dmaReadAssetDecompress(gSegmentTable[11].romStart, sAssetTableStarts, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
 
     for (i = 0; i < 0x20; i++) {
         sAssetTableOffsets[i] = NULL;
@@ -2092,10 +2092,10 @@ void *assetLoad(s32 table, s32 index, u8 sync, u8 noCache) { // index: asset ind
     if (sync != 0) {
         if (sAssetTableCompressed[table] != 0) {
             void *compressed = heapAlloc(size);
-            dmaReadAssetDecompress(romAddr, compressed, &size, 0, 0, 0, 0);
+            dmaReadAssetDecompress(romAddr, compressed, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
             assetInflateAndFree(compressed, buffer);
         } else {
-            dmaReadAssetDecompress(romAddr, buffer, &size, 0, 0, 0, 0);
+            dmaReadAssetDecompress(romAddr, buffer, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
         }
     } else {
         if (sDmaQueueCount == 0xC0) {
@@ -2162,7 +2162,7 @@ s32 assetResolveRomRange(s32 tableId, s32 assetIndex, s32 *outRomAddr, u32 *outS
     if (start & 0x80000000) {
         size = 8;
         start &= 0x7FFFFFFF;
-        dmaReadAssetDecompress(gSegmentTable[11].romStart + start, &header, &size, 0, 0, 0, 0);
+        dmaReadAssetDecompress(gSegmentTable[11].romStart + start, &header, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
         target = (s16)(header >> 48);
         assetResolveRomRange(tableId, target, outRomAddr, outSize);
         index = target;
@@ -2197,10 +2197,10 @@ void assetEnsureTableLoaded(s32 tableIndex) {
         return;
     }
     start = sAssetTableStarts[tableIndex];
-    dmaReadAssetDecompress(gSegmentTable[11].romStart + start, &header, &headerSize, 0, 0, 0, 0);
+    dmaReadAssetDecompress(gSegmentTable[11].romStart + start, &header, &headerSize, 0, 0, ASSET_COMPRESS_NONE, 0);
     size = (u32)(header >> 32) - start;
     sAssetTableOffsets[tableIndex] = heapAlloc(size);
-    dmaReadAssetDecompress(gSegmentTable[11].romStart + start, sAssetTableOffsets[tableIndex], &size, 0, 0, 0, 0);
+    dmaReadAssetDecompress(gSegmentTable[11].romStart + start, sAssetTableOffsets[tableIndex], &size, 0, 0, ASSET_COMPRESS_NONE, 0);
     switch (tableIndex) {
         case 4:
         case 7:

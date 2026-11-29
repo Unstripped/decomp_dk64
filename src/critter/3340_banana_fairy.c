@@ -19,6 +19,34 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum RewardFairyState {
+    REWARD_FAIRY_IDLE = 0,
+    REWARD_FAIRY_WAIT_FIRST = 1,
+    REWARD_FAIRY_FIRST_GRANT = 2,
+    REWARD_FAIRY_WAIT_FINAL = 3,
+    REWARD_FAIRY_FINAL_PATH = 4
+};
+
+enum FlutterFlyState {
+    FLUTTER_FLY_HIDDEN = 0,
+    FLUTTER_FLY_WANDER = 1,
+    FLUTTER_FLY_RETREAT = 2,
+    FLUTTER_FLY_WAIT_NEAR = 10,
+    FLUTTER_FLY_DONE = 11,
+    FLUTTER_FLY_WAIT_A_BUTTON = 100,
+    FLUTTER_FLY_BUTTON_PATH = 101,
+    FLUTTER_FLY_IDLE = 120
+};
+
+enum BananaFairyStep {
+    BANANA_FAIRY_STEP_WAIT_APPROACH = 0,
+    BANANA_FAIRY_STEP_REFUSED = 1,
+    BANANA_FAIRY_STEP_GRANTING = 2,
+    BANANA_FAIRY_STEP_BURST = 3,
+    BANANA_FAIRY_STEP_GONE = 4,
+    BANANA_FAIRY_STEP_SECRET_REVEAL = 10
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 extern PlayerState *gActivePlayerState;
@@ -84,14 +112,14 @@ void critterBananaFairyUpdate(void) {
         gCurrentActor->renderFlags |= 0x20;
         if (gCurrentMap == MAP_TROFF_N_SCOFF) {
             actorScriptStart(gCurrentActor, 0x39F);
-            gCurrentActor->subState = 4;
+            gCurrentActor->subState = BANANA_FAIRY_STEP_GONE;
             if (gLevelCollectibleCounts[worldIndex] < requiredCount) {
                 slotQueueUpdate(SLOT_COLORED_BANANAS, 1, 0);
             }
         } else {
             slotQueueUpdate(SLOT_GOLDEN_BANANA_TOTAL, 1, 0);
             if (flagGet(worldIndex + 0x1CD, 0) != 0) {
-                gCurrentActor->subState = 4;
+                gCurrentActor->subState = BANANA_FAIRY_STEP_GONE;
             }
             actorScriptStart(gCurrentActor, 0x39E);
             critterSetDigitFrames(requiredCount);
@@ -134,25 +162,25 @@ void critterBananaFairyUpdate(void) {
                 critterFairySecretState = 2;
                 sfxPlayOnFreeSlot(0x145, 0x7FFF, 63.0f, 1.0f, 0x1E, 0);
                 camStartShake(gCamActor, 0xA, 0xA);
-                gCurrentActor->subState = 0xA;
+                gCurrentActor->subState = BANANA_FAIRY_STEP_SECRET_REVEAL;
                 *timerPtr = 0;
                 actorScriptStart(gCurrentActor, 0x3A1);
             }
         }
         switch (gCurrentActor->subState) {
-        case 10:
+        case BANANA_FAIRY_STEP_SECRET_REVEAL:
             *timerPtr += 1;
             if (*timerPtr == 0xA) {
                 critterSetDigitFrames(requiredCount);
                 sfxPlayOnFreeSlot(0xE, 0x7FFF, 63.0f, 1.0f, 0x1E, 0);
             }
             if (*timerPtr >= 0x2E) {
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = BANANA_FAIRY_STEP_WAIT_APPROACH;
                 if (inventoryGetGoldenBananaTotal() < requiredCount) { // ORIG: target calls inventoryGetGoldenBananaTotal (jal 0x5ec), compares with requiredCount (slt 0x5f8) and branches over this empty body to the case merge (beqz 0x5fc / b 0x604 to 0x994)
                 }
             }
             break;
-        case 0:
+        case BANANA_FAIRY_STEP_WAIT_APPROACH:
             if (gCurrentMap == MAP_HIDEOUT_HELM_LOBBY && gPlayerCharacterId[0] != CHARACTER_CHUNKY) {
                 critterFairyPrevPlayerDist = 0.0f;
             }
@@ -164,23 +192,23 @@ void critterBananaFairyUpdate(void) {
                 if (inventoryGetGoldenBananaTotal() < requiredCount) {
                     resQueueAttachActor(gCurrentActor, 0x1D, 1);
                     actorScriptStart(gCurrentActor, 0x3A1);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = BANANA_FAIRY_STEP_REFUSED;
                 } else {
                     flagSet(worldIndex + 0x1CD, 1, 0);
                     kindIndex = hasSecretDiscount != 0 ? worldIndex + 2 : 2;
                     resQueueAttachActor(gCurrentActor, 0x1D, kindIndex);
                     actorScriptStart(gCurrentActor, 0x3A0);
-                    gCurrentActor->subState = 2;
+                    gCurrentActor->subState = BANANA_FAIRY_STEP_GRANTING;
                     *timerPtr = 0;
                 }
             }
             break;
-        case 1:
+        case BANANA_FAIRY_STEP_REFUSED:
             if (dist > 110.0) {
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = BANANA_FAIRY_STEP_WAIT_APPROACH;
             }
             break;
-        case 2:
+        case BANANA_FAIRY_STEP_GRANTING:
             if (camIsPathPaused() == 0 && *timerPtr >= 0x14) {
                 if (*timerPtr == 0x32) {
                     actorScriptStart(gCurrentActor, 0x3A2);
@@ -202,17 +230,17 @@ void critterBananaFairyUpdate(void) {
                 }
             }
             break;
-        case 3:
+        case BANANA_FAIRY_STEP_BURST:
             gCurrentActor->sub4->scaleX = 0.0f;
             gCurrentActor->sub4->scaleY = 0.0f;
             gCurrentActor->sub4->scaleZ = 0.0f;
             sfxStopSlotSound(gCurrentActor, 0);
-            gCurrentActor->subState = 4;
+            gCurrentActor->subState = BANANA_FAIRY_STEP_GONE;
             effectSetDepth(0);
             effectSetDuration(1);
             effectCreateAtPosition(&gEffectSpriteStarBurst, 0.5f, gCurrentActor->x, gCurrentActor->y + 7.0f, gCurrentActor->z);
             break;
-        case 4:
+        case BANANA_FAIRY_STEP_GONE:
             gCurrentActor->sub4->scaleX = 0.0f;
             gCurrentActor->sub4->scaleY = 0.0f;
             gCurrentActor->sub4->scaleZ = 0.0f;
@@ -233,7 +261,7 @@ void critterBananaFairyUpdate(void) {
         }
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
-    if (gCurrentActor->subState != 4) {
+    if (gCurrentActor->subState != BANANA_FAIRY_STEP_GONE) {
         gCurrentActor->flags |= 4;
     } else {
         gCurrentActor->flags &= ~4;
@@ -252,29 +280,29 @@ void critterBananaFairyRewardUpdate(void) {
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         sfxPlayActorSound(gCurrentActor, 0x10F, 0x46, 1, 0, 0x1E, 1.0f, 0);
-        gCurrentActor->state = 0;
+        gCurrentActor->state = REWARD_FAIRY_IDLE;
         if (flagGet(0x179, 0) == 0) {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = REWARD_FAIRY_WAIT_FIRST;
         } else if (flagGet(0x189, 0) != 0) {
             actorScriptStart(gCurrentActor, 0x2B5);
         } else if (flagCountRange(0x24D, 0x14, 0) == 0x14) {
             actorScriptStart(gCurrentActor, 0x2B5);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = REWARD_FAIRY_WAIT_FINAL;
         }
     }
     dx = gCurrentActor->x - gPrimaryPlayerActor->x;
     dz = gCurrentActor->z - gPrimaryPlayerActor->z;
     switch (gCurrentActor->state) {
-    case 1:
+    case REWARD_FAIRY_WAIT_FIRST:
         inRangeIntro = ((dx * dx + dz * dz) < 10000.0f) != 0;
         if (inRangeIntro) {
             flagSet(0x179, 1, 0);
             camStartPath(gPrimaryPlayerActor, 0, 1);
             currentActorClearFlag();
-            gCurrentActor->state = 2;
+            gCurrentActor->state = REWARD_FAIRY_FIRST_GRANT;
         }
         break;
-    case 2:
+    case REWARD_FAIRY_FIRST_GRANT:
         savedActor = gCurrentActor;
         if (gCurrentActor->subState != 0) {
             gCurrentActor->subState++;
@@ -301,15 +329,15 @@ void critterBananaFairyRewardUpdate(void) {
             slotQueueAddValue(SLOT_CAMERA_FILM, gActivePlayerState->playerIndex, 0x3E7);
         }
         break;
-    case 3:
+    case REWARD_FAIRY_WAIT_FINAL:
         inRangeReward = ((dx * dx + dz * dz) < 10000.0f) != 0;
         if (inRangeReward) {
             camStartPath(gCurrentActor, 1, 1);
             currentActorClearFlag();
-            gCurrentActor->state = 4;
+            gCurrentActor->state = REWARD_FAIRY_FINAL_PATH;
         }
         break;
-    case 4:
+    case REWARD_FAIRY_FINAL_PATH:
         break;
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -347,20 +375,20 @@ void critterFlutterFlyUpdate(void) {
     flutter = gCurrentActor->customState;
     model = gCurrentActor->sub4->model;
     if (!(gCurrentActor->flags & 0x10)) {
-        gCurrentActor->state = 0x78;
+        gCurrentActor->state = FLUTTER_FLY_IDLE;
         if (flagGet(0x189, 0) != 0) {
             if (flagGet(0x23, 1) == 0) {
-                gCurrentActor->state = 1;
+                gCurrentActor->state = FLUTTER_FLY_WANDER;
             } else if (flagGet(0x18A, 0) == 0) {
                 if (flagGet(0x24, 1) != 0) {
-                    gCurrentActor->state = 0xA;
+                    gCurrentActor->state = FLUTTER_FLY_WAIT_NEAR;
                 } else {
-                    gCurrentActor->state = 0x64;
+                    gCurrentActor->state = FLUTTER_FLY_WAIT_A_BUTTON;
                 }
             }
             actorScriptStart(gCurrentActor, 0x43B);
         } else {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = FLUTTER_FLY_HIDDEN;
         }
         flutter->homeX = gCurrentActor->x;
         flutter->homeY = gCurrentActor->y;
@@ -372,34 +400,34 @@ void critterFlutterFlyUpdate(void) {
     }
     dx = gCurrentActor->x - gPrimaryPlayerActor->x;
     dz = gCurrentActor->z - gPrimaryPlayerActor->z;
-    if (gCurrentActor->state != 1) {
+    if (gCurrentActor->state != FLUTTER_FLY_WANDER) {
         gCurrentActor->yaw -= mathAngleSignedDistance(mathAngleBetweenPoints2D(gPrimaryPlayerActor->x, gPrimaryPlayerActor->z, gCurrentActor->x, gCurrentActor->z), gCurrentActor->yaw) >> 3;
     }
     gCurrentActor->eyeHeight = 0xF;
     switch (gCurrentActor->state) {
-    case 0:
+    case FLUTTER_FLY_HIDDEN:
         if (flagGet(0x189, 0) != 0) {
             actorScriptStart(gCurrentActor, 0x43B);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = FLUTTER_FLY_WANDER;
         }
         break;
-    case 0x64:
+    case FLUTTER_FLY_WAIT_A_BUTTON:
         near = (dx * dx) + (dz * dz) < 2500.0f;
         if (near != 0 && (gPadPressedButtons[0] & 0x8000)) {
             camStartPath(gCurrentActor, 4, 1);
             currentActorClearFlag();
-            gCurrentActor->state = 0x65;
+            gCurrentActor->state = FLUTTER_FLY_BUTTON_PATH;
         }
         if (flagGet(0x24, 1) != 0) {
-            gCurrentActor->state = 0xA;
+            gCurrentActor->state = FLUTTER_FLY_WAIT_NEAR;
         }
         break;
-    case 0x65:
+    case FLUTTER_FLY_BUTTON_PATH:
         if (camIsCutsceneActive() == 0) {
-            gCurrentActor->state = 0x64;
+            gCurrentActor->state = FLUTTER_FLY_WAIT_A_BUTTON;
         }
         break;
-    case 1:
+    case FLUTTER_FLY_WANDER:
         t = model->frame / 19.0;
         if (t < flutter->timer) {
             flutter->startX = gCurrentActor->x;
@@ -423,17 +451,17 @@ void critterFlutterFlyUpdate(void) {
         gCurrentActor->z = flutter->startZ + (t * (flutter->targetZ - flutter->startZ));
         if (gActorGlobalState.bossFightPhase == 4) {
             actorScriptStart(gCurrentActor, 0x43C);
-            gCurrentActor->state = 2;
+            gCurrentActor->state = FLUTTER_FLY_RETREAT;
             flutter->timer = 0.0f;
         }
         break;
-    case 2:
+    case FLUTTER_FLY_RETREAT:
         flutter->timer += 1.0;
         if (flutter->timer > 49.0) {
             camStartPath(gCurrentActor, 2, 1);
             currentActorClearFlag();
             flutter->timer = 0.0f;
-            gCurrentActor->state = 0x64;
+            gCurrentActor->state = FLUTTER_FLY_WAIT_A_BUTTON;
         } else if (flutter->timer < 20.0) {
             k = sqrtf((dx * dx) + (dz * dz));
             if (k > 1.0) {
@@ -443,18 +471,18 @@ void critterFlutterFlyUpdate(void) {
             }
         }
         break;
-    case 0xA:
+    case FLUTTER_FLY_WAIT_NEAR:
         near = (dx * dx) + (dz * dz) < 2500.0f;
         if (near != 0) {
-            gCurrentActor->state = 0xB;
+            gCurrentActor->state = FLUTTER_FLY_DONE;
             camStartPath(gCurrentActor, 3, 1);
         }
         break;
-    case 0xB:
+    case FLUTTER_FLY_DONE:
         break;
     }
     currentActorAnimTryIdleVariant(0, &gCurrentActor->frameCursor);
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == FLUTTER_FLY_HIDDEN) {
         gCurrentActor->flags &= ~4;
     } else {
         gCurrentActor->flags |= 4;

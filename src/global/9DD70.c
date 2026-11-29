@@ -36,6 +36,11 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum SagWaveKind {
+    SAG_WAVE_BRIDGE = 0,
+    SAG_WAVE_LONG_BRIDGE = 1
+};
+
 // This TU's .data (0x807503A0-0x807503AC + 4-byte TU pad): sSpotLightRelightDelay, then the template of
 // carryObjectUpdate's debrisSprites initialiser (0x807503A4); the debris sprites are sprite sheets of 124780.c.
 s16 sSpotLightRelightDelay = 200;
@@ -150,7 +155,7 @@ void actorPhotoUpdate(void) {
     }
     if (fadedOut || !(subState->player->stateFlags & 0x8000)) {
         if (subState->player->photoSubjectStatus == 1) {
-            playerStateQueueCallback(0x58, NULL, 0);
+            playerStateQueueCallback(PLAYER_CALLBACK_FAIRY_REWARD, NULL, 0);
         }
         sfxStopSlotSound(gCurrentActor, 0);
         subState->player->stateFlags &= ~0x8000;
@@ -181,14 +186,14 @@ void func_806998E8(void) {
 
 
 void actorBridgeUpdate(void) {
-    actorSagWaveUpdate(8, 0);
+    actorSagWaveUpdate(8, SAG_WAVE_BRIDGE);
 }
 
 void actorLongBridgeUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->drawDistance = 0x3E8;
     }
-    actorSagWaveUpdate(0x1C, 1);
+    actorSagWaveUpdate(0x1C, SAG_WAVE_LONG_BRIDGE);
 }
 
 
@@ -270,10 +275,10 @@ void actorSagWaveUpdate(u8 numNodes, u8 waveType) {
         }
         if (!found) {
             switch (waveType) {
-            case 0:
+            case SAG_WAVE_BRIDGE:
                 actorAddNodeForceSlot(gActorGlobalState.riderPoints[i][2], waveType);
                 break;
-            case 1:
+            case SAG_WAVE_LONG_BRIDGE:
                 actorAddNodeForceSlot(gActorGlobalState.riderPoints[i][0], waveType);
                 break;
             }
@@ -297,24 +302,24 @@ void actorSagWaveUpdate(u8 numNodes, u8 waveType) {
     state->trackedCount = gActorGlobalState.riderCount;
     for (i = 0; i < state->trackedCount; i++) {
         switch (waveType) {
-        case 0:
+        case SAG_WAVE_BRIDGE:
             state->trackedPos[i] = gActorGlobalState.riderPoints[i][2];
             break;
-        case 1: // z again, unlike the x point type 1 uses elsewhere: the target loads riderPoints[i][2] here too (0xebc)
+        case SAG_WAVE_LONG_BRIDGE: // z again, unlike the x point type 1 uses elsewhere: the target loads riderPoints[i][2] here too (0xebc)
             state->trackedPos[i] = gActorGlobalState.riderPoints[i][2];
             break;
         }
     }
     for (i = 0; i < gActorGlobalState.riderCount; i++) {
         switch (waveType) {
-        case 0:
+        case SAG_WAVE_BRIDGE:
             if (gActorGlobalState.riderPoints[i][2] / 843.0 > 0) {
                 waveForce = gActorGlobalState.riderPoints[i][2] / 843.0;
             } else {
                 waveForce = -(gActorGlobalState.riderPoints[i][2] / 843.0);
             }
             break;
-        case 1:
+        case SAG_WAVE_LONG_BRIDGE:
             if (gActorGlobalState.riderPoints[i][0] / 480.0 > 0) {
                 waveForce = gActorGlobalState.riderPoints[i][0] / 480.0;
             } else {
@@ -329,14 +334,14 @@ void actorSagWaveUpdate(u8 numNodes, u8 waveType) {
                 dist = -(j - waveForce);
             }
             switch (waveType) {
-            case 0:
+            case SAG_WAVE_BRIDGE:
                 dist = 3.0 - dist;
                 if (dist < 0.0) {
                     dist = 0.0f;
                 }
                 posOffsets[j] -= 45.0f * dist;
                 break;
-            case 1:
+            case SAG_WAVE_LONG_BRIDGE:
                 dist = 7.0 - dist;
                 if (dist < 0.0) {
                     dist = 0.0f;
@@ -372,10 +377,10 @@ void actorSagWaveUpdate(u8 numNodes, u8 waveType) {
     for (i = 0; i < numNodes; i++) {
         if (state->nodeY[i] < posOffsets[i]) {
             switch (waveType) {
-            case 0:
+            case SAG_WAVE_BRIDGE:
                 state->nodeY[i] += (posOffsets[i] - state->nodeY[i]) / 4.0;
                 break;
-            case 1:
+            case SAG_WAVE_LONG_BRIDGE:
                 state->nodeY[i] += (posOffsets[i] - state->nodeY[i]) / 15.0;
                 break;
             }
@@ -385,10 +390,10 @@ void actorSagWaveUpdate(u8 numNodes, u8 waveType) {
         }
         if (posOffsets[i] < state->nodeY[i]) {
             switch (waveType) {
-            case 0:
+            case SAG_WAVE_BRIDGE:
                 state->nodeY[i] -= (state->nodeY[i] - posOffsets[i]) / 2.0;
                 break;
-            case 1:
+            case SAG_WAVE_LONG_BRIDGE:
                 state->nodeY[i] -= (state->nodeY[i] - posOffsets[i]) / 8.0;
                 break;
             }
@@ -423,7 +428,7 @@ void actorAddNodeForceSlot(f32 forceMagnitude, u8 slotMode) {
     if (found != 0) {
         slots->slotPhase[i] = 1;
         switch (slotMode) {
-        case 0:
+        case SAG_WAVE_BRIDGE:
             slots->slotAmp[i] = 10.0f;
             pos = forceMagnitude / 843.0;
             if (pos > 0.0) {
@@ -432,7 +437,7 @@ void actorAddNodeForceSlot(f32 forceMagnitude, u8 slotMode) {
                 slots->slotPos[i] = -pos;
             }
             break;
-        case 1:
+        case SAG_WAVE_LONG_BRIDGE:
             slots->slotAmp[i] = 12.0f;
             pos = forceMagnitude / 480.0;
             if (pos > 0.0) {
@@ -608,7 +613,7 @@ void actorSpotLightUpdate(void) {
             lightSetFlags(2);
             lightSetTargetId(gCurrentActor->chunkIndex);
             actorGetNodePos(gCurrentActor, 2, &targetPos[0], &targetPos[1], &targetPos[2]);
-            lightAdd(gCurrentActor->x + 0.3, gCurrentActor->y, gCurrentActor->z, targetPos[0], targetPos[1], targetPos[2], 0.0f, 1, red, green, blue);
+            lightAdd(gCurrentActor->x + 0.3, gCurrentActor->y, gCurrentActor->z, targetPos[0], targetPos[1], targetPos[2], 0.0f, LIGHT_SPOT, red, green, blue);
         }
     } else {
         lightState->delay--;
@@ -656,7 +661,7 @@ void actorNumberedTargetUpdate(void) {
             if ((gCurrentActor->x - gPrimaryPlayerActor->x) * (gCurrentActor->x - gPrimaryPlayerActor->x) + (gCurrentActor->z - gPrimaryPlayerActor->z) * (gCurrentActor->z - gPrimaryPlayerActor->z) > 900.0f) {
                 gCurrentActor->parentActor->arrowAngle = mathAngleBetweenPointsDeg(gCurrentActor->x, gCurrentActor->z, gPrimaryPlayerActor->x, gPrimaryPlayerActor->z) - mathAngleBetweenPointsDeg(gPlayerSlots->focusX, gPlayerSlots->focusZ, gPlayerSlots->camX, gPlayerSlots->camZ);
             }
-            lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 100.0f, 0, 0xFF, 0xFF, 0);
+            lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 100.0f, LIGHT_POINT, 0xFF, 0xFF, 0);
         }
         if (gActorGlobalState.bossFightPhase == 9) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1CE, 0xFF, 0x7F, 0x1E);
@@ -702,7 +707,7 @@ void actorPlayerWarpEffectUpdate(void) {
                     effectSetCallback(effectSinkBySpeedUpdate);
                     effectSetDepth(1);
                     effectSetSpeed((randomNonNegative() >> 15) % 10000 % 120 + 0x50);
-                    switch ((randomNonNegative() >> 15) % 10000 % 3) {
+                    switch ((randomNonNegative() >> 15) % 10000 % 3) { // NUMERIC: random sparkle colour pick
                         case 0:
                             sprite = &gEffectSpriteSparklePurple;
                             break;
@@ -1079,7 +1084,7 @@ void carryObjectUpdate(void) {
                                state->spinSpeed / 400.0 + 0.5, 2.0f);
         }
         lightAdd(gCurrentActor->x, gCurrentActor->y + 30.0f, gCurrentActor->z,
-                 0, 0.0f, 0.0, (state->spinSpeed / 250.0) * 100.0, 0, 0xFF, 0xFF, 0);
+                 0, 0.0f, 0.0, (state->spinSpeed / 250.0) * 100.0, LIGHT_POINT, 0xFF, 0xFF, 0);
         gCurrentActor->yaw += state->spinSpeed;
         gCurrentActor->y = gCurrentActor->floorY;
         break;
@@ -1258,7 +1263,7 @@ void textSpawnMarker(u8 fontStyle, s16 x, s16 y, u8 *textStr, u16 startDelay, u1
     if (actorSpawn(0xE8, 0) != 0) {
         marker = gSpawnedActor->customState;
         if (fontStyle & 0x80) {
-            marker->resourceId = gfxResourceCreate(fontStyle & 0xFF7F, textStr, 2, 160.0f, y, 0.0f);
+            marker->resourceId = gfxResourceCreate(fontStyle & 0xFF7F, textStr, TEXT_ANIM_WAVE, 160.0f, y, 0.0f);
             gSpawnedActor->moveYaw = 1;
             gSpawnedActor->y = y;
             return;
@@ -1354,7 +1359,7 @@ Gfx *textMarkerRenderString(Gfx *gfx, Actor *actor) {
     x = actor->x;
     y = actor->y;
     switch (font) {
-        case 1:
+        case TEXT_FONT_LABEL:
             width = textGetStringWidth(actor->z, marker->text);
             flags |= 0x10;
             gfx = renderAppendScaledMatrix(gfx, actor, width, 0.8f);
@@ -1362,14 +1367,14 @@ Gfx *textMarkerRenderString(Gfx *gfx, Actor *actor) {
             x = -(width * 2);
             y = 0;
             break;
-        case 6:
+        case TEXT_FONT_DIALOGUE:
             flags |= 0x20;
             gDPSetCycleType(gfx++, G_CYC_2CYCLE);
             gDPSetRenderMode(gfx++, G_RM_PASS, G_RM_XLU_SURF2);
             break;
         case 0:
-            font = 6;
-            width = textGetStringWidth(6, marker->text);
+            font = TEXT_FONT_DIALOGUE;
+            width = textGetStringWidth(TEXT_FONT_DIALOGUE, marker->text);
             actor->x = (gScreenWidth - width) * 2;
             gfx = renderAppendScaledMatrix(gfx, actor, width, 0.8f);
             flags = 0;
@@ -1377,7 +1382,7 @@ Gfx *textMarkerRenderString(Gfx *gfx, Actor *actor) {
             y = 0;
             break;
         case 10:
-            font = 6;
+            font = TEXT_FONT_DIALOGUE;
             gfx = renderAppendScaledMatrix(gfx, actor, 0, 0.8f);
             flags = 0;
             x = 0;
@@ -1399,9 +1404,9 @@ Gfx *textMarkerRender(Gfx *gfx, Actor *actor) {
     gDPSetCombine(gfx++, 0x11FE23, 0xFFFFF3F9);
     gSPMatrix(gfx++, &D_2000180, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     if (actor->yawSpeed++ < 100) {
-        gfx = textDrawAnimated(gfx, marker->resourceId, 2, 160.0f, actor->y, 0.0f, 1.0f);
+        gfx = textDrawAnimated(gfx, marker->resourceId, TEXT_ANIM_WAVE, 160.0f, actor->y, 0.0f, 1.0f);
     } else {
-        gfx = textDrawAnimated(gfx, marker->resourceId, 1, 160.0f, actor->y, 0.0f, 1.0f);
+        gfx = textDrawAnimated(gfx, marker->resourceId, TEXT_ANIM_ARC, 160.0f, actor->y, 0.0f, 1.0f);
     }
     return gfx;
 }

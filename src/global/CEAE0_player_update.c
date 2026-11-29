@@ -33,6 +33,19 @@
 #include "proto/global/F9450_grid_nodes.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum PlayerMoveTier {
+    MOVE_TIER_STOPPED = 0,
+    MOVE_TIER_LOW = 3,
+    MOVE_TIER_HIGH = 4,
+    MOVE_TIER_MAX = 5,
+    MOVE_TIER_AIRBORNE = 6
+};
+
+enum PlayerCarryMoveTier {
+    CARRY_MOVE_TIER_STOPPED = 0,
+    CARRY_MOVE_TIER_MOVING = 1
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gActivePlayerActor;
 extern u8 gPlayerCount;
@@ -50,18 +63,18 @@ typedef struct PlayerStateFn {
 PlayerStateFn gPlayerStateHandlers[138] = {
     { playerStateCarried, 0x1 },
     { playerInputUpdate0, 0x1 },
-    { playerInputUpdateCaseC, 0x210 },
-    { playerInputUpdateCaseD, 0x210 },
-    { playerInputUpdateCase10, 0x110 },
-    { playerInputUpdateCase11, 0x110 },
+    { playerStateFirstPerson, 0x210 },
+    { playerStateFirstPersonSwim, 0x210 },
+    { playerStateFairyCamera, 0x110 },
+    { playerStateFairyCameraSwim, 0x110 },
     { playerInputUpdate1, 0x1 },
     { playerInputUpdateByMap, 0x40 },
     { playerInputUpdate5D, 0x40 },
     { playerInputUpdate5E, 0x40 },
     { playerInputUpdateNode3, 0x40 },
     { playerInputUpdateNode2, 0x40 },
-    { playerStateClimbTree, 0x30 },
-    { playerStateClimbLadder, 0x28 },
+    { playerStateIdle, 0x30 },
+    { playerStateMove, 0x28 },
     { playerStateSkidTurn, 0 },
     { playerStateSlideCameraInit, 0 },
     { playerStateSlide, 0 },
@@ -71,26 +84,26 @@ PlayerStateFn gPlayerStateHandlers[138] = {
     { playerStateSlideFall, 0 },
     { playerStateSlideBrake, 0 },
     { playerStateSlideReverse, 0 },
-    { playerStateLongJump, 0xA0 },
+    { playerStateJump, 0xA0 },
     { playerInputUpdate5, 0 },
-    { playerStateDoubleJump, 0xA0 },
+    { playerStateBoostedJump, 0xA0 },
     { playerStateFlapGlide, 0xA0 },
     { playerStateHover, 0xA0 },
     { playerStateGroundPound, 0xA0 },
-    { playerStateDive, 0xA0 },
-    { playerStateFallDamageLand, 0xA0 },
-    { playerStateFallDamageHard, 0xA0 },
-    { playerStateFallDamageCrouch, 0xA0 },
-    { playerStateSlideRecover, 0 },
+    { playerStateCrouchLeap, 0xA0 },
+    { playerStateFall, 0xA0 },
+    { playerStateGunFall, 0xA0 },
+    { playerStateLongFall, 0xA0 },
+    { playerStateFellOut, 0 },
     { playerStateBackflip, 0xA0 },
     { playerInputUpdate1AndCheckLocomotion, 0 },
     { playerStateSlopeSlide, 0 },
     { playerStateTurnDecel, 0 },
-    { playerStateRunDecel, 0 },
+    { playerStateAttack, 0 },
     { playerStateWalkDecel, 0 },
     { playerStateBrake, 0 },
-    { playerStateSlopeSlideByCharacter, 0 },
-    { playerStateApproachVelocity, 0xA0 },
+    { playerStateRunAttack, 0 },
+    { playerStateAirAttack, 0xA0 },
     { playerStateSteepSlide, 0 },
     { playerStateScriptTransition, 0 },
     { playerInputUpdate1WithZeroUnk4, 0 },
@@ -102,21 +115,21 @@ PlayerStateFn gPlayerStateHandlers[138] = {
     { playerStateSwimIdle, 0x400 },
     { playerStateSwimDrown, 0x400 },
     { playerStateSwimPaddle, 0x400 },
-    { playerStateSwimStroke, 0x401 },
-    { playerStateSwimBackwards, 0x400 },
+    { playerStateDeath, 0x401 },
+    { playerStateHurtSwim, 0x400 },
     { playerStateRidingActor, 0x40 },
     { playerStateSwimSink, 0x401 },
     { playerInputUpdateNoop, 0x401 },
     { playerStateSwimDrift, 0x401 },
     { playerStateUnderwaterPaddle, 0 },
-    { playerInputUpdate1FullPhysics, 0 },
-    { playerStateUnderwaterRamp, 0xA0 },
-    { playerStateUnderwaterSink, 0 },
-    { playerStateUnderwaterLand, 0 },
-    { playerStateLaunchAir, 0 },
-    { playerStateFreezeIdle, 0 },
-    { playerStateFreezeIdleCopy, 0 },
-    { playerStateEnterFallOnCheck, 0 },
+    { playerStateCrouchExit, 0 },
+    { playerStateCrouchHighJump, 0xA0 },
+    { playerStateSprintIdle, 0 },
+    { playerStateSprintMove, 0 },
+    { playerStateSprintJump, 0 },
+    { playerStateLaunchWait, 0 },
+    { playerStateLaunchWaitSwim, 0 },
+    { playerStateLaunched, 0 },
     { playerStateDamageFallTumble, 0 },
     { playerStateHoldMoveRamp, 0x8 },
     { playerStateHoldPickup, 0 },
@@ -128,28 +141,28 @@ PlayerStateFn gPlayerStateHandlers[138] = {
     { playerStateHoldThrow, 0 },
     { playerStateSurfaceSwim, 0 },
     { playerStateSurfaceTreadWater, 0 },
-    { playerStateSurfaceSwimStroke, 0 },
-    { playerStateSurfacePaddleTurn, 0xA0 },
-    { playerStateTagBarrelPadEnter, 0 },
-    { playerStateTagBarrelFade, 0 },
-    { playerStateStationaryInteraction, 0 },
+    { playerStateSwimExit, 0 },
+    { playerStateWaterJump, 0xA0 },
+    { playerStateWarpPad, 0 },
+    { playerStateWarpFade, 0 },
+    { playerStateWarpShrink, 0 },
     { playerStateWalkToDestPoint, 0 },
     { playerInputUpdate12, 0 },
-    { playerStateAttachedCallbackFall, 0x40 },
+    { playerStateSwingHang, 0x40 },
     { playerStateSwingLeap, 0x80 },
-    { playerStateAttachedCallbackFallCheck, 0x40 },
-    { playerStateKnockbackBounce, 0x80 },
-    { playerStateBounceRecover, 0 },
-    { playerStateLandRecover, 0 },
-    { playerStateClimbTop, 0x10 },
-    { playerStateSlideDownLadder, 0 },
+    { playerStateMapPathHang, 0x40 },
+    { playerStateMapPathJumpOff, 0x80 },
+    { playerStateLedgeHang, 0 },
+    { playerStateLedgeClimb, 0 },
+    { playerStateGunIdle, 0x10 },
+    { playerStateGunMove, 0 },
     { playerStateCrouch, 0 },
     { playerStateCrawl, 0 },
-    { playerStateCrouchJump, 0 },
-    { playerStateMinecart, 0 },
-    { playerStateVineSwing, 0 },
-    { playerInputUpdateCase4, 0 },
-    { playerInputUpdateCase5, 0 },
+    { playerStateGunJump, 0 },
+    { playerStateGunCrouch, 0 },
+    { playerStateThrustFlight, 0 },
+    { playerStateFairyPhoto, 0 },
+    { playerStateFairyPhotoSwim, 0 },
     { playerStateSurfaceSwimSprint, 0x400 },
     { playerStateCutsceneIdle, 0 },
     { playerStateKnockbackTumble, 0 },
@@ -174,11 +187,11 @@ PlayerStateFn gPlayerStateHandlers[138] = {
     { playerStateCutscenePause, 0 },
     { playerInputUpdate65, 0 },
     { playerInputUpdate66, 0 },
-    { playerStateUnderwaterSwim, 0 },
-    { playerStateUnderwaterSwimming, 0 },
-    { playerStateUnderwaterTurn, 0 },
-    { playerStateUnderwaterCharge, 0 },
-    { playerStateSurfaceDiving, 0 },
+    { playerStateSwimAnimalSurface, 0 },
+    { playerStateSwimAnimalUnderwater, 0 },
+    { playerStateSwimAnimalSurfaceCharge, 0 },
+    { playerStateSwimAnimalUnderwaterCharge, 0 },
+    { playerStateSwimAnimalLeap, 0 },
     { playerStateDialogueWait, 0 },
     { playerStateDialogueHold, 0 },
     { OVL_FN(void (*)(void), 0x80031B08) /* menuUpdateKioskActor (menu) */, 0 },
@@ -512,7 +525,7 @@ void playerUpdateCommon(s32 mode) {
         gCurrentActor->renderFlags &= ~0x200;
     }
     if ((gActivePlayerState->stateFlags & 0x01000000) && gActorGlobalState.grabCandidateReceived != 0 && gCurrentActor->state != PLAYER_STATE_HOLD_PICKUP) {
-        playerStateQueueCallback(3, NULL, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_HOLD_PICKUP, NULL, gCurrentPlayerIndex);
     }
     heavyImpact = collisionGetHazardFloorKind();
     groundImpact = collisionGetHazardFloorContact();
@@ -579,18 +592,18 @@ void playerUpdateCommon(s32 mode) {
         gActivePlayerState->surfaceTimer--;
     }
     if (groundImpact != 0) {
-        playerStateQueueCallback(0x3F, attacker, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_HAZARD_FLOOR_CONTACT, attacker, gCurrentPlayerIndex);
     }
     switch (heavyImpact) {
         default:
             gActivePlayerState->breathTimer = 0;
             break;
-        case 1:
+        case HAZARD_FLOOR_DAMAGE:
             if (gActivePlayerState->stateFlags & 0x10) {
                 gActivePlayerState->breathTimer = 0;
             } else {
                 gActivePlayerState->breathTimer++;
-                playerStateQueueCallback(0x2E, attacker, gCurrentPlayerIndex);
+                playerStateQueueCallback(PLAYER_CALLBACK_DAMAGE, attacker, gCurrentPlayerIndex);
                 if (gCurrentActor->state != PLAYER_STATE_DEATH && gCurrentActor->state != 0x3B && gActivePlayerState->surfaceTimer == 0) {
                     s16 snd = 0x2C0;
                     if (gCurrentMap == MAP_FUNGI_FOREST) {
@@ -600,7 +613,7 @@ void playerUpdateCommon(s32 mode) {
                 }
             }
             break;
-        case 2:
+        case HAZARD_FLOOR_LETHAL:
             gActivePlayerState->stateFlags |= 0x1000;
             if (!(gActivePlayerState->stateFlags & 0x10)) {
                 if (gCurrentActor->state != PLAYER_STATE_DEATH && gCurrentActor->state != 0x3B && gActivePlayerState->surfaceTimer == 0) {
@@ -609,13 +622,13 @@ void playerUpdateCommon(s32 mode) {
                 if (gCurrentMap == MAP_FUNGI_FOREST_BOSS || gCurrentMap == MAP_ANGRY_AZTEC_BOSS) {
                     playerStateQueueCallback(0x40, attacker, gCurrentPlayerIndex);
                 } else {
-                    playerStateQueueCallback(0x30, attacker, gCurrentPlayerIndex);
+                    playerStateQueueCallback(PLAYER_CALLBACK_HEAVY_DAMAGE, attacker, gCurrentPlayerIndex);
                 }
             }
             break;
     }
     if (floorType != 0) {
-        playerStateQueueCallback(0, attacker, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_HAZARD_SURFACE_DAMAGE, attacker, gCurrentPlayerIndex);
         if (gActivePlayerState->surfaceTimer == 0) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x2C0, 0xFF, 0x7F, 0);
         }
@@ -707,14 +720,14 @@ void playerUpdateScaleAndPhysics(void) {
             sparkTimer = gActivePlayerState->sparkTimer;
         }
         if (sparkTimer == 1) {
-            playerStateQueueCallback(0x3B, NULL, gCurrentPlayerIndex);
+            playerStateQueueCallback(PLAYER_CALLBACK_REVERT_KONG, NULL, gCurrentPlayerIndex);
             gActivePlayerState->canRevertTransform = 0;
         }
     } else {
         gActivePlayerState->sparkTimer = 0;
     }
     gActivePlayerState->stateFlags &= ~0x800;
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode != 1 || (gActivePlayerState->stateFlags & 0x30)) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode != PLAYER_SIZE_NORMAL || (gActivePlayerState->stateFlags & 0x30)) {
         if ((gActivePlayerState->stateFlags & 0x80000000) && gActivePlayerState->padHintTimer == 0) {
             gActivePlayerState->padHintTimer = 0x1E;
             effectScreenCenterFlash();
@@ -738,8 +751,8 @@ void playerUpdateScaleAndPhysics(void) {
     if (((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 2) && (gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000) && gPlayerCount == 1) || slotQueueGetValue(SLOT_ABILITY_ENERGY, gActivePlayerState->playerIndex) == 0) {
         if (!(gActivePlayerState->stateFlags & 0x2000) && gCurrentMap != 0xCF) {
             flag = 0;
-            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode != 1) {
-                playerSetSizeMode(gActivePlayerActor, 1);
+            if (gPlayerSlots[gCurrentPlayerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
+                playerSetSizeMode(gActivePlayerActor, PLAYER_SIZE_NORMAL);
                 flag = 1;
                 if (gActivePlayerState->heldActor != NULL && gActivePlayerActor->actorType == ACTOR_PLAYER_CHUNKY && gActivePlayerActor->state != PLAYER_STATE_HOLD_DROP) {
                     gActivePlayerActor->state = PLAYER_STATE_HOLD_DROP;
@@ -837,8 +850,8 @@ void playerUpdateScaleAndPhysics(void) {
 
 
 void playerCheckQueueDropCallback(void) {
-    if (gActorGlobalState.eventReceived != 0 && gActorGlobalState.eventSubtype == 1) {
-        playerStateQueueCallback(0x20, NULL, gCurrentPlayerIndex);
+    if (gActorGlobalState.eventReceived != 0 && gActorGlobalState.eventSubtype == PLAYER_EVENT_BOOSTED_JUMP) {
+        playerStateQueueCallback(PLAYER_CALLBACK_BOOSTED_JUMP, NULL, gCurrentPlayerIndex);
     }
 }
 
@@ -866,14 +879,14 @@ void playerCheckLandingSfx(void) {
                 if (gPlayerStateHandlers[gActivePlayerActor->state].flags & 0x200) {
                     playerLeaveViewMode(gCurrentActor, 0);
                 }
-                playerStateQueueCallback(0x21, NULL, gCurrentPlayerIndex);
+                playerStateQueueCallback(PLAYER_CALLBACK_SLOPE_SLIDE, NULL, gCurrentPlayerIndex);
                 return;
             }
             if (mathAngleDistance(gCurrentActor->floorTiltYaw, gCurrentActor->moveYaw) < 0x400 || gCurrentActor->speedXZ < 15.0f) {
                 if (gPlayerStateHandlers[gActivePlayerActor->state].flags & 0x200) {
                     playerLeaveViewMode(gCurrentActor, 0);
                 }
-                playerStateQueueCallback(0x22, NULL, gCurrentPlayerIndex);
+                playerStateQueueCallback(PLAYER_CALLBACK_SLOPE_SLIDE_BACKWARD, NULL, gCurrentPlayerIndex);
             }
         }
     }
@@ -966,7 +979,7 @@ void playerClampToWaterSurface(u8 clampFall) {
     f32 sum;
     f32 radius;
 
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
         radius = gKongNormalUnderwaterFloorRadii[gCurrentCharacterIndex];
     } else {
         radius = gKongUnderwaterFloorRadii[gCurrentCharacterIndex];
@@ -1385,72 +1398,72 @@ s16 playerSelectMoveTier(Actor *actor, f32 targetSpeed, f32 speed, s16 tier, s16
     }
     if ((actor->contactFlags | actor->prevContactFlags) & 1) {
         switch (tier) {
-            case 0:
+            case MOVE_TIER_STOPPED:
             case 1:
             case 2:
                 if (speed != 0.0f) {
                     if (speed < gKongHighTierEnterSpeeds[character]) {
-                        tier = 3;
+                        tier = MOVE_TIER_LOW;
                     } else if (speed < gKongMaxTierEnterSpeeds[character]) {
-                        tier = 4;
+                        tier = MOVE_TIER_HIGH;
                     } else {
-                        tier = 5;
+                        tier = MOVE_TIER_MAX;
                     }
                 }
                 break;
-            case 3:
+            case MOVE_TIER_LOW:
                 if (speed == 0.0f && targetSpeed < gKongStopSpeeds[character]) {
-                    tier = 0;
+                    tier = MOVE_TIER_STOPPED;
                     break;
                 }
                 if (gKongMaxTierEnterSpeeds[character] < speed) {
-                    tier = 5;
+                    tier = MOVE_TIER_MAX;
                 } else if (gKongHighTierEnterSpeeds[character] < speed) {
-                    tier = 4;
+                    tier = MOVE_TIER_HIGH;
                 }
                 break;
-            case 4:
+            case MOVE_TIER_HIGH:
                 if (max < gKongHighTierExitSpeeds[character]) {
                     if (speed < gKongStopSpeeds[character]) {
-                        tier = 0;
+                        tier = MOVE_TIER_STOPPED;
                     } else {
-                        tier = 3;
+                        tier = MOVE_TIER_LOW;
                     }
                 } else if (gKongMaxTierEnterSpeeds[character] < speed) {
-                    tier = 5;
+                    tier = MOVE_TIER_MAX;
                 }
                 break;
-            case 5:
+            case MOVE_TIER_MAX:
                 if (max < gKongMaxTierExitSpeeds[character]) {
-                    tier = 4;
+                    tier = MOVE_TIER_HIGH;
                 }
                 break;
             default:
                 if (targetSpeed < gKongStopSpeeds[character]) {
-                    tier = 0;
+                    tier = MOVE_TIER_STOPPED;
                 } else if (targetSpeed < gKongHighTierExitSpeeds[character]) {
-                    tier = 3;
+                    tier = MOVE_TIER_LOW;
                 } else if (targetSpeed < gKongMaxTierExitSpeeds[character]) {
-                    tier = 4;
+                    tier = MOVE_TIER_HIGH;
                 } else {
-                    tier = 5;
+                    tier = MOVE_TIER_MAX;
                 }
                 break;
         }
         if (gActivePlayerState->stateFlags & 0x100) {
-            if (tier == 4 || tier == 5) {
-                tier = 3;
+            if (tier == MOVE_TIER_HIGH || tier == MOVE_TIER_MAX) {
+                tier = MOVE_TIER_LOW;
             }
         }
-        if (tier == 0 && (gCurrentMap == MAP_FUNKYS_STORE || gCurrentMap == MAP_CRANKYS_LAB || gCurrentMap == MAP_CANDYS_MUSIC_SHOP || gCurrentMap == MAP_SNIDES_HQ)) {
+        if (tier == MOVE_TIER_STOPPED && (gCurrentMap == MAP_FUNKYS_STORE || gCurrentMap == MAP_CRANKYS_LAB || gCurrentMap == MAP_CANDYS_MUSIC_SHOP || gCurrentMap == MAP_SNIDES_HQ)) {
             tier = 2;
-        } else if (tier == 0 && (gPlayerCount >= 2 || (gActivePlayerState->stateFlags & 0x40) || !(actor->flags & 4) || gGameMode == GAME_MODE_CAM_PATH)) {
+        } else if (tier == MOVE_TIER_STOPPED && (gPlayerCount >= 2 || (gActivePlayerState->stateFlags & 0x40) || !(actor->flags & 4) || gGameMode == GAME_MODE_CAM_PATH)) {
             tier = 1;
         } else if (tier == 1 && gPlayerCount < 2 && !(gActivePlayerState->stateFlags & 0x40) && (actor->flags & 4) && gGameMode != GAME_MODE_CAM_PATH) {
-            tier = 0;
+            tier = MOVE_TIER_STOPPED;
         }
     } else {
-        tier = 6;
+        tier = MOVE_TIER_AIRBORNE;
     }
     return tier;
 }
@@ -1466,7 +1479,7 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
     nextState = actor->state;
     prevTier = gActivePlayerState->moveTier;
     tier = playerSelectMoveTier(actor, targetSpeed, speed, gActivePlayerState->moveTier, gCurrentCharacterIndex);
-    if (tier != 6) {
+    if (tier != MOVE_TIER_AIRBORNE) {
         actor->speedY = 0.0f;
     }
     if (prevTier < 0) {
@@ -1474,7 +1487,7 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
     }
     if (prevTier != tier) {
         switch (tier) {
-            case 0:
+            case MOVE_TIER_STOPPED:
                 if (gActivePlayerState->stateFlags & 0x100) {
                     actorScriptStart(actor, 0x1AD);
                 } else {
@@ -1497,7 +1510,7 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_IDLE;
                 break;
-            case 3:
+            case MOVE_TIER_LOW:
                 if (gActivePlayerState->stateFlags & 0x100) {
                     actorScriptStart(actor, 0x76);
                     controllerAnimSetStateIfChanged(actor, 0x2AC, 0.0f, 6.0f);
@@ -1505,15 +1518,15 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
                     controllerAnimSetStateRemap(actor, 2, 0.0f, 6.0f);
                     actorScriptStartByIndex(actor, 1);
                 }
-                if (prevTier == 4 || prevTier == 5) {
+                if (prevTier == MOVE_TIER_HIGH || prevTier == MOVE_TIER_MAX) {
                     controllerAnimScaleInterpolate(actor, 2);
                 }
                 nextState = PLAYER_STATE_MOVE;
                 break;
-            case 4:
+            case MOVE_TIER_HIGH:
                 actorScriptStartByIndex(actor, 2);
                 controllerAnimSetStateRemap(actor, 3, 0.0f, 6.0f);
-                if (prevTier == 3) {
+                if (prevTier == MOVE_TIER_LOW) {
                     switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
                         case CHARACTER_DONKEY:
                         case CHARACTER_DIDDY:
@@ -1523,20 +1536,20 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
                             break;
                     }
                 }
-                if (prevTier == 5) {
+                if (prevTier == MOVE_TIER_MAX) {
                     controllerAnimScaleInterpolate(actor, 2);
                 }
                 nextState = PLAYER_STATE_MOVE;
                 break;
-            case 5:
+            case MOVE_TIER_MAX:
                 actorScriptStartByIndex(actor, 3);
                 controllerAnimSetStateRemap(actor, 4, 0.0f, 6.0f);
-                if (prevTier == 3 || prevTier == 4) {
+                if (prevTier == MOVE_TIER_LOW || prevTier == MOVE_TIER_HIGH) {
                     controllerAnimScaleInterpolate(actor, 4);
                 }
                 nextState = PLAYER_STATE_MOVE;
                 break;
-            case 6:
+            case MOVE_TIER_AIRBORNE:
                 actorScriptStartByIndex(actor, 0x1B);
                 actorScriptExecute(actor);
                 gCurrentActor->peakY = gCurrentActor->y;
@@ -1587,7 +1600,7 @@ s16 playerSelectCarryState(Actor *actor, f32 targetSpeed, f32 speed, s32 unused)
     }
     if (prevTier != tier) {
         switch (tier) {
-            case 0:
+            case MOVE_TIER_STOPPED:
                 actorScriptStartByIndex(actor, 0x51);
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_GUN_IDLE;
@@ -1597,18 +1610,18 @@ s16 playerSelectCarryState(Actor *actor, f32 targetSpeed, f32 speed, s32 unused)
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_GUN_IDLE;
                 break;
-            case 3:
+            case MOVE_TIER_LOW:
                 actorScriptStartByIndex(actor, 0x57);
                 controllerAnimSetStateRemap(actor, 0x5C, 0.0f, 6.0f);
-                if (prevTier == 4 || prevTier == 5) {
+                if (prevTier == MOVE_TIER_HIGH || prevTier == MOVE_TIER_MAX) {
                     controllerAnimScaleInterpolate(actor, 2);
                 }
                 nextState = PLAYER_STATE_GUN_MOVE;
                 break;
-            case 4:
+            case MOVE_TIER_HIGH:
                 actorScriptStartByIndex(actor, 0x56);
                 controllerAnimSetStateRemap(actor, 0x58, 0.0f, 6.0f);
-                if (prevTier == 3) {
+                if (prevTier == MOVE_TIER_LOW) {
                     switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
                         case CHARACTER_DONKEY:
                         case CHARACTER_DIDDY:
@@ -1618,30 +1631,30 @@ s16 playerSelectCarryState(Actor *actor, f32 targetSpeed, f32 speed, s32 unused)
                             break;
                     }
                 }
-                if (prevTier == 5) {
+                if (prevTier == MOVE_TIER_MAX) {
                     controllerAnimScaleInterpolate(actor, 0xA);
                 }
                 nextState = PLAYER_STATE_GUN_MOVE;
                 break;
-            case 5:
+            case MOVE_TIER_MAX:
                 actorScriptStartByIndex(actor, 0x55);
                 controllerAnimSetStateRemap(actor, 0x60, 0.0f, 6.0f);
                 switch (gPlayerCharacterId[gCurrentPlayerIndex]) {
                     case CHARACTER_CHUNKY:
                     case CHARACTER_KRUSHA:
-                        if (prevTier == 3) {
+                        if (prevTier == MOVE_TIER_LOW) {
                             controllerAnimScaleInterpolate(actor, 8);
                         }
                         break;
                     default:
-                        if (prevTier == 3 || prevTier == 4) {
+                        if (prevTier == MOVE_TIER_LOW || prevTier == MOVE_TIER_HIGH) {
                             controllerAnimScaleInterpolate(actor, 0);
                         }
                         break;
                 }
                 nextState = PLAYER_STATE_GUN_MOVE;
                 break;
-            case 6:
+            case MOVE_TIER_AIRBORNE:
                 actorScriptStartByIndex(actor, 0x58);
                 actorScriptExecute(actor);
                 gCurrentActor->peakY = gCurrentActor->y;
@@ -1681,30 +1694,30 @@ s16 playerSelectSurfaceState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
     }
     if (prevTier != tier) {
         switch (tier) {
-            case 0:
+            case MOVE_TIER_STOPPED:
             case 1:
             case 2:
                 actorScriptStart(actor, 0x150);
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_SPRINT_IDLE;
                 break;
-            case 4:
+            case MOVE_TIER_HIGH:
                 actorScriptStart(actor, 0x151);
                 controllerAnimSetStateIfChanged(actor, 0x163, 0.0f, 6.0f);
-                if (prevTier == 5) {
+                if (prevTier == MOVE_TIER_MAX) {
                     controllerAnimScaleInterpolate(actor, 4);
                 }
                 nextState = PLAYER_STATE_SPRINT_MOVE;
                 break;
-            case 5:
+            case MOVE_TIER_MAX:
                 actorScriptStart(actor, 0x152);
                 controllerAnimSetStateIfChanged(actor, 0x162, 0.0f, 6.0f);
-                if (prevTier == 4) {
+                if (prevTier == MOVE_TIER_HIGH) {
                     controllerAnimScaleInterpolate(actor, 0xC);
                 }
                 nextState = PLAYER_STATE_SPRINT_MOVE;
                 break;
-            case 6:
+            case MOVE_TIER_AIRBORNE:
                 actorScriptStartByIndex(actor, 0x1B);
                 actorScriptExecute(actor);
                 gCurrentActor->peakY = gCurrentActor->y;
@@ -1750,41 +1763,41 @@ s16 playerSelectSurfaceMoveTier(Actor *actor, f32 targetSpeed, f32 speed, s16 ti
     }
     if ((actor->contactFlags | actor->prevContactFlags) & 1) {
         switch (tier) {
-            case 0:
+            case MOVE_TIER_STOPPED:
             case 1:
             case 2:
                 if (speed != 0.0f) {
                     if (speed < gKongMaxTierEnterSpeeds[character]) {
-                        tier = 4;
+                        tier = MOVE_TIER_HIGH;
                     } else {
-                        tier = 5;
+                        tier = MOVE_TIER_MAX;
                     }
                 }
                 break;
-            case 4:
+            case MOVE_TIER_HIGH:
                 if (speed < gKongStopSpeeds[character]) {
-                    tier = 0;
+                    tier = MOVE_TIER_STOPPED;
                 } else if (gKongMaxTierEnterSpeeds[character] < speed) {
-                    tier = 5;
+                    tier = MOVE_TIER_MAX;
                 }
                 break;
-            case 5:
+            case MOVE_TIER_MAX:
                 if (max < gKongMaxTierExitSpeeds[character]) {
-                    tier = 4;
+                    tier = MOVE_TIER_HIGH;
                 }
                 break;
             default:
                 if (targetSpeed < gKongStopSpeeds[character]) {
-                    tier = 0;
+                    tier = MOVE_TIER_STOPPED;
                 } else if (targetSpeed < gKongMaxTierExitSpeeds[character]) {
-                    tier = 4;
+                    tier = MOVE_TIER_HIGH;
                 } else {
-                    tier = 5;
+                    tier = MOVE_TIER_MAX;
                 }
                 break;
         }
     } else {
-        tier = 6;
+        tier = MOVE_TIER_AIRBORNE;
     }
     return tier;
 }
@@ -1804,7 +1817,7 @@ s16 playerSelectCarryMoveState(Actor *actor, f32 targetSpeed, f32 speed, s32 unu
     }
     if (prevTier != tier) {
         switch (tier) {
-            case 0:
+            case CARRY_MOVE_TIER_STOPPED:
                 switch (gActivePlayerState->heldActor->actorType) {
                     case ACTOR_CHUNKY_ROCK:
                     case ACTOR_URN_TYPE_1:
@@ -1822,7 +1835,7 @@ s16 playerSelectCarryMoveState(Actor *actor, f32 targetSpeed, f32 speed, s32 unu
                 gActivePlayerState->moveTier = 0;
                 nextState = PLAYER_STATE_HOLD_IDLE;
                 break;
-            case 1:
+            case CARRY_MOVE_TIER_MOVING:
                 switch (gActivePlayerState->heldActor->actorType) {
                     case ACTOR_CHUNKY_ROCK:
                     case ACTOR_URN_TYPE_1:
@@ -1859,21 +1872,21 @@ s32 playerSelectCarryMoveTier(f32 targetSpeed, f32 speed) {
     s32 tier = gActivePlayerState->moveTier;
 
     switch (tier) {
-        case 0:
+        case CARRY_MOVE_TIER_STOPPED:
             if (speed != 0.0f) {
-                tier = 1;
+                tier = CARRY_MOVE_TIER_MOVING;
             }
             break;
-        case 1:
+        case CARRY_MOVE_TIER_MOVING:
             if (speed == 0.0f && targetSpeed < gKongCarryStopSpeeds[gCurrentCharacterIndex]) {
-                tier = 0;
+                tier = CARRY_MOVE_TIER_STOPPED;
             }
             break;
         default:
             if (targetSpeed < gKongCarryStopSpeeds[gCurrentCharacterIndex]) {
-                tier = 0;
+                tier = CARRY_MOVE_TIER_STOPPED;
             } else {
-                tier = 1;
+                tier = CARRY_MOVE_TIER_MOVING;
             }
             break;
     }
@@ -2039,17 +2052,17 @@ void playerGetHoldNodeIndices(s32 *nodeA, s32 *nodeB) {
 
     if (gCurrentActor->actorType == ACTOR_PLAYER_CHUNKY) {
         switch (gActivePlayerState->heldActorType) {
-            case 0x82:
+            case ACTOR_WORMS_APPLE:
                 *nodeA = 0x13;
                 *nodeB = 0x14;
                 found = 1;
                 break;
-            case 0x3D:
-            case 0x3F:
-            case 0x40:
-            case 0x41:
-            case 0x42:
-            case 0x43:
+            case ACTOR_CHUNKY_ROCK:
+            case ACTOR_URN_TYPE_1:
+            case ACTOR_URN_TYPE_2:
+            case ACTOR_URN_TYPE_3:
+            case ACTOR_URN_TYPE_4:
+            case ACTOR_CHUNKY_CANNONBALL:
             case 0x55:
                 *nodeA = 0x12;
                 *nodeB = 0x11;
@@ -2219,7 +2232,7 @@ void playerCheckLedgeGrab(void) {
                     }
                 }
             }
-            if (hit != 0 && playerStateQueueCallback(0xA, NULL, gCurrentPlayerIndex) != 0) {
+            if (hit != 0 && playerStateQueueCallback(PLAYER_CALLBACK_LEDGE_HANG, NULL, gCurrentPlayerIndex) != 0) {
                 gActivePlayerState->ledgeY = ledgeY;
             }
         }
@@ -2443,12 +2456,12 @@ void playerSetSizeMode(Actor *actor, u8 mode) {
     state->targetScaleFactor = 0.4f;
     state->scaleChangeRate = 0.004f;
     switch (mode) {
-        case 0:
+        case PLAYER_SIZE_SMALL:
             state->targetScale[0] = 0.05f;
             state->targetScale[1] = 0.05f;
             state->targetScale[2] = 0.05f;
             break;
-        case 2:
+        case PLAYER_SIZE_LARGE:
             state->targetScale[0] = gPlayerLargeModeScale;
             state->targetScale[1] = gPlayerLargeModeScale;
             state->targetScale[2] = gPlayerLargeModeScale;
@@ -2457,13 +2470,13 @@ void playerSetSizeMode(Actor *actor, u8 mode) {
             state->targetScale[0] = 0.15f;
             state->targetScale[1] = 0.15f;
             state->targetScale[2] = 0.15f;
-            if (gPlayerSlots[slot].sizeMode == 0) {
+            if (gPlayerSlots[slot].sizeMode == PLAYER_SIZE_SMALL) {
                 state->targetScaleFactor = 0.05f;
                 state->scaleChangeRate = 0.001f;
             }
             break;
     }
-    if (mode != 1) {
+    if (mode != PLAYER_SIZE_NORMAL) {
         if (gPlayerCount == 1) {
             for (i = 0; i < 3; i++) {
                 state->currentScale[i] = state->targetScale[i];
@@ -2474,7 +2487,7 @@ void playerSetSizeMode(Actor *actor, u8 mode) {
     gPlayerSlots[slot].sizeMode = mode;
     gPlayerSlots[slot].sizeModeDirty = 1;
     state->scaleMode = 0;
-    if (mode == 1 || gPlayerCount >= 2) {
+    if (mode == PLAYER_SIZE_NORMAL || gPlayerCount >= 2) {
         if (state->currentScale[0] < state->targetScale[0]) {
             diff = state->targetScale[0] - state->currentScale[0];
         } else {
@@ -2538,7 +2551,7 @@ s32 playerSlotMatchesSizeMask(s32 mask, u8 playerIndex) {
             }
         }
     } else {
-        if ((mask & 1) && gPlayerSlots[playerIndex].sizeMode != 1) {
+        if ((mask & 1) && gPlayerSlots[playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
             return 1;
         }
     }
@@ -2644,8 +2657,8 @@ u8 playerIsSmallerThanAttacker(Actor *victim, Actor *attacker) {
     PlayerState *victimState;
     PlayerState *attackerState;
 
-    victimSize = 1;
-    attackerSize = 1;
+    victimSize = PLAYER_SIZE_NORMAL;
+    attackerSize = PLAYER_SIZE_NORMAL;
     attackerNotRolling = 1;
     if ((gPlayerCount < 2) || ((victim->collisionFlags & 4) != 0) || ((attacker->collisionFlags & 4) != 0)) {
         return 0;
@@ -2678,18 +2691,18 @@ void playerClampWaterSurfaceHeight(Actor *unused) {
     u8 type;
 
     type = gPlayerSlots[gCurrentPlayerIndex].sizeMode;
-    if (type == 1) {
+    if (type == PLAYER_SIZE_NORMAL) {
         height = gKongNormalSwimSurfaceDepths[gCurrentCharacterIndex];
     } else {
         height = gKongSwimSurfaceDepths[gCurrentCharacterIndex];
     }
-    if (type == 1) {
+    if (type == PLAYER_SIZE_NORMAL) {
         limit = gKongNormalSwimExitDepths[gCurrentCharacterIndex];
     } else {
         limit = gKongSwimExitDepths[gCurrentCharacterIndex];
     }
     if (gCurrentActor->waterY - gCurrentActor->floorY < limit) {
-        playerStateQueueCallback(2, NULL, gCurrentPlayerIndex);
+        playerStateQueueCallback(PLAYER_CALLBACK_SWIM_EXIT, NULL, gCurrentPlayerIndex);
         return;
     }
     if (gCurrentActor->waterY < gCurrentActor->y + height) {

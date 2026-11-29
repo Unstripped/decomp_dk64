@@ -226,7 +226,7 @@ void proxPathAttachNearestToPlayer(Actor *playerActor, u8 playerIndex, u8 allowB
     bestDist = 9999.0f;
     best = NULL;
     if (isPlayer) {
-        isPlayer = gPlayerSlots[state->playerIndex].sizeMode == 2;
+        isPlayer = gPlayerSlots[state->playerIndex].sizeMode == PLAYER_SIZE_LARGE;
     }
     while (node != NULL) {
         got = proxPathGetActorPosition(node->owner.actor, node->slotType, &x, &y, &z);
@@ -260,10 +260,10 @@ void proxPathAttachNearestToPlayer(Actor *playerActor, u8 playerIndex, u8 allowB
         isPlayer = best->pathType;
         switch (isPlayer) {
         case 0:
-            playerStateQueueCallback(0xC, NULL, playerIndex);
+            playerStateQueueCallback(PLAYER_CALLBACK_SWING_HANG, NULL, playerIndex);
             break;
         case 1:
-            playerStateQueueCallback(0xB, NULL, playerIndex);
+            playerStateQueueCallback(PLAYER_CALLBACK_MAP_PATH_HANG, NULL, playerIndex);
             break;
         }
     }
@@ -277,12 +277,12 @@ u8 proxPathGetActorPosition(Actor *actor, u8 mode, f32 *outX, f32 *outY, f32 *ou
 
     ret = 0;
     switch (mode) {
-    case 0:
+    case PROX_PATH_OWNER_ACTOR:
         *outX = actor->x;
         *outY = actor->y;
         *outZ = actor->z;
         break;
-    case 1:
+    case PROX_PATH_OWNER_MODEL_SLOT:
     case 2:
         slot = hashTableLookup((s32)actor);
         *outX = gModelSlots[slot].x;
@@ -332,11 +332,11 @@ s32 proxPathFindNearestSegment(Actor *actor, ProxPath *path, f32 *outDist, u8 *o
             idA = path->segments[i].startNode;
             idB = path->segments[i].endNode;
             switch (path->slotType) {
-            case 0:
+            case PROX_PATH_OWNER_ACTOR:
                 actorGetNodePos(path->owner.actor, idA, &ax, &ay, &az);
                 actorGetNodePos(path->owner.actor, idB, &bx, &by, &bz);
                 break;
-            case 1:
+            case PROX_PATH_OWNER_MODEL_SLOT:
             case 2:
                 modelSlotGetNodePos(path->owner.id, 1, idA, &ax, &ay, &az);
                 modelSlotGetNodePos(path->owner.id, 1, idB, &bx, &by, &bz);
@@ -365,7 +365,7 @@ s32 proxPathSegmentAngleCheck(ProxPath *path, s32 segmentIndex, s16 angle) {
     s16 slot;
     s32 delta;
 
-    if (path->slotType == 0) {
+    if (path->slotType == PROX_PATH_OWNER_ACTOR) {
         return 1;
     }
     slot = hashTableLookup(path->owner.id);
@@ -400,11 +400,11 @@ f32 proxPathAttachToSegment(Actor *actor, PlayerState *state, ProxPath *path, u8
     idA = path->segments[segmentIndex].startNode;
     idB = path->segments[segmentIndex].endNode;
     switch (path->slotType) {
-    case 0:
+    case PROX_PATH_OWNER_ACTOR:
         actorGetNodePos(path->owner.actor, idA, &ax, &ay, &az);
         actorGetNodePos(path->owner.actor, idB, &bx, &by, &bz);
         break;
-    case 1:
+    case PROX_PATH_OWNER_MODEL_SLOT:
     case 2:
         modelSlotGetNodePos(path->owner.id, 1, idA, &ax, &ay, &az);
         modelSlotGetNodePos(path->owner.id, 1, idB, &bx, &by, &bz);
@@ -491,7 +491,7 @@ void proxPathAdvance(f32 speedMultiplier) {
     if (node->maxDist < gActivePlayerState->pathDist) {
         if (node->endBehavior == 1 || node->endBehavior == 3) {
             gActivePlayerActor->moveYaw = gActivePlayerActor->yaw;
-            playerStateQueueCallback(0xD, NULL, gActivePlayerState->playerIndex);
+            playerStateQueueCallback(PLAYER_CALLBACK_PATH_EXIT_JUMP, NULL, gActivePlayerState->playerIndex);
         }
         gActivePlayerState->pathDist = node->maxDist;
     }
@@ -679,13 +679,13 @@ void proxPathActorFollowSpline(Actor *actor, PlayerState *state, ProxPath *path,
     state->pathYawMin = (s16)(path->segments[segmentIndex].minAngle + (path->segments[segmentIndex].maxAngle - path->segments[segmentIndex].minAngle) * t);
     state->pathYawMax = (s16)(path->segments[segmentIndex].angleB + (path->segments[segmentIndex].angleC - path->segments[segmentIndex].angleB) * t);
     switch (path->slotType) {
-    case 1:
+    case PROX_PATH_OWNER_MODEL_SLOT:
     case 2:
         slot = hashTableLookup(path->owner.id);
         state->pathYawMin = ((s32)(gModelSlots[slot].rotY * 4096.0f / 360.0f) + state->pathYawMin) & 0xFFF;
         state->pathYawMax = ((s32)(gModelSlots[slot].rotY * 4096.0f / 360.0f) + state->pathYawMax) & 0xFFF;
         break;
-    case 0:
+    case PROX_PATH_OWNER_ACTOR:
         state->pathYawMin = (state->pathYawMin + path->owner.actor->yaw) & 0xFFF;
         state->pathYawMax = (state->pathYawMax + path->owner.actor->yaw) & 0xFFF;
         break;
@@ -702,14 +702,14 @@ void proxPathInterpolatePosition(u8 segmentIndex, f32 t, ProxPath *path, f32 *ou
     ids[2] = path->segments[segmentIndex].endNode;
     ids[3] = path->segments[segmentIndex + 1 < path->segmentCount - 1 ? segmentIndex + 1 : path->segmentCount - 1].endNode;
     switch (path->slotType) {
-    case 1:
+    case PROX_PATH_OWNER_MODEL_SLOT:
     case 2:
         modelSlotGetNodePos(path->owner.id, 1, ids[0], &p[0][0], &p[0][1], &p[0][2]);
         modelSlotGetNodePos(path->owner.id, 1, ids[1], &p[1][0], &p[1][1], &p[1][2]);
         modelSlotGetNodePos(path->owner.id, 1, ids[2], &p[2][0], &p[2][1], &p[2][2]);
         modelSlotGetNodePos(path->owner.id, 1, ids[3], &p[3][0], &p[3][1], &p[3][2]);
         break;
-    case 0:
+    case PROX_PATH_OWNER_ACTOR:
         actorGetNodePos(path->owner.actor, ids[0], &p[0][0], &p[0][1], &p[0][2]);
         actorGetNodePos(path->owner.actor, ids[1], &p[0][0], &p[0][1], &p[0][2]);
         actorGetNodePos(path->owner.actor, ids[1], &p[0][0], &p[0][1], &p[0][2]);
@@ -726,11 +726,11 @@ void proxPathGetSegmentMatrices(Actor *actor, u8 slotType, u8 nodeA, u8 nodeB, v
     void *tmp;
 
     switch (slotType) {
-    case 0:
+    case PROX_PATH_OWNER_ACTOR:
         *outMtxA = (void *)actorStepSubNodeList(actor, nodeA);
         *outMtxB = (void *)actorStepSubNodeList(actor, nodeB);
         break;
-    case 1:
+    case PROX_PATH_OWNER_MODEL_SLOT:
     case 2:
         tmp = modelSlotGetNodeMatrix((s32)actor, 1, nodeA);
         *outMtxA = tmp;

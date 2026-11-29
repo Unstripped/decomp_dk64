@@ -8,6 +8,13 @@
 #include "proto/global/90D80_render_callbacks.h"
 #include "proto/global/CC800_player_setup.h"
 
+enum HealthHudMode {
+    HEALTH_HUD_HIDDEN = 0,
+    HEALTH_HUD_OPENING = 1,
+    HEALTH_HUD_SHOWN = 2,
+    HEALTH_HUD_CLOSING = 3
+};
+
 extern PlayerStruct *gPlayerSlots;
 extern u8 gPlayerCount;
 
@@ -119,7 +126,7 @@ void healthApplyPendingDelta(s32 playerIndex, PlayerStruct *player, PlayerInvent
         player->healthHudTimer--;
         if (!player->healthHudTimer) {
             player->healthHudTimer = 17;
-            player->healthHudMode = 3;
+            player->healthHudMode = HEALTH_HUD_CLOSING;
         }
     }
 }
@@ -141,7 +148,7 @@ Gfx *healthHudUpdateDraw(Gfx *glist, s16 playerIndex, PlayerStruct *player) {
     flags = player->healthHudFlags;
     singlePlayer = gPlayerCount == 1;
     if (!singlePlayer) {
-        mode = 0;
+        mode = HEALTH_HUD_HIDDEN;
     }
     if (!singlePlayer) {
         healthApplyPendingDelta(playerIndex, player, inv, kong);
@@ -150,58 +157,58 @@ Gfx *healthHudUpdateDraw(Gfx *glist, s16 playerIndex, PlayerStruct *player) {
     }
     if (flags & 0x10) {
         switch (mode) {
-        case 2:
+        case HEALTH_HUD_SHOWN:
             player->healthHudTimer = 50;
             break;
-        case 3:
+        case HEALTH_HUD_CLOSING:
             player->healthHudTimer = 18.0 - player->healthHudTimer;
-            player->healthHudMode = 1;
+            player->healthHudMode = HEALTH_HUD_OPENING;
             break;
         }
     }
     if (flags & 1) {
         player->healthHudFlags ^= 1;
         switch (mode) {
-        case 0:
+        case HEALTH_HUD_HIDDEN:
             player->healthHudTimer = 18;
-            player->healthHudMode = 1;
+            player->healthHudMode = HEALTH_HUD_OPENING;
             break;
-        case 1:
+        case HEALTH_HUD_OPENING:
             break;
-        case 3:
+        case HEALTH_HUD_CLOSING:
             player->healthHudTimer = 18.0 - player->healthHudTimer;
-            player->healthHudMode = 1;
+            player->healthHudMode = HEALTH_HUD_OPENING;
             break;
         }
     } else if (flags & 4) {
         player->healthHudTimer = 1;
         player->healthHudFlags ^= 4;
-        player->healthHudMode = 2;
+        player->healthHudMode = HEALTH_HUD_SHOWN;
         player->healthHudFlags &= 8;
     } else {
         switch (mode) {
-        case 1:
+        case HEALTH_HUD_OPENING:
             angle = player->healthHudTimer / 18.0 * 1.5707963705062866 + 1.5707963705062866;
             player->healthHudReveal = sinApprox(angle) * 65535.0;
             if (player->healthHudTimer-- == 0) {
-                player->healthHudMode = 2;
+                player->healthHudMode = HEALTH_HUD_SHOWN;
                 player->healthHudTimer = 50;
             }
             break;
-        case 2:
+        case HEALTH_HUD_SHOWN:
             healthApplyPendingDelta(playerIndex, player, inv, kong);
             break;
-        case 3:
+        case HEALTH_HUD_CLOSING:
             angle = 1.5707963705062866 - player->healthHudTimer / 18.0 * 1.5707963705062866 + 1.5707963705062866;
             player->healthHudReveal = sinApprox(angle) * 65535.0;
             if (player->healthHudTimer-- == 0) {
-                player->healthHudMode = 0;
+                player->healthHudMode = HEALTH_HUD_HIDDEN;
             }
             break;
         }
     }
     if (hudCanRender() != 0 || (flags & 0x80)) {
-        if (player->healthHudMode != 0 || player->healthHudFlags != 0) {
+        if (player->healthHudMode != HEALTH_HUD_HIDDEN || player->healthHudFlags != 0) {
             glist = healthHudDraw(glist, inv, kong, player);
         }
     }

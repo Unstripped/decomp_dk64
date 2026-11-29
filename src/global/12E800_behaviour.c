@@ -475,7 +475,7 @@ void actorAddPulsingLight(void) {
     } else {
         x = base + 50.0 - phase;
     }
-    lightAdd(gCurrentActor->x, gCurrentActor->y + 10.0f, gCurrentActor->z, 0.0f, 0.0f, 0.0f, x, 0, 0xFF, 0xFF, 0xFF);
+    lightAdd(gCurrentActor->x, gCurrentActor->y + 10.0f, gCurrentActor->z, 0.0f, 0.0f, 0.0f, x, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
 }
 
 void behaviourSetAnimIds(s16 anim0, s16 anim1, s16 anim2) {
@@ -704,7 +704,7 @@ u8 behaviourCheckTargetCollisionMode(u8 checkMode, u8 *outTarget) {
     *outTarget = 1;
     if (gCurrentActor->collisionFlags & 2) {
         if (gCurrentActor->state != ENEMY_ATTACHED &&
-            ((gBehaviourTargetActor->actorType == ACTOR_PLAYER_CHUNKY && gPlayerSlots->sizeMode == 2 && gPlayerCount == 1) ||
+            ((gBehaviourTargetActor->actorType == ACTOR_PLAYER_CHUNKY && gPlayerSlots->sizeMode == PLAYER_SIZE_LARGE && gPlayerCount == 1) ||
              ((gBehaviourTargetActor->collisionFlags & 1) && (playerState->stateFlags & 0x10)))) {
             nextState = ENEMY_FLEE_TO_POINT;
         } else if (gBehaviourWorkState->engageState == ENEMY_FLEE_TO_POINT && checkMode != 0 && !(gBehaviourWorkState->flags & 0x200) && gBehaviourWorkState->searchTimer == 0) {

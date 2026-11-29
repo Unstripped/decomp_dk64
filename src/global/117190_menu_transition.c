@@ -94,7 +94,7 @@ void menuTransitionWithState(s32 map, s32 exit, u8 mode) {
 
 void menuTransitionRequest(s32 map, s32 cutscene, u8 mode) {
     if (menuIsTransitionActive() == 0) {
-        screenSetTransitionFadeType(0);
+        screenSetTransitionFadeType(SCREEN_FADE_BLACK);
         menuTransitionWithState(map, gMenuNextExit, mode);
         gMenuEntryCutscenePending = 1;
         gMenuEntryCutscene = cutscene;
@@ -339,7 +339,7 @@ void menuCheckMapTransitionOnLoad(void) {
         gControllerButtonMask = 0x9000;
         break;
     case MENU_MODE_TITLE:
-        gMpSettings.matchPhase = 0;
+        gMpSettings.matchPhase = MP_PHASE_INACTIVE;
     case MENU_MODE_GAME:
     case 12:
     case 13:
@@ -400,7 +400,7 @@ void menuUpdateTitleOrTransition(void) {
         } else {
             demoPlaybackLoad(gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
             demoGetStartMap(&map, &exit);
-            screenSetTransitionFadeType(1);
+            screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
             mapRequestTransition(map, exit);
         }
     }
@@ -441,7 +441,7 @@ void menuStartDemo(void) {
     gMenuTransitionCounter = 0;
     demoPlaybackLoad(gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
     demoGetStartMap(&map, &exit);
-    screenSetTransitionFadeType(1);
+    screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
     menuTransitionWithState(map, exit, MENU_MODE_DEMO);
 }
 
@@ -481,7 +481,7 @@ Gfx *menuDrawDemoHeaderText(Gfx *dl) {
     text = textTableGetString(0xC, 0, 1);
     gDPSetCombineMode(dl++, G_CC_DECALRGBA, G_CC_DECALRGBA);
     gSPMatrix(dl++, &gMenuHalfScaleMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    return textDrawStringVtx(dl, 1, 0x118, y * 2.0f * 4.0f, text, 4);
+    return textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x118, y * 2.0f * 4.0f, text, 4);
 }
 
 extern s16 gScreenWidth;
@@ -503,14 +503,14 @@ Gfx *menuDrawDemoCaption(Gfx *dl, u8 alpha) {
     str = heapAlloc(len);
     heapFreeDeferred(str);
     _sprintf(str, "%c%s", 0x63, text);
-    halfWidth = textGetStringWidth(1, str);
+    halfWidth = textGetStringWidth(TEXT_FONT_LABEL, str);
     halfWidth = 0.5 * halfWidth;
     x = x - halfWidth;
     xFixed = x * 4.0f;
     gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, alpha);
     gDPSetCombineLERP(dl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
-    return textDrawStringVtx(dl, 1, xFixed, y * 4.0f, str, 4);
+    return textDrawStringVtx(dl, TEXT_FONT_LABEL, xFixed, y * 4.0f, str, 4);
 }
 
 extern u8 gHiResScale;
@@ -867,7 +867,7 @@ void menuStartGameFromSave(s8 saveSlot) {
     flagsClearAllBank2();
     eepromLoadPlayerData(saveSlot, 1);
     gPlayerCharacterId[0] = CHARACTER_DONKEY;
-    if ((eepromGetField(0xD, 0, 0, gEepromCurrentSlot) != 0) || (gSkipCutscenes != 0)) {
+    if ((eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, gEepromCurrentSlot) != 0) || (gSkipCutscenes != 0)) {
         if (flagGet(0x186, 0) != 0) {
             map = 0x22;
             exit = 0;
@@ -891,9 +891,9 @@ void mpStartMatch(void) {
     s32 map;
 
     playerResetSpawnGlobals();
-    gSplitScreenMode = 0;
+    gSplitScreenMode = SPLIT_SCREEN_PER_PLAYER_VIEW;
     if (gMpSettings.matchType == 0) {
-        gSplitScreenMode = 1;
+        gSplitScreenMode = SPLIT_SCREEN_SHARED_VIEW;
         map = 0x6B;
     } else {
         map = gMpMatchMaps[gMpSettings.mapIndex];
@@ -917,7 +917,7 @@ s32 mpIsMatchType(s32 value) {
 
 void menuReturnToTitleWithMode3(void) {
     menuReturnToTitle();
-    gMpSettings.matchPhase = 3;
+    gMpSettings.matchPhase = MP_PHASE_LEAVING;
 }
 
 void menuNoop714660(void) {

@@ -131,7 +131,7 @@ s16 gfxResourceCreate(s16 font, void *str, u8 mode, f32 posX, f32 posY, f32 posZ
     i = 0;
     if (node->count > 0) {
         do {
-            if (mode == 3) {
+            if (mode == TEXT_ANIM_SCATTER_PULSE) {
                 node->elems[i].x = (randomNonNegative() >> 15) % 1440 - 80;
                 node->elems[i].y = (randomNonNegative() >> 15) % 1120 - 80;
                 node->elems[i].rotZ = (randomNonNegative() >> 15) % 6283 / 1000.0;
@@ -197,7 +197,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
             glyphAdv = textGetCharAdvance(node->font, ch) * scale;
             halfAdv = glyphAdv / 2;
             switch (animMode) {
-                case 8:
+                case TEXT_ANIM_HUD_LABEL:
                     node->elems[charIndex].targetX = (halfAdv + curX) * 4.0f;
                     node->elems[charIndex].targetY = baseY * 4.0f;
                     curX += glyphAdv;
@@ -208,7 +208,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                         node->timer = 0.0f;
                     }
                     break;
-                case 6:
+                case TEXT_ANIM_SWING:
                     interpolatePos = 0;
                     interpolateScale = 0;
                     node->elems[charIndex].x = (curX + 20.0f) * 4.0f;
@@ -217,7 +217,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                     node->elems[charIndex].rotZ = sinApprox(node->timer) * 0.35;
                     node->elems[charIndex].scale = 1.5f;
                     break;
-                case 5:
+                case TEXT_ANIM_SHIMMER:
                     interpolatePos = 0;
                     interpolateScale = 0;
                     node->elems[charIndex].x = (halfAdv + centeredX) * 4.0f;
@@ -228,13 +228,13 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                     phase += phaseStep;
                     node->phase += 0.1;
                     break;
-                case 4:
+                case TEXT_ANIM_CENTERED:
                     node->elems[charIndex].targetX = (halfAdv + centeredX) * 4.0f;
                     node->elems[charIndex].targetY = baseY * 4.0f;
                     centeredX += glyphAdv;
                     node->elems[charIndex].targetScale = 1.0f;
                     break;
-                case 3:
+                case TEXT_ANIM_SCATTER_PULSE:
                     node->elems[charIndex].targetX = (halfAdv + centeredX) * 4.0f;
                     node->elems[charIndex].targetY = baseY * 4.0f;
                     centeredX += glyphAdv;
@@ -243,14 +243,14 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                     phase += phaseStep;
                     node->phase += 0.04;
                     break;
-                case 1:
+                case TEXT_ANIM_ARC:
                     phase -= halfAdv * 0.013f;
                     node->elems[charIndex].targetX = (sinApprox(phase) * waveRadius + curX) * 4.0f;
                     node->elems[charIndex].targetY = (cosApprox(phase) * waveRadius + baseY) * 4.0f;
                     node->elems[charIndex].targetRotZ = 3.1415927f - phase;
                     phase -= glyphAdv * 0.013f;
                     break;
-                case 2:
+                case TEXT_ANIM_WAVE:
                     node->elems[charIndex].targetX = (halfAdv + centeredX) * 4.0f;
                     node->elems[charIndex].targetY = (sinApprox(phase * 2) * 5.0 + baseY) * 4.0;
                     centeredX += glyphAdv;
@@ -259,7 +259,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                     node->phase -= 0.01;
                     node->elems[charIndex].targetScale = scale;
                     break;
-                case 9:
+                case TEXT_ANIM_WORLD:
                     node->elems[charIndex].targetX = curX - halfAdv * 4;
                     node->elems[charIndex].targetY = baseY;
                     node->elems[charIndex].targetZ = baseZ;
@@ -269,7 +269,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
                     node->elems[charIndex].targetRotZ = 3.1415927f;
                     node->phase -= 0.08;
                     break;
-                case 10:
+                case TEXT_ANIM_WORLD_DEPTH:
                     node->elems[charIndex].targetX = curX;
                     node->elems[charIndex].targetY = baseY;
                     node->elems[charIndex].targetZ = glyphAdv + baseZ;
@@ -296,20 +296,20 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
             charIndex += 1;
         } else {
             switch (animMode) {
-                case 1:
+                case TEXT_ANIM_ARC:
                     phase -= gTextFonts[node->font].spaceWidth * 0.013f;
                     break;
-                case 2:
-                case 3:
-                case 4:
-                case 5:
-                case 8:
+                case TEXT_ANIM_WAVE:
+                case TEXT_ANIM_SCATTER_PULSE:
+                case TEXT_ANIM_CENTERED:
+                case TEXT_ANIM_SHIMMER:
+                case TEXT_ANIM_HUD_LABEL:
                     centeredX += gTextFonts[node->font].spaceWidth;
                     break;
-                case 6:
+                case TEXT_ANIM_SWING:
                     curX += 32.0f;
                     break;
-                case 10:
+                case TEXT_ANIM_WORLD_DEPTH:
                     baseZ += gTextFonts[node->font].spaceWidth;
                     break;
                 default:
@@ -325,18 +325,18 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
     gDPPipeSync(glist++);
     gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
     switch (animMode) {
-        case 9:
-        case 10:
+        case TEXT_ANIM_WORLD:
+        case TEXT_ANIM_WORLD_DEPTH:
             return textObjectDrawRotated(glist, node);
         case 0xFF:
             node->phase += 0.04;
             return textObjectDrawRotated(glist, node);
-        case 8:
+        case TEXT_ANIM_HUD_LABEL:
             if (hudCanRender() == 0) {
                 return glist;
             }
             break;
-        case 1:
+        case TEXT_ANIM_ARC:
             node->phase += 0.02;
             break;
     }

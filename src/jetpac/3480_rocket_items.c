@@ -189,7 +189,7 @@ void jetpacRocketItemUpdate(JetpacItem *item) {
     }
     jetman = &jetpacGame.player;
     if (item->carryState == 0) {
-        if (item->vy > 0.0f && jetman->head.state != 4) {
+        if (item->vy > 0.0f && jetman->head.state != JETPAC_ENTITY_EXPLODING) {
             s32 hit = jetpacCheckLedgeCollision(item->boxX1 + item->x + item->vx, item->boxY1 + item->y + item->vy,
                                                 item->boxX2 + item->x + item->vx, item->boxY2 + item->y + item->vy, 0);
             if (hit >= 0) {
@@ -199,7 +199,7 @@ void jetpacRocketItemUpdate(JetpacItem *item) {
                 item->y += item->vy;
             }
         }
-        if (jetman->head.state == 3) {
+        if (jetman->head.state == JETPAC_ENTITY_ACTIVE) {
             if (jetpacCheckAabbOverlapWrapped(item->x + item->boxX1, item->y + item->boxY1, item->x + item->boxX2, item->y + item->boxY2,
                               jetman->head.x + jetman->head.boxX1, jetman->head.y + jetman->head.boxY1, jetman->head.x + jetman->head.boxX2,
                               jetman->head.y + jetman->head.boxY2)) {
@@ -210,7 +210,7 @@ void jetpacRocketItemUpdate(JetpacItem *item) {
         }
     }
     if (item->carryState == 1) {
-        if (jetman->head.state == 4) {
+        if (jetman->head.state == JETPAC_ENTITY_EXPLODING) {
             item->carryState = 0;
             item->vy = 0.8f;
         } else {
@@ -324,11 +324,11 @@ void jetpacBonusItemUpdate(JetpacItem *item) {
                 item->y += item->vy;
             }
         }
-        if (jetpacGame.gameState == 2 && jetman->head.state == 3) {
+        if (jetpacGame.gameState == JETPAC_STATE_GAMEPLAY && jetman->head.state == JETPAC_ENTITY_ACTIVE) {
             if (jetpacCheckAabbOverlapWrapped(item->x + item->boxX1, item->y + item->boxY1, item->x + item->boxX2, item->y + item->boxY2,
                               jetman->head.x + jetman->head.boxX1, jetman->head.y + jetman->head.boxY1, jetman->head.x + jetman->head.boxX2,
                               jetman->head.y + jetman->head.boxY2)) {
-                if (item->kind == 6) {
+                if (item->kind == JETPAC_BONUS_COIN) {
                     flagSet(0x62, 1, 2);
                 }
                 player->score += item->points;
@@ -340,7 +340,7 @@ void jetpacBonusItemUpdate(JetpacItem *item) {
     }
 
     switch (item->kind) {
-    case 6:
+    case JETPAC_BONUS_COIN:
         item->timer++;
         flashTime = item->timer - player->bonusDelay;
         if (flashTime >= 151) {
@@ -488,7 +488,7 @@ void jetpacUpdateRocketFlight(void) {
     item = jetpacGame.players[jetpacGame.activePlayer].items;
 
     y = item->y; t = (y - -8.0f) / 144.0f; t = (t < 0.0f) ? 0.0f : ((t > 1.0f) ? 1.0f : t); // LAYOUT: one line so as1 issues lwc1 $f12 (y) after the -8.0f mtc1
-    if (jetpacGame.gameState == 1) {
+    if (jetpacGame.gameState == JETPAC_STATE_LANDING) {
         if (gLoopSfxHandles[1] == NULL) {
             jetpacPlaySound(1);
         }
@@ -502,11 +502,11 @@ void jetpacUpdateRocketFlight(void) {
                 item->y = i * 16 + 136.0f;
             }
             jetpacStopSound(1);
-            jetpacSetState(2);
+            jetpacSetState(JETPAC_STATE_GAMEPLAY);
             return;
         }
         speed = 0.4f;
-    } else if (jetpacGame.gameState == 4) {
+    } else if (jetpacGame.gameState == JETPAC_STATE_TAKEOFF) {
         if (gLoopSfxHandles[0] == NULL) {
             jetpacPlaySound(0);
         }

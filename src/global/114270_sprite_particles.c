@@ -116,7 +116,7 @@ void effectSpritePoolReset(void) {
     s16 i;
 
     gEffectSpritePool->count = 0;
-    gEffectSpritePoolType = 6;
+    gEffectSpritePoolType = EFFECT_SPRITE_POOL_NONE;
     for (i = 0; i < 0x80; i++) {
         gEffectSpriteFreeSlots[i] = i;
     }
@@ -168,7 +168,7 @@ void effectSpritePoolSpawn(u8 poolType, s16 mapChunk, f32 scale, s16 spawnX, s16
     entry->phase = (randomNonNegative() >> 15) % 32767 % 0xFFF;
     entry->angle = (randomNonNegative() >> 15) % 32767 % 360;
     switch (gEffectSpritePoolType) {
-    case 3:
+    case EFFECT_SPRITE_POOL_FLUFF:
         entry->sway = (randomNonNegative() >> 15) % 32767 % 100 * 0.02;
         break;
     case 4:
@@ -453,7 +453,7 @@ Gfx *effectSpriteRenderPool(Gfx *glist, Actor *actor) {
             scaleSize = entry->scale * 4.0;
             guScaleF(mtxScale, scaleSize, scaleSize > 0.0 ? scaleSize : -scaleSize, 1.0f);
             switch (gEffectSpritePoolType) {
-            case 3:
+            case EFFECT_SPRITE_POOL_FLUFF:
                 entry->angle += entry->sway;
                 matrixMakeRotationZ(mtxTemp, entry->angle);
                 break;
@@ -518,7 +518,7 @@ void weatherSpawnRain(f32 density, s16 windAngle, f32 alpha, s16 mapChunk, f32 s
         gEffectSpriteBrightness = *gChunkLightR * 100.0f + 100.0f;
         for (idx = 0; idx < count; idx++) {
             randX = (randomNonNegative() >> 15) % 32767 % 320;
-            effectSpritePoolSpawn(0, mapChunk, ((f32)((randomNonNegative() >> 15) % 32767 % 125 / 800.0) + 0.1) * 2.5 * scale, randX, -10, 90.0f * scale);
+            effectSpritePoolSpawn(EFFECT_SPRITE_POOL_RAIN, mapChunk, ((f32)((randomNonNegative() >> 15) % 32767 % 125 / 800.0) + 0.1) * 2.5 * scale, randX, -10, 90.0f * scale);
         }
         if (gEffectSpritePool->count != 0) {
             renderCallbacksRegister(&effectSpriteRenderPool, NULL, 1);
@@ -551,7 +551,7 @@ void weatherSpawnSnow(f32 density, s16 windAngle, s16 mapChunk) {
             random = randomLcgNext() / 10000;
             value = random % 125 / 1000.0;
             random = randomLcgNext() / 10000;
-            effectSpritePoolSpawn(1, mapChunk, value + 0.075, random % 320, -10, 200);
+            effectSpritePoolSpawn(EFFECT_SPRITE_POOL_SNOW, mapChunk, value + 0.075, random % 320, -10, 200);
         }
         if (gEffectSpritePool->count != 0) {
             renderCallbacksRegister(&effectSpriteRenderPool, NULL, 1);
@@ -572,7 +572,7 @@ void weatherSpawnDriftParticles(f32 density, s16 windAngle, s16 mapChunk, u8 poo
     s32 count;
 
     if (gGlobalPauseFlags & 0x10) {
-        if (poolType == 3 && (randomNonNegative() >> 15) % 1000 >= 0x3DA) {
+        if (poolType == EFFECT_SPRITE_POOL_FLUFF && (randomNonNegative() >> 15) % 1000 >= 0x3DA) {
             effectSetDuration(-1);
             effectSetCallback(&effectSwayRiseUpdate);
             effectSetScreenSpace();
@@ -593,7 +593,7 @@ void weatherSpawnDriftParticles(f32 density, s16 windAngle, s16 mapChunk, u8 poo
         for (idx = 0; idx < count; idx++) {
             randScale = (randomNonNegative() >> 15) % 32767 % 80 * 0.005;
             scaleVal = randScale;
-            if (gEffectSpritePoolType != 3) {
+            if (gEffectSpritePoolType != EFFECT_SPRITE_POOL_FLUFF) {
                 scaledVal = randScale * 3.0;
                 scaleVal = (scaledVal > 0.3 ? scaledVal : 0.3) < 2.0 ? (scaledVal > 0.3 ? scaledVal : 0.3) : 2.0;
             }
@@ -629,7 +629,7 @@ void weatherSpawnBananas(f32 density, s16 windAngle, f32 unused, s16 mapChunk, f
     gEffectSpriteBrightness = 0xFF;
     for (idx = 0; idx < count; idx++) {
         randX = (randomNonNegative() >> 15) % 32767 % 320;
-        effectSpritePoolSpawn(2, mapChunk, ((f32)((randomNonNegative() >> 15) % 32767 % 125 / 800.0) + 0.1) * 2.5 * scale, randX, -10, 0xFF);
+        effectSpritePoolSpawn(EFFECT_SPRITE_POOL_BANANA, mapChunk, ((f32)((randomNonNegative() >> 15) % 32767 % 125 / 800.0) + 0.1) * 2.5 * scale, randX, -10, 0xFF);
     }
     if (gEffectSpritePool->count != 0) {
         renderCallbacksRegister(&effectSpriteRenderPool, NULL, 1);
@@ -647,13 +647,13 @@ s32 effectSpritePoolFadeOut(void) {
         renderCallbacksRegister(&effectSpriteRenderPool, NULL, 1);
         return 0;
     }
-    if (gEffectSpritePoolType != 6) {
+    if (gEffectSpritePoolType != EFFECT_SPRITE_POOL_NONE) {
         gAmbientAudioLevels[0] = 0;
         heapFreeDeferred(pool->entries);
         for (i = 0; i < gEffectSpriteTextureSetups[gEffectSpritePoolType].count; i++) {
             assetFreeBuffer(gEffectSpriteTextures[i], 0x34A, 0x64);
         }
-        gEffectSpritePoolType = 6;
+        gEffectSpritePoolType = EFFECT_SPRITE_POOL_NONE;
         gEffectSpritePoolLoaded = 0;
         return 1;
     }

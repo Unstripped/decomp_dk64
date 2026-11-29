@@ -91,7 +91,7 @@ void raceLoadRouteData(u8 *data) {
         for (i = 0; i < sRaceRouteTable->routeCount; i++) {
             route->active = 0;
             for (j = 0; j < route->count; j++) {
-                if (raceGetWaypoint(route->items[j])->kind != 0) {
+                if (raceGetWaypoint(route->items[j])->kind != RACE_GATE_KIND_NONE) {
                     route->active++;
                 }
             }
@@ -110,17 +110,17 @@ void raceInitRoute(s32 routeAssetId) {
     heapClearBlock(sRaceRouteTable);
     raceLoadRouteData(assetData);
     switch (routeAssetId) {
-        case 0x1B:
+        case MAP_FRANTIC_FACTORY_RACE:
             raceInitSplineAndOpponent();
             break;
-        case 0x27:
+        case MAP_GLOOMY_GALLEON_RACE:
             raceInitCompetitorsAndManager();
             break;
-        case 0xE:
-        case 0x52:
+        case MAP_ANGRY_AZTEC_RACE:
+        case MAP_CRYSTAL_CAVES_RACE:
             raceInitBeetleRaceManager();
             break;
-        case 0xB9:
+        case MAP_CREEPY_CASTLE_RACE:
             raceInitGenericRaceManager();
             break;
     }
@@ -138,7 +138,7 @@ void raceSpawnGateActor(f32 scaleFactor, s32 kind, u8 mode) {
     RaceParticipant *actorState;
 
     switch (kind) {
-        case 1:
+        case RACE_GATE_KIND_FLOATING:
             if (mode != 0) {
                 actorSpawn(0x137, 0xB0);
                 actorScriptStart(gSpawnedActor, 0x2A9);
@@ -147,7 +147,7 @@ void raceSpawnGateActor(f32 scaleFactor, s32 kind, u8 mode) {
                 actorScriptStart(gSpawnedActor, 0x2AA);
             }
             break;
-        case 2:
+        case RACE_GATE_KIND_FIXED:
             actorSpawn(0x137, mode != 0 ? 0xD8 : 0xD9);
             break;
     }
@@ -163,8 +163,8 @@ void raceInitGateActors(RaceWaypoint *node) {
     f32 xoff;
     u8 i;
 
-    if (node->kind != 0) {
-        if (node->mode == 2) {
+    if (node->kind != RACE_GATE_KIND_NONE) {
+        if (node->mode == RACE_GATE_POST_PAIR) {
             xoff = (f32)node->width * 0.5f;
             for (i = 0; i < 2; i++) {
                 raceSpawnGateActor(node->gateScale, node->kind, i ^ 1);
@@ -213,11 +213,11 @@ u8 raceCheckGateCrossed(RaceWaypoint *node) {
     Actor *b;
 
     crossed = 0;
-    if (node->kind == 0) {
+    if (node->kind == RACE_GATE_KIND_NONE) {
         return 1;
     }
     switch (node->mode) {
-        case 2:
+        case RACE_GATE_POST_PAIR:
             a = node->actors[1];
             b = node->actors[0];
             gateDx = a->x - b->x;
@@ -242,7 +242,7 @@ u8 raceCheckGateCrossed(RaceWaypoint *node) {
     dz = gCurrentActor->prevZ - gCurrentActor->z;
     res = raceLineIntersectParam(gCurrentActor->x, gCurrentActor->z, dx, dz, gateX, gateZ, gateDx, gateDz);
     switch (node->mode) {
-        case 2:
+        case RACE_GATE_POST_PAIR:
             if (res > 0.0f && res < 1.0f) {
                 crossed = 1;
             }
@@ -284,8 +284,8 @@ void raceActivateNextGate(RaceParticipant *tracker, RaceRoute *route) {
             tracker->activeGatePos %= route->count;
             val = route->items[tracker->activeGatePos];
             node = raceGetWaypoint(val);
-        } while (node->kind == 0);
-        raceSetGateVisualState(node, 1);
+        } while (node->kind == RACE_GATE_KIND_NONE);
+        raceSetGateVisualState(node, RACE_GATE_ACTIVATION_ACTIVE);
     }
 }
 
@@ -293,7 +293,7 @@ void raceAdvanceActiveGate(RaceParticipant *tracker, RaceRoute *route) {
     if (route->active != 0) {
         if (tracker->activeGatePos == tracker->routePos) {
             u16 val = route->items[tracker->activeGatePos];
-            raceSetGateVisualState(raceGetWaypoint(val), 0);
+            raceSetGateVisualState(raceGetWaypoint(val), RACE_GATE_ACTIVATION_IDLE);
             raceActivateNextGate(tracker, route);
         }
     }
@@ -328,7 +328,7 @@ void raceUpdateLapAndWaypointTracker(RaceParticipant *tracker) {
                 tracker->facingWaypoint = raceIsFacingWaypoint(node);
             } else if (raceIsFacingWaypoint(node) != 0) {
                 if (tracker->isCpu == 0) {
-                    if (node->kind != 0) {
+                    if (node->kind != RACE_GATE_KIND_NONE) {
                         if (raceCheckGateCrossed(node) == 0) {
                             sfxPlayAtPositionPooled(node->x, node->y, node->z, 0x98, 0xFF, 0x7F, 0, 0, 0.3f, 0);
                             if (tracker->gateMissesLeft != 0) {
@@ -418,7 +418,7 @@ void raceUpdateWaypointActivation(RaceParticipant *actorState) {
     if (route != NULL) {
         for (i = 0; i < route->count; i++) {
             node = raceGetWaypoint(route->items[i]);
-            if (node->kind != 0) {
+            if (node->kind != RACE_GATE_KIND_NONE) {
                 farAway = 0;
                 for (j = 0; j < gPlayerCount; j++) {
                     f32 *camPos = &gPlayerSlots[j].camX;

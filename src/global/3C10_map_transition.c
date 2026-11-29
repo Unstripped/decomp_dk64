@@ -442,7 +442,7 @@ void screenSetTransitionFadeType(u8 fadeType) {
 
 void screenApplyTransitionFadeType(void) {
     gTransitionFadeType = gNextTransitionFadeType;
-    gNextTransitionFadeType = 1;
+    gNextTransitionFadeType = SCREEN_FADE_SPIN_TEXTURE;
 }
 
 void mapSetPendingTransition(s16 map, u8 exitIndex) {
@@ -521,7 +521,7 @@ void mapRequestTransition(s32 map, s32 exitIndex) {
             gMapLoadCountdown = 3;
             screenApplyTransitionFadeType();
             gScreenFadeRate = 1.0f;
-            if ((gTransitionPhase != TRANSITION_PHASE_OUT) && (gTransitionFadeType == 1) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != 0x4C)) {
+            if ((gTransitionPhase != TRANSITION_PHASE_OUT) && (gTransitionFadeType == SCREEN_FADE_SPIN_TEXTURE) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != 0x4C)) {
                 sfxAllocateChannel(0x2C, 1.0f);
             }
             flagTempsPruneUnloadedMaps();

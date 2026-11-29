@@ -20,6 +20,26 @@
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
+enum EnemyGridPromptStep {
+    ENEMY_GRID_PROMPT_WAIT = 0,
+    ENEMY_GRID_PROMPT_YES = 1,
+    ENEMY_GRID_PROMPT_NO = 2,
+    ENEMY_GRID_PROMPT_START = 3
+};
+
+enum EnemyGridPhase {
+    ENEMY_GRID_WAIT_PLAYER = 0,
+    ENEMY_GRID_INTRO = 1,
+    ENEMY_GRID_PROMPT = 2,
+    ENEMY_GRID_LEAP_IN = 3,
+    ENEMY_GRID_HOPPING = 4,
+    ENEMY_GRID_WON_RETURN = 6,
+    ENEMY_GRID_LOST_RETURN = 7,
+    ENEMY_GRID_WON_CUTSCENE = 8,
+    ENEMY_GRID_LOST_CUTSCENE = 9,
+    ENEMY_GRID_DONE = 10
+};
+
 typedef struct EnemyGridState {
     /* 0x00 */ f32 progress;
     /* 0x04 */ f32 step;
@@ -86,47 +106,47 @@ void enemyGridStateStep(void) {
         currentActorClearFlag();
     }
     switch (st->state) {
-    case 0:
+    case ENEMY_GRID_WAIT_PLAYER:
         if (flagGet(0x10F, 0) == 0) {
             if ((gCurrentActor->x - gPrimaryPlayerActor->x) * (gCurrentActor->x - gPrimaryPlayerActor->x) + (gCurrentActor->z - gPrimaryPlayerActor->z) * (gCurrentActor->z - gPrimaryPlayerActor->z) < 14400.0) {
                 camStartPath(gCurrentActor, 0, 1);
-                st->subState = 0;
-                st->state = 1;
+                st->subState = ENEMY_GRID_PROMPT_WAIT;
+                st->state = ENEMY_GRID_INTRO;
             }
         }
         break;
-    case 1:
+    case ENEMY_GRID_INTRO:
         if (currentActorTestClearFlag() != 0) {
-            st->state = 2;
+            st->state = ENEMY_GRID_PROMPT;
         }
         break;
-    case 2:
+    case ENEMY_GRID_PROMPT:
         switch (st->subState) {
-        case 0:
+        case ENEMY_GRID_PROMPT_WAIT:
             renderCallbacksRegister(enemyGridDrawYesNoPrompt, gCurrentActor, 5);
             if ((gContPadCur.button & 0x8000) && !(gContPadPrev.button & 0x8000)) {
                 camResumePath();
-                st->subState = 1;
+                st->subState = ENEMY_GRID_PROMPT_YES;
                 gPrimaryPlayerActor->state = 0xC;
                 gPrimaryPlayerActor->subState = 0;
                 playerResumeLocomotion(gPrimaryPlayerActor);
             }
             if ((gContPadCur.button & 0x4000) && !(gContPadPrev.button & 0x4000)) {
                 camResumePath();
-                st->subState = 2;
+                st->subState = ENEMY_GRID_PROMPT_NO;
                 gPrimaryPlayerActor->state = 0xC;
                 gPrimaryPlayerActor->subState = 0;
                 playerResumeLocomotion(gPrimaryPlayerActor);
             }
             break;
-        case 1:
+        case ENEMY_GRID_PROMPT_YES:
             camStartPath(gCurrentActor, 1, 1);
-            st->subState = 3;
+            st->subState = ENEMY_GRID_PROMPT_START;
             break;
-        case 3:
+        case ENEMY_GRID_PROMPT_START:
             if (currentActorTestClearFlag() != 0) {
                 gEnemyGridLeaping = 1;
-                st->state = 3;
+                st->state = ENEMY_GRID_LEAP_IN;
                 st->step = 0.025f;
                 st->progress = 0.0f;
                 st->startX = gCurrentActor->x;
@@ -145,21 +165,21 @@ void enemyGridStateStep(void) {
                 hudCountdownTimerStart(gCurrentActor->parentActor);
             }
             break;
-        case 2:
+        case ENEMY_GRID_PROMPT_NO:
             if (camIsCutsceneActive() == 0) {
                 if ((gCurrentActor->x - gPrimaryPlayerActor->x) * (gCurrentActor->x - gPrimaryPlayerActor->x) + (gCurrentActor->z - gPrimaryPlayerActor->z) * (gCurrentActor->z - gPrimaryPlayerActor->z) > 25600.0) {
-                    st->subState = 0;
-                    st->state = 0;
+                    st->subState = ENEMY_GRID_PROMPT_WAIT;
+                    st->state = ENEMY_GRID_WAIT_PLAYER;
                 }
             }
             break;
         }
         break;
-    case 3:
-    case 4:
+    case ENEMY_GRID_LEAP_IN:
+    case ENEMY_GRID_HOPPING:
         if (st->step == 0.0f) {
-            if (st->state == 3) {
-                st->state = 4;
+            if (st->state == ENEMY_GRID_LEAP_IN) {
+                st->state = ENEMY_GRID_HOPPING;
             }
             if (gCurrentActor->parentActor != NULL && gCurrentActor->parentActor->state == 5) {
                 ones = 0;
@@ -176,9 +196,9 @@ void enemyGridStateStep(void) {
                 actorScriptStart(gCurrentActor, 0x31C);
                 gEnemyGridLeaping = 1;
                 if (ones < zeros) {
-                    st->state = 6;
+                    st->state = ENEMY_GRID_WON_RETURN;
                 } else {
-                    st->state = 7;
+                    st->state = ENEMY_GRID_LOST_RETURN;
                 }
                 st->step = 0.0125f;
                 st->progress = 0.0f;
@@ -260,46 +280,46 @@ void enemyGridStateStep(void) {
             }
         }
         break;
-    case 6:
+    case ENEMY_GRID_WON_RETURN:
         if (st->delay == 0 && st->step == 0.0f) {
             sfxStopChannel(0x78, 1);
             sfxAllocateChannel(0x56, 1.0f);
             actorScriptStart(gCurrentActor, 0x31C);
             actorDespawn(gCurrentActor->parentActor);
             camStartPath(gCurrentActor, 2, 1);
-            st->state = 8;
+            st->state = ENEMY_GRID_WON_CUTSCENE;
         }
         break;
-    case 8:
+    case ENEMY_GRID_WON_CUTSCENE:
         if (currentActorTestClearFlag() != 0) {
             enemyGridReset();
             if (flagGet(0x10F, 0) == 0) {
                 csModelStateSetFirstByte(0x10, 0xA);
             }
-            st->state = 0xA;
+            st->state = ENEMY_GRID_DONE;
             sfxStopChannel(0x56, 1);
             sfxAllocateChannel(0x67, 1.0f);
         }
         break;
-    case 10:
+    case ENEMY_GRID_DONE:
         break;
-    case 7:
+    case ENEMY_GRID_LOST_RETURN:
         if (st->delay == 0 && st->step == 0.0f) {
             actorDespawn(gCurrentActor->parentActor);
             actorScriptStart(gCurrentActor, 0x31C);
             camStartPath(gCurrentActor, 3, 1);
-            st->state = 9;
+            st->state = ENEMY_GRID_LOST_CUTSCENE;
             sfxStopChannel(0x78, 1);
             sfxAllocateChannel(0x57, 1.0f);
         }
         break;
-    case 9:
+    case ENEMY_GRID_LOST_CUTSCENE:
         if (currentActorTestClearFlag() != 0) {
             sfxStopChannel(0x57, 1);
             sfxAllocateChannel(0x67, 1.0f);
             enemyGridReset();
-            st->subState = 0;
-            st->state = 2;
+            st->subState = ENEMY_GRID_PROMPT_WAIT;
+            st->state = ENEMY_GRID_PROMPT;
         }
         break;
     default:  // ORIG: own default block at 0xa58 (lw a3,0(t2), the gCurrentActor reload every case path makes before the join 0xa5c, e.g. case 10 at 0x970), reached by the bound check beqz at,0xa58 at 0xc4 and gap jump-table entry 5; without it they and case 10 go to the join and .text shrinks 3984 -> 3824
@@ -370,8 +390,8 @@ Gfx *enemyGridDrawYesNoPrompt(Gfx *dl, Actor *actor) {
     gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
     gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gSPMatrix(dl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    dl = textDrawStringVtx(dl, 1, 0x208, 0xC8, sYesLabel, 1);
-    return textDrawStringVtx(dl, 1, 0x208, 0x12C, sNoLabel, 1);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x208, 0xC8, sYesLabel, 1);
+    return textDrawStringVtx(dl, TEXT_FONT_LABEL, 0x208, 0x12C, sNoLabel, 1);
 }
 
 void enemyGridCellSet(s16 idx, s8 val) {

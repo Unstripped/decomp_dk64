@@ -227,19 +227,19 @@ extern s16 gModelSlotCapacity;
 
 s16 modelSlotsAllocate(s32 map, u8 allocate) {
     switch (map) {
-        case 48:
+        case MAP_FUNGI_FOREST:
             gModelSlotCapacity = 0x212;
             break;
-        case 26:
+        case MAP_FRANTIC_FACTORY:
             gModelSlotCapacity = 0x1F4;
             break;
-        case 38:
+        case MAP_ANGRY_AZTEC:
             gModelSlotCapacity = 0x1F4;
             break;
-        case 30:
+        case MAP_GLOOMY_GALLEON:
             gModelSlotCapacity = 0x1E5;
             break;
-        case 7:
+        case MAP_JUNGLE_JAPES:
             gModelSlotCapacity = 0x1D1;
             break;
         default:
@@ -447,7 +447,7 @@ void modelNodeListSyncFlags(RenderEntry *node) {
 
     if (node != NULL) {
         do {
-            if (node->type == 2) {
+            if (node->type == RENDER_OBJ_QUAD) {
                 obj = node->object;
                 switch (obj->modelType) {
                     case 0xA:
@@ -585,11 +585,11 @@ s16 modelSlotInit(s32 slot, s32 modelType, f32 x, f32 y, f32 z, f32 rotX, f32 ro
     modelSlotBuildVertPosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, 0);
     modelSlotBuildNodePosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, 0);
     modelSlotBuildProxPaths(gModelSlots[slot].id, info, scale);
-    if (type == 1) {
+    if (type == RENDER_OBJ_MODEL) {
         modelSlotReplaceSegment6Commands(&gModelSlots[slot]);
     }
-    if (type != 1) {
-        if (type == 2) {
+    if (type != RENDER_OBJ_MODEL) {
+        if (type == RENDER_OBJ_QUAD) {
             modelQuadBuildOutput(&gModelSlots[slot], x, y, z, rotX, rotY, rotZ, scale, yOffset);
             modelSlotInitTexAnimNodes(info, &gModelSlots[slot], type);
             obj2 = gModelSlots[slot].renderObj;
@@ -622,7 +622,7 @@ s16 modelSlotInit(s32 slot, s32 modelType, f32 x, f32 y, f32 z, f32 rotX, f32 ro
         link = &obj1->subNode;
     }
     modelSlotResolveAssetTextures(&gModelSlots[slot], 0, 0);
-    if (type == 2) {
+    if (type == RENDER_OBJ_QUAD) {
         modelSlotLinkTexAnimTextures(info, &gModelSlots[slot]);
     }
     gModelSlots[slot].modelType = modelType;
@@ -729,11 +729,11 @@ void modelSlotUpdateGroundCoords(s16 slot, u8 isId) {
         collisionGetFloorTilt(&groundX, &groundZ);
         info = gModelSlots[slot].asset;
         switch (info->modelKind) {
-            case 1:
+            case RENDER_OBJ_MODEL:
                 obj = gModelSlots[slot].renderObj;
                 dst = obj->type1.subNode;
                 break;
-            case 2:
+            case RENDER_OBJ_QUAD:
                 obj = gModelSlots[slot].renderObj;
                 dst = obj->type2.subNode;
                 break;
@@ -794,7 +794,7 @@ void modelSlotBuildProxPaths(s16 id, ModelAssetHeader *paths, f32 scale) {
             modelSlotGetNodePos(id, 1, tbl[i - 1].segs[j].endNode, &bx, &by, &bz);
             len += sqrtf((az - bz) * (az - bz) + ((ax - bx) * (ax - bx) + (ay - by) * (ay - by)));
         }
-        proxPathAdd((Actor *)id, 1, i, 1, tbl[i - 1].segCount, 0.0f, len, tbl[i - 1].moveSpeed * scale, tbl[i - 1].attachDist * scale, tbl[i - 1].detachDist * scale, tbl[i - 1].detachDist * scale, tbl[i - 1].endBehavior, tbl[i - 1].exitSpeedXZ, tbl[i - 1].unk8, tbl[i - 1].unk15);
+        proxPathAdd((Actor *)id, PROX_PATH_OWNER_MODEL_SLOT, i, 1, tbl[i - 1].segCount, 0.0f, len, tbl[i - 1].moveSpeed * scale, tbl[i - 1].attachDist * scale, tbl[i - 1].detachDist * scale, tbl[i - 1].detachDist * scale, tbl[i - 1].endBehavior, tbl[i - 1].exitSpeedXZ, tbl[i - 1].unk8, tbl[i - 1].unk15);
         for (j = 0; j < tbl[i - 1].segCount; j++) {
             modelSlotGetNodePos(id, 1, tbl[i - 1].segs[j].startNode, &ax, &ay, &az);
             modelSlotGetNodePos(id, 1, tbl[i - 1].segs[j].endNode, &bx, &by, &bz);
@@ -1294,8 +1294,8 @@ void modelSlotAccessNodeScrollSpeed(s32 id, s16 node, s16 speedX, s16 speedY, s1
 
     idx = hashTableLookup(id);
     obj = gModelSlots[idx].renderObj;
-    if (gModelSlots[idx].modelKind != 1) {
-        if (gModelSlots[idx].modelKind == 2) {
+    if (gModelSlots[idx].modelKind != RENDER_OBJ_MODEL) {
+        if (gModelSlots[idx].modelKind == RENDER_OBJ_QUAD) {
             modelNodeAccessScrollSpeed(obj->type2.texAnims, node, speedX, speedY, speedXOut, speedYOut, get);
         }
     } else {
@@ -1337,8 +1337,8 @@ void modelSlotAccessNodeAnimMode(s32 id, s16 node, u8 mode, u8 *modeOut, u8 get)
 
     idx = hashTableLookup(id);
     obj = gModelSlots[idx].renderObj;
-    if (gModelSlots[idx].modelKind != 1) {
-        if (gModelSlots[idx].modelKind == 2) {
+    if (gModelSlots[idx].modelKind != RENDER_OBJ_MODEL) {
+        if (gModelSlots[idx].modelKind == RENDER_OBJ_QUAD) {
             modelNodeAccessAnimMode(obj->type2.texAnims, node, mode, modeOut, get);
         }
     } else {
@@ -1368,8 +1368,8 @@ void modelSlotSetNodeFrame(s32 id, s16 node, s32 frame, s32 tick) {
 
     idx = hashTableLookup(id);
     obj = gModelSlots[idx].renderObj;
-    if (gModelSlots[idx].modelKind != 1) {
-        if (gModelSlots[idx].modelKind == 2) {
+    if (gModelSlots[idx].modelKind != RENDER_OBJ_MODEL) {
+        if (gModelSlots[idx].modelKind == RENDER_OBJ_QUAD) {
             modelNodeSetFrame(obj->type2.texAnims, node, frame, tick);
         }
     } else {
@@ -1644,11 +1644,11 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
     if (setYOffset) {
         gModelSlots[slot].yOffset = yOffset;
         switch (gModelSlots[slot].modelKind) {
-            case 2:
+            case RENDER_OBJ_QUAD:
                 quad = gModelSlots[slot].renderObj;
                 quad->yOffset = yOffset;
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 model = gModelSlots[slot].renderObj;
                 model->yOffset = yOffset;
                 break;
@@ -1659,13 +1659,13 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
         gModelSlots[slot].y = y;
         gModelSlots[slot].z = z;
         switch (gModelSlots[slot].modelKind) {
-            case 2:
+            case RENDER_OBJ_QUAD:
                 quad = gModelSlots[slot].renderObj;
                 quad->x = x;
                 quad->y = y;
                 quad->z = z;
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 model = gModelSlots[slot].renderObj;
                 model->x = x;
                 model->y = y;
@@ -1677,7 +1677,7 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
         gModelSlots[slot].rotX = rotX;
         gModelSlots[slot].rotY = rotY;
         gModelSlots[slot].rotZ = rotZ;
-        if (gModelSlots[slot].modelKind == 1) {
+        if (gModelSlots[slot].modelKind == RENDER_OBJ_MODEL) {
             model = gModelSlots[slot].renderObj;
             model->rotX = rotX;
             model->rotY = rotY;
@@ -1687,11 +1687,11 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
     if (setScale) {
         gModelSlots[slot].scale = scale;
         switch (gModelSlots[slot].modelKind) {
-            case 2:
+            case RENDER_OBJ_QUAD:
                 quad = gModelSlots[slot].renderObj;
                 quad->scale = scale;
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 model = gModelSlots[slot].renderObj;
                 model->scale = scale;
                 break;
@@ -1781,13 +1781,13 @@ void modelSlotFreeTexAnimNodes(ModelSlot *slot) {
     TexAnimNode *cur;
 
     switch (slot->modelKind) {
-        case 2:
+        case RENDER_OBJ_QUAD:
             owner = slot->renderObj;
             node = owner->type2.texAnims;
             nodeList = owner->type2.subNode;
             modelSlotFreeAssetEntry(slot->asset, slot->renderObj);
             break;
-        case 1:
+        case RENDER_OBJ_MODEL:
             owner = slot->renderObj;
             node = owner->type1.texAnims;
             nodeList = owner->type1.subNode;
@@ -1881,10 +1881,10 @@ void modelSlotFreeNestedBuffer(s32 slotIndex, u8 isId) {
     }
     slot = &gModelSlots[slotIndex];
     switch (slot->modelKind) {
-        case 2:
+        case RENDER_OBJ_QUAD:
             listPtr = &((ModelKindObj *)slot->renderObj)->type2.subNode;
             break;
-        case 1:
+        case RENDER_OBJ_MODEL:
             listPtr = &((ModelKindObj *)slot->renderObj)->type1.subNode;
             break;
     }
@@ -2129,8 +2129,8 @@ void modelSlotInitFromAsset(ModelSlot *slot, s32 type) {
     slot->flags = 0;
     slot->modelKind = hdr->modelKind;
     slot->modelType = type;
-    if (hdr->modelKind != 1) {
-        if (hdr->modelKind == 2) {
+    if (hdr->modelKind != RENDER_OBJ_MODEL) {
+        if (hdr->modelKind == RENDER_OBJ_QUAD) {
             obj = heapAlloc(0x60);
             objData = obj;
             obj->modelType = type;
@@ -2283,7 +2283,7 @@ void modelSlotResolveAssetTextures(ModelSlot *slot, u8 forceLoad, u8 force) {
             slot->flags |= 0x20;
             obj->textureRefCount++;
             switch (obj->modelKind) {
-                case 1:
+                case RENDER_OBJ_MODEL:
                     tail = seg->segmentData - seg->displayListB;
                     cmds = seg->displayListA;
                     head = seg->displayListB - cmds;
@@ -3225,7 +3225,7 @@ SpriteDisplayNode *spriteListBuildDisplayChain(RenderEntry *listA, RenderEntry *
     if (listA != NULL) {
         do {
             switch (listA->type) {
-            case 2:
+            case RENDER_OBJ_QUAD:
                 d = listA->object;
                 if (d->flags & 0x10) {
                     tgt = NULL;
@@ -3239,7 +3239,7 @@ SpriteDisplayNode *spriteListBuildDisplayChain(RenderEntry *listA, RenderEntry *
                     scale = d->scale;
                 }
                 break;
-            case 1:
+            case RENDER_OBJ_MODEL:
                 d1 = listA->object;
                 tgt = d1->type1SubNode;
                 link = d1->type1TexAnims;
@@ -3344,10 +3344,10 @@ void modelSlotSetScaleXZ(s16 slot, u8 isId, f32 value) {
     }
     obj = gModelSlots[slot].renderObj;
     switch (gModelSlots[slot].modelKind) {
-    case 2:
+    case RENDER_OBJ_QUAD:
         p = obj->type2.subNode;
         break;
-    case 1:
+    case RENDER_OBJ_MODEL:
         p = obj->type1.subNode;
         break;
     }
@@ -3511,7 +3511,7 @@ void modelPendingQueueInsert(RenderEntry *entry, u8 allowDefault) {
     f32 best;
 
     allow = 1;
-    if (entry->type == 1) {
+    if (entry->type == RENDER_OBJ_MODEL) {
         idx = hashTableLookup(entry->modelId);
         slots = gModelSlots; obj = slots[idx].csState; // LAYOUT: one-line join lets as1 schedule addu t9,t8,t7 (0x99a0) ahead of the slots home store sw t8,52(sp) (0x99a4); on two lines the store goes first
         if (obj != NULL) {

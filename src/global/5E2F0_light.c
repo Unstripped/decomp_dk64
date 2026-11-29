@@ -317,7 +317,7 @@ void lightApplyToActors(void) {
                     continue;
                 }
                 switch (gLightVolumes[i].type) {
-                case 1:
+                case LIGHT_SPOT:
                     d[0] = gLightVolumes[i].targetX - gLightVolumes[i].x;
                     d[1] = gLightVolumes[i].targetY - gLightVolumes[i].y;
                     d[2] = gLightVolumes[i].targetZ - gLightVolumes[i].z;
@@ -380,7 +380,7 @@ void lightApplyToActors(void) {
                         }
                     }
                     break;
-                case 0:
+                case LIGHT_POINT:
                     edgeDist = sqrtf(((gLightVolumes[i].x - actor->x) * (gLightVolumes[i].x - actor->x)) +
                                      ((gLightVolumes[i].y - actor->y) * (gLightVolumes[i].y - actor->y)) +
                                      ((gLightVolumes[i].z - actor->z) * (gLightVolumes[i].z - actor->z))) -
@@ -496,7 +496,7 @@ s16 lightCollectVolumesInBounds(f32 x, f32 y, f32 z, s16 minX, s16 minY, s16 min
                 gLightCandidates[gLightCandidateCount].b = gLightVolumes[i].b / 255.0;
                 gLightCandidates[gLightCandidateCount].type = gLightVolumes[i].type;
                 switch (gLightVolumes[i].type) {
-                case 1:
+                case LIGHT_SPOT:
                     diff[0] = gLightVolumes[i].targetX - gLightVolumes[i].x;
                     diff[1] = gLightVolumes[i].targetY - gLightVolumes[i].y;
                     diff[2] = gLightVolumes[i].targetZ - gLightVolumes[i].z;
@@ -512,7 +512,7 @@ s16 lightCollectVolumesInBounds(f32 x, f32 y, f32 z, s16 minX, s16 minY, s16 min
                     gLightCandidates[gLightCandidateCount].cosOuter = gLightVolumes[i].cosOuter;
                     gLightCandidates[gLightCandidateCount].coneScale = gLightVolumes[i].coneScale;
                     break;
-                case 0:
+                case LIGHT_POINT:
                     if (gLightVolumes[i].radius == 0.0f) {
                         gLightVolumes[i].radius = 0.1f;
                     }
@@ -565,7 +565,7 @@ s32 lightCheckVolumeBounds(LightVolume *light, f32 x, f32 y, f32 z, s16 minX, s1
             return 1;
         }
         switch (light->type) {
-        case 0:
+        case LIGHT_POINT:
             if ((light->x < minX - light->radius) ||
                 (light->y < minY - light->radius) ||
                 (light->z < minZ - light->radius) ||
@@ -575,7 +575,7 @@ s32 lightCheckVolumeBounds(LightVolume *light, f32 x, f32 y, f32 z, s16 minX, s1
                 return 0;
             }
             return 1;
-        case 1:
+        case LIGHT_SPOT:
             guLookAt(&viewMtx, light->x, light->y, light->z, (light->x == light->targetX) ? (light->targetX + 0.2f) : light->targetX, light->targetY, light->targetZ, 0.0f, 1.0f, 0.0f);
             frustumCalculateCornerRays(light->outerAngle * 2, 1.0f, light->range);
             frustumCornersTransformByInverse(&viewMtx);
@@ -631,7 +631,7 @@ void lightSampleColorAtPosition(f32 x, f32 y, f32 z, s16 radius, u8 *outR, u8 *o
 
     for (i = 0; i < gActiveLightCount; i++) {
         switch (gActiveLights[i].type) {
-        case 1: {
+        case LIGHT_SPOT: {
             f32 d[3];
             f32 n[3];
             d[0] = x - gActiveLights[i].x / 3;
@@ -668,7 +668,7 @@ void lightSampleColorAtPosition(f32 x, f32 y, f32 z, s16 radius, u8 *outR, u8 *o
             }
             break;
         }
-        case 0: {
+        case LIGHT_POINT: {
             f32 dx;
             f32 dy;
             f32 dz;

@@ -34,6 +34,72 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum WalkOffStep {
+    WALK_OFF_STEP_START = 0,
+    WALK_OFF_STEP_WAIT = 1,
+    WALK_OFF_STEP_PATROL = 2
+};
+
+enum WakeUpStep {
+    WAKE_UP_STEP_START = 0,
+    WAKE_UP_STEP_WAIT = 1,
+    WAKE_UP_STEP_DROPLETS = 3
+};
+
+enum SleepZStep {
+    SLEEP_Z_STEP_IDLE = 0,
+    SLEEP_Z_STEP_START = 1,
+    SLEEP_Z_STEP_EMIT = 2
+};
+
+enum SleepWakeState {
+    SLEEP_WAKE_ASLEEP = 0,
+    SLEEP_WAKE_AWAKE_WAIT = 5,
+    SLEEP_WAKE_WALK_OFF = 18,
+    SLEEP_WAKE_WAKE_UP = 39
+};
+
+enum SealTalkStep {
+    SEAL_TALK_STEP_PLACE = 0,
+    SEAL_TALK_STEP_WAIT_NEAR = 1,
+    SEAL_TALK_STEP_WAIT_LEAVE = 2,
+    SEAL_TALK_STEP_DONE = 3,
+    SEAL_TALK_STEP_CUTSCENE = 99
+};
+
+enum QuestRewardStep {
+    QUEST_REWARD_STEP_START = 0,
+    QUEST_REWARD_STEP_TALK = 1
+};
+
+enum QuestIntroStep {
+    QUEST_INTRO_STEP_FAR = 0,
+    QUEST_INTRO_STEP_NEAR = 1
+};
+
+enum NpcSealState {
+    SEAL_SWIM_OFF = 39,
+    SEAL_TALK_SPOT = 40
+};
+
+enum NpcKongWarpOutStep {
+    KONG_WARP_OUT_STEP_START = 0,
+    KONG_WARP_OUT_STEP_SPAWN_WARP = 2,
+    KONG_WARP_OUT_STEP_RISE = 3
+};
+
+enum NpcKongState {
+    NPC_KONG_FALL_WAIT = 5,
+    NPC_KONG_TALK_WARP_OUT = 18
+};
+
+enum FlagQuestState {
+    FLAG_QUEST_INTRO = 30,
+    FLAG_QUEST_PROGRESS = 31,
+    FLAG_QUEST_DONE = 32,
+    FLAG_QUEST_REWARD = 39
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -51,17 +117,17 @@ void actorKongChainUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         bufferSize = 0;
         switch (state->animAssetId) {
-            case 1:
+            case MODEL_ASSET_DIDDY:
             case 2:
             case 3:
                 bufferSize = 3;
                 break;
-            case 9:
+            case MODEL_ASSET_TINY:
             case 10:
             case 11:
                 bufferSize = 5;
                 break;
-            case 4:
+            case MODEL_ASSET_DONKEY:
             case 5:
                 bufferSize = 2;
                 break;
@@ -72,17 +138,17 @@ void actorKongChainUpdate(void) {
         }
     }
     switch (state->animAssetId) {
-        case 1:
+        case MODEL_ASSET_DIDDY:
         case 2:
         case 3:
             kongChainUpdateDiddy(gCurrentActor, gCurrentActor->sub4->boneRotations, &outCount);
             break;
-        case 9:
+        case MODEL_ASSET_TINY:
         case 10:
         case 11:
             playerWeaponSpawnProjectile(gCurrentActor, gCurrentActor->sub4->boneRotations, &outCount);
             break;
-        case 4:
+        case MODEL_ASSET_DONKEY:
         case 5:
             playerWeaponAimTarget(gCurrentActor, gCurrentActor->sub4->boneRotations, &outCount);
             break;
@@ -250,7 +316,7 @@ void actorScriptedCommandUpdate(void) {
                     pathPlaybackSetSpeed(state->pathPlayback, state->pathSpeed);
                     pathPlaybackSetLoopLimit(state->pathPlayback, 1);
                     pathPlaybackSetActive(state->pathPlayback, 1);
-                    gCurrentActor->state = 0xC;
+                    gCurrentActor->state = SCRIPTED_MOVE_FOLLOW_PATH;
                     gCurrentActor->subState = 0;
                     break;
                 case SCRIPT_CMD_SET_VERTICAL_SPEED:
@@ -287,7 +353,7 @@ void actorScriptedCommandUpdate(void) {
                     scriptSetActorRampTarget(gCurrentActor, cmd->args[0] / 100.0, cmd->args[1]);
                     break;
                 case SCRIPT_CMD_WALK_TO_WAYPOINT:
-                    gCurrentActor->state = 2;
+                    gCurrentActor->state = ENEMY_PATROL_LOOP;
                     gCurrentActor->subState = 0;
                     if (gBehaviourAnimState->path != NULL) {
                         heapFree(gBehaviourAnimState->path);
@@ -341,7 +407,7 @@ void actorScriptedCommandUpdate(void) {
                 case SCRIPT_CMD_START_FALL:
                     gCurrentActor->accelY = cmd->args[0];
                     gCurrentActor->speedY = 0.0f;
-                    gCurrentActor->state = 0x1D;
+                    gCurrentActor->state = SCRIPTED_MOVE_FALL;
                     break;
                 case SCRIPT_CMD_SCALE:
                     if (cmd->args[1] != 0) {
@@ -363,14 +429,14 @@ void actorScriptedCommandUpdate(void) {
                     state->zoneTo = cmd->args[0];
                     state->zoneFrom = cmd->args[1];
                     state->lerpTimer = state->lerpSteps;
-                    gCurrentActor->state = 0xE;
+                    gCurrentActor->state = SCRIPTED_MOVE_LERP_XZ;
                     gCurrentActor->subState = 0;
                     break;
                 case SCRIPT_CMD_LERP_ZONE_XYZ:
                     state->zoneTo = cmd->args[0];
                     state->zoneFrom = cmd->args[1];
                     state->lerpTimer = state->lerpSteps;
-                    gCurrentActor->state = 0xF;
+                    gCurrentActor->state = SCRIPTED_MOVE_LERP_XYZ;
                     gCurrentActor->subState = 0;
                     break;
                 case 10:
@@ -384,7 +450,7 @@ void actorScriptedCommandUpdate(void) {
                     break;
                 case SCRIPT_CMD_FADE_OUT:
                     gCurrentActor->flags &= ~0x8000;
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = ENEMY_DYING;
                     gCurrentActor->subState = 0;
                     break;
                 case SCRIPT_CMD_CLEAR_TINT:
@@ -393,11 +459,11 @@ void actorScriptedCommandUpdate(void) {
                 case SCRIPT_CMD_ATTACH_TO_SPAWNED_ACTOR:
                     gBehaviourWorkState->targetActor = spawnNodeActivate(cmd->args[0], 0);
                     gCurrentActor->followNode = cmd->args[1];
-                    gCurrentActor->state = 0xD;
+                    gCurrentActor->state = SCRIPTED_MOVE_RIDE_ACTOR;
                     gCurrentActor->subState = 0;
                     break;
                 case SCRIPT_CMD_RESUME_WALK:
-                    gCurrentActor->state = 2;
+                    gCurrentActor->state = ENEMY_PATROL_LOOP;
                     gCurrentActor->subState = 0;
                     break;
             }
@@ -450,7 +516,7 @@ void actorScriptedCommandUpdate(void) {
         }
     }
     switch (gCurrentActor->state) {
-        case 0xD:
+        case SCRIPTED_MOVE_RIDE_ACTOR:
             if (gCurrentActor->followNode != 0) {
                 nodeIndex = gCurrentActor->followNode;
                 actorGetNodePos(gBehaviourWorkState->targetActor, nodeIndex, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
@@ -461,13 +527,13 @@ void actorScriptedCommandUpdate(void) {
             }
             gCurrentActor->yaw = gBehaviourWorkState->targetActor->yaw;
             break;
-        case 0xC:
+        case SCRIPTED_MOVE_FOLLOW_PATH:
             pathPlaybackAdvance(state->pathPlayback);
             pathPlaybackGetPosition(state->pathPlayback, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
             actorAlignToMotion(8.0f);
             break;
-        case 0xE:
-        case 0xF:
+        case SCRIPTED_MOVE_LERP_XZ:
+        case SCRIPTED_MOVE_LERP_XYZ:
             if (state->lerpTimer != 0) {
                 ZoneEntry *to = &gBehaviourZone->entries[state->zoneTo];
                 ZoneEntry *from = &gBehaviourZone->entries[state->zoneFrom];
@@ -475,42 +541,42 @@ void actorScriptedCommandUpdate(void) {
                 state->lerpTimer--;
                 gCurrentActor->x = from->x + (to->x - from->x) * frac;
                 gCurrentActor->z = from->z + (to->z - from->z) * frac;
-                if (gCurrentActor->state == 0xF) {
+                if (gCurrentActor->state == SCRIPTED_MOVE_LERP_XYZ) {
                     gCurrentActor->y = from->y + (to->y - from->y) * frac;
                 } else {
-                    actorMoveWithinZone(0, from->x, from->z, 0x212, 0.0f);
+                    actorMoveWithinZone(ENEMY_STAND, from->x, from->z, 0x212, 0.0f);
                 }
             } else {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = ENEMY_STAND;
                 gCurrentActor->subState = 0;
                 actorSetTargetSpeed(gCurrentActor, 0);
             }
             break;
-        case 0x2:
-            actorMoveWithinZone(2, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x210, 0.0f);
-            if (patrolPathStep(2, 0) != 0) {
-                gCurrentActor->state = 0;
+        case ENEMY_PATROL_LOOP:
+            actorMoveWithinZone(ENEMY_PATROL_LOOP, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x210, 0.0f);
+            if (patrolPathStep(ENEMY_PATROL_LOOP, 0) != 0) {
+                gCurrentActor->state = ENEMY_STAND;
                 gCurrentActor->subState = 0;
                 actorSetTargetSpeed(gCurrentActor, 0);
             }
             break;
-        case 0x0:
-            actorMoveWithinZone(0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x210, 0.0f);
+        case ENEMY_STAND:
+            actorMoveWithinZone(ENEMY_STAND, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x210, 0.0f);
             break;
-        case 0x1D:
+        case SCRIPTED_MOVE_FALL:
             actorApplyGravity();
             actorApplyVelocityCustom(gCurrentActor, 0.0f, gCurrentActor->speedY);
             break;
-        case 0x37:
+        case ENEMY_DYING:
             if (gCurrentActor->subState != 0) {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             } else {
                 behaviourFadeOutWithinZone(0xA);
             }
             break;
     }
     behaviourUpdateShadowAlpha();
-    if ((gBehaviourAnimState->flags & 0x1000) && currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame) != 0 && (state->animAssetId == 1 || state->animAssetId == 9 || state->animAssetId == 0x68)) {
+    if ((gBehaviourAnimState->flags & 0x1000) && currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame) != 0 && (state->animAssetId == MODEL_ASSET_DIDDY || state->animAssetId == MODEL_ASSET_TINY || state->animAssetId == 0x68)) {
         currentActorAnimTryIdleVariant(0x81, &gBehaviourWorkState->idleAnimFrame);
     }
 }
@@ -528,26 +594,26 @@ void actorNpcKongTalkThenWarpOut(u8 paramA, u16 actionId, s16 scriptId) {
     }
     volumeTriggerApplyActorState();
     switch (gCurrentActor->state) {
-        case 5:
-            actorMoveWithinZone(0, 0.0f, 0.0f, 2, 0.0f);
-        case 0:
+        case NPC_KONG_FALL_WAIT:
+            actorMoveWithinZone(ENEMY_STAND, 0.0f, 0.0f, 2, 0.0f);
+        case ENEMY_STAND:
             if (currentActorTestClearFlag()) {
-                gCurrentActor->state = 0x12;
+                gCurrentActor->state = NPC_KONG_TALK_WARP_OUT;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 2:
-            actorMoveWithinZone(2, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
-            patrolPathStep(2, 0);
+        case ENEMY_PATROL_LOOP:
+            actorMoveWithinZone(ENEMY_PATROL_LOOP, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
+            patrolPathStep(ENEMY_PATROL_LOOP, 0);
             break;
-        case 0x12:
+        case NPC_KONG_TALK_WARP_OUT:
             switch (gCurrentActor->subState) {
-                case 0:
+                case KONG_WARP_OUT_STEP_START:
                     resQueueAttachActor(gCurrentActor, actionId, paramA);
                     actorScriptStart(gCurrentActor, scriptId);
                     gCurrentActor->subState++;
                     break;
-                case 2:
+                case KONG_WARP_OUT_STEP_SPAWN_WARP:
                     if (!(gCurrentActor->flags & 0x2000000)) {
                         controllerAnimSetStateIfChanged(gCurrentActor, 0xE4, 0.0f, 2.0f);
                         actorSpawn(0xE1, 0x98);
@@ -558,7 +624,7 @@ void actorNpcKongTalkThenWarpOut(u8 paramA, u16 actionId, s16 scriptId) {
                         gCurrentActor->subState++;
                     }
                     break;
-                case 3:
+                case KONG_WARP_OUT_STEP_RISE:
                     gCurrentActor->y += 0.5;
                     break;
             }
@@ -576,7 +642,7 @@ void actorNpcKongWarpEffectUpdate(void) {
             break;
         case 3:
             camEndPath(gCamActor);
-            gCurrentActor->parentActor->state = 0x40;
+            gCurrentActor->parentActor->state = ENEMY_DEAD;
             actorDespawn(gCurrentActor);
             break;
     }
@@ -736,7 +802,7 @@ void actorNpcLankyUpdate(void) {
         actorTrackBoneTowardTarget(gBehaviourTargetActor == gPrimaryPlayerActor ? 5 : 7);
     } else {
         actorNpcKongTalkThenWarpOut(2, 6, 0x3D9);
-        actorTrackBoneTowardTarget(0);
+        actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
         actorShowTextOnceWhenNear(6, 1, 6);
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -809,7 +875,7 @@ void actorNpcChunkyUpdate(void) {
         actorTrackBoneTowardTarget(gBehaviourTargetActor == gPrimaryPlayerActor ? 5 : 7);
     } else {
         actorNpcKongTalkThenWarpOut(2, 5, 0x3DA);
-        actorTrackBoneTowardTarget(0);
+        actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
         actorShowTextOnceWhenNear(5, 1, 0xF);
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -832,34 +898,34 @@ void actorNpcSleepWakePatrolUpdate(void) {
                 if (flagGet(0x4C, 0) == 0) {
                     animSetFrameAndSubframe(gCurrentActor, 0, 1, 0);
                     actorScriptStart(gCurrentActor, 0x2BD);
-                    gCurrentActor->state = 0;
+                    gCurrentActor->state = SLEEP_WAKE_ASLEEP;
                     gCurrentActor->subState = 0;
                 } else {
-                    gCurrentActor->state = 0x27;
+                    gCurrentActor->state = SLEEP_WAKE_WAKE_UP;
                     gCurrentActor->subState = 0;
                     gCurrentActor->subState = 4;
                 }
                 break;
             case MAP_ANGRY_AZTEC:
                 animSetFrameAndSubframe(gCurrentActor, 0, 0, 0);
-                gCurrentActor->state = 5;
+                gCurrentActor->state = SLEEP_WAKE_AWAKE_WAIT;
                 gCurrentActor->subState = 0;
                 break;
         }
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case SLEEP_WAKE_ASLEEP:
             volumeTriggerApplyActorState();
             switch (gCurrentActor->subState) {
-                case 1:
+                case SLEEP_Z_STEP_START:
                     gBehaviourWorkState->timer = 3;
-                    gCurrentActor->subState = 2;
-                case 2:
+                    gCurrentActor->subState = SLEEP_Z_STEP_EMIT;
+                case SLEEP_Z_STEP_EMIT:
                     if (!(gFrameCounter & 7)) {
                         if (gBehaviourWorkState->timer != 0) {
                             gBehaviourWorkState->timer--;
                             if (gBehaviourWorkState->timer == 0) {
-                                gCurrentActor->subState = 0;
+                                gCurrentActor->subState = SLEEP_Z_STEP_IDLE;
                             }
                             effectSetFrameDelay(2);
                             effectSetDepth(1);
@@ -870,14 +936,14 @@ void actorNpcSleepWakePatrolUpdate(void) {
                     }
             }
             break;
-        case 0x27:
+        case SLEEP_WAKE_WAKE_UP:
             switch (gCurrentActor->subState) {
-                case 0:
+                case WAKE_UP_STEP_START:
                     animSetFrameAndSubframe(gCurrentActor, 0, 0, 0);
                     actorScriptStart(gCurrentActor, 0x2BE);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = WAKE_UP_STEP_WAIT;
                     break;
-                case 3:
+                case WAKE_UP_STEP_DROPLETS:
                     i = 0;
                     do {
                         effectSetDepth(1);
@@ -891,26 +957,26 @@ void actorNpcSleepWakePatrolUpdate(void) {
                     break;
             }
             break;
-        case 5:
+        case SLEEP_WAKE_AWAKE_WAIT:
             volumeTriggerApplyActorState();
             actorShowTextOnceWhenNear(0xA, 1, 7);
             actorSetAnimForMoveTier(4, 0x4F1, 0x4F7, 0x4F7, 0x4F7);
             if (currentActorTestClearFlag() != 0) {
-                gCurrentActor->state = 0x12;
+                gCurrentActor->state = SLEEP_WAKE_WALK_OFF;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 0x12:
+        case SLEEP_WAKE_WALK_OFF:
             switch (gCurrentActor->subState) {
-                case 0:
+                case WALK_OFF_STEP_START:
                     actorScriptStart(gCurrentActor, 0x2BF);
                     animSetFrameAndSubframe(gCurrentActor, 0, 2, 0);
                     actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = WALK_OFF_STEP_WAIT;
                     break;
-                case 2:
-                    actorMoveWithinZone(2, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
-                    patrolPathStep(2, 0);
+                case WALK_OFF_STEP_PATROL:
+                    actorMoveWithinZone(ENEMY_PATROL_LOOP, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0, 0.0f);
+                    patrolPathStep(ENEMY_PATROL_LOOP, 0);
                     break;
             }
             break;
@@ -932,28 +998,28 @@ void actorNpcSealUpdate(void) {
         gCurrentActor->drawDistance = 0x4B0;
         if (flagGet(0x9E, 0) != 0) {
             if (gBehaviourExtraState->id == 0x16) {
-                gCurrentActor->state = 0x28;
+                gCurrentActor->state = SEAL_TALK_SPOT;
                 gCurrentActor->subState = 0;
             } else {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             }
         } else if (gBehaviourExtraState->id == 0x16) {
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
         }
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
             actorScriptStart(gCurrentActor, 0x2A3);
-            gCurrentActor->state = 0x27;
+            gCurrentActor->state = SEAL_SWIM_OFF;
             gCurrentActor->subState = 0;
             camStartPath(gCurrentActor, 0x16, 1);
             flagSet(0x9E, 1, 0);
         }
     }
     switch (gCurrentActor->state) {
-        case 0x27:
+        case SEAL_SWIM_OFF:
             if (gCurrentActor->contactFlags & 4) {
-                actorPitchEaseTowardPoint(2, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x46, 30.0f, 100.0f, 0);
+                actorPitchEaseTowardPoint(ENEMY_PATROL_LOOP, 0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetY, gBehaviourWorkState->targetZ, 0x46, 30.0f, 100.0f, 0);
                 if (((randomNonNegative() >> 15) % 1000) >= 0x3A3) {
                     effectSetCallback(effectWobbleRiseUpdate);
                     effectSetDepth(1);
@@ -964,25 +1030,25 @@ void actorNpcSealUpdate(void) {
                 if ((gCurrentActor->contactFlags ^ gCurrentActor->prevContactFlags) & 1) {
                     actorScriptStart(gCurrentActor, 0x2A4);
                 }
-                actorMoveWithinZone(2, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x200, 0.0f);
+                actorMoveWithinZone(ENEMY_PATROL_LOOP, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x200, 0.0f);
                 if (gCurrentActor->speedY < -10.0f) {
                     gCurrentActor->roll = mathAngleEaseToward(gCurrentActor->roll, 0x400, 10.0f);
                 }
             }
-            patrolPathStep(2, 0);
+            patrolPathStep(ENEMY_PATROL_LOOP, 0);
             if (currentActorTestClearFlag() != 0) {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             }
             break;
-        case 0x28:
+        case SEAL_TALK_SPOT:
             switch (gCurrentActor->subState) {
-                case 0:
+                case SEAL_TALK_STEP_PLACE:
                     zoneEntryGetPosition(2, 3, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
                     actorScriptStart(gCurrentActor, 0x2A6);
                     gCurrentActor->roll = 0;
                     gCurrentActor->subState++;
                     /* fallthrough */
-                case 1:
+                case SEAL_TALK_STEP_WAIT_NEAR:
                     if (actorIsTargetWithinDistance(0xC8) != 0) {
                         gCurrentActor->subState++;
                         if (flagGet(0xC1, 0) != 0) {
@@ -995,21 +1061,21 @@ void actorNpcSealUpdate(void) {
                             camStartPath(gCurrentActor, 0x1E, 1);
                             resQueueSetValue(1);
                             resQueueAttachActor(gCurrentActor, 0x1C, 1);
-                            gCurrentActor->subState = 0x63;
+                            gCurrentActor->subState = SEAL_TALK_STEP_CUTSCENE;
                         } else {
                             resQueueAttachActor(gCurrentActor, 0x1C, 0);
                         }
                     }
                     break;
-                case 2:
+                case SEAL_TALK_STEP_WAIT_LEAVE:
                     if (flagGet(0xC1, 0) == 0 && actorIsTargetWithinDistance(0x12C) == 0) {
-                        gCurrentActor->subState = 1;
+                        gCurrentActor->subState = SEAL_TALK_STEP_WAIT_NEAR;
                     }
                     break;
-                case 0x63:
+                case SEAL_TALK_STEP_CUTSCENE:
                     if (camIsCutsceneActive() == 0 && !(gCurrentActor->flags & 0x2000000)) {
                         resQueueAttachActor(gCurrentActor, 0x1C, 2);
-                        gCurrentActor->subState = 3;
+                        gCurrentActor->subState = SEAL_TALK_STEP_DONE;
                     }
                     break;
             }
@@ -1145,11 +1211,11 @@ void actorScriptedUpdate(void) {
             case 0x23:
                 actorAllocBoneRotations(2, 1);
                 break;
-            case 1:
-            case 4:
-            case 6:
-            case 9:
-            case 0xC:
+            case MODEL_ASSET_DIDDY:
+            case MODEL_ASSET_DONKEY:
+            case MODEL_ASSET_LANKY:
+            case MODEL_ASSET_TINY:
+            case MODEL_ASSET_CHUNKY:
                 gBehaviourAnimState->flags |= 0x1000;
                 gCurrentActor->flags |= 0x400;
                 gCurrentActor->floorNodeId = 1;
@@ -1160,7 +1226,7 @@ void actorScriptedUpdate(void) {
             case 0x17:
                 gCurrentActor->floorNodeId = 1;
                 /* fallthrough */
-            case 0x18:
+            case MODEL_ASSET_ENGUARDE:
             case 0x49:
                 state->anchorNode = 9;
                 /* fallthrough */
@@ -1273,7 +1339,7 @@ void actorScriptedUpdate(void) {
     gCurrentActor->contactFlags = 0;
     gCurrentActor->prevContactFlags = 0;
     if (gBehaviourTargetActor != gPrimaryPlayerActor) {
-        actorTrackBoneTowardTarget(7);
+        actorTrackBoneTowardTarget(HEAD_TRACK_TARGET);
     }
     switch (gCurrentActor->sub4->model->animId) {
         case 0x3EA:
@@ -1343,7 +1409,7 @@ void actorScriptedUpdate(void) {
             break;
         case 0x54D:
             if (gCurrentActor->sub4->model->speed == 0) {
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
             } else if (gCurrentActor->sub4->model->frame < 210.0f) {
                 effectSpawnActorBoneEffects(2);
             } else if (gCurrentActor->sub4->model->frame < 235.0f) {
@@ -1427,31 +1493,31 @@ void actorNpcFlagCountQuestUpdate(void) {
         }
         if (flagGet(0xBF, 0) == 0) {
             if (flagGet(0xBA, 0) && flagGet(0xBB, 0) && flagGet(0xBC, 0) && flagGet(0xBD, 0) && flagGet(0xBE, 0)) {
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = FLAG_QUEST_REWARD;
                 gCurrentActor->subState = 0;
             } else if (flagGet(0xBA, 0) || flagGet(0xBB, 0) || flagGet(0xBC, 0) || flagGet(0xBD, 0) || flagGet(0xBE, 0)) {
-                gCurrentActor->state = 0x1F;
+                gCurrentActor->state = FLAG_QUEST_PROGRESS;
                 gCurrentActor->subState = 0;
             } else {
-                gCurrentActor->state = 0x1E;
+                gCurrentActor->state = FLAG_QUEST_INTRO;
                 gCurrentActor->subState = 0;
             }
         } else {
-            gCurrentActor->state = 0x20;
+            gCurrentActor->state = FLAG_QUEST_DONE;
             gCurrentActor->subState = 0;
         }
     }
     actorScriptedCommandUpdate();
     switch (gCurrentActor->state) {
-        case 0x1E:
+        case FLAG_QUEST_INTRO:
             switch (gCurrentActor->subState) {
-                case 0:
+                case QUEST_INTRO_STEP_FAR:
                     inRange = dist < 0xF424;
                     if (inRange) {
                         gCurrentActor->subState++;
                     }
                     break;
-                case 1:
+                case QUEST_INTRO_STEP_NEAR:
                     inRange = dist < 0x2710;
                     if (inRange) {
                         actorScriptStart(gCurrentActor, 0x3A4);
@@ -1461,7 +1527,7 @@ void actorNpcFlagCountQuestUpdate(void) {
                     break;
             }
             break;
-        case 0x1F:
+        case FLAG_QUEST_PROGRESS:
             inRange = dist < 0x2710;
             if (inRange && gCurrentActor->subState == 0) {
                 flag4 = flagGet(0xBD, 0);
@@ -1473,7 +1539,7 @@ void actorNpcFlagCountQuestUpdate(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 0x20:
+        case FLAG_QUEST_DONE:
             inRange = dist < 0x2710;
             if (inRange && gCurrentActor->subState == 0 && camIsCutsceneActive() == 0) {
                 camStartPath(gCurrentActor, 0x18, 1);
@@ -1481,19 +1547,19 @@ void actorNpcFlagCountQuestUpdate(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 0x27:
+        case FLAG_QUEST_REWARD:
             if (camIsCutsceneActive() == 0) {
                 switch (gCurrentActor->subState) {
-                    case 0:
+                    case QUEST_REWARD_STEP_START:
                         camStartPath(gCurrentActor, 0x17, 1);
                         resQueueSetValue(1);
                         resQueueAttachActor(gCurrentActor, 0x17, 1);
                         gCurrentActor->subState++;
                         break;
-                    case 1:
+                    case QUEST_REWARD_STEP_TALK:
                         if (!(gCurrentActor->flags & 0x2000000)) {
                             csModelStateSetFirstByte(0xE, 0xA);
-                            gCurrentActor->state = 0x20;
+                            gCurrentActor->state = FLAG_QUEST_DONE;
                             gCurrentActor->subState = 0;
                         }
                         break;

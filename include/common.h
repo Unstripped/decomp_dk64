@@ -3,6 +3,11 @@
 
 #include "ultra64.h"
 
+enum AssetCompressType {
+    ASSET_COMPRESS_NONE = 0,
+    ASSET_COMPRESS_GZIP = 1
+};
+
 enum TransitionPhase {
     TRANSITION_PHASE_OUT = 1,
     TRANSITION_PHASE_IN = 2,

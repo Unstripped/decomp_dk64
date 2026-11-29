@@ -1661,7 +1661,7 @@ void sfxUpdateSourceGroups(void) {
                         case 0x10F:
                             if (gSfxVoiceModCounter[i]-- <= 0.0f) {
                                 if (gSfxVoiceSoundId[i] == 0x108) {
-                                    switch (actor->health) {
+                                    switch (actor->health) { // NUMERIC: actor hit points
                                         case 3:
                                             gSfxVoiceModCounter[i] = (RAND_UNIT() * 2) + 3.0f;
                                             gSfxVoicePitch[i] = ((0.95 + (0.1 * RAND_UNIT())) - gSfxVoiceCurPitch[i]) / gSfxVoiceModCounter[i];
@@ -2355,7 +2355,7 @@ void seqLoadAndPlay(s32 seqIndex, u8 seqId, f32 volume) {
         if (len & 1) {
             len++;
         }
-        dmaReadAssetDecompress(addr, gSeqBuffers[seqIndex], &len, 0x80, 0, 1, buf);
+        dmaReadAssetDecompress(addr, gSeqBuffers[seqIndex], &len, 0x80, 0, ASSET_COMPRESS_GZIP, buf);
     }
     heapFree(buf);
     n_alCSeqNew(&gSeqCSeqs[seqIndex], gSeqBuffers[seqIndex]);

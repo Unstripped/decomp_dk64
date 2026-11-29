@@ -28,6 +28,12 @@
 #include "proto/race/7BD0_manager.h"
 #include "proto/race/A960_route_gates.h"
 
+enum RaceOppWaypointAction {
+    RACE_OPP_WAYPOINT_CHASE = 0,
+    RACE_OPP_WAYPOINT_LEAD_SPRINT = 2,
+    RACE_OPP_WAYPOINT_LEAP = 3
+};
+
 RaceCurvePoint raceOpponentSpeedCurve[6] = {
     { -1000.0f, 0.8f }, { -150.0f, 1.0f }, { -70.0f, 1.0f }, { 90.0f, 1.0f }, { 100.0f, 1.0f }, { 200.0f, 2.5f },
 };
@@ -126,7 +132,7 @@ void raceCompetitorMotionUpdate(void) {
     vehicleUpdateEngineSound(participant, motion);
     status = participant->raceStatus;
     if (status < 5) {
-        if (status == 1) {
+        if (status == RACE_STATUS_COUNTDOWN) {
             manager = participant->actor;
             managerData = manager->customState;
             if (participant->statusStep == 0) {
@@ -137,7 +143,7 @@ void raceCompetitorMotionUpdate(void) {
                 camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x32, 0, 0x28, 0x1E, 0x14, 0, 0.4f);
             }
         }
-        if (participant->raceStatus == 2) {
+        if (participant->raceStatus == RACE_STATUS_RACING) {
             if (participant->boostCharge != 0) {
                 participant->throttle = raceGetHandicapSpeedBonus(participant) * 2;
                 if (participant->throttle > 1.0) {
@@ -153,7 +159,7 @@ void raceCompetitorMotionUpdate(void) {
         if (menuIsTransitionType3Or4() == 0) {
             renderCallbacksRegister(raceRacerRenderCallback, gCurrentActor, 3);
         }
-    } else if (status == 5 && participant->statusStep == 0) {
+    } else if (status == RACE_STATUS_POST_RACE && participant->statusStep == 0) {
         gCurrentActor->flags &= ~4;
         gCurrentActor->speedXZ = 0.0f;
         slotQueueCancel(SLOT_MINIGAME_COINS, 0);
@@ -208,18 +214,18 @@ f32 raceRacerSteerTowardWaypoint(void) {
     if (distToWaypoint < gBehaviourZone->entries[idx].radius) {
         gBehaviourWorkState->waypointIndex++;
         gBehaviourWorkState->waypointIndex %= gBehaviourExtraState->pathCount;
-        target->chaseEnabled = (gBehaviourZone->entries[idx].height == 0) && (target->curveMode != 0);
+        target->chaseEnabled = (gBehaviourZone->entries[idx].height == RACE_OPP_WAYPOINT_CHASE) && (target->curveMode != RACE_CURVE_FINAL_STRETCH);
         switch (gBehaviourZone->entries[idx].height) {
-            case 2:
+            case RACE_OPP_WAYPOINT_LEAD_SPRINT:
                 if (leadDistance < 0.0f) {
                     actorScriptStart(gCurrentActor, 0x29E);
                     if (target->curveMode >= 2) {
-                        raceSetPiecewiseCurveMode(target, 1, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
+                        raceSetPiecewiseCurveMode(target, RACE_CURVE_NORMAL, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
                     }
                     participant->statusStep = 1;
                 }
                 break;
-            case 3:
+            case RACE_OPP_WAYPOINT_LEAP:
                 actorScriptStart(gCurrentActor, 0x2A1);
                 break;
         }
@@ -237,12 +243,12 @@ f32 raceRacerSteerTowardWaypoint(void) {
     if (participant->raceStatus < 2 || participant->raceStatus >= 5) {
         return leadDistance;
     }
-    if (target->curveMode != 0 && raceGetProgressPercent(route, participant, managerData) > 0.75) {
-        raceSetPiecewiseCurveMode(target, 0, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
+    if (target->curveMode != RACE_CURVE_FINAL_STRETCH && raceGetProgressPercent(route, participant, managerData) > 0.75) {
+        raceSetPiecewiseCurveMode(target, RACE_CURVE_FINAL_STRETCH, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
     }
     switch (target->curveMode) {
-        case 0:
-        case 1:
+        case RACE_CURVE_FINAL_STRETCH:
+        case RACE_CURVE_NORMAL:
             switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
                 case 0:
                     if (gCurrentActor->sub4->animId == 0x29E && target->chaseEnabled != 0 && raceOpponentSpeedCurve[1].x < leadDistance && leadDistance < raceOpponentSpeedCurve[2].x && (randomLcgNext() & 0xFF) < 0xF) {
@@ -268,12 +274,12 @@ f32 raceRacerSteerTowardWaypoint(void) {
                     if (gCurrentActor->y <= gCurrentActor->waterY) {
                         actorScriptStart(gCurrentActor, 0x29D);
                         participant->statusStep = 0;
-                        target->chaseEnabled = target->curveMode != 0;
+                        target->chaseEnabled = target->curveMode != RACE_CURVE_FINAL_STRETCH;
                     }
                     break;
             }
             break;
-        case 4:
+        case RACE_CURVE_CHASE_PACE:
             ang = 0;
             switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
                 case 1:
@@ -284,7 +290,7 @@ f32 raceRacerSteerTowardWaypoint(void) {
                     ang &= 0xFFF;
                     break;
                 case 4:
-                    raceSetPiecewiseCurveMode(target, 5, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
+                    raceSetPiecewiseCurveMode(target, RACE_CURVE_BOOST, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
                     participant->yawOffset = 0;
                     break;
             }
@@ -294,10 +300,10 @@ f32 raceRacerSteerTowardWaypoint(void) {
     if (targetSpeed == 0.0f) {
         prevCurveMode = target->curveMode;
         targetSpeed = raceEvaluateCurveWithRubberband(target, leadDistance, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
-        if (prevCurveMode == 2 && target->curveMode == 3) {
+        if (prevCurveMode == RACE_CURVE_CHASE && target->curveMode == RACE_CURVE_CHASE_NEAR) {
             actorScriptStart(gCurrentActor, 0x2A0);
         }
-        if (prevCurveMode == 3 && target->curveMode == 4) {
+        if (prevCurveMode == RACE_CURVE_CHASE_NEAR && target->curveMode == RACE_CURVE_CHASE_PACE) {
             participant->statusStep = prevSubPhase;
         }
     }
@@ -372,8 +378,8 @@ void raceOpponentRacerBehaviorUpdate(void) {
         participant->steerGain = 1.0f;
         gCurrentActor->flags &= ~0x20001;
         gCurrentActor->drawDistance = 0x5DC;
-        raceSetPiecewiseCurveMode(target, 5, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
-        participant->raceStatus = 0;
+        raceSetPiecewiseCurveMode(target, RACE_CURVE_BOOST, raceOpponentSpeedCurve, &raceOpponentSpeedLevels);
+        participant->raceStatus = RACE_STATUS_INTRO;
         camRequestPathLength();
         pathFrames = camStartPath(gCurrentActor, 1, 1) - 0x3C;
         managerData->phaseTimer = pathFrames;
@@ -391,9 +397,9 @@ void raceOpponentRacerBehaviorUpdate(void) {
     }
     if (participant->raceStatus < 5) {
         leadDistance = raceRacerSteerTowardWaypoint();
-        if (participant->raceStatus == 2) {
+        if (participant->raceStatus == RACE_STATUS_RACING) {
             raceHandleRacerCollision(target);
-        } else if (participant->raceStatus == 4 && target->finishCamStarted == 0) {
+        } else if (participant->raceStatus == RACE_STATUS_FINISH_CAMERA && target->finishCamStarted == 0) {
             target->finishCamStarted = 1;
             if (flagGet(0xA5, 0) == 0) {
                 camStartPath(target->actor, 0, 1);
@@ -403,7 +409,7 @@ void raceOpponentRacerBehaviorUpdate(void) {
             }
         }
         vehicleUpdateMotion(participant, motion, 0, 0);
-    } else if (participant->raceStatus == 5) {
+    } else if (participant->raceStatus == RACE_STATUS_POST_RACE) {
         switch (participant->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(0xA5, 0) == 0) {

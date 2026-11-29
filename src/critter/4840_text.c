@@ -49,13 +49,13 @@ s16 critterLayoutWords(TextData *textData, u8 *text, s16 xOffset) {
 
     _strcpy(textCopy, text);
     text = _strtok(textCopy, " ");
-    halfWidth = (s32)(textGetStringWidth(6, text) * 0.5 * 4.0);
+    halfWidth = (s32)(textGetStringWidth(TEXT_FONT_DIALOGUE, text) * 0.5 * 4.0);
     wordStartXs[0] = xOffset;
     wordCount = 1;
     wordMidXs[0] = xOffset + halfWidth;
     xOffset = xOffset + halfWidth * 2 + 0x14;
     while ((text = _strtok(NULL, " ")) != NULL) {
-        halfWidth = (s32)(textGetStringWidth(6, text) * 0.5 * 4.0);
+        halfWidth = (s32)(textGetStringWidth(TEXT_FONT_DIALOGUE, text) * 0.5 * 4.0);
         wordStartXs[wordCount] = xOffset;
         wordMidXs[wordCount++] = xOffset + halfWidth;
         xOffset = xOffset + halfWidth * 2 + 0x14;
@@ -97,7 +97,7 @@ Gfx *critterDrawWord(Gfx *glistp, TextData *textData, u8 *word, u8 wordIndex) {
     guMtxF2L(modelMtx, &textData->mtx[wordIndex][gGfxBufferIndex]);
     gSPMatrix(glistp++, &textData->mtx[wordIndex][gGfxBufferIndex], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gDPSetPrimColor(glistp++, 0, 0, 255, 255, 255, alpha);
-    return textDrawStringVtx(glistp, 6, 0, 0, word, 0);
+    return textDrawStringVtx(glistp, TEXT_FONT_DIALOGUE, 0, 0, word, 0);
 }
 
 Gfx *critterRenderText(Gfx *glistp, Actor *actor) {

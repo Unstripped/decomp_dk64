@@ -24,6 +24,109 @@
 #include "proto/global/936B0_projectile.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum ArmydilloStep {
+    ARMYDILLO_STEP_ENTRY = 0
+};
+
+enum ArmydilloSlamStep {
+    ARMYDILLO_SLAM_APPROACH = 1,
+    ARMYDILLO_SLAM_TURN = 2,
+    ARMYDILLO_SLAM_IMPACT = 3,
+    ARMYDILLO_SLAM_DONE = 5
+};
+
+enum ArmydilloShowCannonsStep {
+    ARMYDILLO_SHOW_CANNONS_HOLD = 1
+};
+
+enum ArmydilloShedStep {
+    ARMYDILLO_SHED_CHARGE = 1,
+    ARMYDILLO_SHED_FLY = 2
+};
+
+enum ArmydilloRocketStep {
+    ARMYDILLO_ROCKET_LIFTOFF = 1,
+    ARMYDILLO_ROCKET_HOVER = 2,
+    ARMYDILLO_ROCKET_DROP = 3,
+    ARMYDILLO_ROCKET_LANDED = 4
+};
+
+enum ArmydilloPieceStep {
+    ARMYDILLO_PIECES_OPEN_ANIM = 1,
+    ARMYDILLO_PIECES_START = 2,
+    ARMYDILLO_PIECES_MOVE = 3,
+    ARMYDILLO_PIECES_DONE = 4
+};
+
+enum ArmydilloPhaseChangeStep {
+    ARMYDILLO_PHASE_CHANGE_BEAM = 1,
+    ARMYDILLO_PHASE_CHANGE_DOUBLE_BEAM = 2,
+    ARMYDILLO_PHASE_CHANGE_FLASH = 3
+};
+
+enum ArmydilloOp {
+    ARMYDILLO_OP_SLAM = 17,
+    ARMYDILLO_OP_FINISH = 30,
+    ARMYDILLO_OP_INIT_POSE = 31,
+    ARMYDILLO_OP_FLY_PATH = 38,
+    ARMYDILLO_OP_DEPLOY_PIECES_SLOW = 39,
+    ARMYDILLO_OP_SHED_PIECES = 40,
+    ARMYDILLO_OP_DEPLOY_CANNONS = 41,
+    ARMYDILLO_OP_STOW_PIECES = 43,
+    ARMYDILLO_OP_STOW_CANNONS = 44,
+    ARMYDILLO_OP_DEPLOY_PIECES = 45,
+    ARMYDILLO_OP_DEPLOY_LOWER_PIECE = 46,
+    ARMYDILLO_OP_ROCKET_RISE = 47,
+    ARMYDILLO_OP_HOVER_FIRE = 48,
+    ARMYDILLO_OP_CANNON_FIRE = 70,
+    ARMYDILLO_OP_LEAP_FIRE = 71,
+    ARMYDILLO_OP_SHOW_CANNONS = 72,
+    ARMYDILLO_OP_PHASE_CHANGE = 77,
+    ARMYDILLO_OP_CHARGE_SLAM = 87
+};
+
+enum ArmydilloLeapFireStep {
+    ARMYDILLO_LEAP_FIRE_LEAP = 1,
+    ARMYDILLO_LEAP_FIRE_LANDED = 2,
+    ARMYDILLO_LEAP_FIRE_SHOOT = 3,
+    ARMYDILLO_LEAP_FIRE_FIRED = 4
+};
+
+enum ArmydilloHoverFireStep {
+    ARMYDILLO_HOVER_FIRE_WINDUP = 1,
+    ARMYDILLO_HOVER_FIRE_SHOOT = 2,
+    ARMYDILLO_HOVER_FIRE_PAUSE = 3,
+    ARMYDILLO_HOVER_FIRE_RAIN = 4,
+    ARMYDILLO_HOVER_FIRE_RAIN_WAIT = 5
+};
+
+enum ArmydilloFlightStep {
+    ARMYDILLO_FLIGHT_FLY = 1,
+    ARMYDILLO_FLIGHT_DONE = 2
+};
+
+enum ArmydilloDefeatStep {
+    ARMYDILLO_DEFEAT_BEAM = 1,
+    ARMYDILLO_DEFEAT_SMOKE = 2,
+    ARMYDILLO_DEFEAT_DEBRIS = 3,
+    ARMYDILLO_DEFEAT_SHRINK = 4,
+    ARMYDILLO_DEFEAT_FINISH = 5
+};
+
+enum ArmydilloCannonStep {
+    ARMYDILLO_CANNON_SHOT_START = 1,
+    ARMYDILLO_CANNON_AIM = 2,
+    ARMYDILLO_CANNON_WINDUP = 3,
+    ARMYDILLO_CANNON_FIRE = 4,
+    ARMYDILLO_CANNON_RECOVER = 5,
+    ARMYDILLO_CANNON_SHOT_END = 6
+};
+
+enum ArmydilloAnimStep {
+    ARMYDILLO_ANIM_PLAYING = 1,
+    ARMYDILLO_ANIM_DONE = 2
+};
+
 // Stowed pose of one armadillo piece (sArmydilloPiecePoses[arena mode][piece]): bone offset and bone scale.
 // bossPieceStep moves a piece from it to offset 0, scale 1 and back.
 typedef struct BossPiecePose {
@@ -173,7 +276,7 @@ void bossArmydilloDebrisUpdate(void) {
     debris = gCurrentActor->sub4->boneOffsets;
     soundId = 0;
     soundVol = 0xFF;
-    switch (gBehaviourWorkState->timer) {
+    switch (gBehaviourWorkState->timer) { // NUMERIC: frames left of the defeat debris burst: timer = 0x14 when the burst starts and -- each frame after; odd frames 19..3 pick the debris sound
     case 19:
         soundId = 0x22;
         break;
@@ -227,6 +330,16 @@ void bossArmydilloDebrisUpdate(void) {
     }
 }
 
+enum BossPieceState {
+    BOSS_PIECE_IDLE = 0,
+    BOSS_PIECE_DEPLOY_START = 1,
+    BOSS_PIECE_DEPLOY = 2,
+    BOSS_PIECE_STOW_START = 3,
+    BOSS_PIECE_STOW = 4,
+    BOSS_PIECE_FLY_OFF_START = 5,
+    BOSS_PIECE_FLY_OFF = 6
+};
+
 // Armadillo piece/cannon animation state (BossArmydilloActor.pieceAnim): per piece a timer, a state, an angle
 // and a fly-off velocity.
 typedef struct BossPieceAnim {
@@ -270,13 +383,13 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
     offset = &gCurrentActor->sub4->boneOffsets[pieceIdx];
     scale = &gCurrentActor->sub4->boneScales[pieceIdx];
     switch (animData->state[pieceIdx]) {
-    case 5:
+    case BOSS_PIECE_FLY_OFF_START:
         animData->speedXZ[pieceIdx] = 30.0f;
         animData->ang[pieceIdx] = pieceIdx * 0x800 + 0x400;
         animData->speedY[pieceIdx] = 100.0f;
-        animData->state[pieceIdx] = 6;
+        animData->state[pieceIdx] = BOSS_PIECE_FLY_OFF;
         /* fallthrough */
-    case 6:
+    case BOSS_PIECE_FLY_OFF:
         offset->x += animData->speedXZ[pieceIdx] * mathSinF(animData->ang[pieceIdx]);
         offset->z += animData->speedXZ[pieceIdx] * mathCosF(animData->ang[pieceIdx]);
         offset->y += animData->speedY[pieceIdx];
@@ -289,7 +402,7 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             if (animData->speedY[pieceIdx] > -50.0f) {
                 tagBarrelSpawnNodeSmokePuffs(gCurrentActor, pieceIdx + 1, 1.5f);
                 actorClearSegmentFlag(gCurrentActor, pieceIdx);
-                animData->state[pieceIdx] = 0;
+                animData->state[pieceIdx] = BOSS_PIECE_IDLE;
                 ret = 1;
                 break;
             }
@@ -299,8 +412,8 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             animData->speedY[pieceIdx] *= -0.5;
         }
         break;
-    case 1:
-        switch (pieceIdx) {
+    case BOSS_PIECE_DEPLOY_START:
+        switch (pieceIdx) { // NUMERIC: piece index 0-4 (sArmydilloPieceBones) picking which pieces play or stop the piece sound
         case 0:
             sfxPlayActorSound(gCurrentActor, 0x127, 0, 1, 1, 0xFF, 1.0f, 0);
             break;
@@ -312,17 +425,17 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             break;
         }
         actorSetSegmentFlag(gCurrentActor, pieceIdx);
-        animData->state[pieceIdx] = 2;
+        animData->state[pieceIdx] = BOSS_PIECE_DEPLOY;
         animData->timer[pieceIdx] = 0;
         /* fallthrough */
-    case 2:
+    case BOSS_PIECE_DEPLOY:
         if (++animData->timer[pieceIdx] < maxTimer) {
             f32 t = animData->timer[pieceIdx] / maxTimer;
             offset->x = sArmydilloPiecePoses[0][pieceIdx].x + (-sArmydilloPiecePoses[0][pieceIdx].x) * t;
             offset->y = sArmydilloPiecePoses[0][pieceIdx].y + (-sArmydilloPiecePoses[0][pieceIdx].y) * t;
             offset->z = sArmydilloPiecePoses[0][pieceIdx].z + (-sArmydilloPiecePoses[0][pieceIdx].z) * t;
         } else if (animData->timer[pieceIdx] == maxTimer) {
-            switch (pieceIdx) {
+            switch (pieceIdx) { // NUMERIC: piece index 0-4 (sArmydilloPieceBones) picking which pieces play or stop the piece sound
             case 0:
             case 2:
             case 4:
@@ -331,10 +444,10 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             }
         } else if (animData->timer[pieceIdx] == scriptTimer) {
             switch (gCurrentActor->state) {
-            case 0x27:
+            case ARMYDILLO_OP_DEPLOY_PIECES_SLOW:
                 actorScriptStart(gCurrentActor, 0x264);
                 break;
-            case 0x2E:
+            case ARMYDILLO_OP_DEPLOY_LOWER_PIECE:
                 actorScriptStart(gCurrentActor, 0x265);
                 break;
             default:
@@ -347,11 +460,11 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             scale->z = 1.0f;
         } else if (animData->timer[pieceIdx] > endTimer) {
             ret = 1;
-            animData->state[pieceIdx] = 0;
+            animData->state[pieceIdx] = BOSS_PIECE_IDLE;
         }
         break;
-    case 3:
-        switch (pieceIdx) {
+    case BOSS_PIECE_STOW_START:
+        switch (pieceIdx) { // NUMERIC: piece index 0-4 (sArmydilloPieceBones) picking which pieces play or stop the piece sound
         case 0:
             sfxPlayActorSound(gCurrentActor, 0x127, 0, 1, 1, 0xFF, 1.0f, 0);
             break;
@@ -359,10 +472,10 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             sfxPlayActorSound(gCurrentActor, 0x127, 0, 1, 1, 0xFF, 1.1f, 0);
             break;
         }
-        animData->state[pieceIdx] = 4;
+        animData->state[pieceIdx] = BOSS_PIECE_STOW;
         animData->timer[pieceIdx] = endTimer;
         /* fallthrough */
-    case 4:
+    case BOSS_PIECE_STOW:
         if (--animData->timer[pieceIdx] > maxTimer) {
             scale->x = scale->x + (sArmydilloPiecePoses[0][pieceIdx].scaleX - scale->x) * 0.08;
             scale->y = scale->y + (sArmydilloPiecePoses[0][pieceIdx].scaleY - scale->y) * 0.08;
@@ -374,7 +487,7 @@ u8 bossPieceStep(BossPieceAnim *animData, u8 pieceIdx, f32 maxTimer, f32 scriptT
             offset->z = sArmydilloPiecePoses[0][pieceIdx].z + (-sArmydilloPiecePoses[0][pieceIdx].z) * t;
         } else {
             actorClearSegmentFlag(gCurrentActor, pieceIdx);
-            animData->state[pieceIdx] = 0;
+            animData->state[pieceIdx] = BOSS_PIECE_IDLE;
             if (pieceIdx == 0 || pieceIdx == 2) {
                 sfxStopSlotSound(gCurrentActor, 1);
             }
@@ -416,22 +529,22 @@ void bossArmydilloOpenCannons(void *state, BossPieceAnim *pieceData, const u8 *s
     i = 0;
     done = 0;
     switch (gCurrentActor->subState) {
-    case 2:
+    case ARMYDILLO_PIECES_START:
         while (pieceList[i] != 0xFF) {
-            bossPieceSetState(pieceData, pieceList[i++], 1);
+            bossPieceSetState(pieceData, pieceList[i++], BOSS_PIECE_DEPLOY_START);
         }
-        gCurrentActor->subState = 3;
+        gCurrentActor->subState = ARMYDILLO_PIECES_MOVE;
         break;
-    case 3:
+    case ARMYDILLO_PIECES_MOVE:
         while (pieceList[i] != 0xFF) {
-            if (gCurrentActor->state == 0x27 || gCurrentActor->state == 0x2E) {
+            if (gCurrentActor->state == ARMYDILLO_OP_DEPLOY_PIECES_SLOW || gCurrentActor->state == ARMYDILLO_OP_DEPLOY_LOWER_PIECE) {
                 done = bossPieceStep(pieceData, pieceList[i++], 50.0f, 70.0f, 90.0f);
             } else {
                 done = bossPieceStep(pieceData, pieceList[i++], 10.0f, 15.0f, 50.0f);
             }
         }
         if (done != 0) {
-            gCurrentActor->subState = 4;
+            gCurrentActor->subState = ARMYDILLO_PIECES_DONE;
             animSetLoopLimit(gCurrentActor, 1, 1);
         }
         break;
@@ -445,18 +558,18 @@ void bossPieceListStep(void *state, BossPieceAnim *pieceData, const u8 *script, 
     i = 0;
     done = 0;
     switch (gCurrentActor->subState) {
-    case 2:
+    case ARMYDILLO_PIECES_START:
         while (pieceList[i] != 0xFF) {
-            bossPieceSetState(pieceData, pieceList[i++], 3);
+            bossPieceSetState(pieceData, pieceList[i++], BOSS_PIECE_STOW_START);
         }
-        gCurrentActor->subState = 3;
+        gCurrentActor->subState = ARMYDILLO_PIECES_MOVE;
         break;
-    case 3:
+    case ARMYDILLO_PIECES_MOVE:
         while (pieceList[i] != 0xFF) {
             done = bossPieceStep(pieceData, pieceList[i++], 10.0f, 20.0f, 30.0f);
         }
         if (done != 0) {
-            gCurrentActor->subState = 4;
+            gCurrentActor->subState = ARMYDILLO_PIECES_DONE;
             animSetLoopLimit(gCurrentActor, 1, 1);
         }
         break;
@@ -551,7 +664,7 @@ void bossArmydilloStep(void) {
         gCurrentActor->speedXZ = 0.0f;
         scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
         gCurrentActor->state = scriptData[state->scriptPos++];
-        gCurrentActor->subState = 0;
+        gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
         // Anti-tamper check: sum the code words from effectUpdateAndDispatch up to effectNodeSetSubVal; on a mismatch,
         // overwrite the first instruction of camPathCommandDispatch with 0x27BDFF38 (addiu sp,sp,-0xC8).
         {
@@ -576,12 +689,12 @@ void bossArmydilloStep(void) {
         currentActorClearFlag();
         actorScriptStart(gCurrentActor, 0x262);
         camStartPath(gCurrentActor, 9, 1);
-        gCurrentActor->state = 0x37;
-        gCurrentActor->subState = 0;
+        gCurrentActor->state = BOSS_OP_DEFEATED;
+        gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
     } else if (gActorGlobalState.bossFightPhase == 4) {
         bossArmydilloHideCannons();
-        gCurrentActor->state = 0x4D;
-        gCurrentActor->subState = 0;
+        gCurrentActor->state = ARMYDILLO_OP_PHASE_CHANGE;
+        gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
         gCurrentActor->callbackMask = 0;
         gWeatherThunderMuted = 1;
         tagBarrelSpawnNodeSmokePuffs(gCurrentActor, 0xC, 2.0f);
@@ -592,25 +705,25 @@ void bossArmydilloStep(void) {
         camStartPath(gCurrentActor, 4, 1);
     }
     switch (gCurrentActor->state) {
-    case 0x1F:
+    case ARMYDILLO_OP_INIT_POSE:
         controllerAnimSetStateIfChanged(gCurrentActor, 0x39A, 0.0f, 0.0f);
         scriptSetActorRampTarget(gCurrentActor, 0.0f, 0.0f);
         gCurrentActor->segmentFlags = 3;
         gCurrentActor->state = scriptData[state->scriptPos++];
-        gCurrentActor->subState = 0;
+        gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
         break;
-    case 0x1E:
+    case ARMYDILLO_OP_FINISH:
         if (currentActorTestClearFlag() != 0) {
             gCurrentActor->state = 0x40;
             bossSpawnParticleRing(0x1A, gBehaviourZone->entries[4].x, gBehaviourZone->entries[4].y, gBehaviourZone->entries[4].z, 0x800, 6);
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 1:
+        case ARMYDILLO_DEFEAT_BEAM:
             effectSpawnJointBeam(0xD, 0x11, 0x12, 0x16);
             break;
-        case 2:
+        case ARMYDILLO_DEFEAT_SMOKE:
             if (!(gFrameCounter & 3)) {
                 tagBarrelSpawnNodeSmokePuffs(gCurrentActor, ((randomNonNegative() >> 15) % 32767 % 10) + 0xD, 1.0f);
             }
@@ -618,14 +731,14 @@ void bossArmydilloStep(void) {
                 bossArmydilloSpawnSmoke();
                 actorScriptStart(gCurrentActor, 0x263);
                 gBehaviourWorkState->timer = 0x14;
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = ARMYDILLO_DEFEAT_DEBRIS;
                 gCurrentActor->flags |= 0x800000;
                 gCurrentActor->tintR = 0x1E;
                 gCurrentActor->tintG = 0x1E;
                 gCurrentActor->tintB = 0x1E;
             }
             break;
-        case 3:
+        case ARMYDILLO_DEFEAT_DEBRIS:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
                 bossArmydilloDebrisUpdate();
@@ -634,13 +747,13 @@ void bossArmydilloStep(void) {
                     sfxPlayActorSound(gCurrentActor, 0x131, 0x3C, 1, 1, 0xFF, 1.0f, 0);
                 }
                 gCurrentActor->soundTimer = 0;
-                gCurrentActor->subState = 4;
+                gCurrentActor->subState = ARMYDILLO_DEFEAT_SHRINK;
                 controllerAnimSetState(gCurrentActor, 0x39A, 0.0f, 30.0f);
                 gCurrentActor->moveYaw = 0;
             }
             bossArmydilloDebrisFall();
             break;
-        case 4:
+        case ARMYDILLO_DEFEAT_SHRINK:
             gCurrentActor->soundTimer++;
             effectSpawnBoneDebris((randomNonNegative() >> 15) % 32767 % 7 + 0x1D, 1);
             gCurrentActor->yaw += gCurrentActor->moveYaw;
@@ -652,70 +765,70 @@ void bossArmydilloStep(void) {
             actorSetUniformScale(gCurrentActor, gCurrentActor->sub4->scaleX * 0.99);
             gCurrentActor->y += (356.0f - gCurrentActor->y) * 0.03;
             if (gCurrentActor->sub4->scaleY < 0.04) {
-                gCurrentActor->subState = 5;
+                gCurrentActor->subState = ARMYDILLO_DEFEAT_FINISH;
             }
             break;
-        case 5:
+        case ARMYDILLO_DEFEAT_FINISH:
             sfxStopSlotSound(gCurrentActor, 1);
             gCurrentActor->state = 0x40;
             bossSpawnParticleRing(0x124, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, mathAngleBetweenPoints2D(gBehaviourZone->entries[13].x, gBehaviourZone->entries[13].z, gCurrentActor->x, gCurrentActor->z), 5);
             break;
         }
         break;
-    case 0x27:
+    case ARMYDILLO_OP_DEPLOY_PIECES_SLOW:
         if (flagGet(0x68, 2) != 0) {
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         /* fallthrough */
-    case 0x29:
-    case 0x2D:
-    case 0x2E:
+    case ARMYDILLO_OP_DEPLOY_CANNONS:
+    case ARMYDILLO_OP_DEPLOY_PIECES:
+    case ARMYDILLO_OP_DEPLOY_LOWER_PIECE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 animSetLoopLimit(gCurrentActor, 1, 1);
                 pieceAnim->endSfxPlayed = 0;
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = ARMYDILLO_PIECES_OPEN_ANIM;
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x3A, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             }
             break;
-        case 1:
+        case ARMYDILLO_PIECES_OPEN_ANIM:
             if ((animIsPlaying(gCurrentActor, 1) == 0) && (pieceAnim->endSfxPlayed == 0)) {
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x174, 0xC8, 0x7F, 1, 0x1E, 0.3f, 0);
                 pieceAnim->endSfxPlayed = 1;
             }
             if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = ARMYDILLO_PIECES_START;
             }
             break;
-        case 2:
-        case 3:
-            if (gCurrentActor->state == 0x29) {
+        case ARMYDILLO_PIECES_START:
+        case ARMYDILLO_PIECES_MOVE:
+            if (gCurrentActor->state == ARMYDILLO_OP_DEPLOY_CANNONS) {
                 bossArmydilloOpenCannons(state, pieceAnim, scriptData, sArmydilloCannonPieceList);
-            } else if (gCurrentActor->state == 0x2E) {
+            } else if (gCurrentActor->state == ARMYDILLO_OP_DEPLOY_LOWER_PIECE) {
                 bossArmydilloOpenCannons(state, pieceAnim, scriptData, D_80035988);
             } else {
                 bossArmydilloOpenCannons(state, pieceAnim, scriptData, D_80035980);
             }
             break;
-        case 4:
+        case ARMYDILLO_PIECES_DONE:
             if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
                 gCurrentActor->state = scriptData[state->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             }
             break;
         }
         break;
-    case 0x28:
+    case ARMYDILLO_OP_SHED_PIECES:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             currentActorClearFlag();
             controllerAnimSetStateIfChanged(gCurrentActor, 0x3AF, 0.0f, 4.0f);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_SHED_CHARGE;
             /* fallthrough */
-        case 1:
+        case ARMYDILLO_SHED_CHARGE:
             if (!(gFrameCounter & 7)) {
                 effectSpawnJointBeam(0xD, 0x16, 0x17, 0x1C);
             }
@@ -723,18 +836,18 @@ void bossArmydilloStep(void) {
                 tagBarrelSpawnNodeSmokePuffs(gCurrentActor, 6, 1.0f);
                 tagBarrelSpawnNodeSmokePuffs(gCurrentActor, 7, 1.0f);
                 actorScriptStart(gCurrentActor, 0x26C);
-                bossPieceSetState(pieceAnim, 0, 5);
-                bossPieceSetState(pieceAnim, 1, 5);
+                bossPieceSetState(pieceAnim, 0, BOSS_PIECE_FLY_OFF_START);
+                bossPieceSetState(pieceAnim, 1, BOSS_PIECE_FLY_OFF_START);
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x22, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x3C, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = ARMYDILLO_SHED_FLY;
             }
             break;
-        case 2:
+        case ARMYDILLO_SHED_FLY:
             bossPieceStep(pieceAnim, 0, 50.0f, 70.0f, 90.0f);
             if (bossPieceStep(pieceAnim, 1, 50.0f, 70.0f, 90.0f) != 0) {
                 gCurrentActor->state = scriptData[state->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             }
             break;
         }
@@ -742,20 +855,20 @@ void bossArmydilloStep(void) {
     case 0x13:
     case 0x1A:
     case 0x1B:
-    case 0x2F:
+    case ARMYDILLO_OP_ROCKET_RISE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             if (pieceAnim->cannonAngA >= -0x3FFF) {
                 pieceAnim->cannonAngA -= 0x190;
                 if (gCurrentActor->soundSlots[1] == -1) {
                     sfxPlayActorSound(gCurrentActor, 0x1F0, 1, 1, 1, 0xFF, 1.0f, 0);
                 }
             } else {
-                if (gCurrentActor->state == 0x2F) {
+                if (gCurrentActor->state == ARMYDILLO_OP_ROCKET_RISE) {
                     actorScriptStart(gCurrentActor, 0x268);
                 }
                 sfxStopSlotSound(gCurrentActor, 1);
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = ARMYDILLO_ROCKET_LIFTOFF;
                 gBehaviourWorkState->riseSpeed = 0;
                 gCurrentActor->speedXZ = 0.0f;
             }
@@ -763,8 +876,8 @@ void bossArmydilloStep(void) {
             bossPieceSetAngle(2, pieceAnim->cannonAngA);
             bossPieceSetAngle(3, pieceAnim->cannonAngB);
             break;
-        case 1:
-            gBehaviourWorkState->riseSpeed += (gCurrentActor->state == 0x2F) ? 10 : 4;
+        case ARMYDILLO_ROCKET_LIFTOFF:
+            gBehaviourWorkState->riseSpeed += (gCurrentActor->state == ARMYDILLO_OP_ROCKET_RISE) ? 10 : 4;
             if (gBehaviourWorkState->riseSpeed > 300) {
                 gBehaviourWorkState->riseSpeed = 300;
             }
@@ -776,10 +889,10 @@ void bossArmydilloStep(void) {
                 gCurrentActor->speedXZ = 100.0f;
             }
             if (gCurrentActor->distToFloor > 150.0f) {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = ARMYDILLO_ROCKET_HOVER;
             }
             break;
-        case 2:
+        case ARMYDILLO_ROCKET_HOVER:
             actorMoveWithinZone(0x45, 510.0f, 480.0f, 0x292, 0.0f);
             if (gFrameCounter & 8) {
                 bossArmydilloSpawnExhaustSmoke();
@@ -787,15 +900,15 @@ void bossArmydilloStep(void) {
                 gCurrentActor->speedY = 100.0f;
             }
             if ((gGameMode != GAME_MODE_CAM_PATH) || (currentActorTestClearFlag() != 0)) {
-                if (gCurrentActor->state == 0x2F) {
+                if (gCurrentActor->state == ARMYDILLO_OP_ROCKET_RISE) {
                     gCurrentActor->state = scriptData[state->scriptPos++];
-                    gCurrentActor->subState = 0;
+                    gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
                 } else {
-                    gCurrentActor->subState = 3;
+                    gCurrentActor->subState = ARMYDILLO_ROCKET_DROP;
                 }
             }
             break;
-        case 3:
+        case ARMYDILLO_ROCKET_DROP:
             actorMoveWithinZone(0x45, 510.0f, 480.0f, 0x292, 0.0f);
             if (gCurrentActor->contactFlags & 1) {
                 projectileSpawnWithShockwave(0xB8, 0.14f, 0x64, 0xFF, 0x96, 7, 1.04f, 40.0f, 8.0f, 600.0f);
@@ -804,11 +917,11 @@ void bossArmydilloStep(void) {
                 scriptSetActorRampTarget(gSpawnedActor, 0.5f, 0.0f);
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x24A, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x36, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
-                gCurrentActor->subState = 4;
+                gCurrentActor->subState = ARMYDILLO_ROCKET_LANDED;
                 gBehaviourWorkState->timer = 0x3C;
             }
             break;
-        case 4:
+        case ARMYDILLO_ROCKET_LANDED:
             if ((gBehaviourWorkState->timer == 0x28) || (gBehaviourWorkState->timer == 0x32)) {
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x1C1, 0xB4, 0x7F, 1, 0x1E, 0.3f, 0);
             }
@@ -816,12 +929,12 @@ void bossArmydilloStep(void) {
                 gBehaviourWorkState->timer--;
             } else {
                 gCurrentActor->state = scriptData[state->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             }
             break;
         }
         break;
-    case 0x2C:
+    case ARMYDILLO_OP_STOW_CANNONS:
         {
             s32 pad;
             pieceAnim->cannonAngA = -pieceAnim->cannonAngA * 0.1 + pieceAnim->cannonAngA;
@@ -830,62 +943,62 @@ void bossArmydilloStep(void) {
             bossPieceSetAngle(2, pieceAnim->cannonAngA);
         }
         /* fallthrough */
-    case 0x2B:
+    case ARMYDILLO_OP_STOW_PIECES:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             animSetLoopLimit(gCurrentActor, 1, 1);
-            gCurrentActor->subState = 2;
+            gCurrentActor->subState = ARMYDILLO_PIECES_START;
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x3A, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             break;
-        case 2:
-        case 3:
-            bossPieceListStep(state, pieceAnim, scriptData, (gCurrentActor->state == 0x2B) ? D_80035980 : sArmydilloCannonPieceList);
+        case ARMYDILLO_PIECES_START:
+        case ARMYDILLO_PIECES_MOVE:
+            bossPieceListStep(state, pieceAnim, scriptData, (gCurrentActor->state == ARMYDILLO_OP_STOW_PIECES) ? D_80035980 : sArmydilloCannonPieceList);
             break;
-        case 4:
+        case ARMYDILLO_PIECES_DONE:
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
     case 0x2A:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             actorScriptStart(gCurrentActor, 0x257);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_ANIM_PLAYING;
             break;
-        case 2:
+        case ARMYDILLO_ANIM_DONE:
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x11:
-    case 0x57:
+    case ARMYDILLO_OP_SLAM:
+    case ARMYDILLO_OP_CHARGE_SLAM:
         switch (gCurrentActor->subState) {
-        case 0:
-            actorScriptStart(gCurrentActor, (gCurrentActor->state == 0x57) ? 0x258 : 0x259);
-            gCurrentActor->subState = 1;
+        case ARMYDILLO_STEP_ENTRY:
+            actorScriptStart(gCurrentActor, (gCurrentActor->state == ARMYDILLO_OP_CHARGE_SLAM) ? 0x258 : 0x259);
+            gCurrentActor->subState = ARMYDILLO_SLAM_APPROACH;
             /* fallthrough */
-        case 1:
-            actorMoveWithinZone(0x45, gBehaviourTargetActor->x, gBehaviourTargetActor->z, (gCurrentActor->state == 0x57) ? 0x210 : 0x212, 0.0f);
+        case ARMYDILLO_SLAM_APPROACH:
+            actorMoveWithinZone(0x45, gBehaviourTargetActor->x, gBehaviourTargetActor->z, (gCurrentActor->state == ARMYDILLO_OP_CHARGE_SLAM) ? 0x210 : 0x212, 0.0f);
             break;
-        case 2:
+        case ARMYDILLO_SLAM_TURN:
             actorMoveWithinZone(0x45, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x212, 0.0f);
             break;
-        case 3:
-            if (gCurrentActor->state == 0x11) {
+        case ARMYDILLO_SLAM_IMPACT:
+            if (gCurrentActor->state == ARMYDILLO_OP_SLAM) {
                 waterRippleStart(gCurrentActor->x, gCurrentActor->z, 20.0f, 2.0f, 8.0f, 400.0f);
             }
             camStartShake(gCamActor, 5, 0x14);
             break;
-        case 5:
+        case ARMYDILLO_SLAM_DONE:
             gCurrentActor->speedXZ = 0.0f;
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x30:
+    case ARMYDILLO_OP_HOVER_FIRE:
         actorMoveWithinZone(0x45, 510.0f, 480.0f, 0x292, 0.0f);
         if (gFrameCounter & 8) {
             bossArmydilloSpawnExhaustSmoke();
@@ -893,41 +1006,41 @@ void bossArmydilloStep(void) {
             gCurrentActor->speedY = 100.0f;
         }
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             state->byteVars[0] = scriptData[state->scriptPos++];
             state->byteVars[1] = state->byteVars[0];
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_WINDUP;
             actorScriptStart(gCurrentActor, 0x269);
             break;
-        case 2:
+        case ARMYDILLO_HOVER_FIRE_SHOOT:
             projectileGetTargetCoords(gCurrentActor, 5);
             projectileSpawnNodeEntry(0x1E, 5, 1.2f, gCurrentActor->yaw, 600.0f, 300.0f, gCurrentActor);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0xF6, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             effectSpawnBoneWhite(gCurrentActor, 5, 2.0f, 0.0f, 0.0f, 0.0f, -0x50);
             if (state->byteVars[1] != 0) {
                 state->byteVars[1]--;
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_WINDUP;
             } else {
                 actorScriptStart(gCurrentActor, 0);
                 controllerAnimSetStateIfChanged(gCurrentActor, 0x3A8, 0.0f, 10.0f);
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_PAUSE;
                 gBehaviourWorkState->timer = 0x1E;
             }
             break;
-        case 3:
+        case ARMYDILLO_HOVER_FIRE_PAUSE:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
-                gCurrentActor->subState = 4;
+                gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_RAIN;
             }
             break;
-        case 4:
+        case ARMYDILLO_HOVER_FIRE_RAIN:
             projectileSetTargetCoords((randomNonNegative() >> 15) % 20 + gBehaviourTargetActor->x, gBehaviourTargetActor->y + 400.0f, (randomNonNegative() >> 15) % 20 + gBehaviourTargetActor->z);
             projectileAimAndSpawn(0x1E, 0xA, 1.2f, gBehaviourTargetActor->x, gBehaviourTargetActor->y, gBehaviourTargetActor->z, 600.0f, gCurrentActor);
             gBehaviourWorkState->timer = 0x14;
-            gCurrentActor->subState = 5;
+            gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_RAIN_WAIT;
             /* fallthrough */
-        case 5:
+        case ARMYDILLO_HOVER_FIRE_RAIN_WAIT:
             if (gBehaviourWorkState->timer == 0xF) {
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0xF4, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             }
@@ -936,62 +1049,62 @@ void bossArmydilloStep(void) {
             } else {
                 state->byteVars[0]--;
                 if (state->byteVars[0] != 0) {
-                    gCurrentActor->subState = 4;
+                    gCurrentActor->subState = ARMYDILLO_HOVER_FIRE_RAIN;
                 } else {
                     gCurrentActor->state = scriptData[state->scriptPos++];
-                    gCurrentActor->subState = 0;
+                    gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
                 }
             }
             break;
         }
         break;
-    case 0x46:
+    case ARMYDILLO_OP_CANNON_FIRE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             state->flags |= 1;
             state->byteVars[0] = scriptData[state->scriptPos++];
             state->byteVars[1] = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_CANNON_SHOT_START;
             /* fallthrough */
-        case 1:
+        case ARMYDILLO_CANNON_SHOT_START:
             gBehaviourWorkState->timer = state->byteVars[1];
             if (!(state->flags & 1) && (state->phase != 0)) {
                 gBehaviourWorkState->timer = 0;
                 state->byteVars[0]++;
             }
-            gCurrentActor->subState = 2;
+            gCurrentActor->subState = ARMYDILLO_CANNON_AIM;
             /* fallthrough */
-        case 2:
+        case ARMYDILLO_CANNON_AIM:
             if (gBehaviourWorkState->timer != 0) {
                 bossArmydilloAimTowardTarget();
                 gBehaviourWorkState->timer--;
             } else {
                 actorScriptStart(gCurrentActor, (cannonBone == 1) ? 0x25D : 0x25E);
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = ARMYDILLO_CANNON_WINDUP;
             }
             break;
-        case 4:
+        case ARMYDILLO_CANNON_FIRE:
             projectileGetTargetCoords(gCurrentActor, cannonBone);
             projectileClampAngleAndSpawn(gCurrentActor->yaw, 0x320, 0x1E, 1, 0.7f, gBehaviourTargetActor->x, gBehaviourTargetActor->y + 5.0f, gBehaviourTargetActor->z, state->phase * 0x50 + 0x1F4, gCurrentActor);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x18, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             effectSpawnBoneWhite(gCurrentActor, cannonBone, 2.0f, 0.0f, 0.0f, 0.0f, -0x50);
             state->flags ^= 1;
-            gCurrentActor->subState = 5;
+            gCurrentActor->subState = ARMYDILLO_CANNON_RECOVER;
             break;
-        case 6:
+        case ARMYDILLO_CANNON_SHOT_END:
             if (state->byteVars[0] != 0) {
                 state->byteVars[0]--;
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = ARMYDILLO_CANNON_SHOT_START;
                 break;
             }
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x48:
+    case ARMYDILLO_OP_SHOW_CANNONS:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             gCurrentActor->callbackMask = -1;
             bossArmydilloShowCannons();
             gBehaviourWorkState->timer = scriptData[state->scriptPos++];
@@ -1000,55 +1113,55 @@ void bossArmydilloStep(void) {
             } else {
                 actorScriptStart(gCurrentActor, 0x261);
             }
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_SHOW_CANNONS_HOLD;
             /* fallthrough */
-        case 1:
+        case ARMYDILLO_SHOW_CANNONS_HOLD:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
                 break;
             }
             bossArmydilloHideCannons();
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x4D:
+    case ARMYDILLO_OP_PHASE_CHANGE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             currentActorClearFlag();
             actorMoveWithinZone(0x4D, 0.0f, 0.0f, 0x12, 0.0f);
             break;
-        case 1:
+        case ARMYDILLO_PHASE_CHANGE_BEAM:
             actorMoveWithinZone(0x4D, 0.0f, 0.0f, 0x12, 0.0f);
             effectSpawnJointBeam(0xD, 0x16, 0x17, 0x1C);
             break;
-        case 2:
+        case ARMYDILLO_PHASE_CHANGE_DOUBLE_BEAM:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gCurrentActor, 0x263);
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = ARMYDILLO_PHASE_CHANGE_FLASH;
             }
             effectSpawnJointBeam(0xD, 0x16, 0x17, 0x1C);
             effectSpawnJointBeam(9, 0xB, 0xC, 0xC);
             break;
-        case 3:
+        case ARMYDILLO_PHASE_CHANGE_FLASH:
             effectSpawnBoneWhite(gCurrentActor, ((randomNonNegative() >> 15) % 32767 % 20) + 9, 2.0f, 0.0f, 0.0f, 0.0f, -0x50);
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->callbackMask = -1;
                 gCurrentActor->state = scriptData[state->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
                 gWeatherThunderMuted = 0;
             }
             break;
         }
         break;
-    case 0x26:
+    case ARMYDILLO_OP_FLY_PATH:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             bossInitScriptData(sArmydilloFlightPath);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_FLIGHT_FLY;
             /* fallthrough */
-        case 1:
+        case ARMYDILLO_FLIGHT_FLY:
             actorMoveWithinZone(0x42, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x290, 0.0f);
             if (gFrameCounter & 8) {
                 bossArmydilloSpawnExhaustSmoke();
@@ -1056,63 +1169,63 @@ void bossArmydilloStep(void) {
                 gCurrentActor->speedY = 100.0f;
             }
             if (patrolPathStep(gCurrentActor->state, 0) != 0) {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = ARMYDILLO_FLIGHT_DONE;
             }
             break;
-        case 2:
+        case ARMYDILLO_FLIGHT_DONE:
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
     case 0x43:
     case 0x44:
         switch (gCurrentActor->subState) {
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             actorScriptStart(gCurrentActor, (gCurrentActor->state == 0x44) ? 0x25C : 0x25B);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_ANIM_PLAYING;
             break;
-        case 2:
+        case ARMYDILLO_ANIM_DONE:
             if (gCurrentActor->state == 0x44) {
                 waterRippleStart(gCurrentActor->x, gCurrentActor->z, 20.0f, 2.0f, 8.0f, 400.0f);
                 sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x36, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             }
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x47:
+    case ARMYDILLO_OP_LEAP_FIRE:
         switch (gCurrentActor->subState) {
-        case 2:
-        case 4:
+        case ARMYDILLO_LEAP_FIRE_LANDED:
+        case ARMYDILLO_LEAP_FIRE_FIRED:
             break;
-        case 0:
+        case ARMYDILLO_STEP_ENTRY:
             actorScriptStart(gCurrentActor, 0x26A);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = ARMYDILLO_LEAP_FIRE_LEAP;
             /* fallthrough */
-        case 1:
+        case ARMYDILLO_LEAP_FIRE_LEAP:
             actorMoveWithinZone(0x45, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x292, 0.0f);
             if (gCurrentActor->contactFlags & 1) {
                 actorScriptStart(gCurrentActor, 0x26B);
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = ARMYDILLO_LEAP_FIRE_LANDED;
             }
             break;
-        case 3:
+        case ARMYDILLO_LEAP_FIRE_SHOOT:
             projectileGetTargetCoords(gCurrentActor, 5);
             projectileAimAndSpawn(0x59, 1, 1.5f, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y + 2.0f, gPrimaryPlayerActor->z, 300.0f, gCurrentActor);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x128, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x188, 0xFF, 0x7F, 1, 0x1E, 0.3f, 0);
-            gCurrentActor->subState = 4;
+            gCurrentActor->subState = ARMYDILLO_LEAP_FIRE_FIRED;
             break;
         default:
             gCurrentActor->state = scriptData[state->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = ARMYDILLO_STEP_ENTRY;
             break;
         }
         break;
-    case 0x23:
-    case 0x42:
+    case BOSS_OP_CHASE:
+    case BOSS_OP_PATROL:
         if (gCurrentActor->sub4->model->animId != 0x39A) {
             actorScriptStart(gCurrentActor, 0x256);
         }

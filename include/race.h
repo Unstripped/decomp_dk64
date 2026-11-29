@@ -4,6 +4,11 @@
 #include "common.h"
 #include "actor.h"
 
+enum RaceGateActivation {
+    RACE_GATE_ACTIVATION_IDLE = 0,
+    RACE_GATE_ACTIVATION_ACTIVE = 1
+};
+
 // Race actor records shared by the race overlay (1770 vehicle race, 36B0 car race, 7BD0 race manager,
 // A960 racers): the per-actor components that actorAllocate places from Actor.customState (0x174) on.
 
@@ -33,6 +38,16 @@ typedef struct RacePathState {
 } RacePathState; // size = 0x3C
 
 struct RacePair;
+
+enum RaceStatus {
+    RACE_STATUS_INTRO = 0,
+    RACE_STATUS_COUNTDOWN = 1,
+    RACE_STATUS_RACING = 2,
+    RACE_STATUS_FINISHED = 3,
+    RACE_STATUS_FINISH_CAMERA = 4,
+    RACE_STATUS_POST_RACE = 5,
+    RACE_STATUS_ENDED = 6
+};
 
 // Race participant record (Actor.customState of racers, the player tracker and the race manager; registered
 // with the manager by raceRegisterParticipant, which only touches 0x27..0x48). 0x00..0x23 differ by actor
@@ -147,6 +162,16 @@ typedef struct RaceComponentActor {
     /* 0x17C */ struct RaceTarget *target;
 } RaceComponentActor;
 
+enum RaceGateMode {
+    RACE_GATE_POST_PAIR = 2
+};
+
+enum RaceGateKind {
+    RACE_GATE_KIND_NONE = 0,
+    RACE_GATE_KIND_FLOATING = 1,
+    RACE_GATE_KIND_FIXED = 2
+};
+
 // One waypoint/gate of the race path (raceGetWaypoint).
 typedef struct RaceWaypoint {
     /* 0x00 */ s16 x;
@@ -164,6 +189,15 @@ typedef struct RaceWaypoint {
     /* 0x1C */ struct Actor *actors[2]; // the two gate posts (raceSetGateVisualState)
     /* 0x24 */ s32 state;
 } RaceWaypoint;
+
+enum RaceCurveMode {
+    RACE_CURVE_FINAL_STRETCH = 0,
+    RACE_CURVE_NORMAL = 1,
+    RACE_CURVE_CHASE = 2,
+    RACE_CURVE_CHASE_NEAR = 3,
+    RACE_CURVE_CHASE_PACE = 4,
+    RACE_CURVE_BOOST = 5
+};
 
 // Racer rubber-band state (a racer component): the racer it chases, its speed-curve mode
 // (raceSetPiecewiseCurveMode) and the bump cooldown and distance of raceHandleRacerCollision.

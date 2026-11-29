@@ -117,7 +117,7 @@ u8 nodeCount;
         data->bobSpeed = ((randomNonNegative() >> 15) % 100) / 1000.0 + 0.1;
         data->spinAngle = 0.0f;
         gCurrentActor->sub4->boneRotations = heapAlloc(0x80);
-        proxPathAdd(gCurrentActor, 0, 0, 0, nodeCount, 0.0f, nodeCount * 0.333333, 0.15f, 100.0f, 20.0f, 8.0f, 0, 0.0f, 0.0f, 0);
+        proxPathAdd(gCurrentActor, PROX_PATH_OWNER_ACTOR, 0, 0, nodeCount, 0.0f, nodeCount * 0.333333, 0.15f, 100.0f, 20.0f, 8.0f, 0, 0.0f, 0.0f, 0);
         for (i = 1; i <= nodeCount; i++) {
             proxPathSetSegment(gCurrentActor, 0, i - 1, i, i + 1, 0.333333f, 0.0f, 0.0f, 0, 0, 0, 0, 0);
         }

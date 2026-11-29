@@ -159,15 +159,15 @@ int actorIsTargetInRange(Actor *target, f32 height, f32 rangeSq) {
 
 s32 actorTypeToNodeIndex(s32 actorType) {
     switch (actorType) {
-    case 2:
+    case ACTOR_PLAYER_DONKEY:
         return 0xB;
-    case 3:
+    case ACTOR_PLAYER_DIDDY:
         return 0xE;
-    case 5:
-    case 6:
-    case 7:
+    case ACTOR_PLAYER_TINY:
+    case ACTOR_PLAYER_CHUNKY:
+    case ACTOR_PLAYER_KRUSHA:
         return 0xA;
-    case 4:
+    case ACTOR_PLAYER_LANKY:
         return 0xD;
     }
     return 0;
@@ -217,7 +217,7 @@ void actorLightPulseUpdate(void) {
         host = gPrimaryPlayerActor;
     }
     hostState = host->customState;
-    if (gPlayerCount >= 2 && gSplitScreenMode == 1) {
+    if (gPlayerCount >= 2 && gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW) {
         playerState = gPrimaryPlayerActor->customState;
         hostFlags = &playerState->stateFlags;
     } else {
@@ -296,13 +296,13 @@ void actorLightPulseUpdate(void) {
     }
     lightSetFlags(1);
     lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f,
-             0.0f, 0.0f, gCurrentActor->sub4->scaleX * lightRadius * light->radiusScale, 0,
+             0.0f, 0.0f, gCurrentActor->sub4->scaleX * lightRadius * light->radiusScale, LIGHT_POINT,
              light->red, light->green, light->blue);
     if (gCurrentMap != 0x4C) {
         if (!isAttached || gCurrentActor->hasOwnHitNode != 0) {
-            callbackId = 0x2E;
+            callbackId = PLAYER_CALLBACK_DAMAGE;
             if (mpIsMatchType(0) != 0) {
-                callbackId = 0xE;
+                callbackId = PLAYER_CALLBACK_HIT;
             }
             rangeSq = gCurrentActor->sub4->scaleX * lightRadius;
             rangeSq = rangeSq * rangeSq;
@@ -386,7 +386,7 @@ void actorShockwaveUpdate(void) {
         }
         lightSetFlags(1);
         lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f,
-                 gCurrentActor->sub4->scaleX * 300.0f, 0,
+                 gCurrentActor->sub4->scaleX * 300.0f, LIGHT_POINT,
                  (u32)(gCurrentActor->tintR * fade),
                  (u32)(gCurrentActor->tintG * fade),
                  (u32)(gCurrentActor->tintB * fade));
@@ -461,7 +461,7 @@ void actorShockwaveUpdate(void) {
             actorIsTargetInCylinder(gCurrentActor->x, gCurrentActor->y - 20.0f,
                           gCurrentActor->z, height,
                           gCurrentActor->sub4->scaleX * (f32)(radius - 0x14)) == 0) {
-            playerStateQueueCallback(0x2E, gCurrentActor, 0);
+            playerStateQueueCallback(PLAYER_CALLBACK_DAMAGE, gCurrentActor, 0);
         }
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -518,7 +518,7 @@ Gfx *actorBannerTextRender(Gfx *dl, Actor *actor) {
     dl = playerViewSetPrimaryViewport(dl);
     mtxBuf = heapAlloc(0x40);
     heapFreeDeferred(mtxBuf);
-    font = 1;
+    font = TEXT_FONT_LABEL;
     sel = actor->bannerId;
     switch (sel ^ 0) { // FAKE: keeps the switch selector copy (v0) out of copy propagation
     case 0:
@@ -538,11 +538,11 @@ Gfx *actorBannerTextRender(Gfx *dl, Actor *actor) {
         break;
     default:
         if (sel & 0x80) {
-            font = 3;
+            font = TEXT_FONT_DIGITS;
             scale = 4.0 - scale;
             _sprintf(text, "%d", 0xA - (sel & 0x3F));
         } else if (sel & 0x40) {
-            font = 3;
+            font = TEXT_FONT_DIGITS;
             scale = 4.0 - scale;
             _sprintf(text, "%d", 8 - (sel & 0x3F));
         } else {
@@ -751,7 +751,7 @@ void actorShadowFollowUpdate(void) {
     }
     gCurrentActor->sub4->scaleZ = gCurrentActor->sub4->scaleX;
     gCurrentActor->alpha = MIN(MAX(parentState->statusEffectTimer, 0), 0xFF);
-    if (gCurrentActor->alpha == 0 || gCurrentActor->parentActor->state != 0x7C) {
+    if (gCurrentActor->alpha == 0 || gCurrentActor->parentActor->state != PLAYER_STATE_STATUS_EFFECT) {
         actorDespawn(gCurrentActor);
     } else {
         actorUpdateModelMatrix(gCurrentActor, 0);

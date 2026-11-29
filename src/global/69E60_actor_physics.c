@@ -360,7 +360,7 @@ void actorUpdatePositionAndSub140(Actor *actor) {
     y = actor->y;
     z = actor->z;
     if (actor->sub4 != NULL) {
-        renderEntryAddOrUpdate(0, 0, actor, x, y, z, actor->drawDistance, 0, 1, -1, 1);
+        renderEntryAddOrUpdate(0, RENDER_OBJ_ACTOR, actor, x, y, z, actor->drawDistance, 0, 1, -1, 1);
     }
     if (actor->collision != NULL) {
         if (actor->sub4 != NULL) {

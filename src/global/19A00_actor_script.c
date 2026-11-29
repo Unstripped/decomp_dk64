@@ -22,6 +22,17 @@
 #include "proto/global/F56F0_player_weapon.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum ScriptBranchCase {
+    SCRIPT_BRANCH_END = 0,
+    SCRIPT_BRANCH_JUMP_IF_EQUAL = 1,
+    SCRIPT_BRANCH_JUMP_IF_LESS = 2,
+    SCRIPT_BRANCH_JUMP_IF_GREATER = 3,
+    SCRIPT_BRANCH_RESULT_IF_EQUAL = 4,
+    SCRIPT_BRANCH_RESULT_IF_LESS = 5,
+    SCRIPT_BRANCH_RESULT_IF_GREATER = 6,
+    SCRIPT_BRANCH_RESULT_ALWAYS = 7
+};
+
 extern u8 *sScriptPc;
 extern PlayerState *gActivePlayerState;
 extern Actor *gSpawnedActor;
@@ -1315,13 +1326,13 @@ s32 scriptOpPlaySoundAndShake(Actor *actor) {
     scriptReadU8(&volume);
     scriptReadU16(&pitch);
     scriptReadU8(&spread);
-    if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == 2) {
+    if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == PLAYER_SIZE_LARGE) {
         range = 0xA;
         if (sfxId == 1) {
             volume *= 0.5;
         }
         camStartShakeFromPoint(gActivePlayerState->camActor, 0xA, 8, actor->x, actor->y, actor->z, 100.0f, 800.0f);
-    } else if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == 0) {
+    } else if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == PLAYER_SIZE_SMALL) {
         range = 0xFF;
         volume *= 0.5;
     } else {
@@ -1388,9 +1399,9 @@ s32 scriptOpPlayPositionalSoundPlayerStateVolume(Actor *actor) {
     sScriptPc++;
     scriptReadU16(&imm);
     scriptReadU8(&imm2);
-    if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == 2) {
+    if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == PLAYER_SIZE_LARGE) {
         priority = 0xA;
-    } else if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == 0) {
+    } else if (gPlayerSlots[gActivePlayerState->playerIndex].sizeMode == PLAYER_SIZE_SMALL) {
         priority = 0xFF;
         volume *= 0.5;
     } else {
@@ -1665,31 +1676,31 @@ s32 scriptOpBranchOnCondition(Actor *actor, s16 value) {
         scriptReadU8(&imm);
         scriptReadU16(&imm2);
         switch (imm) {
-        case 0:
+        case SCRIPT_BRANCH_END:
             sScriptPc -= 2;
             return 1;
-        case 1:
+        case SCRIPT_BRANCH_JUMP_IF_EQUAL:
             if (value == imm2) {
                 scriptReadU16(&imm3);
                 sScriptPc = actor->sub4->scriptStart + imm3;
                 return 1;
             }
             break;
-        case 2:
+        case SCRIPT_BRANCH_JUMP_IF_LESS:
             if (value < imm2) {
                 scriptReadU16(&imm3);
                 sScriptPc = actor->sub4->scriptStart + imm3;
                 return 1;
             }
             break;
-        case 3:
+        case SCRIPT_BRANCH_JUMP_IF_GREATER:
             if (imm2 < value) {
                 scriptReadU16(&imm3);
                 sScriptPc = actor->sub4->scriptStart + imm3;
                 return 1;
             }
             break;
-        case 4:
+        case SCRIPT_BRANCH_RESULT_IF_EQUAL:
             if (value == imm2) {
                 scriptReadU16(&imm3);
                 actor->sub4->scriptResult = imm3;
@@ -1697,7 +1708,7 @@ s32 scriptOpBranchOnCondition(Actor *actor, s16 value) {
                 return 1;
             }
             break;
-        case 5:
+        case SCRIPT_BRANCH_RESULT_IF_LESS:
             if (value < imm2) {
                 scriptReadU16(&imm3);
                 actor->sub4->scriptResult = imm3;
@@ -1705,7 +1716,7 @@ s32 scriptOpBranchOnCondition(Actor *actor, s16 value) {
                 return 1;
             }
             break;
-        case 6:
+        case SCRIPT_BRANCH_RESULT_IF_GREATER:
             if (imm2 < value) {
                 scriptReadU16(&imm3);
                 actor->sub4->scriptResult = imm3;
@@ -1713,7 +1724,7 @@ s32 scriptOpBranchOnCondition(Actor *actor, s16 value) {
                 return 1;
             }
             break;
-        case 7:
+        case SCRIPT_BRANCH_RESULT_ALWAYS:
             scriptReadU16(&imm3);
             actor->sub4->scriptResult = imm3;
             scriptSkipBranchCases(actor);

@@ -29,6 +29,67 @@
 #include "proto/global/C2A90.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum TargetCourseHostState {
+    TARGET_COURSE_JUMP = 19,
+    TARGET_COURSE_APPEAR = 30,
+    TARGET_COURSE_COUNTDOWN = 31,
+    TARGET_COURSE_PATH_END = 38,
+    TARGET_COURSE_FAILED = 39,
+    TARGET_COURSE_COMPLETED = 40
+};
+
+enum TargetCourseCountdownStep {
+    TARGET_COURSE_COUNTDOWN_ARM = 0,
+    TARGET_COURSE_COUNTDOWN_DRAW = 1,
+    TARGET_COURSE_COUNTDOWN_GO = 2
+};
+
+enum TargetCourseCompleteStep {
+    TARGET_COURSE_COMPLETE_CUTSCENE = 0,
+    TARGET_COURSE_COMPLETE_REWARD = 1
+};
+
+enum BananaPartnerStep {
+    BANANA_PARTNER_HOP = 0,
+    BANANA_PARTNER_AFTER_CUE = 2,
+    BANANA_PARTNER_FINISH = 3
+};
+
+enum BananaFeedStep {
+    BANANA_FEED_TRANSFER = 0,
+    BANANA_FEED_PAUSE = 1
+};
+
+enum BananaDeliveryState {
+    BANANA_DELIVERY_IDLE = 0,
+    BANANA_DELIVERY_HANDOVER = 18,
+    BANANA_DELIVERY_RING = 39,
+    BANANA_DELIVERY_COOLDOWN = 40
+};
+
+enum AppleWormState {
+    APPLE_WORM_AWAIT_PICKUP = 0,
+    APPLE_WORM_CARRIED = 1,
+    APPLE_WORM_DROPPED = 2,
+    APPLE_WORM_RESET = 3,
+    APPLE_WORM_HOME = 4
+};
+
+enum AppleWormResetStep {
+    APPLE_WORM_RESET_FADE = 0,
+    APPLE_WORM_RESET_RESPAWN = 1
+};
+
+enum AppleWormGreetStep {
+    APPLE_WORM_GREET_INTRO = 0,
+    APPLE_WORM_GREET_AWAIT_UNLOCK = 1
+};
+
+enum AppleWormDropStep {
+    APPLE_WORM_DROP_CHECK_HOME = 0,
+    APPLE_WORM_DROP_AT_HOME = 1
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 extern PlayerState *gActivePlayerState;
@@ -42,7 +103,7 @@ u8 bananaDeliveryNpcBeginFrame(void) {
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         if (mapHasCollectedSufficientItems() != 0) {
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
         } else {
             gCurrentActor->cullMarginX = 0x3C;
             gCurrentActor->cullMarginY = 0x3C;
@@ -69,19 +130,19 @@ void bananaDeliveryPartnerUpdate(void) {
     PlayerState *playerState = gPrimaryPlayerActor->customState;
 
     if (bananaDeliveryNpcBeginFrame() == 1) {
-        gCurrentActor->state = 0x12;
+        gCurrentActor->state = BANANA_DELIVERY_HANDOVER;
         gCurrentActor->subState = 0;
     }
-    if (gCurrentActor->state == 0x12) {
+    if (gCurrentActor->state == BANANA_DELIVERY_HANDOVER) {
         switch (gCurrentActor->subState) {
-        case 0:
+        case BANANA_PARTNER_HOP:
             gCurrentActor->speedY = 150.0f;
             actorScriptStart(gCurrentActor, 0x28E);
             camSetTargetCutscene(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0xE77, 0xFA, 2, 0x32, 0x20, 0x3F, 0x4A, 0.16f);
             gBehaviourWorkState->timer = 0x32;
             gCurrentActor->subState++;
             break;
-        case 2:
+        case BANANA_PARTNER_AFTER_CUE:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -90,11 +151,11 @@ void bananaDeliveryPartnerUpdate(void) {
                 gBehaviourWorkState->timer = 0x78;
             }
             break;
-        case 3:
+        case BANANA_PARTNER_FINISH:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else if (mapHasCollectedSufficientItems() == 0) {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = BANANA_DELIVERY_IDLE;
                 gCurrentActor->subState = 0;
             }
             break;
@@ -126,7 +187,7 @@ void bananaDeliveryNpcUpdate(void) {
     if (bananaDeliveryNpcBeginFrame() == 1) {
         gBehaviourWorkState->timer = slotQueueGetValue(SLOT_COLORED_BANANAS, 0);
         if (gBehaviourWorkState->timer != 0) {
-            gCurrentActor->state = 0x12;
+            gCurrentActor->state = BANANA_DELIVERY_HANDOVER;
             gCurrentActor->subState = 0;
             gBehaviourWorkState->countdown = 0x32;
             actorScriptStart(gCurrentActor, 0x28A);
@@ -136,7 +197,7 @@ void bananaDeliveryNpcUpdate(void) {
             gPrimaryPlayerActor->moveYaw = gPrimaryPlayerActor->yaw;
         }
     }
-    actorTrackBoneTowardTarget(0);
+    actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
     if (ratio > 1.0f) {
         ratio = 1.0f;
     }
@@ -145,10 +206,10 @@ void bananaDeliveryNpcUpdate(void) {
         actorSetUniformScale(gCurrentActor, target);
     }
     switch (gCurrentActor->state) {
-    case 0x12:
+    case BANANA_DELIVERY_HANDOVER:
         actorSetUniformScale(gCurrentActor, (target - gCurrentActor->sub4->scaleX) * 0.1 + gCurrentActor->sub4->scaleX);
         switch (gCurrentActor->subState) {
-        case 0:
+        case BANANA_FEED_TRANSFER:
             if (gBehaviourWorkState->countdown != 0) {
                 gBehaviourWorkState->countdown--;
                 if (gBehaviourWorkState->countdown == 0) {
@@ -175,32 +236,32 @@ void bananaDeliveryNpcUpdate(void) {
                 }
             } else if (gBehaviourWorkState->countdown == 0) {
                 gBehaviourWorkState->timer = 0x1E;
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = BANANA_FEED_PAUSE;
             }
             break;
-        case 1:
+        case BANANA_FEED_PAUSE:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
                 actorScriptStart(gCurrentActor, 0x28B);
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = BANANA_DELIVERY_RING;
                 gCurrentActor->subState = 0;
             }
             break;
         }
         break;
-    case 0x27:
+    case BANANA_DELIVERY_RING:
         if (gCurrentActor->subState == 1) {
             effectSpawnMultiTierRing(4.0f, 1, gCurrentActor->x, gCurrentActor->y + 5.0f, gCurrentActor->z);
-            gCurrentActor->state = 0x28;
+            gCurrentActor->state = BANANA_DELIVERY_COOLDOWN;
             gCurrentActor->subState = 0;
             gBehaviourWorkState->timer = 0x3C;
         }
         break;
-    case 0x28:
+    case BANANA_DELIVERY_COOLDOWN:
         gBehaviourWorkState->timer--;
         if (gBehaviourWorkState->timer == 0) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BANANA_DELIVERY_IDLE;
             gCurrentActor->subState = 0;
             gBehaviourWorkState->countdown = 0;
         }
@@ -256,7 +317,7 @@ Gfx *targetCourseDrawCountdown(Gfx *gdl, Actor *actor) {
     gDPSetCombineMode(gdl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(gdl++, 0, 0, 255, 255, 255, 255);
     gdl = playerViewSetPrimaryViewport(gdl);
-    gdl = textDrawStringVtx(gdl, 1, (s16)((0x140 - textGetStringWidth(1, buf)) << 1), 0xAA, buf, 1);
+    gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, (s16)((0x140 - textGetStringWidth(TEXT_FONT_LABEL, buf)) << 1), 0xAA, buf, 1);
     n = actor->yawSpeed-- == 0;
     if (n) {
         actor->subState++;
@@ -276,7 +337,7 @@ void actorTargetCourseHostUpdate(void) {
     flagF8Set = flagGet(0xF8, 0);
     behaviourFrameBegin();
     if (gActivePlayerState->stateFlags & 0x100000) {
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         return;
     }
     if (!(gCurrentActor->flags & 0x10)) {
@@ -284,17 +345,17 @@ void actorTargetCourseHostUpdate(void) {
         gBehaviourAnimState->flags |= 0x20;
         actorScriptStart(gCurrentActor, 0x306);
         currentActorAnimFinish(0);
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = TARGET_COURSE_APPEAR;
         gCurrentActor->subState = 0;
         gCurrentActor->sequenceIndex = 0;
     }
     switch (gCurrentActor->state) {
-        case 0x26:
+        case TARGET_COURSE_PATH_END:
             actorScriptStart(gCurrentActor, 0x307);
-            gCurrentActor->state = 0x27;
+            gCurrentActor->state = TARGET_COURSE_FAILED;
             gCurrentActor->subState = 0;
             break;
-        case 0x1E:
+        case TARGET_COURSE_APPEAR:
             effectSpawnSmoke(1);
             if (gCurrentActor->alpha < 0xFF) {
                 gCurrentActor->alpha += 5;
@@ -313,13 +374,13 @@ void actorTargetCourseHostUpdate(void) {
                     resQueueAttachActor(gCurrentActor, 0x14, 0);
                 }
                 actorScriptStart(gCurrentActor, 0x309);
-                gCurrentActor->state = 0x1F;
+                gCurrentActor->state = TARGET_COURSE_COUNTDOWN;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 0x1F:
+        case TARGET_COURSE_COUNTDOWN:
             switch (gCurrentActor->subState) {
-                case 0:
+                case TARGET_COURSE_COUNTDOWN_ARM:
                     if (currentActorTestClearFlag() != 0) {
                         camPausePath();
                         camPausePath();
@@ -327,24 +388,24 @@ void actorTargetCourseHostUpdate(void) {
                         gCurrentActor->yawSpeed = 0x78;
                     }
                     break;
-                case 1:
+                case TARGET_COURSE_COUNTDOWN_DRAW:
                     renderCallbacksRegister(targetCourseDrawCountdown, gCurrentActor, 3);
                     break;
-                case 2:
+                case TARGET_COURSE_COUNTDOWN_GO:
                     sfxAllocateChannel(0xA9, 1.0f);
                     gGlobalOverlayFlags |= 4;
                     camResumePath();
                     camSetZoomLevel(gCamActor, 3);
                     actorScriptStart(gCurrentActor, 0x302);
                     actorSetTargetSpeed(gCurrentActor, (flagF8Set ? 1.5 : 1.0) * gBehaviourExtraState->chaseSpeed);
-                    gCurrentActor->state = 2;
+                    gCurrentActor->state = ENEMY_PATROL_LOOP;
                     gCurrentActor->subState = 0;
                     camSetZoneWeight(1, 0xA);
                     gActivePlayerState->stateFlags2 |= 0x40;
                     break;
             }
             break;
-        case 0x27:
+        case TARGET_COURSE_FAILED:
             if (gCurrentActor->subState == 0) {
                 sfxStopChannel(0xA9, 0);
                 gCurrentActor->flags &= ~0x8000;
@@ -353,14 +414,14 @@ void actorTargetCourseHostUpdate(void) {
                 camStartPath(gCurrentActor, 0xF, 5);
                 gCurrentActor->yaw = mathAngleBetweenPoints2D(gPrimaryPlayerActor->x, gPrimaryPlayerActor->z, gCurrentActor->x, gCurrentActor->z);
                 resQueueAttachActor(gCurrentActor, 0x14, 4);
-                gCurrentActor->state = 0x37;
+                gCurrentActor->state = ENEMY_DYING;
                 gCurrentActor->subState = 0;
                 gCurrentActor->y = gCurrentActor->floorY;
             }
             break;
-        case 0x28:
+        case TARGET_COURSE_COMPLETED:
             switch (gCurrentActor->subState) {
-                case 0:
+                case TARGET_COURSE_COMPLETE_CUTSCENE:
                     sfxStopChannel(0xA9, 0);
                     gCurrentActor->flags &= ~0x8000;
                     gCurrentActor->alpha = 0xFF;
@@ -374,10 +435,10 @@ void actorTargetCourseHostUpdate(void) {
                     } else {
                         resQueueAttachActor(gCurrentActor, 0x14, 2);
                     }
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = TARGET_COURSE_COMPLETE_REWARD;
                     gCurrentActor->y = gCurrentActor->floorY;
                     break;
-                case 1:
+                case TARGET_COURSE_COMPLETE_REWARD:
                     if (currentActorTestClearFlag() != 0) {
                         if (flagF8Set != 0) {
                             csModelStateSetFirstByte(0x57, 0xA);
@@ -390,14 +451,14 @@ void actorTargetCourseHostUpdate(void) {
                             }
                         }
                         flagSet(0xF8, 1, 0);
-                        gCurrentActor->state = 0x37;
+                        gCurrentActor->state = ENEMY_DYING;
                         gCurrentActor->subState = 0;
                         gCurrentActor->y = gCurrentActor->floorY;
                     }
                     break;
             }
             break;
-        case 0x37:
+        case ENEMY_DYING:
             if (!(gCurrentActor->flags & 0x2000000)) {
                 behaviourFadeOutWithinZone(2);
                 if (gCurrentActor->subState != 0) {
@@ -408,21 +469,21 @@ void actorTargetCourseHostUpdate(void) {
                     volumeTriggerSetEnabled(0x16, 0);
                     spawnNodesSetRespawnHold(2);
                     if (gBehaviourWorkState->flags & 0x8000) {
-                        gCurrentActor->state = 0x40;
+                        gCurrentActor->state = ENEMY_DEAD;
                     } else {
                         if (gCurrentActor->sub4->animId != 0x308) {
                             hudSpawnTextScreen(2);
                         }
                         csModelStateSetFirstByte(0x1F, 1);
-                        gCurrentActor->state = 0x3C;
+                        gCurrentActor->state = ENEMY_DESPAWN_RESET;
                     }
                 }
             }
             break;
-        case 0x13:
+        case TARGET_COURSE_JUMP:
             actorScriptStart(gCurrentActor, 0x305);
             gCurrentActor->speedY = 200.0f;
-            gCurrentActor->state = 2;
+            gCurrentActor->state = ENEMY_PATROL_LOOP;
             gCurrentActor->subState = 0;
         default:
             if (gCurrentActor->sequenceIndex < sizeof(gTargetCourseTargetIds)) {
@@ -435,7 +496,7 @@ void actorTargetCourseHostUpdate(void) {
                 if (gActorGlobalState.notifyValue[0] >= gTargetCourseTargetIds[gCurrentActor->sequenceIndex] && gCurrentActor->sequenceIndex < sizeof(gTargetCourseTargetIds)) {
                     if (gActorGlobalState.notifyValue[0] != gTargetCourseTargetIds[gCurrentActor->sequenceIndex]) {
                         actorScriptStart(gCurrentActor, 0x301);
-                        gCurrentActor->state = 0x27;
+                        gCurrentActor->state = TARGET_COURSE_FAILED;
                         gCurrentActor->subState = 0;
                     } else {
                         gCurrentActor->sequenceIndex++;
@@ -447,7 +508,7 @@ void actorTargetCourseHostUpdate(void) {
             }
             for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
                 if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
-                    gCurrentActor->state = 0x28;
+                    gCurrentActor->state = TARGET_COURSE_COMPLETED;
                     gCurrentActor->subState = 0;
                 }
             }
@@ -457,7 +518,7 @@ void actorTargetCourseHostUpdate(void) {
             break;
     }
     if (gCurrentActor->sub4->animId == 0x301 || gCurrentActor->sub4->animId == 0x302) {
-        actorTrackBoneTowardTarget(0);
+        actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
     }
     behaviourUpdateShadowAlpha();
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -502,7 +563,7 @@ void appleWormUpdate(void) {
         kind = other->state;
         if (kind != 0x63) {
             switch (gCurrentActor->state) {
-                case 0:
+                case APPLE_WORM_AWAIT_PICKUP:
                     if (flagGet(0xFD, 0)) {
                         other = gCurrentActor->parentActor;
                         if (((FlagGatedSpawnData *)other->spawnData)->shownWhenFlagSet == 0) {
@@ -510,7 +571,7 @@ void appleWormUpdate(void) {
                         } else {
                             actorScriptStart(gCurrentActor, 0x3A8);
                             actorScriptStart(gCurrentActor->parentActor, 0x3AA);
-                            gCurrentActor->state = 4;
+                            gCurrentActor->state = APPLE_WORM_HOME;
                             gCurrentActor->subState = 0;
                         }
                     } else {
@@ -520,7 +581,7 @@ void appleWormUpdate(void) {
                         } else if (other->state == 1) {
                             actorScriptStart(gCurrentActor, 0x3A9);
                             actorScriptStart(gCurrentActor->parentActor, 0x3AB);
-                            gCurrentActor->state = 1;
+                            gCurrentActor->state = APPLE_WORM_CARRIED;
                             gCurrentActor->subState = 0;
                         } else if (!(gCurrentActor->flags & 0x02000000)) {
                             dx = gCurrentActor->x - gPrimaryPlayerActor->x;
@@ -528,7 +589,7 @@ void appleWormUpdate(void) {
                             dz = gCurrentActor->z - gPrimaryPlayerActor->z;
                             if ((dx * dx + dy * dy + dz * dz) < 90000.0f) {
                                 switch (gCurrentActor->subState) {
-                                    case 0:
+                                    case APPLE_WORM_GREET_INTRO:
                                         actorScriptStart(gCurrentActor, 0x3A8);
                                         actorScriptStart(gCurrentActor->parentActor, 0x3AA);
                                         if (flagGet(0x29, 2) == 0) {
@@ -539,7 +600,7 @@ void appleWormUpdate(void) {
                                         }
                                         gCurrentActor->subState++;
                                         break;
-                                    case 1:
+                                    case APPLE_WORM_GREET_AWAIT_UNLOCK:
                                         if (other->interactionType == 2) {
                                             if (flagGet(0x2A, 2) == 0) {
                                                 resQueueSetValue(1);
@@ -560,7 +621,7 @@ void appleWormUpdate(void) {
                         }
                     }
                     break;
-                case 1:
+                case APPLE_WORM_CARRIED:
                     if (!(gCurrentActor->flags & 0x02000000)) {
                         if (gCurrentActor->subState == 0) {
                             gCurrentActor->subState++;
@@ -571,15 +632,15 @@ void appleWormUpdate(void) {
                     }
                     if (kind == 2) {
                         gPrimaryPlayerActor->yaw += 0x800;
-                        gCurrentActor->state = 2;
+                        gCurrentActor->state = APPLE_WORM_DROPPED;
                         gCurrentActor->subState = 0;
                         actorScriptStart(gCurrentActor, 0x3A7);
                         actorScriptStart(gCurrentActor->parentActor, 0x3AA);
                     }
                     break;
-                case 2:
+                case APPLE_WORM_DROPPED:
                     switch (gCurrentActor->subState) {
-                        case 0:
+                        case APPLE_WORM_DROP_CHECK_HOME:
                             ez = gCurrentActor->z - gZoneTable->zones->entries[4].z;
                             ex = gCurrentActor->x - gZoneTable->zones->entries[4].x;
                             ey = gCurrentActor->y - gZoneTable->zones->entries[4].y;
@@ -594,7 +655,7 @@ void appleWormUpdate(void) {
                             } else {
                                 camStartPath(other, 0x12, 5);
                                 resQueueAttachActor(gCurrentActor, 0x16, 3);
-                                gCurrentActor->state = 3;
+                                gCurrentActor->state = APPLE_WORM_RESET;
                                 gCurrentActor->subState = 0;
                                 gCurrentActor->flags &= ~0x8000;
                                 other = gCurrentActor->parentActor;
@@ -602,20 +663,20 @@ void appleWormUpdate(void) {
                             }
                             gCurrentActor->parentActor->interactionType = 4;
                             break;
-                        case 1:
+                        case APPLE_WORM_DROP_AT_HOME:
                             if (!(gCurrentActor->flags & 0x02000000)) {
                                 csModelStateSetFirstByte(0x3E, 0xA);
-                                gCurrentActor->state = 4;
+                                gCurrentActor->state = APPLE_WORM_HOME;
                                 gCurrentActor->subState = 0;
                             }
                             break;
                     }
                     break;
-                case 3:
+                case APPLE_WORM_RESET:
                     if (!(gCurrentActor->flags & 0x02000000)) {
                         node = other->customState;
                         switch (gCurrentActor->subState) {
-                            case 0:
+                            case APPLE_WORM_RESET_FADE:
                                 gCurrentActor->alpha -= 5;
                                 if (gCurrentActor->alpha < 0) {
                                     gCurrentActor->subState++;
@@ -623,7 +684,7 @@ void appleWormUpdate(void) {
                                 }
                                 gCurrentActor->parentActor->alpha = gCurrentActor->alpha;
                                 break;
-                            case 1:
+                            case APPLE_WORM_RESET_RESPAWN:
                                 camResumePath();
                                 actorHideAndDisable(gCurrentActor->parentActor);
                                 spawn[0] = 1;
@@ -634,7 +695,7 @@ void appleWormUpdate(void) {
                         }
                     }
                     break;
-                case 4:
+                case APPLE_WORM_HOME:
                     break;
             }
         } else {

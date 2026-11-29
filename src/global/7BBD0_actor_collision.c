@@ -1390,7 +1390,7 @@ void actorCollisionResolveSurfaceHit(Actor *self, Actor *other, f32 *pos, f32 *v
             normal[1] = cross[1] / norm;
             normal[2] = cross[2] / norm;
             if (other->collisionFlags & 1) {
-                scale = (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1 ? (f32)gKongNormalWallContactOffsets[gCurrentCharacterIndex] : (f32)gKongWallContactOffsets[gCurrentCharacterIndex]) / 8;
+                scale = (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL ? (f32)gKongNormalWallContactOffsets[gCurrentCharacterIndex] : (f32)gKongWallContactOffsets[gCurrentCharacterIndex]) / 8;
                 playerState = other->customState;
                 scaledNormal[0] = normal[0] * scale;
                 scaledNormal[1] = normal[1] * scale;

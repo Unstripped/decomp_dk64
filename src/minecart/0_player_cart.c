@@ -26,6 +26,16 @@
 #include "proto/global/FCCD0_slot_queue.h"
 #include "proto/minecart/0_player_cart.h"
 
+enum MinecartRideState {
+    MINECART_RIDE_WAIT_RIDER = 0,
+    MINECART_RIDE_BOARD = 1,
+    MINECART_RIDE_SEAT_RIDER = 2,
+    MINECART_RIDE_ROLLING = 3,
+    MINECART_RIDE_ROUTE_END = 4,
+    MINECART_RIDE_RETURN_LEG = 5,
+    MINECART_RIDE_START_TIMER = 10
+};
+
 // A track point is a TargetVec3f (mathPickCloserTargetPoint3D's point type).
 typedef TargetVec3f MinecartTrackPoint;
 
@@ -183,7 +193,7 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
         cart->riderPlayer = 0;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case MINECART_RIDE_WAIT_RIDER:
         if ((cart->rider->x - gCurrentActor->x) * (cart->rider->x - gCurrentActor->x) +
             (cart->rider->y - gCurrentActor->y) * (cart->rider->y - gCurrentActor->y) +
             (cart->rider->z - gCurrentActor->z) * (cart->rider->z - gCurrentActor->z) < 400.0f) {
@@ -197,21 +207,21 @@ void minecartPlayerCartUpdate(u8 startPoint, u8 *route, s16 yawDeltaOverride, u8
             break;
         }
         /* fallthrough */
-    case 1:
+    case MINECART_RIDE_BOARD:
         minecartFollowTrack(cart, yawDeltaOverride, maxTiltLimit);
         camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x28, 0, 5, 0x19, 0x14, 0, 0.15f);
         gCurrentActor->state++;
         break;
 
-    case 2:
+    case MINECART_RIDE_SEAT_RIDER:
         actorGetNodePos(gCurrentActor, 9, &cart->rider->x, &cart->rider->y, &cart->rider->z);
         gCurrentActor->state++;
         if (gCurrentActor->yawSpeed == 0 && gCurrentMap != MAP_JUNGLE_JAPES_MINECART) {
             gCurrentActor->yawSpeed = 2;
         }
         /* fallthrough */
-    case 3:
-    case 5:
+    case MINECART_RIDE_ROLLING:
+    case MINECART_RIDE_RETURN_LEG:
         if (gCurrentActor->yawSpeed == 0 && camIsCutsceneActive() != 0) {
             gCurrentActor->yawSpeed = 1;
         }
@@ -248,7 +258,7 @@ void minecartUpdateHeadlight(void) {
     }
     lightSetDistanceThreshold(0xC8);
     lightSetFovAngles(20.0f, 40.0f);
-    lightAdd(lightPos[0], lightPos[1], lightPos[2], lightAim[0], lightAim[1], lightAim[2], 0.0f, 1, 0xFF, 0xFF, 0xFF);
+    lightAdd(lightPos[0], lightPos[1], lightPos[2], lightAim[0], lightAim[1], lightAim[2], 0.0f, LIGHT_SPOT, 0xFF, 0xFF, 0xFF);
 }
 
 void minecartUpdateHeadlightAndSpeed(void) {
@@ -297,7 +307,7 @@ void minecartUpdatePhysics(void) {
     if (gPrimaryPlayerActor->chunkIndex != 0x12 && gPrimaryPlayerActor->chunkIndex != 0xB) {
         minecartUpdateHeadlight();
     }
-    if (gCurrentActor->state != 0) {
+    if (gCurrentActor->state != MINECART_RIDE_WAIT_RIDER) {
         actorGetNodePos(gCurrentActor, 9, &cart->rider->x, &cart->rider->y, &cart->rider->z);
     }
 }
@@ -336,10 +346,10 @@ void minecartReverseTrackBehaviour(void) {
     }
     minecartPlayerCartUpdate(1, sMinecartRouteMap6A, 0x7FFF, 0x23);
     minecartUpdateHeadlight();
-    if (*cart->routeCursor >= 7 && camIsCutsceneActive() != 0 && gCurrentActor->state != 5) {
+    if (*cart->routeCursor >= 7 && camIsCutsceneActive() != 0 && gCurrentActor->state != MINECART_RIDE_RETURN_LEG) {
         gCurrentActor->speedXZ = 300.0f;
     }
-    if (gCurrentActor->state == 4) {
+    if (gCurrentActor->state == MINECART_RIDE_ROUTE_END) {
         for (i = 0; i < gMinecartTrackCount; i++) {
             pointCount = gMinecartTrackPoints[i + 1] - gMinecartTrackPoints[i];
             for (j = 0; j < pointCount / 2; j++) {
@@ -350,10 +360,10 @@ void minecartReverseTrackBehaviour(void) {
         }
         cart->routeCursor = sMinecartReversedRoute;
         cart->pointIndex = 2;
-        gCurrentActor->state = 5;
+        gCurrentActor->state = MINECART_RIDE_RETURN_LEG;
         cart->prevPoint = NULL;
     }
-    if (gCurrentActor->state != 0) {
+    if (gCurrentActor->state != MINECART_RIDE_WAIT_RIDER) {
         actorGetNodePos(gCurrentActor, 9, &cart->rider->x, &cart->rider->y, &cart->rider->z);
     }
 }
@@ -417,9 +427,9 @@ void minecartPlayerCartJunctionBehaviour(void) {
         camSetFixedView(playerState->camActor, 322.0f, 900.0f, 268.0f, 325.0f, -9000.0f, 500.0f, 0);
     }
     switch (gCurrentActor->state) {
-    case 1:
-    case 2:
-    case 3:
+    case MINECART_RIDE_BOARD:
+    case MINECART_RIDE_SEAT_RIDER:
+    case MINECART_RIDE_ROLLING:
         if (gCurrentActor->sub4->animId == 0x292) {
             minecartTriggerWin(1, 0x14);
             gCurrentActor->state = 5;
@@ -432,8 +442,8 @@ void minecartPlayerCartJunctionBehaviour(void) {
         minecartApplyJunction(cart, sMinecartJunctionTable, 0x10, 0x13);
         actorGetNodePos(gCurrentActor, 9, &cart->rider->x, &cart->rider->y, &cart->rider->z);
         break;
-    case 4:
-        gCurrentActor->state = 3;
+    case MINECART_RIDE_ROUTE_END:
+        gCurrentActor->state = MINECART_RIDE_ROLLING;
         cart->routeCursor--;
         break;
     case 5:
@@ -442,12 +452,12 @@ void minecartPlayerCartJunctionBehaviour(void) {
         gCurrentActor->pitch = 0;
         gCurrentActor->state++;
         break;
-    case 10:
+    case MINECART_RIDE_START_TIMER:
         sfxAllocateChannel(0x5A, 1.0f);
         hudSpawnCountdownTimer(0x78, 0x78, (gCurrentMap == 0x4D) ? 0x1E : (gCurrentMap == 0x81) ? 0x2D : 0x3C);
         hudCountdownTimerStart(gCurrentActor->parentActor);
         playerState->stateFlags &= ~8;
-        gCurrentActor->state = 3;
+        gCurrentActor->state = MINECART_RIDE_ROLLING;
         break;
     }
 }

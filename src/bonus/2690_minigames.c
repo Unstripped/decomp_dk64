@@ -28,6 +28,57 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum SearchlightSeekTargetState {
+    SEEK_TARGET_ROAM = 0,
+    SEEK_TARGET_SHOT = 1
+};
+
+enum BugBashFlyState {
+    BUG_FLY_FLYING = 0,
+    BUG_FLY_SWATTED = 1
+};
+
+enum BonusTargetTurtleState {
+    TARGET_TURTLE_PLAYING = 0,
+    TARGET_TURTLE_ENDED = 1,
+    TARGET_TURTLE_TURTLE_FELL = 2,
+    TARGET_TURTLE_TIME_WARNING = 254,
+    TARGET_TURTLE_TIME_UP = 255
+};
+
+enum BonusShootTargetState {
+    SHOOT_TARGET_UP = 0,
+    SHOOT_TARGET_HIT = 1
+};
+
+enum BonusLightFlashTargetState {
+    FLASH_TARGET_SHOWN = 0,
+    FLASH_TARGET_SHRINK = 1
+};
+
+enum BonusFlashPanicState {
+    FLASH_PANIC_PLAYING = 0,
+    FLASH_PANIC_TIME_UP = 1,
+    FLASH_PANIC_CLEARED = 2,
+    FLASH_PANIC_ENDED = 3
+};
+
+enum BonusBugSearchState {
+    BUG_SEARCH_PLAYING = 0,
+    BUG_SEARCH_SWING = 1,
+    BUG_SEARCH_SWING_STRIKE = 2,
+    BUG_SEARCH_SPAWN_TIMER = 3,
+    BUG_SEARCH_START_TIMER = 4,
+    BUG_SEARCH_CLEARED = 5,
+    BUG_SEARCH_TIME_UP = 6,
+    BUG_SEARCH_ENDED = 7
+};
+
+enum AimFireReloadStep {
+    AIM_RELOAD_PROMPT = 0,
+    AIM_RELOAD_PROMPTED = 1
+};
+
 typedef struct BonusShooterState {
     s16 phase;
     char pad2[2];
@@ -121,7 +172,7 @@ Gfx *bonusRenderTargetGameHud(Gfx *gdl, Actor *actor) {
     s32 pad3[4];
     s32 textX2;
 
-    if (actor->state == 0) {
+    if (actor->state == TARGET_TURTLE_PLAYING) {
         if (bonusExt->showCrosshair != 0) {
             gdl = bonusRenderCrosshair(gdl, actor);
         }
@@ -132,8 +183,8 @@ Gfx *bonusRenderTargetGameHud(Gfx *gdl, Actor *actor) {
     gDPSetCombineMode(gdl++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gDPSetRenderMode(gdl++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
     gSPMatrix(gdl++, D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    if (actor->state != 1) {
-        gdl = hudDrawRollingCounter(textDrawAnimated(gdl, targetExt->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &targetExt->shownCount, targetExt->targetsLeft, &targetExt->rollTimer);
+    if (actor->state != TARGET_TURTLE_ENDED) {
+        gdl = hudDrawRollingCounter(textDrawAnimated(gdl, targetExt->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &targetExt->shownCount, targetExt->targetsLeft, &targetExt->rollTimer);
     }
     if (bonusExt->reloadTextAlpha != 0) {
         textX = gScreenWidth >> 1;
@@ -142,8 +193,8 @@ Gfx *bonusRenderTargetGameHud(Gfx *gdl, Actor *actor) {
         gDPSetRenderMode(gdl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetPrimColor(gdl++, 0, 0, 0, 0, 0, bonusExt->reloadTextAlpha);
         gDPSetCombineLERP(gdl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
-        textX -= textGetStringWidth(1, textStr) >> 1;
-        gdl = textDrawStringVtx(gdl, 1, textX << 2, (gScreenHeight - textGetFontHeight(1)) * 2, textStr, 1);
+        textX -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
+        gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, textX << 2, (gScreenHeight - textGetFontHeight(1)) * 2, textStr, 1);
         bonusExt->reloadTextAlpha -= (bonusExt->reloadTextAlpha < 8) ? bonusExt->reloadTextAlpha : 8;
     }
     if (bonusExt->bannerTextAlpha != 0) {
@@ -152,8 +203,8 @@ Gfx *bonusRenderTargetGameHud(Gfx *gdl, Actor *actor) {
         gDPSetRenderMode(gdl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetPrimColor(gdl++, 0, 0, 0, 0, 0, bonusExt->bannerTextAlpha);
         gDPSetCombineLERP(gdl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
-        textX2 -= textGetStringWidth(1, textStr) >> 1;
-        gdl = textDrawStringVtx(gdl, 1, textX2 << 2, (textGetFontHeight(1) + gScreenHeight) * 2, textStr, 1);
+        textX2 -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
+        gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, textX2 << 2, (textGetFontHeight(1) + gScreenHeight) * 2, textStr, 1);
         bonusExt->bannerTextAlpha -= (bonusExt->bannerTextAlpha < 8) ? bonusExt->bannerTextAlpha : 8;
     }
     return gdl;
@@ -206,7 +257,7 @@ Gfx *bonusRenderTurtleTroubleHud(Gfx *gdl, Actor *actor) {
     Actor *snakeActor;
     TurtleTroubleSnake *snake;
 
-    if (actor->state == 0) {
+    if (actor->state == TARGET_TURTLE_PLAYING) {
         if (bonusExt->showCrosshair != 0) {
             gdl = bonusRenderCrosshair(gdl, actor);
         }
@@ -218,8 +269,8 @@ Gfx *bonusRenderTurtleTroubleHud(Gfx *gdl, Actor *actor) {
         gDPSetRenderMode(gdl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetPrimColor(gdl++, 0, 0, 0, 0, 0, bonusExt->reloadTextAlpha);
         gDPSetCombineLERP(gdl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
-        textX -= textGetStringWidth(1, textStr) >> 1;
-        gdl = textDrawStringVtx(gdl, 1, textX << 2, (gScreenHeight - textGetFontHeight(1)) * 2, textStr, 1);
+        textX -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
+        gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, textX << 2, (gScreenHeight - textGetFontHeight(1)) * 2, textStr, 1);
         bonusExt->reloadTextAlpha -= (bonusExt->reloadTextAlpha < 8) ? bonusExt->reloadTextAlpha : 8;
     }
     if (bonusExt->bannerTextAlpha != 0) {
@@ -229,8 +280,8 @@ Gfx *bonusRenderTurtleTroubleHud(Gfx *gdl, Actor *actor) {
         gDPSetRenderMode(gdl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetPrimColor(gdl++, 0, 0, 0, 0, 0, bonusExt->bannerTextAlpha);
         gDPSetCombineLERP(gdl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
-        textX -= textGetStringWidth(1, textStr) >> 1;
-        gdl = textDrawStringVtx(gdl, 1, textX << 2, (textGetFontHeight(1) + gScreenHeight) * 2, textStr, 1);
+        textX -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
+        gdl = textDrawStringVtx(gdl, TEXT_FONT_LABEL, textX << 2, (textGetFontHeight(1) + gScreenHeight) * 2, textStr, 1);
         bonusExt->bannerTextAlpha -= (bonusExt->bannerTextAlpha < 8) ? bonusExt->bannerTextAlpha : 8;
     }
     for (i = 0; i < 6; i++) {
@@ -238,9 +289,9 @@ Gfx *bonusRenderTurtleTroubleHud(Gfx *gdl, Actor *actor) {
         snake = snakeActor->customState;
         turtleActor = snake->turtle;
         turtle = turtleActor->customState;
-        if (turtle->warned != 0 && actor->state == 0) {
+        if (turtle->warned != 0 && actor->state == TARGET_TURTLE_PLAYING) {
             if (turtle->labelText < 0) {
-                turtle->labelText = gfxResourceCreate(1, textTableGetString(0x1A, 9, 1), 9, turtleActor->x * 0.25, turtleActor->y * 0.25, turtleActor->z * 0.25);
+                turtle->labelText = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 9, 1), TEXT_ANIM_WORLD, turtleActor->x * 0.25, turtleActor->y * 0.25, turtleActor->z * 0.25);
             }
             if (hasSetupGfx == 0) {
                 gSPDisplayList(gdl++, D_1000118);
@@ -253,7 +304,7 @@ Gfx *bonusRenderTurtleTroubleHud(Gfx *gdl, Actor *actor) {
                 gSPMatrix(gdl++, D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 hasSetupGfx = 1;
             }
-            gdl = textDrawAnimated(gdl, turtle->labelText, 9, turtleActor->x, turtleActor->y + 20.0f, turtleActor->z, 0.1f);
+            gdl = textDrawAnimated(gdl, turtle->labelText, TEXT_ANIM_WORLD, turtleActor->x, turtleActor->y + 20.0f, turtleActor->z, 0.1f);
         } else if (turtle->labelText >= 0) {
             gfxResourceFree(turtle->labelText);
             turtle->labelText = -1;
@@ -351,15 +402,15 @@ u8 bonusAimAndFire(f32 aimX, f32 aimY, f32 aimZ) {
                         bonusExt->ammoIconSlide[ammoIndex] = 10;
                     }
                 } else if (bonusExt->ammoCount == 0) {
-                    if (gCurrentActor->subState == 0) {
+                    if (gCurrentActor->subState == AIM_RELOAD_PROMPT) {
                         fireStatus = 2;
-                        gCurrentActor->subState = 1;
+                        gCurrentActor->subState = AIM_RELOAD_PROMPTED;
                     }
                 }
             } else if (bonusExt->ammoCount < 5) {
                 bonusExt->ammoCount = 5;
                 bonusResetAmmo(bonusExt);
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = AIM_RELOAD_PROMPT;
             }
         }
     }
@@ -380,7 +431,7 @@ void bonusTargetGameUpdate(void) {
     u8 idx;
 
     if (!(gCurrentActor->flags & 0x10)) {
-        game->counterTextId = gfxResourceCreate(1, textTableGetString(0x1A, 2, 1), 8, 0.0f, 0.0f, 0.0f);
+        game->counterTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 2, 1), TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         gfxResourceSetTimer(game->counterTextId, 0.0f);
         bonusExt->ammoCount = 5;
         bonusExt->phase = -2;
@@ -426,7 +477,7 @@ void bonusTargetGameUpdate(void) {
     }
     if (bonusExt->phase > 0) {
         bonusExt->aimSlot = 0;
-        if (gCurrentActor->state == 0 && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
+        if (gCurrentActor->state == TARGET_TURTLE_PLAYING && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
             ang = mathAtan2(gPlayerPadState[0].stickY, gPlayerPadState[0].stickX) / 6.2831855f * 8.0 + 5.5;
             if (ang > 9.0f) {
                 ang -= 8.0f;
@@ -439,14 +490,14 @@ void bonusTargetGameUpdate(void) {
             sfxPlayOnFreeSlot(0x3BC, 0x7FFF, 63.0f, 1.0f, 0, 0);
         }
         switch (gCurrentActor->state) {
-        case 0:
+        case TARGET_TURTLE_PLAYING:
             if (gCurrentActor->parentActor->state == 5) {
-                gCurrentActor->state = 0xFF;
+                gCurrentActor->state = TARGET_TURTLE_TIME_UP;
             }
             if (game->targetsLeft == 0) {
                 bonusEndWin(0, 0);
                 camStartPath(0, 1, 0x11);
-                gCurrentActor->state = 1;
+                gCurrentActor->state = TARGET_TURTLE_ENDED;
             } else if (game->spawnThreshold < (randomNonNegative() >> 0xF) % 100) {
                 idx = ((randomNonNegative() >> 0xF) % 0xFF) % 8;
                 if (game->targets[idx] == NULL) {
@@ -455,18 +506,18 @@ void bonusTargetGameUpdate(void) {
                 }
             }
             if (gCurrentActor->parentActor->state == 4 && gCurrentActor->parentActor->subState != 0xFF) {
-                gCurrentActor->state = 0xFE;
+                gCurrentActor->state = TARGET_TURTLE_TIME_WARNING;
             }
             break;
-        case 0xFE:
+        case TARGET_TURTLE_TIME_WARNING:
             bonusExt->bannerTextAlpha = 0xFF;
             sfxPlayOnFreeSlot(0x142, 0x7FFF, 63.0f, 1.0f, 0, 0);
-            gCurrentActor->state = 0;
+            gCurrentActor->state = TARGET_TURTLE_PLAYING;
             break;
-        case 0xFF:
+        case TARGET_TURTLE_TIME_UP:
             bonusEndLose(0, 5);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TARGET_TURTLE_ENDED;
             break;
         }
     } else {
@@ -538,14 +589,14 @@ void bonusTurtleTroubleGameUpdate(void) {
         }
         bonusTurtleTroubleSpawnSnakes(game);
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == TARGET_TURTLE_PLAYING) {
         gCurrentActor->isPlaying = 1;
     } else {
         gCurrentActor->isPlaying = 0;
     }
     if (bonusExt->phase > 0) {
         bonusExt->aimSlot = 0;
-        if (gCurrentActor->state == 0 && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
+        if (gCurrentActor->state == TARGET_TURTLE_PLAYING && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
             if (gPlayerPadState[0].stickY > 0) {
                 if (gPlayerPadState[0].stickX < -0x28) {
                     bonusExt->aimSlot = 1;
@@ -585,28 +636,28 @@ void bonusTurtleTroubleGameUpdate(void) {
             break;
         }
         switch (gCurrentActor->state) {
-        case 0:
+        case TARGET_TURTLE_PLAYING:
             if (gCurrentActor->parentActor->state == 5) {
-                gCurrentActor->state = 0xFF;
+                gCurrentActor->state = TARGET_TURTLE_TIME_UP;
             }
             if (gCurrentActor->parentActor->state == 4 && gCurrentActor->parentActor->subState != 0xFF) {
-                gCurrentActor->state = 0xFE;
+                gCurrentActor->state = TARGET_TURTLE_TIME_WARNING;
             }
             break;
-        case 2:
+        case TARGET_TURTLE_TURTLE_FELL:
             bonusEndLose(0, 1);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TARGET_TURTLE_ENDED;
             gCurrentActor->subState = 0;
             break;
-        case 0xFE:
+        case TARGET_TURTLE_TIME_WARNING:
             bonusExt->bannerTextAlpha = 0xFF;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = TARGET_TURTLE_PLAYING;
             break;
-        case 0xFF:
+        case TARGET_TURTLE_TIME_UP:
             bonusEndWin(0, 0);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = TARGET_TURTLE_ENDED;
             gCurrentActor->subState = 1;
             break;
         }
@@ -645,7 +696,7 @@ void bonusTargetUpdate(void) {
     }
     currentActorAnimTryIdleVariant(0, &target->lastFrame);
     switch (gCurrentActor->state) {
-    case 0:
+    case SHOOT_TARGET_UP:
         if (gActorGlobalState.damaged != 0) {
             if (game->targetsLeft - ((target->targetType != 0) ? 2 : 1) < 0) {
                 game->targetsLeft = 0;
@@ -655,13 +706,13 @@ void bonusTargetUpdate(void) {
             }
             gfxResourceSetTimer(game->counterTextId, 3.1415927f);
             actorScriptStart(gCurrentActor, (target->targetType != 0) ? 0x212 : 0x210);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = SHOOT_TARGET_HIT;
             gCurrentActor->subState = 0;
         } else if (gCurrentActor->subState != 0) {
             bonusDespawnTarget(target, game);
         }
         break;
-    case 1:
+    case SHOOT_TARGET_HIT:
         if (gCurrentActor->subState != 0) {
             bonusDespawnTarget(target, game);
         }
@@ -730,7 +781,7 @@ void bonusTurtleTroubleSnakeUpdate(void) {
         snake->slowDelay = snake->slowDelayStart;
         turtle->warned = 0;
     }
-    if (shooter->phase > 0 && snake->game->state == 0) {
+    if (shooter->phase > 0 && snake->game->state == TARGET_TURTLE_PLAYING) {
         if (turtle->fallen == 0) {
             if (snake->slowDelay >= 0) {
                 snake->slowDelay--;
@@ -740,7 +791,7 @@ void bonusTurtleTroubleSnakeUpdate(void) {
             }
         } else {
             snake->spinTarget += 40.0f;
-            snake->game->state = 2;
+            snake->game->state = TARGET_TURTLE_TURTLE_FELL;
         }
     }
     snake->spinSpeed = snake->spinSpeed + (snake->spinTarget - snake->spinSpeed) * 0.3;
@@ -937,7 +988,7 @@ void bonusLightFlashGameUpdate(void) {
         game->shownCount = game->targetsLeft;
         game->timeLimit = 0x3C;
         game->rollTimer = 0;
-        game->counterTextId = gfxResourceCreate(1, textTableGetString(0x1A, 2, 1), 8, 0.0f, 0.0f, 0.0f);
+        game->counterTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 2, 1), TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         gfxResourceSetTimer(game->counterTextId, 0.0f);
         game->flashTimer = 0x3C;
         game->lightLevel = 1.0f;
@@ -956,7 +1007,7 @@ void bonusLightFlashGameUpdate(void) {
         bonusLightFlashSpawnTargets(gCurrentActor);
     }
     if (bonusExt->phase > 0) {
-        if (gCurrentActor->state == 0) {
+        if (gCurrentActor->state == FLASH_PANIC_PLAYING) {
             game->flashTimer -= 1;
         } else {
             game->flashTimer = 0x3C;
@@ -1016,7 +1067,7 @@ void bonusLightFlashGameUpdate(void) {
             }
         }
         bonusExt->aimSlot = 0;
-        if (gCurrentActor->state == 0 && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
+        if (gCurrentActor->state == FLASH_PANIC_PLAYING && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
             if (gPlayerPadState[0].stickY > 0) {
                 if (gPlayerPadState[0].stickX < -0x28) {
                     bonusExt->aimSlot = 1;
@@ -1049,23 +1100,23 @@ void bonusLightFlashGameUpdate(void) {
             break;
         }
         switch (gCurrentActor->state) {
-        case 0:
+        case FLASH_PANIC_PLAYING:
             if (game->shownCount == 0) {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = FLASH_PANIC_CLEARED;
             }
             if (gCurrentActor->parentActor->state == 5) {
-                gCurrentActor->state = 1;
+                gCurrentActor->state = FLASH_PANIC_TIME_UP;
             }
             break;
-        case 1:
+        case FLASH_PANIC_TIME_UP:
             bonusEndLose(0, 1);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = FLASH_PANIC_ENDED;
             break;
-        case 2:
+        case FLASH_PANIC_CLEARED:
             bonusEndWin(0, 0);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = FLASH_PANIC_ENDED;
             break;
         }
     } else {
@@ -1130,7 +1181,7 @@ Gfx *bonusRenderMiniGameHud(Gfx *gdl, Actor *actor) {
     PathPanicGameState *pathPanic = ((BonusActorExt *)actor)->gameState;
     BugBashGameState *bugBash = actor->customState;
 
-    if (actor->actorType != ACTOR_FLY_SWATTER && actor->state == 0 && bonusExt->showCrosshair != 0) {
+    if (actor->actorType != ACTOR_FLY_SWATTER && actor->state == FLASH_PANIC_PLAYING && bonusExt->showCrosshair != 0) {
         gdl = bonusRenderCrosshair(gdl, actor);
     }
     gSPDisplayList(gdl++, D_1000118);
@@ -1141,23 +1192,23 @@ Gfx *bonusRenderMiniGameHud(Gfx *gdl, Actor *actor) {
     gSPMatrix(gdl++, D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     switch (actor->actorType) {
     case 0x7D:
-        if (actor->state != 3) {
-            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, lightFlash->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &lightFlash->shownCount, lightFlash->targetsLeft, &lightFlash->rollTimer);
+        if (actor->state != FLASH_PANIC_ENDED) {
+            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, lightFlash->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &lightFlash->shownCount, lightFlash->targetsLeft, &lightFlash->rollTimer);
         }
         break;
     case 0x7C:
-        if (actor->state != 3) {
-            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, pathPanic->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &pathPanic->shownCount, pathPanic->fairiesLeft, &pathPanic->rollTimer);
+        if (actor->state != FLASH_PANIC_ENDED) {
+            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, pathPanic->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &pathPanic->shownCount, pathPanic->fairiesLeft, &pathPanic->rollTimer);
         }
         break;
     case ACTOR_FLY_SWATTER:
         switch (actor->state) {
-        case 7:
+        case BUG_SEARCH_ENDED:
             break;
-        case 0:
-        case 1:
-        case 2:
-            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, bugBash->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &bugBash->shownCount, bugBash->fliesLeft, &bugBash->rollTimer);
+        case BUG_SEARCH_PLAYING:
+        case BUG_SEARCH_SWING:
+        case BUG_SEARCH_SWING_STRIKE:
+            gdl = hudDrawRollingCounter(textDrawAnimated(gdl, bugBash->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &bugBash->shownCount, bugBash->fliesLeft, &bugBash->rollTimer);
             break;
         }
         break;
@@ -1184,7 +1235,7 @@ void bonusLightFlashSpawnTargets(void *ownerActor) {
             gSpawnedActor->x = pt->x;
             gSpawnedActor->y = pt->y;
             gSpawnedActor->z = pt->z;
-            gSpawnedActor->state = 0;
+            gSpawnedActor->state = FLASH_TARGET_SHOWN;
             gSpawnedActor->flags |= 0x1000;
             gSpawnedActor->yaw = 0x800;
             if (i != 6) {
@@ -1255,10 +1306,10 @@ void bonusLightFlashTargetUpdate(void) {
         gCurrentActor->flags |= 0x1000;
         gCurrentActor->yaw += 0x12C;
         if (game->flashTimer < -28) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = FLASH_TARGET_SHOWN;
         }
         scale = gCurrentActor->sub4->scaleX;
-        if (gCurrentActor->state == 1) {
+        if (gCurrentActor->state == FLASH_TARGET_SHRINK) {
             scale = scale - 0.005;
             if (scale < 0.0) {
                 scale = 0.0f;
@@ -1273,7 +1324,7 @@ void bonusLightFlashTargetUpdate(void) {
             sfxPlayOnFreeSlot(0x2A1, 0x7FFF, 63.0f, 1.0f, 0, 0);
             game->flashTimer = 0;
             game->targetsLeft -= 1;
-            gCurrentActor->state = 1;
+            gCurrentActor->state = FLASH_TARGET_SHRINK;
         }
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -1324,7 +1375,7 @@ void bonusPerilPathPanicGameUpdate(void) {
         game->timeLimit = 0x3C;
         game->rollTimer = 0;
         game->shownCount = game->fairiesLeft;
-        game->counterTextId = gfxResourceCreate(1, textTableGetString(0x1A, 4, 1), 8, 0.0f, 0.0f, 0.0f);
+        game->counterTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 4, 1), TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         gfxResourceSetTimer(game->counterTextId, 0.0f);
         game->spawnTimer = 0x1E;
         playerStateQueueCallback(0x48, 0, 0);
@@ -1372,7 +1423,7 @@ void bonusPerilPathPanicGameUpdate(void) {
             sPathPanicFairyLane = 1 - n;
         }
         bonusExt->aimSlot = 0;
-        if (gCurrentActor->state == 0 && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
+        if (gCurrentActor->state == FLASH_PANIC_PLAYING && (gPlayerPadState[0].stickAbsX >= 0x1F || gPlayerPadState[0].stickAbsY >= 0x1F)) {
             if (gPlayerPadState[0].stickY > 0) {
                 if (gPlayerPadState[0].stickX < -0x28) {
                     bonusExt->aimSlot = 1;
@@ -1405,23 +1456,23 @@ void bonusPerilPathPanicGameUpdate(void) {
             break;
         }
         switch (gCurrentActor->state) {
-        case 0:
+        case FLASH_PANIC_PLAYING:
             if (game->shownCount == 0) {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = FLASH_PANIC_CLEARED;
             }
             if (gCurrentActor->parentActor->state == 5) {
-                gCurrentActor->state = 1;
+                gCurrentActor->state = FLASH_PANIC_TIME_UP;
             }
             break;
-        case 1:
+        case FLASH_PANIC_TIME_UP:
             bonusEndLose(0, 1);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = FLASH_PANIC_ENDED;
             break;
-        case 2:
+        case FLASH_PANIC_CLEARED:
             bonusEndWin(0, 0);
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 3;
+            gCurrentActor->state = FLASH_PANIC_ENDED;
             break;
         }
     } else {
@@ -1562,7 +1613,7 @@ void bonusBigBugBashGameUpdate(void) {
     s16 spawnAngle;
 
     if (!(gCurrentActor->flags & 0x10)) {
-        gPrimaryPlayerActor->state = 0x77;
+        gPrimaryPlayerActor->state = PLAYER_STATE_PARKED;
         gPrimaryPlayerActor->subState = 0;
         game->centerX = gCurrentActor->x + 10.0;
         game->centerZ = gCurrentActor->z + 8.0;
@@ -1585,7 +1636,7 @@ void bonusBigBugBashGameUpdate(void) {
         game->timeLimit = 0x3C;
         game->shownCount = game->fliesLeft;
         fx = 0.0;
-        game->counterTextId = gfxResourceCreate(1, textTableGetString(0x1A, 2, 1), 8, fx, fx, fx);
+        game->counterTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 2, 1), TEXT_ANIM_HUD_LABEL, fx, fx, fx);
         gfxResourceSetTimer(game->counterTextId, fx);
         lightSetColor(1.0f, 1.0f, 1.0f, -1);
         gCurrentActor->roll = 0;
@@ -1595,7 +1646,7 @@ void bonusBigBugBashGameUpdate(void) {
         gCurrentActor->sub4->scaleY = 0.2f;
         gCurrentActor->sub4->scaleZ = 0.2f;
         camStartPath(0, 0, 1);
-        gCurrentActor->state = 3;
+        gCurrentActor->state = BUG_SEARCH_SPAWN_TIMER;
         game->lean = 0.0f;
         game->velX = 0.0f;
         game->velZ = 0.0f;
@@ -1656,7 +1707,7 @@ void bonusBigBugBashGameUpdate(void) {
         game->offsetZ -= game->velZ;
     }
     switch (gCurrentActor->state) {
-    case 0: {
+    case BUG_SEARCH_PLAYING: {
         f32 prev = game->lean;
 
         game->lean += (-diffDelta * 4.0f - game->lean) * 0.125f;
@@ -1682,54 +1733,54 @@ void bonusBigBugBashGameUpdate(void) {
             }
         }
         if (game->shownCount == 0) {
-            gCurrentActor->state = 5;
+            gCurrentActor->state = BUG_SEARCH_CLEARED;
         }
         if (gCurrentActor->parentActor->state == 5) {
-            gCurrentActor->state = 6;
+            gCurrentActor->state = BUG_SEARCH_TIME_UP;
         }
-        if (gCurrentActor->state == 0 && (*gPlayerSlots[gCurrentPlayerIndex].pressedButtonsPtr & 0xE000)) {
+        if (gCurrentActor->state == BUG_SEARCH_PLAYING && (*gPlayerSlots[gCurrentPlayerIndex].pressedButtonsPtr & 0xE000)) {
             sfxPlayOnFreeSlot(0x25, 0x7FFF, 63.0f, 0.51f, 0, 0);
             controllerAnimSetStateIfChanged(gCurrentActor, 0x5FD, 0.0f, 1.0f);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = BUG_SEARCH_SWING;
         }
         break;
     }
-    case 1:
-    case 2:
+    case BUG_SEARCH_SWING:
+    case BUG_SEARCH_SWING_STRIKE:
         if (animData->frame > 10.0f && animData->frame < 14.0f) {
-            gCurrentActor->state = 2;
+            gCurrentActor->state = BUG_SEARCH_SWING_STRIKE;
         } else {
-            gCurrentActor->state = 1;
+            gCurrentActor->state = BUG_SEARCH_SWING;
         }
         if (animData->speed == 0.0f) {
             controllerAnimSetStateIfChanged(gCurrentActor, 0x5FC, 0.0f, 1.0f);
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BUG_SEARCH_PLAYING;
             game->lean = 0.0f;
         }
         break;
-    case 3:
+    case BUG_SEARCH_SPAWN_TIMER:
         if (gGameMode != GAME_MODE_CAM_PATH) {
-            gCurrentActor->state = 4;
+            gCurrentActor->state = BUG_SEARCH_START_TIMER;
             hudSpawnCountdownTimer(0xDC, 0x2A, game->timeLimit);
             resQueueAttachActor(gCurrentActor, 0, 0xA);
         }
         break;
-    case 4:
+    case BUG_SEARCH_START_TIMER:
         if (!(gCurrentActor->flags & 0x2000000)) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BUG_SEARCH_PLAYING;
             hudCountdownTimerStart(gCurrentActor->parentActor);
             sfxAllocateChannel(8, 1.0f);
         }
         break;
-    case 5:
-    case 6:
-        if (gCurrentActor->state == 6) {
+    case BUG_SEARCH_CLEARED:
+    case BUG_SEARCH_TIME_UP:
+        if (gCurrentActor->state == BUG_SEARCH_TIME_UP) {
             bonusEndLose(0, 1);
         } else {
             bonusEndWin(0, 0);
         }
         camStartPath(0, 1, 0x11);
-        gCurrentActor->state = 7;
+        gCurrentActor->state = BUG_SEARCH_ENDED;
         break;
     }
     fx = game->offsetX * 0.85;
@@ -1765,7 +1816,7 @@ void bonusBigBugBashFlyUpdate(void) {
         gCurrentActor->sub4->scaleZ = 0.06f;
         sfxPlayActorSound(gCurrentActor, 0x10E, 0x3C, 1, 0, 0xFF, 1.0f, 0);
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == BUG_FLY_FLYING) {
         if (targetExt->spawnDelay == 0) {
             if (flyExt->fleeTimer > 0) {
                 if (flyExt->fleeTimer == 0x28) {
@@ -1807,13 +1858,13 @@ void bonusBigBugBashFlyUpdate(void) {
             actorDespawn(gCurrentActor);
         }
     }
-    if (targetActor->state == 2) {
+    if (targetActor->state == BUG_SEARCH_SWING_STRIKE) {
         f32 dz;
         dx = mathSinF(targetActor->yaw) * 65.0f + targetActor->x;
         dz = mathCosF(targetActor->yaw) * 65.0f + targetActor->z;
         dx -= gCurrentActor->x;
         dz -= gCurrentActor->z;
-        if (gCurrentActor->state == 0) {
+        if (gCurrentActor->state == BUG_FLY_FLYING) {
             if (dx < 12.0 && dx > -12.0 && dz < 12.0 && dz > -12.0) {
                 s32 i;
 
@@ -1828,7 +1879,7 @@ void bonusBigBugBashFlyUpdate(void) {
                         i = 1;
                     }
                 }
-                gCurrentActor->state = 1;
+                gCurrentActor->state = BUG_FLY_SWATTED;
                 sfxPlayFromActorDirect(gCurrentActor, 0x16, 0xFF, 1.0f, 0x14, 0);
                 gCurrentActor->alpha = 0xFF;
                 gCurrentActor->flags &= ~0x8000;
@@ -1919,7 +1970,7 @@ void bonusSearchlightSeekGameUpdate(void) {
     f32 velZ;
     f32 scale;
     if (!(gCurrentActor->flags & 0x10)) {
-        gPrimaryPlayerActor->state = 0x77;
+        gPrimaryPlayerActor->state = PLAYER_STATE_PARKED;
         gPrimaryPlayerActor->subState = 0;
         gPrimaryPlayerActor->collisionMode = 1;
         subExt->lightLevel = 1.0f;
@@ -1946,14 +1997,14 @@ void bonusSearchlightSeekGameUpdate(void) {
         subExt->rollTimer = 0;
         subExt->shownCount = subExt->targetsLeft;
         subExt->timeLimit = 0x3C;
-        subExt->counterTextId = gfxResourceCreate(1, textTableGetString(0x1A, 2, 1), 8, 0.0f, 0.0f, 0.0f);
+        subExt->counterTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x1A, 2, 1), TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         gfxResourceSetTimer(subExt->counterTextId, 0.0f);
         gCurrentActor->sub4->scaleX = 0.33f;
         gCurrentActor->sub4->scaleY = 0.33f;
         gCurrentActor->sub4->scaleZ = 0.33f;
         camSetTarget(gActivePlayerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0x1A, 0, 0x1F, 0x15, 0x10, 0, 0.05f);
         camStartPath(0, 0, 1);
-        gCurrentActor->state = 3;
+        gCurrentActor->state = BUG_SEARCH_SPAWN_TIMER;
         subExt->velX = 0.0;
         subExt->velZ = 0.0;
         subExt->offsetX = 0.0;
@@ -1983,7 +2034,7 @@ void bonusSearchlightSeekGameUpdate(void) {
         }
     }
     subExt->bobAngle += 0x19;
-    if (gCurrentActor->state == 0 || gCurrentActor->state == 1) {
+    if (gCurrentActor->state == BUG_SEARCH_PLAYING || gCurrentActor->state == BUG_SEARCH_SWING) {
         subExt->lightLevel = subExt->lightLevel - 0.03333333333333333;
         if (subExt->lightLevel < 0.0) {
             subExt->lightLevel = 0.0;
@@ -1996,7 +2047,7 @@ void bonusSearchlightSeekGameUpdate(void) {
     }
     lightSetColor(subExt->lightLevel, subExt->lightLevel, subExt->lightLevel, -1);
     switch (gCurrentActor->state) {
-        case 0:
+        case BUG_SEARCH_PLAYING:
             sinYaw = mathSinF(gPlayerSlots[gCurrentPlayerIndex].camYawInt);
             cosYaw = mathCosF(gPlayerSlots[gCurrentPlayerIndex].camYawInt);
             velX = subExt->velX;
@@ -2009,10 +2060,10 @@ void bonusSearchlightSeekGameUpdate(void) {
             subExt->offsetX = subExt->offsetX + subExt->velX;
             subExt->offsetZ = subExt->offsetZ - subExt->velZ;
             if (subExt->shownCount == 0) {
-                gCurrentActor->state = 5;
+                gCurrentActor->state = BUG_SEARCH_CLEARED;
             }
             if (gCurrentActor->parentActor->state == 5) {
-                gCurrentActor->state = 6;
+                gCurrentActor->state = BUG_SEARCH_TIME_UP;
             }
             if (subExt->fireCooldown > 0) {
                 subExt->fireCooldown = subExt->fireCooldown - 1;
@@ -2027,29 +2078,29 @@ void bonusSearchlightSeekGameUpdate(void) {
                 subExt->fireCooldown = 0x1E;
             }
             break;
-        case 3:
+        case BUG_SEARCH_SPAWN_TIMER:
             if (gGameMode != GAME_MODE_CAM_PATH) {
-                gCurrentActor->state = 4;
+                gCurrentActor->state = BUG_SEARCH_START_TIMER;
                 hudSpawnCountdownTimer(0xDC, 0x2A, subExt->timeLimit);
                 resQueueAttachActor(gCurrentActor, 0, 0xC);
             }
             break;
-        case 4:
+        case BUG_SEARCH_START_TIMER:
             if (!(gCurrentActor->flags & 0x02000000)) {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = BUG_SEARCH_PLAYING;
                 hudCountdownTimerStart(gCurrentActor->parentActor);
                 sfxAllocateChannel(8, 1.0f);
             }
             break;
-        case 5:
-        case 6:
-            if (gCurrentActor->state == 6) {
+        case BUG_SEARCH_CLEARED:
+        case BUG_SEARCH_TIME_UP:
+            if (gCurrentActor->state == BUG_SEARCH_TIME_UP) {
                 bonusEndLose(0, 1);
             } else {
                 bonusEndWin(0, 0);
             }
             camStartPath(0, 1, 0x11);
-            gCurrentActor->state = 7;
+            gCurrentActor->state = BUG_SEARCH_ENDED;
             break;
     }
     x = subExt->offsetX; // ORIG: the target spills offsetX/offsetZ across sqrtf into the aim point's x/z homes (swc1 $f0,124(sp) at 0x60a8, swc1 $f2,116(sp) at 0x60ac); separate locals grow the frame
@@ -2066,7 +2117,7 @@ void bonusSearchlightSeekGameUpdate(void) {
     gPrimaryPlayerActor->y = gCurrentActor->y;
     gPrimaryPlayerActor->z = subExt->centerZ + subExt->offsetZ * 0.5f;
     renderCallbacksRegister(bonusSearchlightSeekRenderHud, gCurrentActor, 3);
-    lightAdd(gCurrentActor->x, gCurrentActor->y + 25.0, gCurrentActor->z, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 25.0f, 1, 0xFF, 0xFF, 0xFF);
+    lightAdd(gCurrentActor->x, gCurrentActor->y + 25.0, gCurrentActor->z, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 25.0f, LIGHT_SPOT, 0xFF, 0xFF, 0xFF);
 }
 
 
@@ -2091,7 +2142,7 @@ void bonusSearchlightSeekTargetUpdate(void) {
         gCurrentActor->sub4->scaleY = 0.25f;
         gCurrentActor->sub4->scaleZ = 0.25f;
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == SEEK_TARGET_ROAM) {
         speed = sSearchlightTargetSpeed;
         angle = target->heading * 0xC8 - 0x578;
         targetX = mathSinF(angle) * target->radius + game->centerX;
@@ -2109,7 +2160,7 @@ void bonusSearchlightSeekTargetUpdate(void) {
             gCurrentActor->alpha = 0xFF;
             gCurrentActor->flags &= ~0x8000;
             actorScriptStart(gCurrentActor, 0x332);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = SEEK_TARGET_SHOT;
             sfxPlayOnFreeSlot(0x16, 0x7FFF, 63.0f, 1.0f, 0, 0);
             if (game->targetsLeft != 0) {
                 game->targetsLeft--;
@@ -2157,11 +2208,11 @@ Gfx *bonusSearchlightSeekRenderHud(Gfx *gdl, Actor *actor) {
     }
     gSPMatrix(gdl++, D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     switch (actor->state) {
-    case 7:
+    case BUG_SEARCH_ENDED:
         break;
-    case 0:
-    case 1:
-        gdl = textDrawAnimated(gdl, subExt->counterTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f);
+    case BUG_SEARCH_PLAYING:
+    case BUG_SEARCH_SWING:
+        gdl = textDrawAnimated(gdl, subExt->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f);
         gdl = hudDrawRollingCounter(gdl, 0x26, 0x32, &subExt->shownCount, subExt->targetsLeft, &subExt->rollTimer);
         break;
     }

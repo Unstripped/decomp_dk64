@@ -88,7 +88,7 @@ void jetpacRunFrame(void) {
     } else {
         jetpacBuildDisplayList(gGfxCurrentFrameBuffer, &glist);
     }
-    glist = screenFadeUpdate(glist, 0);
+    glist = screenFadeUpdate(glist, SCREEN_FADE_BLACK);
     if (gGameMode != GAME_MODE_JETPAC) {
         gfxEnd = gGfxCurrentFrameBuffer->subDisplayList;
         gfxEndDisplayList(glist, gGfxBufferIndex, &gGfxListCommandCount, 0);
@@ -257,13 +257,13 @@ void jetpacStateGameplay(Gfx **glist) {
         jetpacGame.player.head.timer++;
     }
     if (jetpacGame.pressedButtons & 0x1000) {
-        jetpacGame.gameState = 3;
-        jetpacGame.menuSelection = 1;
+        jetpacGame.gameState = JETPAC_STATE_PAUSE;
+        jetpacGame.menuSelection = JETPAC_PAUSE_RESUME;
     }
 }
 
 void jetpacSaveHighScore(void) {
-    eepromSetField(0x11, 0, 0, 0, jetpacGame.highScore);
+    eepromSetField(EEPROM_FIELD_JETPAC_HIGH_SCORE, 0, 0, 0, jetpacGame.highScore);
     eepromRequestSaveRecords();
 }
 
@@ -273,22 +273,22 @@ s32 flagGet(s32, s32); // ORIG: int return seen by the caller: jetpacUpdateState
 void jetpacStatePause(Gfx **glist) {
     jetpacDrawScoreboard(glist);
     jetpacSetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
-    jetpacDrawString(glist, "RETURN", 0x88, 0x70, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == 1);
-    jetpacDrawString(glist, "DELETE@HISCORE", 0x68, 0x80, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == 2);
-    jetpacDrawString(glist, "EXIT@@JETPAC", 0x70, 0x90, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == 0);
+    jetpacDrawString(glist, "RETURN", 0x88, 0x70, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == JETPAC_PAUSE_RESUME);
+    jetpacDrawString(glist, "DELETE@HISCORE", 0x68, 0x80, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == JETPAC_PAUSE_DELETE_HISCORE);
+    jetpacDrawString(glist, "EXIT@@JETPAC", 0x70, 0x90, jetpacBlinkPhase != 0 && jetpacGame.menuSelection == JETPAC_PAUSE_EXIT);
     if (jetpacGame.pressedButtons & 0xE000) {
         switch (jetpacGame.menuSelection) {
         default:
-        case 0:
+        case JETPAC_PAUSE_EXIT:
             mapRequestTransition(jetpacGame.coinChallenge != 0 ? 5 : 0x50, 0);
             break;
-        case 1:
-            jetpacGame.gameState = 2;
+        case JETPAC_PAUSE_RESUME:
+            jetpacGame.gameState = JETPAC_STATE_GAMEPLAY;
             break;
-        case 2:
+        case JETPAC_PAUSE_DELETE_HISCORE:
             if (jetpacGame.highScore != 0) {
                 eepromInitConfigs(1);
-                jetpacGame.highScore = eepromGetField(0x11, 0, 0, 0);
+                jetpacGame.highScore = eepromGetField(EEPROM_FIELD_JETPAC_HIGH_SCORE, 0, 0, 0);
                 jetpacSaveHighScore();
             }
             break;
@@ -301,10 +301,10 @@ void jetpacStatePause(Gfx **glist) {
         jetpacGame.menuSelection--;
     }
     if (jetpacGame.menuSelection >= 3) {
-        jetpacGame.menuSelection = 0;
+        jetpacGame.menuSelection = JETPAC_PAUSE_EXIT;
     }
     if (jetpacGame.menuSelection < 0) {
-        jetpacGame.menuSelection = 2;
+        jetpacGame.menuSelection = JETPAC_PAUSE_DELETE_HISCORE;
     }
 }
 
@@ -380,14 +380,14 @@ void jetpacSetState(s32 state) {
 
     jetpacGame.stateSettleFrames = 0;
     switch (state) {
-    case 0:
-    case 3:
+    case JETPAC_STATE_SELECTION:
+    case JETPAC_STATE_PAUSE:
         break;
-    case 1:
+    case JETPAC_STATE_LANDING:
         jetpacPlaceRocketAboveScreen();
         break;
-    case 2:
-        if (jetpacGame.gameState == 1) {
+    case JETPAC_STATE_GAMEPLAY:
+        if (jetpacGame.gameState == JETPAC_STATE_LANDING) {
             jetpacGame.stateSettleFrames = 3;
             player->lives--;
         }
@@ -395,13 +395,13 @@ void jetpacSetState(s32 state) {
         jetpacInitActors();
         jetpacSetRocketSpriteFrames(player);
         break;
-    case 4:
-        jetpacPlayer.player.head.state = 1;
+    case JETPAC_STATE_TAKEOFF:
+        jetpacPlayer.player.head.state = JETPAC_ENTITY_SPAWNING;
         jetpacPlaceRocketOnPad();
         jetpacGame.stateSettleFrames = 3;
         player->lives++;
         break;
-    case 5:
+    case JETPAC_STATE_GAME_OVER:
         jetpacGame.stateTimer = 0;
         break;
     }
@@ -420,10 +420,10 @@ void jetpacStartStage(void) {
         jetpacInitRocketParts(player);
         player->items[3].spawnState = 0;
         player->currentItem = 1;
-        jetpacSetState(2);
+        jetpacSetState(JETPAC_STATE_GAMEPLAY);
     } else {
         jetpacSpawnFuelPod(player);
-        jetpacSetState(1);
+        jetpacSetState(JETPAC_STATE_LANDING);
     }
 }
 
@@ -434,13 +434,13 @@ void jetpacUpdateStateAndInput(Gfx **glist) {
     u8 flag;
 
     if (*initPending != 0) {
-        jetpacGame.gameState = 0;
+        jetpacGame.gameState = JETPAC_STATE_SELECTION;
         jetpacGame.stateTimer = 0;
         jetpacGame.stateSettleFrames = 3;
         jetpacGame.numPlayers = 1;
         jetpacGame.controlType = 0;
         *initPending = 0;
-        jetpacGame.highScore = eepromGetField(0x11, 0, 0, 0);
+        jetpacGame.highScore = eepromGetField(EEPROM_FIELD_JETPAC_HIGH_SCORE, 0, 0, 0);
         flag = flagGet(0x61, 2);
         jetpacGame.coinChallenge = flag;
         if (flag != 0) {
@@ -470,22 +470,22 @@ void jetpacUpdateStateAndInput(Gfx **glist) {
         return;
     }
     switch (jetpacGame.gameState) {
-    case 0:
+    case JETPAC_STATE_SELECTION:
         jetpacStateSelection(glist);
         break;
-    case 1:
+    case JETPAC_STATE_LANDING:
         jetpacStateLanding(glist);
         break;
-    case 2:
+    case JETPAC_STATE_GAMEPLAY:
         jetpacStateGameplay(glist);
         break;
-    case 3:
+    case JETPAC_STATE_PAUSE:
         jetpacStatePause(glist);
         break;
-    case 4:
+    case JETPAC_STATE_TAKEOFF:
         jetpacStateTakeoff(glist);
         break;
-    case 5:
+    case JETPAC_STATE_GAME_OVER:
         jetpacStateGameOver(glist);
         break;
     }
@@ -496,12 +496,12 @@ void jetpacNextPlayerOrGameOver(JetpacPlayer *player) {
     s32 other_idx = jetpacGame.activePlayer ^ 1;
     JetpacPlayer *other = &jetpacGame.players[other_idx];
 
-    if (player->lives < 0 && jetpacGame.gameState != 5) {
+    if (player->lives < 0 && jetpacGame.gameState != JETPAC_STATE_GAME_OVER) {
         if (jetpacGame.highScore < player->score) {
             jetpacGame.highScore = player->score;
             jetpacSaveHighScore();
         }
-        jetpacSetState(5);
+        jetpacSetState(JETPAC_STATE_GAME_OVER);
         return;
     }
 
@@ -511,13 +511,13 @@ void jetpacNextPlayerOrGameOver(JetpacPlayer *player) {
             jetpacStartStage();
             return;
         }
-        jetpacSetState(2);
+        jetpacSetState(JETPAC_STATE_GAMEPLAY);
         return;
     }
     if (player->lives >= 0) {
-        jetpacSetState(2);
+        jetpacSetState(JETPAC_STATE_GAMEPLAY);
         return;
     }
-    jetpacSetState(0);
+    jetpacSetState(JETPAC_STATE_SELECTION);
 }
 

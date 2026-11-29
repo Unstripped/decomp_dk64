@@ -17,6 +17,33 @@
 #include "proto/global/A7710_countdown_timer.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum BonusReelSpinState {
+    REEL_SPIN_STOPPED = 0,
+    REEL_SPIN_KICK = 1,
+    REEL_SPIN_WIND_UP = 2,
+    REEL_SPIN_RUNNING = 3,
+    REEL_SPIN_STOPPING = 4,
+    REEL_SPIN_SETTLE = 5
+};
+
+enum BonusReelGameStep {
+    REEL_STEP_SETUP = 0,
+    REEL_STEP_RUN = 1
+};
+
+enum BonusReelGameState {
+    REEL_GAME_INSTRUCTIONS = 0,
+    REEL_GAME_TIME_UP = 1,
+    REEL_GAME_AWAIT_START = 2,
+    REEL_GAME_NEW_ROUND = 3,
+    REEL_GAME_START_SPIN = 4,
+    REEL_GAME_AWAIT_STOP = 5,
+    REEL_GAME_REEL_STOPPING = 6,
+    REEL_GAME_CHECK_SYMBOLS = 7,
+    REEL_GAME_WON = 8,
+    REEL_GAME_LOST = 9
+};
+
 
 extern Gfx D_1000118;
 extern Mtx D_2000080;
@@ -59,7 +86,7 @@ Gfx *bonusRenderReelHud(Gfx *gdl, Actor *actor) {
     gSPMatrix(gdl++, &D_2000080, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gSPMatrix(gdl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     return hudDrawRollingCounter(
-        textDrawAnimated(gdl, reelObj->hitTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f),
+        textDrawAnimated(gdl, reelObj->hitTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f),
         0x26, 0x32, &reelObj->counterShown, reelObj->hitsLeft, &reelObj->counterState);
 }
 
@@ -102,8 +129,8 @@ void bonusSpawnEffectBurst(s16 x, s16 y, s16 z, s16 count) {
 void bonusReelNextRound(LB3Obj *obj) {
     PlayerState *player = gPrimaryPlayerActor->customState;
     camSetTarget(player->camActor, gPrimaryPlayerActor, CAM_MODE_TARGET, 0, 0xAA, 0, 0, 0, 0, 0, 0.09f);
-    gCurrentActor->state = 3;
-    gCurrentActor->subState = 1;
+    gCurrentActor->state = REEL_GAME_NEW_ROUND;
+    gCurrentActor->subState = REEL_STEP_RUN;
     gCurrentActor->yawSpeed = 0;
 }
 
@@ -139,7 +166,7 @@ void bonusReelGameUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->x = 52.0f;
         gCurrentActor->z = 18.0f;
-        obj->hitTextId = gfxResourceCreate(1, "HIT", 8, 0.0f, 0.0f, 0.0f);
+        obj->hitTextId = gfxResourceCreate(TEXT_FONT_LABEL, "HIT", TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         gfxResourceSetTimer(obj->hitTextId, 0.0f);
         obj->hitsLeft = startHits;
         obj->counterShown = startHits;
@@ -174,22 +201,22 @@ void bonusReelGameUpdate(void) {
         }
     }
     if (obj->reelsStarted != 0 && gCurrentActor->parentActor->state == 5) {
-        gCurrentActor->state = 1;
-        gCurrentActor->subState = 0;
+        gCurrentActor->state = REEL_GAME_TIME_UP;
+        gCurrentActor->subState = REEL_STEP_SETUP;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case REEL_GAME_INSTRUCTIONS:
         switch (gCurrentActor->subState) {
-        case 0:
+        case REEL_STEP_SETUP:
             if (gGameMode != GAME_MODE_CAM_PATH) {
                 resQueueAttachActor(gCurrentActor, 0, 3);
                 gCurrentActor->subState += 1;
             }
             break;
-        case 1:
+        case REEL_STEP_RUN:
             if (!(gCurrentActor->flags & 0x02000000)) {
-                gCurrentActor->state = 3;
-                gCurrentActor->subState = 0;
+                gCurrentActor->state = REEL_GAME_NEW_ROUND;
+                gCurrentActor->subState = REEL_STEP_SETUP;
                 effectSetScreenSpace();
                 effectSetFrameDelay(2);
                 effectSetDuration(-1);
@@ -198,22 +225,22 @@ void bonusReelGameUpdate(void) {
             break;
         }
         break;
-    case 3:
+    case REEL_GAME_NEW_ROUND:
         switch (gCurrentActor->subState) {
-        case 0:
+        case REEL_STEP_SETUP:
             hudSpawnCountdownTimer(0xDC, 0x2A, obj->timerSeconds);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = REEL_STEP_RUN;
             /* fallthrough */
-        case 1:
-            if (obj->act[3]->state == 0) {
-                gCurrentActor->state = 2;
+        case REEL_STEP_RUN:
+            if (obj->act[3]->state == REEL_SPIN_STOPPED) {
+                gCurrentActor->state = REEL_GAME_AWAIT_START;
             }
             break;
         }
         break;
-    case 4:
+    case REEL_GAME_START_SPIN:
         switch (gCurrentActor->subState) {
-        case 0:
+        case REEL_STEP_SETUP:
             obj->spinPhase = 0x400;
             obj->spinStep = 0x40;
             gCurrentActor->subState += 1;
@@ -224,7 +251,7 @@ void bonusReelGameUpdate(void) {
                 sfxAllocateChannel(8, 1.0f);
             }
             break;
-        case 1:
+        case REEL_STEP_RUN:
             gCurrentActor->roll = mathSinF(obj->spinPhase) * -1024.0f + 1024.0f;
             obj->spinPhase += obj->spinStep;
             if (obj->spinPhase >= 0x800) {
@@ -233,32 +260,32 @@ void bonusReelGameUpdate(void) {
                 gCurrentActor->soundSlots[0] = sfxPlayOnFreeSlot(0x24D, 0x7FFF, 64.0f, 1.0f, 0, 0);
                 camSetTarget(player->camActor, gActivePlayerActor, CAM_MODE_TARGET, 0, 0x78, 0, 0, 0, 0, 0, 0.09f);
             } else if (obj->spinPhase < 0x400) {
-                gCurrentActor->state = 5;
-                gCurrentActor->subState = 0;
+                gCurrentActor->state = REEL_GAME_AWAIT_STOP;
+                gCurrentActor->subState = REEL_STEP_SETUP;
             }
             break;
         }
         break;
-    case 5:
+    case REEL_GAME_AWAIT_STOP:
         if (gCurrentActor->yawSpeed == 4) {
-            gCurrentActor->state = 7;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = REEL_GAME_CHECK_SYMBOLS;
+            gCurrentActor->subState = REEL_STEP_SETUP;
             break;
         }
         if (gCurrentActor->subState != 0) {
             bonusSpawnEffectBurst(obj->act[gCurrentActor->yawSpeed]->x, obj->act[gCurrentActor->yawSpeed]->y, obj->act[gCurrentActor->yawSpeed]->z + 20.0f, 0xF);
             obj->act[gCurrentActor->yawSpeed]->state += 1;
             gCurrentActor->yawSpeed += 1;
-            gCurrentActor->state = 6;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = REEL_GAME_REEL_STOPPING;
+            gCurrentActor->subState = REEL_STEP_SETUP;
         }
         break;
-    case 7:
+    case REEL_GAME_CHECK_SYMBOLS:
         if (gSfxFreeSlotHandles[gCurrentActor->soundSlots[0]] != 0) {
             n_alSndpStop(gSfxFreeSlotHandles[gCurrentActor->soundSlots[0]]);
         }
         /* fallthrough */
-    case 1:
+    case REEL_GAME_TIME_UP:
         if (gCurrentActor->parentActor->state != 5) {
             if (bonusGetReelSymbol(obj, 0) == 0 && bonusGetReelSymbol(obj, 0) == bonusGetReelSymbol(obj, 1) && bonusGetReelSymbol(obj, 1) == bonusGetReelSymbol(obj, 2) && bonusGetReelSymbol(obj, 2) == bonusGetReelSymbol(obj, 3)) {
                 gfxResourceSetTimer(obj->hitTextId, 3.1415927f);
@@ -266,7 +293,7 @@ void bonusReelGameUpdate(void) {
                 if (obj->hitsLeft == 0) {
                     gPrimaryPlayerActor->subState = 1;
                     bonusEndWin(0, 0);
-                    gCurrentActor->state = 8;
+                    gCurrentActor->state = REEL_GAME_WON;
                     obj->spinPhase = 0;
                     obj->reelsStarted = 0;
                     camStartPath(0, 0, 0x11);
@@ -281,20 +308,20 @@ void bonusReelGameUpdate(void) {
         } else {
             gPrimaryPlayerActor->subState = 2;
             bonusEndLose(0, 1);
-            gCurrentActor->state = 9;
+            gCurrentActor->state = REEL_GAME_LOST;
             obj->spinPhase = 0;
             obj->reelsStarted = 0;
             camStartPath(0, 0, 0x11);
         }
         break;
-    case 8:
+    case REEL_GAME_WON:
         for (i = 0; i < 4; i++) {
             if (!((obj->spinPhase - i * 8 + 0x18) % 32)) {
                 bonusSpawnEffectBurst(obj->act[i]->x, obj->act[i]->y, obj->act[i]->z + 20.0f, 0xF);
             }
         }
         /* fallthrough */
-    case 9:
+    case REEL_GAME_LOST:
         obj->spinPhase += 1;
         break;
     }
@@ -320,11 +347,11 @@ void bonusReelUpdate(void) {
         gCurrentActor->roll = ((randomNonNegative() >> 15) % 6 * 0x3C000) / 360;
     }
     switch (gCurrentActor->state) {
-    case 1:
+    case REEL_SPIN_KICK:
         obj->spinSpeed = -0x18;
         gCurrentActor->state += 1;
         break;
-    case 2:
+    case REEL_SPIN_WIND_UP:
         if (obj->spinSpeed < 0) {
             gCurrentActor->roll += obj->spinSpeed;
             obj->spinSpeed += 2;
@@ -333,30 +360,30 @@ void bonusReelUpdate(void) {
             obj->spinSpeed = gCurrentActor->movePitch;
         }
         break;
-    case 4:
+    case REEL_SPIN_STOPPING:
         toNextSymbol = 0x2AB - (gCurrentActor->roll % 0x2AB);
         if (toNextSymbol < obj->spinSpeed) {
             gCurrentActor->state += 1;
             if (obj->controller->state < 8) {
-                obj->controller->state = 5;
-                obj->controller->subState = 0;
+                obj->controller->state = REEL_GAME_AWAIT_STOP;
+                obj->controller->subState = REEL_STEP_SETUP;
             }
             gCurrentActor->splineT = asinApprox((obj->spinSpeed - toNextSymbol) * 0.015625);
             gCurrentActor->yawSpeed = (gCurrentActor->roll + toNextSymbol) & 0xFFF;
             gCurrentActor->reelSymbol = gCurrentActor->yawSpeed / 0x2AB;
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x17A, 0xFF, 0x7F, 1);
         }
-    case 3:
+    case REEL_SPIN_RUNNING:
         gCurrentActor->roll += obj->spinSpeed;
         gCurrentActor->roll &= 0xFFF;
         break;
-    case 5:
+    case REEL_SPIN_SETTLE:
         if (gCurrentActor->splineT < 6.2831854820251465) {
             gCurrentActor->roll = sinApprox(gCurrentActor->splineT) * 90.0 + gCurrentActor->yawSpeed;
             gCurrentActor->splineT = gCurrentActor->splineT + 0.3;
         } else {
             gCurrentActor->roll = gCurrentActor->yawSpeed;
-            gCurrentActor->state = 0;
+            gCurrentActor->state = REEL_SPIN_STOPPED;
         }
         break;
     }

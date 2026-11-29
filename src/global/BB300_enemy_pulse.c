@@ -14,6 +14,12 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/BB300_enemy_pulse.h"
 
+enum PulsePhase {
+    PULSE_PHASE_IDLE = 0,
+    PULSE_PHASE_RISE = 1,
+    PULSE_PHASE_FALL = 2
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -38,27 +44,27 @@ void actorUpdatePulseIntensity(u8 active) {
 
     if (!active) {
         p->intensity += -p->intensity * 0.2;
-        p->phase = 0;
+        p->phase = PULSE_PHASE_IDLE;
     } else {
         switch (p->phase) {
-            case 0:
-                p->phase = 1;
+            case PULSE_PHASE_IDLE:
+                p->phase = PULSE_PHASE_RISE;
                 break;
-            case 1:
+            case PULSE_PHASE_RISE:
                 p->intensity += 0x32;
                 if (p->intensity >= 0xCE) {
                     p->intensity = 0xFF;
-                    p->phase = 2;
+                    p->phase = PULSE_PHASE_FALL;
                 }
                 break;
-            case 2:
+            case PULSE_PHASE_FALL:
                 p->intensity -= 0x50;
                 if (p->intensity >= 0x64 && p->intensity < 0xB4) {
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x16C, 0xFF, 0xA0, 6);
                 }
                 if (p->intensity < 0x50) {
                     p->intensity = 0;
-                    p->phase = 0;
+                    p->phase = PULSE_PHASE_IDLE;
                 }
                 break;
         }
@@ -189,7 +195,7 @@ void behaviourPulseEnemyUpdate(s32 aggroRange) {
             gCurrentActor->moveYaw = gCurrentActor->yaw;
             break;
         }
-        actorTrackBoneTowardTarget(5);
+        actorTrackBoneTowardTarget(HEAD_TRACK_FORWARD);
         actorUpdatePulseIntensity(0);
         actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x300, 0.0f);
         break;

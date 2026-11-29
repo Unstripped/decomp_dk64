@@ -114,10 +114,10 @@ void audioLoadSeqRomOffsets(void) {
     s32 offset;
 
     size1 = 0x80;
-    dmaReadAssetDecompress(gSegmentTable[11].romStart, sSeqRomOffsets, &size1, 0, 0, 0, 0);
+    dmaReadAssetDecompress(gSegmentTable[11].romStart, sSeqRomOffsets, &size1, 0, 0, ASSET_COMPRESS_NONE, 0);
     offset = sSeqRomOffsets[0];
     size2 = 0x2C0;
-    dmaReadAssetDecompress(gSegmentTable[11].romStart + offset, sSeqRomOffsets, &size2, 0, 0, 0, 0);
+    dmaReadAssetDecompress(gSegmentTable[11].romStart + offset, sSeqRomOffsets, &size2, 0, 0, ASSET_COMPRESS_NONE, 0);
 }
 
 void seqPlayerPlay(u8 playerIndex) {

@@ -154,7 +154,7 @@ void raceChangeLaneRelative(RacePathState *cursor, s8 dir) {
 }
 
 void raceChangeLaneRandom(RacePathState *cursor) {
-    switch (cursor->lane) {
+    switch (cursor->lane) { // NUMERIC: track lane index 0-2 (gMinecartTrackPoints[lane]); the edge lanes can only move inward
     case 0:
         cursor->targetLane++;
         break;
@@ -232,17 +232,17 @@ void raceAiUpdateSpeedAndLane(void) {
     distToTarget = raceGetPathDistanceBetweenRacers(gCurrentActor, cursor, targetActor, targetCursor);
     targetSpeed = raceEvaluateCurveTargetSpeed(raceTarget, distToTarget, raceCarSpeedCurve, raceCarSpeedLevels);
     laneSettled = (cursor->lane == cursor->targetLane) && (cursor->laneSettleTimer == 0);
-    if (raceTarget->curveMode != 0) {
+    if (raceTarget->curveMode != RACE_CURVE_FINAL_STRETCH) {
         leaderActor = state->actor;
         if (raceGetCompletionFraction(cursor, state, leaderActor->customState) > 0.8) {
-            raceSetPiecewiseCurveMode(raceTarget, 0, raceCarSpeedCurve, raceCarSpeedLevels);
+            raceSetPiecewiseCurveMode(raceTarget, RACE_CURVE_FINAL_STRETCH, raceCarSpeedCurve, raceCarSpeedLevels);
         }
     }
     switch (raceTarget->curveMode) {
-    case 5:
+    case RACE_CURVE_BOOST:
         raceTriggerBoostParticles();
-    case 0:
-    case 1:
+    case RACE_CURVE_FINAL_STRETCH:
+    case RACE_CURVE_NORMAL:
         if (laneSettled) {
             laneRoll = (randomLcgNext() & 0xFF) < 0x14;
             if ((raceCarSpeedCurve[1].x < distToTarget) && (distToTarget < raceCarSpeedCurve[2].x) && (cursor->lane != targetCursor->lane) && laneRoll) {
@@ -330,7 +330,7 @@ void racePlayTireScreechSfx(void) {
     state = ((RaceCarActor *)gCurrentActor)->participant;
     targetActor = state->actor;
     targetState = targetActor->customState;
-    switch (targetState->phaseTimer) {
+    switch (targetState->phaseTimer) { // NUMERIC: race manager countdown frame (phaseTimer counts 0-90 while the race status is countdown); the listed frames time the tire screeches
     case 0x5A:
         sfxPlayActorSound(gCurrentActor, 0x107, 0, 1, 0, 0xFF, 1.0f, 0);
     case 0x1D:
@@ -390,8 +390,8 @@ void raceOpponentCarBehaviorUpdate(void) {
         raceTarget->distSq = 0.0f;
         cursor->waypoint = raceGetPrevWaypointIndex(count, 0);
         raceTarget->chaseEnabled = 1;
-        raceSetPiecewiseCurveMode(raceTarget, 5, raceCarSpeedCurve, raceCarSpeedLevels);
-        state->raceStatus = 0;
+        raceSetPiecewiseCurveMode(raceTarget, RACE_CURVE_BOOST, raceCarSpeedCurve, raceCarSpeedLevels);
+        state->raceStatus = RACE_STATUS_INTRO;
         if ((flagGet(0x12, 2) == 0) && (flagGet(0x8B, 0) == 0) && (menuIsTransitionType3Or4() == 0)) {
             camStartPath(gCurrentActor, 0, 1);
             flagSet(0x12, 1, 2);
@@ -421,7 +421,7 @@ void raceOpponentCarBehaviorUpdate(void) {
     } else if ((state->raceStatus >= 2) && (state->raceStatus < 4)) {
         raceAiUpdateSpeedAndLane();
     }
-    if (state->raceStatus == 1) {
+    if (state->raceStatus == RACE_STATUS_COUNTDOWN) {
         racePlayTireScreechSfx();
     }
     if (state->raceStatus < 5) {
@@ -431,7 +431,7 @@ void raceOpponentCarBehaviorUpdate(void) {
         gCurrentActor->speedXZ = 0.0f;
     }
     raceUpdateOpponentEnginePitch(gCurrentActor->speedXZ);
-    if (state->raceStatus == 0) {
+    if (state->raceStatus == RACE_STATUS_INTRO) {
         switch (state->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (gCurrentActor->flags & 0x02000000) {
@@ -459,7 +459,7 @@ void raceOpponentCarBehaviorUpdate(void) {
                 spawnNodeSpawnById(idx, 0, 0, 0, 0, 0, 0);
             }
         }
-    } else if (state->raceStatus == 4) {
+    } else if (state->raceStatus == RACE_STATUS_FINISH_CAMERA) {
         if (state->statusStep == 0) {
             if (flagGet(0x8B, 0) == 0) {
                 pathId = raceCarResultCamPathIds[raceCheckLapCompletionThreshold(state, raceTarget->participant, 0xA)];
@@ -470,7 +470,7 @@ void raceOpponentCarBehaviorUpdate(void) {
             }
             state->statusStep++;
         }
-    } else if (state->raceStatus == 5) {
+    } else if (state->raceStatus == RACE_STATUS_POST_RACE) {
         switch (state->statusStep) { // NUMERIC: step index within the participant's current race status sequence (advanced by statusStep++ as each wait ends)
         case 0:
             if (flagGet(0x8B, 0) == 0) {
@@ -644,16 +644,16 @@ void raceObstacleCarBehaviorUpdate(void) {
     targetState = ((RaceCarActor *)targetActor)->participant;
     if ((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) {
         tagBarrelSpawnActorSmokePuffs(0, 1);
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
     }
     actorGetNodePos(gCurrentActor, 6, &nodeX, &nodeY, &nodeZ);
     commandQueuePush(gCurrentActor, nodeX, nodeY, nodeZ, 0xFF, 0xFF, 0xFF, 0xFF, 0);
     actorGetNodePos(gCurrentActor, 0xB, &nodeX, &nodeY, &nodeZ);
     commandQueuePush(gCurrentActor, nodeX, nodeY, nodeZ, 0xFF, 0xFF, 0xFF, 0xFF, 0);
     racePathFollowStep(cursor, state, 1);
-    if ((state->raceStatus == 0) && (targetState->raceStatus == 5)) {
+    if ((state->raceStatus == 0) && (targetState->raceStatus == RACE_STATUS_POST_RACE)) {
         gBehaviourExtraState->respawnDelay = 0;
-        gCurrentActor->state = 0x40;
+        gCurrentActor->state = ENEMY_DEAD;
         state->raceStatus++;
     }
     actorUpdateModelMatrix(gCurrentActor, 0);

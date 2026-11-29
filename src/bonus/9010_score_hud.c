@@ -11,6 +11,14 @@
 #include "proto/global/90D80_render_callbacks.h"
 #include "proto/global/A7710_countdown_timer.h"
 
+enum BonusScoreHudState {
+    SCORE_HUD_INTRO = 0,
+    SCORE_HUD_INSTRUCTIONS = 1,
+    SCORE_HUD_PLAYING = 2,
+    SCORE_HUD_TIME_UP = 3,
+    SCORE_HUD_EXITING = 4
+};
+
 extern Gfx D_1000118;
 extern Mtx D_2000180;
 s8 sLapTargetOrder[10] = { 7, 20, 8, 9, 11, 10, 12, 13, 15, 14 };
@@ -49,14 +57,14 @@ Gfx *bonusRenderScoreHud(Gfx *gdl, Actor *actor) {
     gDPSetCombineMode(gdl++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gDPSetRenderMode(gdl++, G_RM_OPA_SURF, G_RM_TEX_EDGE2);
     gSPMatrix(gdl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    gdl = textDrawAnimated(gdl, hud->scoreLabel, 8, 30.0f, 36.0f, 0.0f, 1.0f);
+    gdl = textDrawAnimated(gdl, hud->scoreLabel, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.0f);
     gdl = hudDrawRollingCounter(gdl, 0x26, 0x2D, &hud->shownScore, hud->score, &hud->rollTimer);
     if (hud->rollTimer > 0) {
         hud->rollTimer -= 2;
     }
     switch (gCurrentMap) {
     case MAP_RAMBI_BONUS:
-        if (actor->state == 2) {
+        if (actor->state == SCORE_HUD_PLAYING) {
             y = 0x1E0 - (sHitCount * 3 << 4);
             for (i = -1; i < sHitCount; i++) {
                 if (i >= 0) {
@@ -66,7 +74,7 @@ Gfx *bonusRenderScoreHud(Gfx *gdl, Actor *actor) {
                 } else {
                     buf[0] = 0;
                 }
-                gdl = textDrawStringVtx(gdl, 6, 0x280 - textGetStringWidth(6, buf) * 2, y, buf, 1);
+                gdl = textDrawStringVtx(gdl, TEXT_FONT_DIALOGUE, 0x280 - textGetStringWidth(TEXT_FONT_DIALOGUE, buf) * 2, y, buf, 1);
                 y += 0x30;
             }
         }
@@ -75,7 +83,7 @@ Gfx *bonusRenderScoreHud(Gfx *gdl, Actor *actor) {
         if (hud->lapBonusTimer != 0) {
             hud->lapBonusTimer -= 1;
             if ((hud->lapBonusTimer & 0x1F) < 0x14) {
-                gdl = textDrawAnimated(gdl, hud->lapBonusLabel, 8, 100.0f, 100.0f, 0.0f, 1.0f);
+                gdl = textDrawAnimated(gdl, hud->lapBonusLabel, TEXT_ANIM_HUD_LABEL, 100.0f, 100.0f, 0.0f, 1.0f);
             }
         }
         break;
@@ -93,19 +101,19 @@ void bonusScoreHudUpdate(void) {
 
     if (!(gCurrentActor->flags & 0x10)) {
         camStartPath(0, 0, 1);
-        gCurrentActor->state = 0;
+        gCurrentActor->state = SCORE_HUD_INTRO;
         hud->timeLimit = 0x3C;
         sHitCount = 0;
         sComboTimer = 0;
         gMinigameScore = 0;
-        hud->scoreLabel = gfxResourceCreate(1, "SCORE", 8, 0.0f, 0.0f, 0.0f);
-        hud->lapBonusLabel = gfxResourceCreate(1, "LAP BONUS", 8, 0.0f, 0.0f, 0.0f);
+        hud->scoreLabel = gfxResourceCreate(TEXT_FONT_LABEL, "SCORE", TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
+        hud->lapBonusLabel = gfxResourceCreate(TEXT_FONT_LABEL, "LAP BONUS", TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
         sLastTargetIndex = 0;
         sLapStreak = 0;
         sPendingScore = 0;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case SCORE_HUD_INTRO:
         if (gGameMode == GAME_MODE_CAM_PATH) {
             if (camIsPathPaused()) {
                 switch (gCurrentMap) {
@@ -117,27 +125,27 @@ void bonusScoreHudUpdate(void) {
                     break;
                 }
                 resQueueAttachActor(gCurrentActor, 0, actionParam);
-                gCurrentActor->state = 1;
+                gCurrentActor->state = SCORE_HUD_INSTRUCTIONS;
                 hudSpawnCountdownTimer(0xDC, 0x2A, hud->timeLimit);
             } else if ((gContPadCur.button & 0x8000) && !(gContPadPrev.button & 0x8000)) {
                 camStartPath(gPrimaryPlayerActor, 1, 1);
-                gCurrentActor->state = 2;
+                gCurrentActor->state = SCORE_HUD_PLAYING;
                 hudSpawnCountdownTimer(0xDC, 0x2A, hud->timeLimit);
                 hudCountdownTimerStart(gCurrentActor->parentActor);
             }
         }
         break;
-    case 1:
+    case SCORE_HUD_INSTRUCTIONS:
         if (!(gCurrentActor->flags & 0x02000000) || ((gContPadCur.button & 0x8000) && !(gContPadPrev.button & 0x8000))) {
             camResumePath();
-            gCurrentActor->state = 2;
+            gCurrentActor->state = SCORE_HUD_PLAYING;
             hudCountdownTimerStart(gCurrentActor->parentActor);
         }
         break;
-    case 2:
+    case SCORE_HUD_PLAYING:
         if (gCurrentActor->parentActor->state == 5) {
             sComboTimer = 0;
-            gCurrentActor->state = 3;
+            gCurrentActor->state = SCORE_HUD_TIME_UP;
             hud->exitTimer = 0x78;
         }
         switch (gCurrentMap) {
@@ -168,12 +176,12 @@ void bonusScoreHudUpdate(void) {
             break;
         }
         break;
-    case 3:
+    case SCORE_HUD_TIME_UP:
         gCurrentActor->parentActor->state = 1;
         hud->exitTimer -= 1;
         if (hud->exitTimer == 0) {
             mapRequestTransition(MAP_MAIN_MENU, 0);
-            gCurrentActor->state = 4;
+            gCurrentActor->state = SCORE_HUD_EXITING;
         }
         break;
     }

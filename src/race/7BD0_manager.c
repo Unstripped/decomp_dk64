@@ -42,7 +42,7 @@ void raceInitParticipantArray(Actor *actor, s32 count) {
     heapClearBlock(allocated);
     managerData->participantCount = count;
     managerData->phaseTimer = 0xFFFF;
-    actor->state = 0;
+    actor->state = RACE_STATUS_INTRO;
 }
 
 void raceRegisterParticipant(Actor *manager, s32 slot, Actor *participant, RaceParticipant *participantData) {
@@ -150,7 +150,7 @@ Gfx *raceRenderCountdownText(Gfx *dl, Actor *actor) {
     alpha = 0xFF;
     textX = gScreenWidth / 2;
     managerData = actor->customState;
-    if (actor->state == 2 || actor->state == 1) {
+    if (actor->state == RACE_STATUS_RACING || actor->state == RACE_STATUS_COUNTDOWN) {
         if (managerData->phaseTimer < 0x78) {
             if (managerData->phaseTimer < 0x5A) {
                 countdownVal = (0x78 - managerData->phaseTimer) / 30;
@@ -170,8 +170,8 @@ Gfx *raceRenderCountdownText(Gfx *dl, Actor *actor) {
             WRITE_GFX(dl++, 0xE200001C, 0x00504240);
             WRITE_GFX(dl++, 0xFA000000, alpha & 0xFF);
             WRITE_GFX(dl++, 0xFCFF97FF, 0xFF2CFE7F);
-            textX -= textGetStringWidth(1, textStr) >> 1;
-            dl = textDrawStringVtx(dl, 1, (s16)(textX * 4), 0x3C, textStr, 1);
+            textX -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
+            dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(textX * 4), 0x3C, textStr, 1);
         }
     }
     return dl;
@@ -224,10 +224,10 @@ Gfx *raceRenderCoinHud(Gfx *dl, RaceParticipant *tracker) {
     posY -= 2 * halfFontHeight;
     labelStr = textTableGetString(0x26, 0xA, 1);
     WRITE_GFX(dl++, 0xFA000000, 0xFFFFFFFF);
-    dl = textDrawStringVtx(dl, 1, (s16)(s32)(2.0f * (posX * 4.0f)), (s16)(s32)(2.0f * (posY * 4.0f)), labelStr, 4);
+    dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(s32)(2.0f * (posX * 4.0f)), (s16)(s32)(2.0f * (posY * 4.0f)), labelStr, 4);
     WRITE_GFX(dl++, 0xDA380007, (u32)&D_20000C0);
     WRITE_GFX(dl++, 0xDA380005, (u32)tracker->hudScale[gGfxBufferIndex]);
-    posX += 0.5f * (f32)textGetStringWidth(1, labelStr);
+    posX += 0.5f * (f32)textGetStringWidth(TEXT_FONT_LABEL, labelStr);
     posX = (f32)((f64)posX + 8.0);
     doublePosX = posX + posX;
     posY = (f32)((f64)posY + (0.4 * (f64)halfFontHeight));
@@ -297,7 +297,7 @@ Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
         textBuf = heapAlloc(len + 8);
         heapFreeDeferred(textBuf);
         _sprintf(textBuf, "%s %d %s %d", lapStr, lap, ofStr, managerData->lapCount);
-        dl = textDrawStringVtx(dl, 1, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textBuf, 4);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textBuf, 4);
         g0 = dl++;
         g0->words.w0 = 0xDA380007; g0->words.w1 = (u32)&D_20000C0; // LAYOUT: same-line stores steer the ori/addiu schedule
         g0 = dl++;
@@ -314,10 +314,10 @@ Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
         if (tracker->eliminated != 0) {
             placeIdx = 4;
         }
-        dl = textDrawStringVtx(dl, 1, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textTableGetString(0x26, sRacePlaceTextIds[placeIdx], 1), 4);
+        dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textTableGetString(0x26, sRacePlaceTextIds[placeIdx], 1), 4);
     }
     if (tracker->raceStatus >= 3 && tracker->raceStatus < 5) {
-        dl = textDrawAnimated(dl, tracker->resultTextId, 2, 160.0f, 100.0f, 0.0f, 1.5f);
+        dl = textDrawAnimated(dl, tracker->resultTextId, TEXT_ANIM_WAVE, 160.0f, 100.0f, 0.0f, 1.5f);
     }
     return dl;
 }
@@ -478,14 +478,14 @@ void raceSetParticipantRaceStatus(RacePair *pair, u8 newStatus) {
     if (pair->data->raceStatus != newStatus) {
         pair->data->raceStatus = newStatus;
         pair->data->statusStep = 0;
-        if (newStatus == 3) {
+        if (newStatus == RACE_STATUS_FINISHED) {
             managerData = gCurrentActor->customState;
             slot = pair->data->place;
             if (slot + 1 == managerData->participantCount || pair->data->eliminated != 0) {
                 slot = 3;
             }
             if (pair->data->isCpu == 0) {
-                pair->data->resultTextId = gfxResourceCreate(1, textTableGetString(0x26, sRaceResultTextIds[slot], 1), 2, 160.0f, 100.0f, 0.0f);
+                pair->data->resultTextId = gfxResourceCreate(TEXT_FONT_LABEL, textTableGetString(0x26, sRaceResultTextIds[slot], 1), TEXT_ANIM_WAVE, 160.0f, 100.0f, 0.0f);
             }
         }
     }
@@ -650,13 +650,13 @@ void raceUpdateStandings(void) {
     q = pairs;
     for (i = 0; i < managerData->participantCount; i++, q++) {
         q->data->place = i;
-        if (q->data->eliminated != 0 || (q->data->raceStatus == 2 && managerData->lapCount < q->data->lap)) {
-            raceSetParticipantRaceStatus(q, 3);
+        if (q->data->eliminated != 0 || (q->data->raceStatus == RACE_STATUS_RACING && managerData->lapCount < q->data->lap)) {
+            raceSetParticipantRaceStatus(q, RACE_STATUS_FINISHED);
             finishedCount++;
         }
     }
     if (finishedCount >= managerData->participantCount - 1) {
-        raceSetAllParticipantsStatus(3);
+        raceSetAllParticipantsStatus(RACE_STATUS_FINISHED);
         racePlayResultSfx();
         managerData->phaseTimer = 0;
     }
@@ -665,7 +665,7 @@ void raceUpdateStandings(void) {
 void raceSetIntroCutscenePhase(Actor *actor) {
     RaceParticipant *managerData;
 
-    if (actor != NULL && actor->state == 0) {
+    if (actor != NULL && actor->state == RACE_STATUS_INTRO) {
         managerData = actor->customState;
         managerData->phaseTimer = 2;
     }
@@ -674,7 +674,7 @@ void raceSetIntroCutscenePhase(Actor *actor) {
 void raceClearIntroCutscenePhase(Actor *actor) {
     RaceParticipant *managerData;
 
-    if (actor != NULL && actor->state == 0) {
+    if (actor != NULL && actor->state == RACE_STATUS_INTRO) {
         managerData = actor->customState;
         managerData->phaseTimer = 0;
     }
@@ -697,19 +697,19 @@ void raceManagerBehaviorUpdate(void) {
         managerData->phaseTimer = 0x1E;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case RACE_STATUS_INTRO:
         if (managerData->phaseTimer) {
             managerData->phaseTimer--;
         } else {
-            raceSetAllParticipantsStatus(1);
+            raceSetAllParticipantsStatus(RACE_STATUS_COUNTDOWN);
         }
         break;
-    case 1:
+    case RACE_STATUS_COUNTDOWN:
         if (managerData->phaseTimer < 0x5B) {
             if (managerData->phaseTimer % 30 == 0) {
                 sound = 0x75;
                 if (managerData->phaseTimer == 0x5A) {
-                    raceSetAllParticipantsStatus(2);
+                    raceSetAllParticipantsStatus(RACE_STATUS_RACING);
                     sound = 0x74;
                     racePlayStartRaceMusic();
                 }
@@ -718,29 +718,29 @@ void raceManagerBehaviorUpdate(void) {
             managerData->phaseTimer++;
         }
         break;
-    case 2:
+    case RACE_STATUS_RACING:
         if (managerData->phaseTimer < 0x78) {
             managerData->phaseTimer++;
         }
         raceUpdateStandings();
         break;
-    case 3:
+    case RACE_STATUS_FINISHED:
         if (gCurrentMap == MAP_ANGRY_AZTEC_RACE || gCurrentMap == MAP_CRYSTAL_CAVES_RACE) {
-            raceSetAllParticipantsStatus(4);
+            raceSetAllParticipantsStatus(RACE_STATUS_FINISH_CAMERA);
             managerData->phaseTimer = 0x32;
         } else {
             managerData->phaseTimer++;
             if (managerData->phaseTimer >= 0x78) {
                 if (managerData->hasCpuRival == 1) {
-                    raceSetAllParticipantsStatus(4);
+                    raceSetAllParticipantsStatus(RACE_STATUS_FINISH_CAMERA);
                     managerData->phaseTimer = 0x32;
                 } else {
-                    raceSetAllParticipantsStatus(6);
+                    raceSetAllParticipantsStatus(RACE_STATUS_ENDED);
                 }
             }
         }
         break;
-    case 4:
+    case RACE_STATUS_FINISH_CAMERA:
         if (managerData->phaseTimer) {
             managerData->phaseTimer--;
         } else {
@@ -762,7 +762,7 @@ void raceManagerBehaviorUpdate(void) {
                     playerActor->pitch = 0;
                 }
             }
-            raceSetAllParticipantsStatus(5);
+            raceSetAllParticipantsStatus(RACE_STATUS_POST_RACE);
         }
         break;
     }
@@ -789,14 +789,14 @@ void raceUpdateFinishLineFlagBobbing(RaceBannerState *banner) {
     f32 scale;
 
     switch (gCurrentActor->state) {
-    case 0:
+    case RACE_GATE_ACTIVATION_IDLE:
         angle = banner->bobAngle;
         if (((s16)(angle % 2048) >= 0x81) && ((0x800 - (s16)(angle % 2048)) >= 0x81)) {
             banner->bobAngle = angle + 0x80;
             angle = banner->bobAngle;
         }
         break;
-    case 1:
+    case RACE_GATE_ACTIVATION_ACTIVE:
         banner->bobAngle += 0x80;
         angle = banner->bobAngle;
         break;
@@ -810,8 +810,8 @@ void raceUpdateFinishLineFlagBobbing(RaceBannerState *banner) {
 }
 
 void raceUpdateCheckeredFlagAnimation(void) {
-    if (gCurrentActor->state != 0) {
-        if (gCurrentActor->state == 1) {
+    if (gCurrentActor->state != RACE_GATE_ACTIVATION_IDLE) {
+        if (gCurrentActor->state == RACE_GATE_ACTIVATION_ACTIVE) {
             if (animIsPlaying(gCurrentActor, 0) == 0) {
                 animSetSpeed(gCurrentActor, 0, 1.0f);
                 animSetLoopLimit(gCurrentActor, 0, -1);
@@ -832,10 +832,10 @@ void raceFinishBannerBehaviorUpdate(void) {
         banner->baseScale = gCurrentActor->sub4->scaleY;
     }
     switch (banner->kind) {
-    case 2:
+    case RACE_GATE_KIND_FIXED:
         raceUpdateCheckeredFlagAnimation();
         break;
-    case 1:
+    case RACE_GATE_KIND_FLOATING:
         raceUpdateCheckeredFlagAnimation();
         actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
         gCurrentActor->y = gCurrentActor->waterY;
@@ -864,7 +864,7 @@ void raceSetGateVisualState(RaceWaypoint *waypoint, s32 state) {
         post = waypoint->actors[i];
         if (post != NULL) {
             postState = post->customState;
-            if (state == 1) {
+            if (state == RACE_GATE_ACTIVATION_ACTIVE) {
                 if (postState->refCount == 0) {
                     post->state = state;
                 }
@@ -914,8 +914,8 @@ f32 raceEvaluatePiecewiseCurve(f32 targetX, RaceCurvePoint *points) {
 
 void raceSetPiecewiseCurveMode(RaceTarget *target, u8 mode, RaceCurvePoint *points, RaceVec3f *values) {
     switch (mode) {
-    case 0:
-    case 1:
+    case RACE_CURVE_FINAL_STRETCH:
+    case RACE_CURVE_NORMAL:
         points[0].y = values->x;
         points[1].y = values->y;
         points[2].y = values->y;
@@ -923,13 +923,13 @@ void raceSetPiecewiseCurveMode(RaceTarget *target, u8 mode, RaceCurvePoint *poin
         points[4].y = values->y;
         points[5].y = values->z;
         break;
-    case 2:
-    case 3:
+    case RACE_CURVE_CHASE:
+    case RACE_CURVE_CHASE_NEAR:
         points[3].y = values->z;
         points[4].y = values->z;
         points[5].y = values->z;
         break;
-    case 5:
+    case RACE_CURVE_BOOST:
         points[0].y = values->x;
         points[1].y = values->z;
         points[2].y = values->z;
@@ -949,52 +949,52 @@ f32 raceEvaluateCurveWithRubberband(RaceTarget *target, f32 t, RaceCurvePoint *p
     RaceParticipant *chased;
 
     switch (target->curveMode) {
-    case 0:
+    case RACE_CURVE_FINAL_STRETCH:
         ret = raceEvaluatePiecewiseCurve(t, points);
         break;
-    case 1:
+    case RACE_CURVE_NORMAL:
         ret = raceEvaluatePiecewiseCurve(t, points);
         if (target->chaseEnabled != 0) {
             if (points[4].x < t) {
                 if ((u32)randomLcgNext() % 0xFF < 0xA) {
-                    raceSetPiecewiseCurveMode(target, 2, points, values);
+                    raceSetPiecewiseCurveMode(target, RACE_CURVE_CHASE, points, values);
                 }
             }
         }
         break;
-    case 2:
-    case 3:
-    case 4:
-        if (target->curveMode == 3 || target->curveMode == 4 || target->chaseEnabled != 0) {
+    case RACE_CURVE_CHASE:
+    case RACE_CURVE_CHASE_NEAR:
+    case RACE_CURVE_CHASE_PACE:
+        if (target->curveMode == RACE_CURVE_CHASE_NEAR || target->curveMode == RACE_CURVE_CHASE_PACE || target->chaseEnabled != 0) {
             chased = target->participant;
             lim = chased->throttle;
             points[0].y = lim < values->x ? lim : values->x;
             points[1].y = lim < values->y ? lim : values->y;
-            if (target->curveMode == 4) {
+            if (target->curveMode == RACE_CURVE_CHASE_PACE) {
                 points[2].y = lim;
             } else {
                 points[2].y = values->z;
             }
             ret = raceEvaluatePiecewiseCurve(t, points);
-            if (target->curveMode == 2) {
+            if (target->curveMode == RACE_CURVE_CHASE) {
                 if (t < points[3].x) {
-                    raceSetPiecewiseCurveMode(target, 3, points, values);
+                    raceSetPiecewiseCurveMode(target, RACE_CURVE_CHASE_NEAR, points, values);
                 }
             }
-            if (target->curveMode == 3) {
+            if (target->curveMode == RACE_CURVE_CHASE_NEAR) {
                 if (t < points[2].x) {
-                    raceSetPiecewiseCurveMode(target, 4, points, values);
+                    raceSetPiecewiseCurveMode(target, RACE_CURVE_CHASE_PACE, points, values);
                 }
             }
-        } else if (target->curveMode == 2) {
+        } else if (target->curveMode == RACE_CURVE_CHASE) {
             ret = values->y;
-            raceSetPiecewiseCurveMode(target, 1, points, values);
+            raceSetPiecewiseCurveMode(target, RACE_CURVE_NORMAL, points, values);
         }
         break;
-    case 5:
+    case RACE_CURVE_BOOST:
         ret = raceEvaluatePiecewiseCurve(t, points);
         if (t < points[1].x) {
-            raceSetPiecewiseCurveMode(target, 1, points, values);
+            raceSetPiecewiseCurveMode(target, RACE_CURVE_NORMAL, points, values);
         }
         break;
     default:
@@ -1008,21 +1008,21 @@ f32 raceEvaluateCurveTargetSpeed(RaceTarget *target, f32 t, RaceCurvePoint *poin
     f32 ret;
 
     switch (target->curveMode) {
-    case 0:
+    case RACE_CURVE_FINAL_STRETCH:
         ret = raceEvaluatePiecewiseCurve(t, points);
         break;
-    case 1:
+    case RACE_CURVE_NORMAL:
         ret = raceEvaluatePiecewiseCurve(t, points);
         if (target->chaseEnabled != 0) {
             if (points[4].x < t) {
-                raceSetPiecewiseCurveMode(target, 5, points, values);
+                raceSetPiecewiseCurveMode(target, RACE_CURVE_BOOST, points, values);
             }
         }
         break;
-    case 5:
+    case RACE_CURVE_BOOST:
         ret = raceEvaluatePiecewiseCurve(t, points);
         if (t < points[1].x) {
-            raceSetPiecewiseCurveMode(target, 1, points, values);
+            raceSetPiecewiseCurveMode(target, RACE_CURVE_NORMAL, points, values);
         }
         break;
     default:
@@ -1096,14 +1096,14 @@ void racePlayerTrackerBehaviorUpdate(void) {
         gCurrentActor->state = 0;
         gCurrentActor->subState = 0;
     }
-    if ((raceData->raceStatus == 2) && (gCurrentActor->state == 0)) {
+    if ((raceData->raceStatus == RACE_STATUS_RACING) && (gCurrentActor->state == 0)) {
         playerStateQueueCallback(0x57, NULL, raceData->playerIdx);
         gCurrentActor->state++;
     }
     gCurrentActor->x = playerActor->x;
     gCurrentActor->y = playerActor->y;
     gCurrentActor->z = playerActor->z;
-    if (raceData->raceStatus == 2) {
+    if (raceData->raceStatus == RACE_STATUS_RACING) {
         raceUpdateLapAndWaypointTracker(raceData);
     }
     if ((raceData->raceStatus > 0) && (raceData->raceStatus < 5)) {
@@ -1132,7 +1132,7 @@ void raceHandleRacerCollision(RaceTarget *target) {
 
     racer = target->actor;
     distSq = (racer->x - gCurrentActor->x) * (racer->x - gCurrentActor->x) + (racer->z - gCurrentActor->z) * (racer->z - gCurrentActor->z);
-    if (gActorGlobalState.bossFightPhase == 4 && distSq < target->distSq && (target->curveMode == 1 || target->curveMode == 0 || target->curveMode == 4 || (gCurrentActor->actorType == 0x143 && target->curveMode == 5))) {
+    if (gActorGlobalState.bossFightPhase == 4 && distSq < target->distSq && (target->curveMode == RACE_CURVE_NORMAL || target->curveMode == RACE_CURVE_FINAL_STRETCH || target->curveMode == RACE_CURVE_CHASE_PACE || (gCurrentActor->actorType == 0x143 && target->curveMode == RACE_CURVE_BOOST))) {
         targetAngle = mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, racer->x, racer->z);
         bounceScale = 1.0f;
         if (mathAngleDistance(racer->moveYaw, targetAngle) < 0x200) {

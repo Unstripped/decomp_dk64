@@ -87,7 +87,7 @@ void bossKRoolDiddyStep(void) {
         actorAllocBoneRotations(2, 1);
     }
     if (gCurrentActor->state != 0x28) {
-        actorTrackBoneTowardTarget(5);
+        actorTrackBoneTowardTarget(HEAD_TRACK_FORWARD);
     }
     switch (gCurrentActor->state) {
     case 0x1E:
@@ -165,7 +165,7 @@ void bossKRoolDiddyStep(void) {
             gCurrentActor->subState++;
             /* fallthrough */
         case 8:
-            actorTrackBoneTowardTarget(0);
+            actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
             if (gCurrentActor->sub4->boneRotations->rotX < 0x7FFF) {
                 gCurrentActor->sub4->boneRotations->rotX = 0xFFFF;
             }
@@ -256,7 +256,7 @@ void bossKRoolDiddyStep(void) {
             break;
         case 1:
             if (currentActorTestClearFlag() != 0) {
-                screenSetTransitionFadeType(0);
+                screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                 mapRequestTransition(0xCD, 0);
                 gCurrentActor->subState++;
             }

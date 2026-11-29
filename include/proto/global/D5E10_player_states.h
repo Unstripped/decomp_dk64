@@ -18,20 +18,20 @@ void playerInputUpdateNoop(void);
 #ifndef PROTO_SKIP_playerInputUpdate1AndCheckLocomotion
 void playerInputUpdate1AndCheckLocomotion(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterSwim
-void playerStateUnderwaterSwim(void);
+#ifndef PROTO_SKIP_playerStateSwimAnimalSurface
+void playerStateSwimAnimalSurface(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSurfaceDiving
-void playerStateSurfaceDiving(void);
+#ifndef PROTO_SKIP_playerStateSwimAnimalLeap
+void playerStateSwimAnimalLeap(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterSwimming
-void playerStateUnderwaterSwimming(void);
+#ifndef PROTO_SKIP_playerStateSwimAnimalUnderwater
+void playerStateSwimAnimalUnderwater(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterTurn
-void playerStateUnderwaterTurn(void);
+#ifndef PROTO_SKIP_playerStateSwimAnimalSurfaceCharge
+void playerStateSwimAnimalSurfaceCharge(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterCharge
-void playerStateUnderwaterCharge(void);
+#ifndef PROTO_SKIP_playerStateSwimAnimalUnderwaterCharge
+void playerStateSwimAnimalUnderwaterCharge(void);
 #endif
 #ifndef PROTO_SKIP_playerInputUpdate65
 void playerInputUpdate65(void);
@@ -114,41 +114,41 @@ void playerRegisterInstrumentHudRenderCallback(s16);
 #ifndef PROTO_SKIP_playerRegisterCameraHudRenderCallback
 void playerRegisterCameraHudRenderCallback(s16);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCase4
-void playerInputUpdateCase4(void);
+#ifndef PROTO_SKIP_playerStateFairyPhoto
+void playerStateFairyPhoto(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCase5
-void playerInputUpdateCase5(void);
+#ifndef PROTO_SKIP_playerStateFairyPhotoSwim
+void playerStateFairyPhotoSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCaseC
-void playerInputUpdateCaseC(void);
+#ifndef PROTO_SKIP_playerStateFirstPerson
+void playerStateFirstPerson(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCase10
-void playerInputUpdateCase10(void);
+#ifndef PROTO_SKIP_playerStateFairyCamera
+void playerStateFairyCamera(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCaseD
-void playerInputUpdateCaseD(void);
+#ifndef PROTO_SKIP_playerStateFirstPersonSwim
+void playerStateFirstPersonSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdateCase11
-void playerInputUpdateCase11(void);
+#ifndef PROTO_SKIP_playerStateFairyCameraSwim
+void playerStateFairyCameraSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerStateClimbTree
-void playerStateClimbTree(void);
+#ifndef PROTO_SKIP_playerStateIdle
+void playerStateIdle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateVineSwing
-void playerStateVineSwing(void);
+#ifndef PROTO_SKIP_playerStateThrustFlight
+void playerStateThrustFlight(void);
 #endif
-#ifndef PROTO_SKIP_playerStateClimbTop
-void playerStateClimbTop(void);
+#ifndef PROTO_SKIP_playerStateGunIdle
+void playerStateGunIdle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateMinecart
-void playerStateMinecart(void);
+#ifndef PROTO_SKIP_playerStateGunCrouch
+void playerStateGunCrouch(void);
 #endif
-#ifndef PROTO_SKIP_playerStateClimbLadder
-void playerStateClimbLadder(void);
+#ifndef PROTO_SKIP_playerStateMove
+void playerStateMove(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSlideDownLadder
-void playerStateSlideDownLadder(void);
+#ifndef PROTO_SKIP_playerStateGunMove
+void playerStateGunMove(void);
 #endif
 #ifndef PROTO_SKIP_playerUpdateFallTimer
 void playerUpdateFallTimer(void);
@@ -156,14 +156,14 @@ void playerUpdateFallTimer(void);
 #ifndef PROTO_SKIP_playerUpdateFallAndStepSounds
 void playerUpdateFallAndStepSounds(void);
 #endif
-#ifndef PROTO_SKIP_playerStateFallDamageLand
-void playerStateFallDamageLand(void);
+#ifndef PROTO_SKIP_playerStateFall
+void playerStateFall(void);
 #endif
-#ifndef PROTO_SKIP_playerStateFallDamageHard
-void playerStateFallDamageHard(void);
+#ifndef PROTO_SKIP_playerStateGunFall
+void playerStateGunFall(void);
 #endif
-#ifndef PROTO_SKIP_playerStateFallDamageCrouch
-void playerStateFallDamageCrouch(void);
+#ifndef PROTO_SKIP_playerStateLongFall
+void playerStateLongFall(void);
 #endif
 #ifndef PROTO_SKIP_playerApplyImpactRumble
 void playerApplyImpactRumble(s32);
@@ -183,8 +183,8 @@ void playerStateSlideMedium(void);
 #ifndef PROTO_SKIP_playerStateSlideGentle
 void playerStateSlideGentle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSlideRecover
-void playerStateSlideRecover(void);
+#ifndef PROTO_SKIP_playerStateFellOut
+void playerStateFellOut(void);
 #endif
 #ifndef PROTO_SKIP_playerStateSlideFall
 void playerStateSlideFall(void);
@@ -201,23 +201,23 @@ void playerStateSkidTurn(void);
 #ifndef PROTO_SKIP_playerUpdateTargetYawFromStick
 void playerUpdateTargetYawFromStick(void);
 #endif
-#ifndef PROTO_SKIP_playerStateDoubleJump
-void playerStateDoubleJump(void);
+#ifndef PROTO_SKIP_playerStateBoostedJump
+void playerStateBoostedJump(void);
 #endif
 #ifndef PROTO_SKIP_playerInputUpdate5
 void playerInputUpdate5(void);
 #endif
-#ifndef PROTO_SKIP_playerStateLongJump
-void playerStateLongJump(void);
+#ifndef PROTO_SKIP_playerStateJump
+void playerStateJump(void);
 #endif
-#ifndef PROTO_SKIP_playerStateLaunchAir
-void playerStateLaunchAir(void);
+#ifndef PROTO_SKIP_playerStateSprintJump
+void playerStateSprintJump(void);
 #endif
-#ifndef PROTO_SKIP_playerStateApproachVelocity
-void playerStateApproachVelocity(void);
+#ifndef PROTO_SKIP_playerStateAirAttack
+void playerStateAirAttack(void);
 #endif
-#ifndef PROTO_SKIP_playerStateCrouchJump
-void playerStateCrouchJump(void);
+#ifndef PROTO_SKIP_playerStateGunJump
+void playerStateGunJump(void);
 #endif
 #ifndef PROTO_SKIP_playerStateBackflip
 void playerStateBackflip(void);
@@ -240,8 +240,8 @@ void playerStateSlopeSlide(void);
 #ifndef PROTO_SKIP_playerInputUpdate1WithZeroUnk4
 void playerInputUpdate1WithZeroUnk4(void);
 #endif
-#ifndef PROTO_SKIP_playerStateRunDecel
-void playerStateRunDecel(void);
+#ifndef PROTO_SKIP_playerStateAttack
+void playerStateAttack(void);
 #endif
 #ifndef PROTO_SKIP_playerStateWalkDecel
 void playerStateWalkDecel(void);
@@ -249,8 +249,8 @@ void playerStateWalkDecel(void);
 #ifndef PROTO_SKIP_playerStateBrake
 void playerStateBrake(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSlopeSlideByCharacter
-void playerStateSlopeSlideByCharacter(void);
+#ifndef PROTO_SKIP_playerStateRunAttack
+void playerStateRunAttack(void);
 #endif
 #ifndef PROTO_SKIP_playerStateSteepSlide
 void playerStateSteepSlide(void);
@@ -282,8 +282,8 @@ void playerStateSwimDrown(void);
 #ifndef PROTO_SKIP_playerStateSwimPaddle
 void playerStateSwimPaddle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSwimBackwards
-void playerStateSwimBackwards(void);
+#ifndef PROTO_SKIP_playerStateHurtSwim
+void playerStateHurtSwim(void);
 #endif
 #ifndef PROTO_SKIP_playerStateSurfaceSwimSprint
 void playerStateSurfaceSwimSprint(void);
@@ -294,29 +294,29 @@ void playerStateSwimSink(void);
 #ifndef PROTO_SKIP_playerStateSwimDrift
 void playerStateSwimDrift(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSwimStroke
-void playerStateSwimStroke(void);
+#ifndef PROTO_SKIP_playerStateDeath
+void playerStateDeath(void);
 #endif
 #ifndef PROTO_SKIP_playerStateUnderwaterPaddle
 void playerStateUnderwaterPaddle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterSink
-void playerStateUnderwaterSink(void);
+#ifndef PROTO_SKIP_playerStateSprintIdle
+void playerStateSprintIdle(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterLand
-void playerStateUnderwaterLand(void);
+#ifndef PROTO_SKIP_playerStateSprintMove
+void playerStateSprintMove(void);
 #endif
 #ifndef PROTO_SKIP_playerStateScriptTransition
 void playerStateScriptTransition(void);
 #endif
-#ifndef PROTO_SKIP_playerInputUpdate1FullPhysics
-void playerInputUpdate1FullPhysics(void);
+#ifndef PROTO_SKIP_playerStateCrouchExit
+void playerStateCrouchExit(void);
 #endif
-#ifndef PROTO_SKIP_playerStateUnderwaterRamp
-void playerStateUnderwaterRamp(void);
+#ifndef PROTO_SKIP_playerStateCrouchHighJump
+void playerStateCrouchHighJump(void);
 #endif
-#ifndef PROTO_SKIP_playerStateDive
-void playerStateDive(void);
+#ifndef PROTO_SKIP_playerStateCrouchLeap
+void playerStateCrouchLeap(void);
 #endif
 #ifndef PROTO_SKIP_playerSwimSurfaceCheck
 s32 playerSwimSurfaceCheck(void);
@@ -324,23 +324,23 @@ s32 playerSwimSurfaceCheck(void);
 #ifndef PROTO_SKIP_playerStateSurfaceSwim
 void playerStateSurfaceSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSurfaceSwimStroke
-void playerStateSurfaceSwimStroke(void);
+#ifndef PROTO_SKIP_playerStateSwimExit
+void playerStateSwimExit(void);
 #endif
 #ifndef PROTO_SKIP_playerStateSurfaceTreadWater
 void playerStateSurfaceTreadWater(void);
 #endif
-#ifndef PROTO_SKIP_playerStateSurfacePaddleTurn
-void playerStateSurfacePaddleTurn(void);
+#ifndef PROTO_SKIP_playerStateWaterJump
+void playerStateWaterJump(void);
 #endif
-#ifndef PROTO_SKIP_playerStateFreezeIdle
-void playerStateFreezeIdle(void);
+#ifndef PROTO_SKIP_playerStateLaunchWait
+void playerStateLaunchWait(void);
 #endif
-#ifndef PROTO_SKIP_playerStateFreezeIdleCopy
-void playerStateFreezeIdleCopy(void);
+#ifndef PROTO_SKIP_playerStateLaunchWaitSwim
+void playerStateLaunchWaitSwim(void);
 #endif
-#ifndef PROTO_SKIP_playerStateEnterFallOnCheck
-void playerStateEnterFallOnCheck(void);
+#ifndef PROTO_SKIP_playerStateLaunched
+void playerStateLaunched(void);
 #endif
 #ifndef PROTO_SKIP_playerStateDamageFallTumble
 void playerStateDamageFallTumble(void);
@@ -405,23 +405,23 @@ void playerInputUpdate12(void);
 #ifndef PROTO_SKIP_playerStateWalkToDestPoint
 void playerStateWalkToDestPoint(void);
 #endif
-#ifndef PROTO_SKIP_playerStateTagBarrelFade
-void playerStateTagBarrelFade(void);
+#ifndef PROTO_SKIP_playerStateWarpFade
+void playerStateWarpFade(void);
 #endif
-#ifndef PROTO_SKIP_playerStateTagBarrelPadEnter
-void playerStateTagBarrelPadEnter(void);
+#ifndef PROTO_SKIP_playerStateWarpPad
+void playerStateWarpPad(void);
 #endif
 #ifndef PROTO_SKIP_playerStateKnockbackTumble
 void playerStateKnockbackTumble(void);
 #endif
-#ifndef PROTO_SKIP_playerStateStationaryInteraction
-void playerStateStationaryInteraction(void);
+#ifndef PROTO_SKIP_playerStateWarpShrink
+void playerStateWarpShrink(void);
 #endif
 #ifndef PROTO_SKIP_playerStepForwardSpeedTowardTarget
 void playerStepForwardSpeedTowardTarget(f32);
 #endif
-#ifndef PROTO_SKIP_playerStateAttachedCallbackFall
-void playerStateAttachedCallbackFall(void);
+#ifndef PROTO_SKIP_playerStateSwingHang
+void playerStateSwingHang(void);
 #endif
 #ifndef PROTO_SKIP_playerStateSwingLeap
 void playerStateSwingLeap(void);
@@ -429,17 +429,17 @@ void playerStateSwingLeap(void);
 #ifndef PROTO_SKIP_playerFindClosestTargetActor
 void playerFindClosestTargetActor(void);
 #endif
-#ifndef PROTO_SKIP_playerStateAttachedCallbackFallCheck
-void playerStateAttachedCallbackFallCheck(void);
+#ifndef PROTO_SKIP_playerStateMapPathHang
+void playerStateMapPathHang(void);
 #endif
-#ifndef PROTO_SKIP_playerStateKnockbackBounce
-void playerStateKnockbackBounce(void);
+#ifndef PROTO_SKIP_playerStateMapPathJumpOff
+void playerStateMapPathJumpOff(void);
 #endif
-#ifndef PROTO_SKIP_playerStateBounceRecover
-void playerStateBounceRecover(void);
+#ifndef PROTO_SKIP_playerStateLedgeHang
+void playerStateLedgeHang(void);
 #endif
-#ifndef PROTO_SKIP_playerStateLandRecover
-void playerStateLandRecover(void);
+#ifndef PROTO_SKIP_playerStateLedgeClimb
+void playerStateLedgeClimb(void);
 #endif
 #ifndef PROTO_SKIP_playerStateCutsceneTransition
 void playerStateCutsceneTransition(void);

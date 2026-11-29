@@ -130,7 +130,7 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
         }
         break;
     case 0x11:
-        actorTrackBoneTowardTarget(5);
+        actorTrackBoneTowardTarget(HEAD_TRACK_FORWARD);
         switch (gCurrentActor->subState) {
         case 0:
             actorSetTargetSpeed(gCurrentActor, 0);

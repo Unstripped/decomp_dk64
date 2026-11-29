@@ -137,16 +137,16 @@ void playerSetupViewports(void) {
     gPlayerSlots = NULL;
     if (gPlayerCount >= 2) {
         switch (gSplitScreenMode) {
-        case 0:
+        case SPLIT_SCREEN_PER_PLAYER_VIEW:
             gViewportCount = gPlayerCount;
             break;
-        case 1:
+        case SPLIT_SCREEN_SHARED_VIEW:
             gViewportCount = 1;
             break;
         }
     } else {
         gViewportCount = 1;
-        gSplitScreenMode = 0;
+        gSplitScreenMode = SPLIT_SCREEN_PER_PLAYER_VIEW;
     }
 }
 
@@ -226,7 +226,7 @@ void playerAllocSlots(s32 spawnIndex) {
         slot->contPad = &gControllerPads[i];
         slot->pressedButtonsPtr = &gPadPressedButtons[i];
         slot->queuedState = -1;
-        slot->sizeMode = 1;
+        slot->sizeMode = PLAYER_SIZE_NORMAL;
         slot->sizeModeDirty = 1;
         slot->viewFadingOut = 0;
         slot->rumbleDisabled = 0;
@@ -243,7 +243,7 @@ void playerAllocSlots(s32 spawnIndex) {
     if (gPlayerCount >= 2) {
         actorSpawn(0x13E, 0);
     }
-    gMultiplayerReducedEffects = (gSplitScreenMode == 0) && (gPlayerCount >= 2);
+    gMultiplayerReducedEffects = (gSplitScreenMode == SPLIT_SCREEN_PER_PLAYER_VIEW) && (gPlayerCount >= 2);
 }
 
 
@@ -614,7 +614,7 @@ void playerWarpToSpawnPoint(s32 spawnIndex) {
     gSavedSlotSpawnFlags = 0;
     gGlobalPauseFlags &= ~0x400;
     switch (spawn->spawnKind) {
-    case 2:
+    case SPAWN_POINT_UNDERWATER:
         gActivePlayerActor->state = PLAYER_STATE_UNDERWATER_SWIM;
         gActivePlayerActor->subState = 3;
         scriptSetActorRampTarget(gActivePlayerActor, 0.5f, 0.0f);
@@ -623,7 +623,7 @@ void playerWarpToSpawnPoint(s32 spawnIndex) {
         actorUpdatePrevContactFlags(gActivePlayerActor);
         actorScriptStartByIndex(gActivePlayerActor, 0x34);
         /* fallthrough */
-    case 0:
+    case SPAWN_POINT_PLACE:
         gActivePlayerActor->waterY = -10000.0f;
         gActivePlayerActor->x = spawn->x;
         gActivePlayerActor->y = gActivePlayerActor->prevPeakY = spawn->y;
@@ -631,7 +631,7 @@ void playerWarpToSpawnPoint(s32 spawnIndex) {
         gActivePlayerActor->yaw = (spawn->yaw / 255.0) * 4095.0;
         gActivePlayerActor->moveYaw = gActivePlayerActor->yaw;
         break;
-    case 1:
+    case SPAWN_POINT_WAYPOINT_PATH:
         playerWaypointPathStartLineFromPoint(gActivePlayerActor, spawn, 0x32);
         break;
     }
@@ -653,8 +653,8 @@ void playerRespawnResetPhysics(s32 spawnIndex) {
 void playerRevertAnimalTransformation(Actor *actor, PlayerState *ps) {
     s32 i;
 
-    if (gPlayerSlots[ps->playerIndex].sizeMode != 1) {
-        playerSetSizeMode(gActivePlayerActor, 1);
+    if (gPlayerSlots[ps->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
+        playerSetSizeMode(gActivePlayerActor, PLAYER_SIZE_NORMAL);
     }
     if (actor->sub4->scale[0] != ps->targetScale[0]) {
         for (i = 0; i < 3; i++) {
@@ -700,7 +700,7 @@ void playerSyncInventoryOnSpawn(s32 spawnIndex) {
     }
     playerRevertAnimalTransformation(gActivePlayerActor, ps);
     if (camIsCutsceneActive() == 0) {
-        if (gPlayerCount >= 2 && gSplitScreenMode == 1) {
+        if (gPlayerCount >= 2 && gSplitScreenMode == SPLIT_SCREEN_SHARED_VIEW) {
             camResetAllPlayers();
         } else {
             camResetPlayer(gActivePlayerActor, ps->playerIndex);
@@ -813,7 +813,7 @@ s32 playerAddHealthDelta(u8 playerIndex, s8 delta) {
 
     pl = &gPlayerSlots[playerIndex];
     pl->healthHudFlags |= 0x11;
-    if (gPlayerCount >= 2 && delta < 0 && gMpSettings.matchPhase == 1) {
+    if (gPlayerCount >= 2 && delta < 0 && gMpSettings.matchPhase == MP_PHASE_PLAYING) {
         func_80026E20(playerIndex, delta);
     }
     if (delta < 0) {

@@ -382,7 +382,7 @@ s32 behaviourAttachToZoneOccupant(u8 yOffset, s16 animId) {
         }
         if (tgt->subState != 0) {
             if (tgt->subState == 1 && gActorGlobalState.bossFightPhase == 2 && actorIsTargetWithinAngleDeg(tgt, gPrimaryPlayerActor, 0x1F40) != 0) {
-                if (gPlayerSlots->sizeMode == 1) {
+                if (gPlayerSlots->sizeMode == PLAYER_SIZE_NORMAL) {
                     playerStateQueueCallback(0x32, gCurrentActor, 0);
                 } else {
                     if (((randomNonNegative() >> 15) % 1000) >= 0x1F5) {
@@ -869,8 +869,8 @@ void behaviourFairyWanderUpdate(void) {
             camReturnToFollow(gCamActor, gPrimaryPlayerActor);
             spawnNodesSetRespawnHold(0);
             gGlobalCutsceneFlags &= ~1;
-            if (gPlayerSlots->sizeMode != 1) {
-                playerSetSizeMode(gPrimaryPlayerActor, 1);
+            if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL) {
+                playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_NORMAL);
                 gActivePlayerState->scaleChangeRate = 0.05f;
             }
             gCurrentActor->state++;

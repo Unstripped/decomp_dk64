@@ -56,7 +56,7 @@ Gfx *bonusRenderCounterHud(Gfx *gdl, Actor *actor) {
         gDPSetPrimColor(gdl++, 0, 0, 255, 255, 255, 255);
         gSPMatrix(gdl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gdl = hudDrawRollingCounter(
-            textDrawAnimated(gdl, counter->labelTextId, 8, 30.0f, 36.0f, 0.0f, 1.5f),
+            textDrawAnimated(gdl, counter->labelTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f),
             0x26, 0x32, &counter->counterShown, counter->countLeft, &counter->counterState);
     }
     return gdl;
@@ -175,7 +175,7 @@ tail:
             break;
         }
         if (hasMessage != 0) {
-            counter->labelTextId = gfxResourceCreate(1, messageText, 8, 0.0f, 0.0f, 0.0f);
+            counter->labelTextId = gfxResourceCreate(TEXT_FONT_LABEL, messageText, TEXT_ANIM_HUD_LABEL, 0.0f, 0.0f, 0.0f);
             gfxResourceSetTimer(counter->labelTextId, 0.0f);
             counter->countLeft = targetCount;
             counter->counterShown = targetCount;

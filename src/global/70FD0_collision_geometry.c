@@ -22,6 +22,20 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FE40_asset_dma.h"
 
+enum CamBoundaryCondition {
+    CAM_BOUND_RAMBI = 4,
+    CAM_BOUND_ALWAYS = 5,
+    CAM_BOUND_DIDDY_HOLDING = 6,
+    CAM_BOUND_ENGUARDE = 8
+};
+
+enum ArcWrapCase {
+    ARC_WRAP_NONE = 0,
+    ARC_WRAP_MIN = 1,
+    ARC_WRAP_MAX = 2,
+    ARC_WRAP_BOTH = 3
+};
+
 // This TU's .data (0x80748E40-0x80748E42 + 14-byte TU pad).
 s16 sModelSlotExpireCursor = 0;
 
@@ -318,7 +332,7 @@ void collisionLoadStaticCell(s32 cell) {
         if (size != 0) {
             if (sStaticCollisionResident == 0) {
                 sStaticCollisionCells[cell].rawTris = heapAlloc(size);
-                dmaReadAssetDecompress(sStaticCollisionCells[cell].romAddr, sStaticCollisionCells[cell].rawTris, &size, 0, 0, 0, 0);
+                dmaReadAssetDecompress(sStaticCollisionCells[cell].romAddr, sStaticCollisionCells[cell].rawTris, &size, 0, 0, ASSET_COMPRESS_NONE, 0);
             }
             cnt = sStaticCollisionCells[cell].triCount;
             sStaticCollisionCells[cell].tris = heapAlloc(cnt * sizeof(CollisionStaticTriOut));
@@ -1579,7 +1593,7 @@ s32 actorGetCollisionThreshold(Actor *actor) {
     switch (actor->actorType) {
     case ACTOR_PLAYER_TINY: {
         PlayerState *sub = actor->customState;
-        if (gPlayerSlots[sub->playerIndex].sizeMode == 1) {
+        if (gPlayerSlots[sub->playerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
             return 0x32;
         }
         return 0x14;
@@ -1930,7 +1944,7 @@ void actorCalcPlaneContactPoint(Actor *actor, s16 slot, ActorSub140 *hit) {
     f32 scale;
 
     player = actor->customState;
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
         radius = gKongNormalWallContactOffsets[gCurrentCharacterIndex];
     } else {
         radius = gKongWallContactOffsets[gCurrentCharacterIndex];
@@ -2072,7 +2086,7 @@ void actorUpdateCollisionExtents(Actor *actor) {
     f32 ny;
     f32 nx;
 
-    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == 1) {
+    if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
         radius = gKongNormalWallContactOffsets[gCurrentCharacterIndex];
     } else {
         radius = gKongWallContactOffsets[gCurrentCharacterIndex];
@@ -2190,7 +2204,7 @@ s32 actorGetPlayerThreshold(Actor *actor) {
     switch (actor->actorType) {
     case ACTOR_PLAYER_TINY:
         player = actor->customState; // type 5: the player actor's state
-        if (gPlayerSlots[player->playerIndex].sizeMode != 1) {
+        if (gPlayerSlots[player->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
             return 0x14;
         }
         return 0x32;
@@ -2551,10 +2565,10 @@ s32 mathAngleClampToArcWithMargin(s32 unused, s16 angle, s16 arcMin, s16 arcMax,
         }
         *out = mathAngleNearestArcPoint(arcMin, arcMax, angle);
     } else {
-        wrapCase = 0;
+        wrapCase = ARC_WRAP_NONE;
         if (innerMin >= 0x1000) {
             wrapMin = innerMin - 0x1000;
-            wrapCase = 1;
+            wrapCase = ARC_WRAP_MIN;
         }
         if (innerMax < 0) {
             wrapMax = innerMax + 0x1000;
@@ -2564,22 +2578,22 @@ s32 mathAngleClampToArcWithMargin(s32 unused, s16 angle, s16 arcMin, s16 arcMax,
         switch (wrapCase) {
         default:
             return 0;
-        case 0:
+        case ARC_WRAP_NONE:
             if (angle >= wrapMin || wrapMax >= angle) {
                 *out = angle;
                 return 1;
             }
             *out = mathAngleNearestArcPoint(arcMin, arcMax, angle);
             break;
-        case 1:
-        case 2:
+        case ARC_WRAP_MIN:
+        case ARC_WRAP_MAX:
             if (wrapMin < wrapMax && angle >= wrapMin && wrapMax >= angle) {
                 *out = angle;
                 return 1;
             }
             *out = mathAngleNearestArcPoint(arcMin, arcMax, angle);
             break;
-        case 3:
+        case ARC_WRAP_BOTH:
             *out = mathAngleNearestArcPoint(arcMin, arcMax, angle);
             break;
         }
@@ -2741,24 +2755,24 @@ s32 actorCheckCameraBoundaryCondition(s8 condition) {
         }
         break;
     case 2:
-        if (sColliderActorType != 5 || gPlayerSlots->sizeMode == 1) {
+        if (sColliderActorType != 5 || gPlayerSlots->sizeMode == PLAYER_SIZE_NORMAL) {
             return 1;
         }
         break;
     case 3:
-        if (sColliderActorType == 5 && gPlayerSlots->sizeMode != 1) {
+        if (sColliderActorType == 5 && gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL) {
             return 1;
         }
         break;
-    case 4:
+    case CAM_BOUND_RAMBI:
         if (sColliderActorType == 8) {
             return 1;
         }
         break;
-    case 5:
+    case CAM_BOUND_ALWAYS:
         sPushToFullThreshold = 1;
         return 1;
-    case 6:
+    case CAM_BOUND_DIDDY_HOLDING:
         state = gPrimaryPlayerActor->customState;
         if (sColliderActorType == 3 && state->isHoldingObject != 0) {
             return 1;
@@ -2766,11 +2780,11 @@ s32 actorCheckCameraBoundaryCondition(s8 condition) {
         break;
     case 7:
         state = gPrimaryPlayerActor->customState;
-        if (sColliderActorType == 6 && (gPlayerSlots->sizeMode != 1 || state->targetScale[0] != state->currentScale[0])) {
+        if (sColliderActorType == 6 && (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL || state->targetScale[0] != state->currentScale[0])) {
             return 1;
         }
         break;
-    case 8:
+    case CAM_BOUND_ENGUARDE:
         if (sColliderActorType == 9) {
             return 1;
         }

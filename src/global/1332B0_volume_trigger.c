@@ -22,6 +22,12 @@ typedef struct VolumeTriggerAction {
     /* 0x2 */ u8 payload[8];
 } VolumeTriggerAction; // size = 0xA
 
+enum VolumeTriggerMode {
+    VOLUME_TRIGGER_MODE_ON_ENTER = 0,
+    VOLUME_TRIGGER_MODE_ON_EXIT = 1,
+    VOLUME_TRIGGER_MODE_WHILE_INSIDE = 2
+};
+
 // Volume trigger record as stored in the map asset (table 0x12): a vertical cylinder.
 typedef struct VolumeTriggerDef {
     /* 0x00 */ s16 x;
@@ -234,17 +240,17 @@ s32 volumeTriggerUpdate(VolumeTrigger *trigger) {
         }
     }
     switch (trigger->def.mode) {
-        case 0:
+        case VOLUME_TRIGGER_MODE_ON_ENTER:
             if (inside && trigger->wasOutside == 1 && trigger->enabled) {
                 result = 1;
             }
             break;
-        case 1:
+        case VOLUME_TRIGGER_MODE_ON_EXIT:
             if (!inside && !trigger->wasOutside && trigger->enabled) {
                 result = 1;
             }
             break;
-        case 2:
+        case VOLUME_TRIGGER_MODE_WHILE_INSIDE:
             if (inside && trigger->enabled) {
                 result = 1;
             }

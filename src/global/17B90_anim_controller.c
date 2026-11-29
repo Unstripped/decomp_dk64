@@ -122,7 +122,7 @@ void controllerAnimLoadStateAsset1(Actor *actor, s16 assetId) {
 
 void controllerAnimFreeStateAsset(Actor *actor) {
     if (actor->stateModel != NULL) {
-        controllerAnimFreeModel(actor, 2);
+        controllerAnimFreeModel(actor, ANIM_MODEL_STATE);
         actor->stateModel = NULL;
     }
 }
@@ -294,9 +294,9 @@ void controllerAnimFree(Actor *actor) {
     BoneVector *scales;
     BoneVector *offsets;
 
-    controllerAnimFreeModel(actor, 0);
-    controllerAnimFreeModel(actor, 1);
-    controllerAnimFreeModel(actor, 2);
+    controllerAnimFreeModel(actor, ANIM_MODEL_ANIM_STATE);
+    controllerAnimFreeModel(actor, ANIM_MODEL_OVERRIDE);
+    controllerAnimFreeModel(actor, ANIM_MODEL_STATE);
     animListFree(&actor->animList);
     controllerAnimCacheFree(actor, actor->sub4->model);
     controllerAnimCacheFree(actor, actor->sub4->layer);
@@ -324,15 +324,15 @@ void controllerAnimFreeModel(Actor *actor, u8 modelIndex) {
     u32 op;
     s32 i;
     switch (modelIndex) {
-    case 0:
+    case ANIM_MODEL_ANIM_STATE:
         model = actor->animState;
         actor->animState = NULL;
         break;
-    case 1:
+    case ANIM_MODEL_OVERRIDE:
         model = actor->overrideModel;
         actor->overrideModel = NULL;
         break;
-    case 2:
+    case ANIM_MODEL_STATE:
         model = actor->stateModel;
         actor->stateModel = NULL;
         break;

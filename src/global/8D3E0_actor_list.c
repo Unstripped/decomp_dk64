@@ -632,9 +632,9 @@ void actorListUpdateSpawns(void) {
                     node->y = node->actor->y;
                     node->z = node->actor->z;
                     node->chunkIndex = node->actor->chunkIndex;
-                    controllerAnimFreeModel(node->actor, 0);
-                    controllerAnimFreeModel(node->actor, 1);
-                    controllerAnimFreeModel(node->actor, 2);
+                    controllerAnimFreeModel(node->actor, ANIM_MODEL_ANIM_STATE);
+                    controllerAnimFreeModel(node->actor, ANIM_MODEL_OVERRIDE);
+                    controllerAnimFreeModel(node->actor, ANIM_MODEL_STATE);
                 }
             }
         } else if (node->shouldSpawn(node) != 0) {

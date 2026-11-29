@@ -52,11 +52,11 @@ void dmaReadAssetDecompress(u32 romAddr, void *dst, u32 *sizePtr, u8 decompressF
         gWaitPointId = 0;
     }
     sDecompressScratch = scratchBuf;
-    if ((scratchBuf == NULL) && ((compressType == 1) || (compressType == 2))) {
+    if ((scratchBuf == NULL) && ((compressType == ASSET_COMPRESS_GZIP) || (compressType == 2))) {
         sDecompressScratch = heapAlloc(0x4000);
     }
     switch (compressType) {
-    case 1:
+    case ASSET_COMPRESS_GZIP:
         if (decompressFlag1) {
             gunzip(&dmaBuf, &dst, sDecompressScratch);
         }
@@ -73,7 +73,7 @@ void dmaReadAssetDecompress(u32 romAddr, void *dst, u32 *sizePtr, u8 decompressF
         }
         break;
     }
-    if ((scratchBuf == NULL) && ((compressType == 1) || (compressType == 2))) {
+    if ((scratchBuf == NULL) && ((compressType == ASSET_COMPRESS_GZIP) || (compressType == 2))) {
         heapFree(sDecompressScratch);
     }
     if (decompressFlag1 || decompressFlag2) {

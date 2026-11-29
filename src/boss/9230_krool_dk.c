@@ -219,7 +219,7 @@ void bossKRoolDkStep(void) {
             break;
         case 1:
             if (currentActorTestClearFlag() != 0) {
-                screenSetTransitionFadeType(0);
+                screenSetTransitionFadeType(SCREEN_FADE_BLACK);
                 mapRequestTransition(0xCC, 0);
                 gCurrentActor->subState++;
             }

@@ -84,39 +84,39 @@ void loadOverlay(u8 keepSurvivors, u8 overlayId, s32 bufferSize) {
         case 0:
             depthSize = 0;
             break;
-        case 9:
+        case OVERLAY_ARCADE:
             id = 8;
             depthSize = 0;
             break;
-        case 10:
+        case OVERLAY_JETPAC:
             id = 9;
             depthSize = 0;
             break;
-        case 7:
+        case OVERLAY_BOSS:
             id = 7;
             depthSize = fbSize;
             break;
-        case 6:
+        case OVERLAY_CRITTER:
             id = 6;
             depthSize = fbSize;
             break;
-        case 5:
+        case OVERLAY_RACE:
             id = 5;
             depthSize = fbSize;
             break;
-        case 8:
+        case OVERLAY_BONUS:
             id = 4;
             depthSize = fbSize;
             break;
-        case 4:
+        case OVERLAY_MINECART:
             id = 3;
             depthSize = fbSize;
             break;
-        case 3:
+        case OVERLAY_MULTIPLAYER:
             id = 2;
             depthSize = fbSize;
             break;
-        case 2:
+        case OVERLAY_MENU:
             id = 10;
             depthSize = fbSize;
             break;
@@ -220,7 +220,7 @@ void loadOverlay(u8 keepSurvivors, u8 overlayId, s32 bufferSize) {
         if (bssStart) {
             bzero((void *)bssStart, bssSize);
         }
-        dmaReadAssetDecompress(romStart, (void *)vram, &size, 1, 1, 1, NULL);
+        dmaReadAssetDecompress(romStart, (void *)vram, &size, 1, 1, ASSET_COMPRESS_GZIP, NULL);
         osWritebackDCache((void *)vram, size);
         osInvalICache((void *)vram, size);
     }

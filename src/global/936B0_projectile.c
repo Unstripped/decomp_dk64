@@ -220,7 +220,7 @@ void mountedBarrelUpdate(void) {
     case 1:
         playerState = owner->customState;
         buf->rotX = playerState->aimPitch;
-        if ((owner->contactFlags & 5) || playerState->attachmentExitTimer == 1 || (owner->state == 0x42 && playerState->hitActorType != 0x31) || owner->state == 0x87) {
+        if ((owner->contactFlags & 5) || playerState->attachmentExitTimer == 1 || (owner->state == PLAYER_STATE_LAUNCH_WAIT && playerState->hitActorType != 0x31) || owner->state == PLAYER_STATE_SHRINK_TO_SAVED_POINT) {
             actorAppendCallback(link->notifyActor, gCurrentActor, ACTOR_CB_NOTIFY, 0, 0, 0);
             playerState->isHoldingObject = 0;
             actorDespawn(gCurrentActor);
@@ -246,7 +246,7 @@ void mountedBarrelUpdate(void) {
             frame = gFrameCounter;
             glow = (30.0 - (s32)(frame - link->glowStartFrame)) / 30.0 * 100.0;
             if (glow > 0.0) {
-                lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, glow, 0, 0xFF, 0xC8, 0xC8);
+                lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, glow, LIGHT_POINT, 0xFF, 0xC8, 0xC8);
             }
         }
         break;
@@ -344,7 +344,7 @@ u8 tilt;
         gCurrentActor->state = 0;
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = 0.0f;
-        vehicle->raceStatus = 0;
+        vehicle->raceStatus = RACE_STATUS_INTRO;
         vehicle->statusStep = 0;
         if (vehicle->isCpu == 0) {
             gCurrentActor->collisionMode = 0x3C;
@@ -599,7 +599,7 @@ void actorUpdatePlayerInteraction(void) {
     playerState = playerActor->customState;
     camState = playerState->camActor->customState;
     resetting = gCurrentActor->contactFlags & 1;
-    vehicle->raceStatus = 2;
+    vehicle->raceStatus = RACE_STATUS_RACING;
     vehicleUpdateEngineSound(vehicle, motion);
     if (gGameMode == GAME_MODE_PLAY && camState->mode != CAM_MODE_TARGET) {
         camSetTargetScaled(playerState->camActor, gCurrentActor, CAM_MODE_TARGET, 0x800, 0xA0, 0, 6, 0x12C, 0x8F, 0, 0.2f);
@@ -613,7 +613,7 @@ void actorUpdatePlayerInteraction(void) {
     }
     if (camIsCutsceneActive() == 0 || (camIsCutsceneActive() != 0 && (gPrimaryPlayerActor->contactFlags & 0x100))) {
         actorGetNodePos(gCurrentActor, 1, &nodeX, &nodeY, &nodeZ);
-        lightAdd(nodeX, nodeY, nodeZ, 0.0f, 0.0f, 0.0f, 300.0f, 0, 0xFF, 0xFF, 0xFF);
+        lightAdd(nodeX, nodeY, nodeZ, 0.0f, 0.0f, 0.0f, 300.0f, LIGHT_POINT, 0xFF, 0xFF, 0xFF);
         if (flagGet(0x6B, 2) == 0) {
             if (camIsCutsceneActive() != 0 && (gPrimaryPlayerActor->contactFlags & 0x100)) {
                 actorGetNodePos(gCurrentActor, 2, &nodeX, &nodeY, &nodeZ);
@@ -1582,7 +1582,7 @@ void projectileBounceExplodeScaledUpdate(void) {
         gCurrentActor->speedY = gCarryMinFallSpeed;
     }
     if ((gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
-        switch (state->bounceCount) {
+        switch (state->bounceCount) { // NUMERIC: bounce count
         case 0:
             gCurrentActor->speedY = 200.0f * scale;
             break;
@@ -1732,7 +1732,7 @@ void projectileBounceExplodeGreenUpdate(void) {
         gCurrentActor->speedY = minSpeed;
     }
     if ((gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
-        switch (state->bounceCount) {
+        switch (state->bounceCount) { // NUMERIC: bounce count
             case 0:
                 gCurrentActor->speedY = 200.0f;
                 break;
@@ -2119,7 +2119,7 @@ void projectileRotatingLightUpdate(f32 floorOffset, u8 variant) {
         blue = 0xFF;
     }
     lightSetFlags(1);
-    lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 80.0f, 0, red, green, blue);
+    lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f, 0.0f, 0.0f, 80.0f, LIGHT_POINT, red, green, blue);
     if (variant == 1) {
         if (!state->cooldown && ((gCurrentActor->contactFlags & 1) || gCurrentActor->collisionHit != 0 || gActorGlobalState.damaged != 0)) {
             effectSetSpeed(0x1006E);

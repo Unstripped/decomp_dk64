@@ -20,6 +20,53 @@
 #include "proto/global/936B0_projectile.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum MadJackSlamStep {
+    MAD_JACK_SLAM_START = 0,
+    MAD_JACK_SLAM_FIRST_WAVE = 2,
+    MAD_JACK_SLAM_SECOND_WAVE = 3,
+    MAD_JACK_SLAM_END = 5
+};
+
+enum MadJackOp {
+    MAD_JACK_OP_WAIT = 0,
+    MAD_JACK_OP_INTRO = 30,
+    MAD_JACK_OP_MORTAR = 40,
+    MAD_JACK_OP_AIMED_SHOT = 42,
+    MAD_JACK_OP_MODEL_OFF = 43,
+    MAD_JACK_OP_MODEL_ON = 44,
+    MAD_JACK_OP_SLAM = 45,
+    MAD_JACK_OP_DONE = 64,
+    MAD_JACK_OP_SPIN_FIRE = 70,
+    MAD_JACK_OP_HIT = 77
+};
+
+enum MadJackIntroStep {
+    MAD_JACK_INTRO_KONG_FIRST = 0,
+    MAD_JACK_INTRO_KONG_SECOND = 1,
+    MAD_JACK_INTRO_KONG_THIRD = 2,
+    MAD_JACK_INTRO_BOSS_ANIM = 3,
+    MAD_JACK_INTRO_KONG_LAST = 4,
+    MAD_JACK_INTRO_END = 5
+};
+
+enum MadJackHitStep {
+    MAD_JACK_HIT_START = 0,
+    MAD_JACK_HIT_STUNNED = 1,
+    MAD_JACK_HIT_BEAMS = 2,
+    MAD_JACK_HIT_SPARKLES = 3,
+    MAD_JACK_HIT_NEXT_PHASE = 4
+};
+
+enum MadJackAttackStep {
+    MAD_JACK_ATTACK_LOAD = 0,
+    MAD_JACK_ATTACK_AIM = 2,
+    MAD_JACK_ATTACK_FIRE = 4,
+    MAD_JACK_ATTACK_RELOAD = 6,
+    MAD_JACK_ATTACK_MORTAR = 7,
+    MAD_JACK_ATTACK_SPIN_COOLDOWN = 8,
+    MAD_JACK_ATTACK_COOLDOWN = 9
+};
+
 extern const u8 D_80036160[9];
 extern const u8 D_8003616C[12];
 extern const u8 D_80036178[15];
@@ -79,23 +126,23 @@ void bossMadJackStep(void) {
         lightSetColor(0.0f, 0.0f, 0.0f, -1);
         scriptState->phase = 0;
         scriptState->scriptPos = 0;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = MAD_JACK_OP_INTRO;
         gCurrentActor->subState = 0;
     }
     volumeTriggerApplyActorState();
     switch (gCurrentActor->state) {
-    case 0x2D:
+    case MAD_JACK_OP_SLAM:
         switch (gCurrentActor->subState) {
-        case 0:
+        case MAD_JACK_SLAM_START:
             actorScriptStart(gCurrentActor, 0x219);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case MAD_JACK_SLAM_FIRST_WAVE:
             bossMadJackSpawnShockwave(1.8f);
             gBehaviourWorkState->timer = 0x14;
             gCurrentActor->subState++;
             break;
-        case 3:
+        case MAD_JACK_SLAM_SECOND_WAVE:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
@@ -103,49 +150,49 @@ void bossMadJackStep(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 5:
+        case MAD_JACK_SLAM_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x1E:
+    case MAD_JACK_OP_INTRO:
         switch (gCurrentActor->subState) {
-        case 0:
+        case MAD_JACK_INTRO_KONG_FIRST:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gPrimaryPlayerActor, 0x3B1);
                 actorScriptStart(gActivePlayerState->actor, 0x3B7);
                 gCurrentActor->subState++;
             }
             break;
-        case 1:
+        case MAD_JACK_INTRO_KONG_SECOND:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gPrimaryPlayerActor, 0x3B2);
                 actorScriptStart(gActivePlayerState->actor, 0x3B8);
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case MAD_JACK_INTRO_KONG_THIRD:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gPrimaryPlayerActor, 0x3B3);
                 actorScriptStart(gActivePlayerState->actor, 0x3B9);
                 gCurrentActor->subState++;
             }
             break;
-        case 3:
+        case MAD_JACK_INTRO_BOSS_ANIM:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gCurrentActor, 0x217);
                 gCurrentActor->subState++;
             }
             break;
-        case 4:
+        case MAD_JACK_INTRO_KONG_LAST:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gPrimaryPlayerActor, 0x3B4);
                 actorScriptStart(gActivePlayerState->actor, 0x3BA);
                 gCurrentActor->subState++;
             }
             break;
-        case 5:
+        case MAD_JACK_INTRO_END:
             if (currentActorTestClearFlag() != 0) {
                 controllerAnimSetStateIfChanged(gPrimaryPlayerActor, 0x1C7, 0.0f, 0.0f);
                 gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
@@ -154,47 +201,47 @@ void bossMadJackStep(void) {
             break;
         }
         break;
-    case 0x2C:
+    case MAD_JACK_OP_MODEL_ON:
         csModelStateSetFirstByte(scriptOpcodes[scriptState->scriptPos++], 0xA);
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x2B:
+    case MAD_JACK_OP_MODEL_OFF:
         csModelStateSetFirstByte(scriptOpcodes[scriptState->scriptPos++], 0);
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x4D:
+    case MAD_JACK_OP_HIT:
         if (scriptState->phase == 4) {
-            gCurrentActor->state = 0x37;
+            gCurrentActor->state = BOSS_OP_DEFEATED;
             gCurrentActor->subState = 0;
             camStartPath(gCurrentActor, 4, 1);
             actorAppendActiveCallback8();
         } else {
             switch (gCurrentActor->subState) {
-            case 0:
+            case MAD_JACK_HIT_START:
                 gCurrentActor->yaw = 0;
                 actorScriptStart(gCurrentActor, 0x213);
                 camStartPath(gCurrentActor, 2, 1);
                 actorAppendActiveCallback8();
                 gCurrentActor->subState++;
                 break;
-            case 1:
+            case MAD_JACK_HIT_STUNNED:
                 if (currentActorTestClearFlag() != 0) {
                     actorScriptStart(gCurrentActor, 0x21A);
                     gCurrentActor->subState++;
                 }
                 break;
-            case 2:
+            case MAD_JACK_HIT_BEAMS:
                 effectSpawnJointBeam(3, 6, 7, 0xA);
                 effectSpawnJointBeam(0xB, 0xE, 0xF, 0x12);
                 break;
-            case 3:
+            case MAD_JACK_HIT_SPARKLES:
                 if (!(gFrameCounter & 3)) {
                     bossMadJackSpawnSparkles();
                 }
                 break;
-            case 4:
+            case MAD_JACK_HIT_NEXT_PHASE:
                 csModelStateSetFirstByte(0, 0);
                 csModelStateSetFirstByte(6, 0);
                 csModelStateSetFirstByte(7, 0);
@@ -209,11 +256,11 @@ void bossMadJackStep(void) {
             }
         }
         break;
-    case 0x28:
-    case 0x2A:
+    case MAD_JACK_OP_MORTAR:
+    case MAD_JACK_OP_AIMED_SHOT:
         actorTurnTowardActorYaw(0x14, gBehaviourTargetActor);
         goto attackSequence;
-    case 0x46:
+    case MAD_JACK_OP_SPIN_FIRE:
         gCurrentActor->yaw += gBehaviourWorkState->spinSpeed;
         if (mathAngleSignedDistance(gCurrentActor->yaw, targetAngle) > 0) {
             turnSpeed = gBehaviourWorkState->spinSpeed + 2;
@@ -232,20 +279,20 @@ void bossMadJackStep(void) {
         }
 attackSequence:
         switch (gCurrentActor->subState) {
-        case 0:
+        case MAD_JACK_ATTACK_LOAD:
             scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
             scriptState->byteVars[1] = scriptState->byteVars[0];
             scriptState->vars[0] = scriptOpcodes[scriptState->scriptPos++];
-            if (gCurrentActor->state == 0x46) {
-                gCurrentActor->subState = 2;
+            if (gCurrentActor->state == MAD_JACK_OP_SPIN_FIRE) {
+                gCurrentActor->subState = MAD_JACK_ATTACK_AIM;
             } else {
                 actorScriptStart(gCurrentActor, 0x214);
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case MAD_JACK_ATTACK_AIM:
             if (camIsCutsceneActive() == 0) {
-                if (gCurrentActor->state == 0x46) {
+                if (gCurrentActor->state == MAD_JACK_OP_SPIN_FIRE) {
                     if (mathAngleDistance(gCurrentActor->yaw, mathAngleBetweenPoints2D(gPrimaryPlayerActor->x, gPrimaryPlayerActor->z, gCurrentActor->x, gCurrentActor->z)) < 0x320) {
                         actorScriptStart(gCurrentActor, 0x218);
                         gCurrentActor->subState++;
@@ -256,20 +303,20 @@ attackSequence:
                 }
             }
             break;
-        case 4:
+        case MAD_JACK_ATTACK_FIRE:
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0xF6, 0x37, 0x7F, 1, 0x1E, 0.3f, 0);
             projectileGetTargetCoords(gCurrentActor, 2);
             switch (gCurrentActor->state) {
-            case 0x2A:
+            case MAD_JACK_OP_AIMED_SHOT:
                 projectileAimAndSpawn(0xA9, 1, 1.0f, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y + 2.0f, gPrimaryPlayerActor->z, 450.0f, gCurrentActor);
                 actorScriptStart(gCurrentActor, 0x213);
                 gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
                 gCurrentActor->subState = 0;
                 break;
-            case 0x46:
+            case MAD_JACK_OP_SPIN_FIRE:
                 projectileSpawnNodeEntry(0x1E, 0x63, 0.7f, gCurrentActor->yaw, 300.0f, 0.0f, gCurrentActor);
                 gBehaviourWorkState->timer = scriptState->vars[0];
-                gCurrentActor->subState = 8;
+                gCurrentActor->subState = MAD_JACK_ATTACK_SPIN_COOLDOWN;
                 break;
             default:
                 projectileSpawnNodeEntry(0x1E, 5, 0.7f, gCurrentActor->yaw, 600.0f, 500.0f, gCurrentActor);
@@ -277,31 +324,31 @@ attackSequence:
                 break;
             }
             break;
-        case 6:
+        case MAD_JACK_ATTACK_RELOAD:
             actorScriptStart(gCurrentActor, 0x213);
             gCurrentActor->subState++;
             scriptState->byteVars[0] = scriptState->byteVars[1];
             break;
-        case 7:
+        case MAD_JACK_ATTACK_MORTAR:
             angleOffset = ((randomNonNegative() >> 15) % 1024) - 0x200;
             targetX = mathSinF(gBehaviourTargetActor->yaw + angleOffset) * (gBehaviourTargetActor->speedXZ * 1.2) + gBehaviourTargetActor->x;
             targetZ = mathCosF(gBehaviourTargetActor->yaw + angleOffset) * (gBehaviourTargetActor->speedXZ * 1.2) + gBehaviourTargetActor->z;
             projectileSetTargetCoords(targetX, gBehaviourTargetActor->y + 500.0f, targetZ);
             projectileAimAndSpawn(0x1E, 0x1E, 1.0f, targetX, gBehaviourTargetActor->y, targetZ, 600.0f, gCurrentActor);
             gBehaviourWorkState->timer = scriptState->vars[0];
-            gCurrentActor->subState = 9;
+            gCurrentActor->subState = MAD_JACK_ATTACK_COOLDOWN;
             /* fallthrough */
-        case 9:
+        case MAD_JACK_ATTACK_COOLDOWN:
         case 10:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
                 scriptState->byteVars[0]--;
                 if (scriptState->byteVars[0] != 0) {
-                    if (gCurrentActor->state == 0x46) {
-                        gCurrentActor->subState = 2;
+                    if (gCurrentActor->state == MAD_JACK_OP_SPIN_FIRE) {
+                        gCurrentActor->subState = MAD_JACK_ATTACK_AIM;
                     } else {
-                        gCurrentActor->subState = 7;
+                        gCurrentActor->subState = MAD_JACK_ATTACK_MORTAR;
                     }
                 } else {
                     actorScriptStart(gCurrentActor, 0x213);
@@ -312,13 +359,13 @@ attackSequence:
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         if (currentActorTestClearFlag() != 0) {
             bossSpawnParticleRing(0xA8, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x5DC, 1);
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = MAD_JACK_OP_DONE;
         }
         break;
-    case 0:
+    case MAD_JACK_OP_WAIT:
         switch (gCurrentActor->subState) {
         case 0:
         case 1:
@@ -335,7 +382,7 @@ attackSequence:
             }
             break;
         }
-        actorMoveWithinZone(0x23, 0.0f, 0.0f, 0x202, 0.0f);
+        actorMoveWithinZone(BOSS_OP_CHASE, 0.0f, 0.0f, 0x202, 0.0f);
         break;
     default:
         bossScriptStep(scriptOpcodes, 0, 0.0f);

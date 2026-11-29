@@ -71,7 +71,7 @@ JetpacActor *jetpacFindFreeActor(void) {
     s32 i;
 
     for (i = 0; i < 6; i++, actor++) {
-        if (actor->head.state == 0) {
+        if (actor->head.state == JETPAC_ENTITY_FREE) {
             return actor;
         }
     }
@@ -105,11 +105,11 @@ s32 jetpacCheckPlayerHit(JetpacActor *actor) {
     ay += actor->head.boxY1;
     px += player->head.boxX1 + 2;
     py += player->head.boxY1 + 4;
-    if (player->head.state == 3) {
+    if (player->head.state == JETPAC_ENTITY_ACTIVE) {
         hit = jetpacCheckAabbOverlapWrapped(ax, ay, x2, y2, px, py, px2, py2);
     }
     if (hit != 0) {
-        player->head.state = 4;
+        player->head.state = JETPAC_ENTITY_EXPLODING;
         player->head.timer = 0;
         jetpacPlayerStartExplosion(player);
         jetpacActorExplode(actor);
@@ -118,7 +118,7 @@ s32 jetpacCheckPlayerHit(JetpacActor *actor) {
 }
 
 void jetpacActorExplode(JetpacActor *actor) {
-    actor->head.state = 4;
+    actor->head.state = JETPAC_ENTITY_EXPLODING;
     actor->head.timer = 0;
     actor->explosion.timer = 0;
     actor->explosion.x = (s32)actor->head.x & 0xFFF8;
@@ -129,11 +129,11 @@ void jetpacActorExplode(JetpacActor *actor) {
 void jetpacDrawActor(JetpacActor *actor) {
     s32 state = actor->head.state;
 
-    if (state == 3) {
+    if (state == JETPAC_ENTITY_ACTIVE) {
         jetpacGridAddTiledSprite(actor->sprite, actor->head.x, actor->head.y, actor->head.color, actor->head.flip);
         return;
     }
-    if (state == 4) {
+    if (state == JETPAC_ENTITY_EXPLODING) {
         jetpacUpdateExplosion(&actor->explosion);
         if (actor->explosion.timer < 7) {
             jetpacGridAddTiledSprite(actor->sprite, actor->head.x, actor->head.y, actor->head.color, actor->head.flip);
@@ -152,7 +152,7 @@ JetpacActor *jetpacAllocActor(void) {
     *actor = templateActor;
     actor->head.x = 0.0f;
     actor->head.y = ((s32)(jetpacRandFloat() * 15.0f) % 15) * 8 + 32;
-    switch ((s32)(jetpacRandFloat() * 4.0f) % 4) {
+    switch ((s32)(jetpacRandFloat() * 4.0f) % 4) { // NUMERIC: random tint roll 0-3 ((s32)(jetpacRandFloat() * 4.0f) % 4), each case clears colour channels
     case 0:
         actor->head.color[0] = 0;
         break;
@@ -184,7 +184,7 @@ void jetpacSpawnActor(void) {
     actor = jetpacAllocActor();
     if (actor != NULL) {
         init(actor);
-        actor->head.state = 3;
+        actor->head.state = JETPAC_ENTITY_ACTIVE;
     }
 }
 
@@ -255,7 +255,7 @@ void jetpacActorInitStraight(JetpacActor *actor, f32 speedX, f32 speedY) {
 
 void jetpacActorUpdateStraight(JetpacActor *actor) {
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         if (jetpacCheckLedgeCollision(actor->head.boxX1 + actor->head.x + actor->head.vx,
                           actor->head.boxY1 + actor->head.y + actor->head.vy,
                           actor->head.boxX2 + actor->head.x + actor->head.vx,
@@ -266,10 +266,10 @@ void jetpacActorUpdateStraight(JetpacActor *actor) {
             actor->head.y += actor->head.vy;
         }
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -302,7 +302,7 @@ void jetpacActorUpdateBounce(JetpacActor *actor) {
     s32 ledgeIndex;
 
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         ledgeIndex = jetpacCheckLedgeCollision(actor->head.boxX1 + actor->head.x + actor->head.vx,
                             actor->head.boxY1 + actor->head.y + actor->head.vy,
                             actor->head.boxX2 + actor->head.x + actor->head.vx,
@@ -321,10 +321,10 @@ void jetpacActorUpdateBounce(JetpacActor *actor) {
             }
         }
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -358,7 +358,7 @@ void jetpacActorUpdateWander(JetpacActor *actor) {
     s32 ledgeIndex;
 
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         if (--actor->head.timer == 0) {
             jetpacActorPickWanderDirection(actor);
             actor->head.timer = jetpacRandFloat() * 60.0f + 10.0f;
@@ -382,10 +382,10 @@ void jetpacActorUpdateWander(JetpacActor *actor) {
             actor->sprite = &jetpacWanderSprites[(s32)(actor->head.x / 4) % 2];
         }
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -413,7 +413,7 @@ void jetpacActorInitFighter(JetpacActor *actor) {
 
 void jetpacActorUpdateFighter(JetpacActor *actor) {
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         if (actor->head.timer == 0) {
             if (jetpacCheckLedgeCollision(actor->head.boxX1 + actor->head.x + actor->head.vx,
                               actor->head.boxY1 + actor->head.y + actor->head.vy,
@@ -430,10 +430,10 @@ void jetpacActorUpdateFighter(JetpacActor *actor) {
             jetpacActorExplode(actor);
         }
 
-        if (actor->head.state == 3) {
+        if (actor->head.state == JETPAC_ENTITY_ACTIVE) {
             jetpacCheckPlayerHit(actor);
         }
-        if (actor->head.state == 4) {
+        if (actor->head.state == JETPAC_ENTITY_EXPLODING) {
             JetpacPlayer *playerData = &jetpacGame.players[jetpacGame.activePlayer];
             playerData->score += actor->points;
             return;
@@ -470,10 +470,10 @@ void jetpacActorUpdateFighter(JetpacActor *actor) {
         actor->head.x += actor->head.vx;
         actor->head.y += actor->head.vy;
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -548,7 +548,7 @@ void jetpacActorUpdateHoming(JetpacActor *actor) {
     s32 ledgeIndex;
 
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         jetpacActorSteerToPlayer(actor);
         ledgeIndex = jetpacCheckLedgeCollision(actor->head.boxX1 + actor->head.x + actor->head.vx,
                             actor->head.boxY1 + actor->head.y + actor->head.vy,
@@ -565,10 +565,10 @@ void jetpacActorUpdateHoming(JetpacActor *actor) {
             actor->head.x += actor->head.vx;
         }
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -600,7 +600,7 @@ void jetpacActorUpdateHop(JetpacActor *actor) {
     f32 bouncedVy;
 
     switch (actor->head.state) {
-    case 3:
+    case JETPAC_ENTITY_ACTIVE:
         actor->head.vy += 0.005;
         prevVy = actor->head.vy;
         ledgeIndex = jetpacCheckLedgeCollision(actor->head.boxX1 + actor->head.x + actor->head.vx,
@@ -622,10 +622,10 @@ void jetpacActorUpdateHop(JetpacActor *actor) {
             actor->head.x += actor->head.vx;
         }
         break;
-    case 4:
+    case JETPAC_ENTITY_EXPLODING:
         actor->head.timer++;
         if (actor->head.timer >= 15) {
-            actor->head.state = 0;
+            actor->head.state = JETPAC_ENTITY_FREE;
         }
         break;
     }
@@ -650,7 +650,7 @@ s32 jetpacKillActorInBox(f32 x1, f32 y1, f32 x2, f32 y2) {
     s32 i;
 
     for (i = 0; i < 6; i++, actor++) {
-        if (actor->head.state == 3) {
+        if (actor->head.state == JETPAC_ENTITY_ACTIVE) {
             if (jetpacCheckAabbOverlapWrapped(x1, y1, x2, y2,
                               actor->head.x + actor->head.boxX1,
                               actor->head.y + actor->head.boxY1,
@@ -707,7 +707,7 @@ void jetpacUpdateActors(void) {
         if (activeCount < 3 && jetpacSpawnTimer >= 6) {
             jetpacSpawnTimer = jetpacRandFloat() * 5.0f;
         }
-        if (jetpacSpawnTimer == 0 && jetpacGame.gameState == 2) {
+        if (jetpacSpawnTimer == 0 && jetpacGame.gameState == JETPAC_STATE_GAMEPLAY) {
             jetpacSpawnActor();
             activeCount++;
             if (activeCount < 3) {

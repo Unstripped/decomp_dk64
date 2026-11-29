@@ -26,6 +26,86 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum WaypointBossStep {
+    WAYPOINT_BOSS_STEP_ENTRY = 0
+};
+
+enum WaypointBossRestartStep {
+    WAYPOINT_BOSS_RESTART_WAIT = 1
+};
+
+enum WaypointBossPauseStep {
+    WAYPOINT_BOSS_PAUSE_WAIT_PLAYER = 3
+};
+
+enum WaypointBossOp {
+    WAYPOINT_BOSS_OP_INTRO_LIGHTS = 30,
+    WAYPOINT_BOSS_OP_INTRO_WAIT = 31,
+    WAYPOINT_BOSS_OP_INTRO_ENTER = 32,
+    WAYPOINT_BOSS_OP_FIRE = 37,
+    WAYPOINT_BOSS_OP_HIT = 39,
+    WAYPOINT_BOSS_OP_PILLAR_ATTACK = 40,
+    WAYPOINT_BOSS_OP_FADE = 41,
+    WAYPOINT_BOSS_OP_WAIT_RESTART = 43
+};
+
+enum WaypointBossIntroStep {
+    WAYPOINT_BOSS_INTRO_LANDED = 1,
+    WAYPOINT_BOSS_INTRO_PATH_START = 2,
+    WAYPOINT_BOSS_INTRO_HOP_START = 3,
+    WAYPOINT_BOSS_INTRO_HOP = 4,
+    WAYPOINT_BOSS_INTRO_HOP_END = 5,
+    WAYPOINT_BOSS_INTRO_FACE_PLAYER = 6,
+    WAYPOINT_BOSS_INTRO_ANIM_START = 7,
+    WAYPOINT_BOSS_INTRO_ANIM_WAIT = 8,
+    WAYPOINT_BOSS_INTRO_GROW = 9,
+    WAYPOINT_BOSS_INTRO_READY = 11,
+    WAYPOINT_BOSS_INTRO_BEGIN_FIGHT = 13
+};
+
+enum WaypointBossHopStep {
+    WAYPOINT_BOSS_HOP_START = 1,
+    WAYPOINT_BOSS_HOP_MOVE = 2,
+    WAYPOINT_BOSS_HOP_LAND = 3
+};
+
+enum WaypointBossHitStep {
+    WAYPOINT_BOSS_HIT_BEAMS = 4,
+    WAYPOINT_BOSS_HIT_DEBRIS = 5,
+    WAYPOINT_BOSS_HIT_RECOVER = 6,
+    WAYPOINT_BOSS_HIT_NEXT_PHASE = 8
+};
+
+enum WaypointBossFadeStep {
+    WAYPOINT_BOSS_FADE_DEBRIS = 2,
+    WAYPOINT_BOSS_FADE_DEBRIS_BURST = 3,
+    WAYPOINT_BOSS_FADE_ALPHA = 4,
+    WAYPOINT_BOSS_FADE_DONE = 5
+};
+
+enum WaypointBossDefeatStep {
+    WAYPOINT_BOSS_DEFEAT_CAM_WAIT = 1,
+    WAYPOINT_BOSS_DEFEAT_FADE_IN = 2,
+    WAYPOINT_BOSS_DEFEAT_PILLAR = 3,
+    WAYPOINT_BOSS_DEFEAT_SMOKE = 4,
+    WAYPOINT_BOSS_DEFEAT_FINISH = 5
+};
+
+enum WaypointBossAttackStep {
+    WAYPOINT_BOSS_ATTACK_WINDUP = 2,
+    WAYPOINT_BOSS_ATTACK_CHARGE = 3,
+    WAYPOINT_BOSS_ATTACK_RELEASE = 4,
+    WAYPOINT_BOSS_ATTACK_NEXT_SHOT = 6,
+    WAYPOINT_BOSS_ATTACK_COOLDOWN = 7,
+    WAYPOINT_BOSS_ATTACK_END = 9,
+    WAYPOINT_BOSS_ATTACK_DONE = 11
+};
+
+enum ShockwaveStep {
+    SHOCKWAVE_DAMAGE = 1,
+    SHOCKWAVE_DESPAWN = 3
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 
@@ -215,7 +295,7 @@ s32 bossCheckPlayerBelow(BossScriptState *scriptState, const u8 *scriptOpcodes) 
     if ((gPrimaryPlayerActor->y < (gCurrentActor->y - 10.0f)) && (scriptState->phase < 5)) {
         scriptState->scriptPos = scriptState->loopPos;
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
-        gCurrentActor->subState = 0;
+        gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         actorScriptStart(gCurrentActor, 0);
         return 1;
     }
@@ -290,16 +370,16 @@ void bossMainStep(void) {
             camStartPath(gCurrentActor, 0x14, 1);
             waypoints->current = 9;
             waypoints->previous = 5;
-            gCurrentActor->state = 0x20;
-            gCurrentActor->subState = 0;
-            gCurrentActor->subState = 0xB;
+            gCurrentActor->state = WAYPOINT_BOSS_OP_INTRO_ENTER;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
+            gCurrentActor->subState = WAYPOINT_BOSS_INTRO_READY;
             gCurrentActor->attachMode = 0;
         } else {
             gCurrentActor->segmentFlags = 0;
             gBehaviourWorkState->scale = gCurrentActor->sub4->scaleY;
             actorSetUniformScale(gCurrentActor, gBehaviourWorkState->scale * 0.333);
-            gCurrentActor->state = 0x1E;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = WAYPOINT_BOSS_OP_INTRO_LIGHTS;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             gCurrentActor->y += 650.0f;
             gCurrentActor->flags &= ~0x8000;
             waypoints->current = 0xF;
@@ -324,30 +404,30 @@ void bossMainStep(void) {
             }
             if (idx != waypoints->playerNearest) {
                 lightSetRadius(0x1388);
-                lightAdd(gBehaviourZone->entries[idx].x, gBehaviourZone->entries[idx].y - 0x32, gBehaviourZone->entries[idx].z, 0.0f, 0.0f, 0.0f, 240.0f, 0, red, green, 0xFF);
+                lightAdd(gBehaviourZone->entries[idx].x, gBehaviourZone->entries[idx].y - 0x32, gBehaviourZone->entries[idx].z, 0.0f, 0.0f, 0.0f, 240.0f, LIGHT_POINT, red, green, 0xFF);
             }
             if (nextIdx != waypoints->playerNearest) {
                 lightSetRadius(0x1388);
-                lightAdd(gBehaviourZone->entries[nextIdx].x, gBehaviourZone->entries[nextIdx].y - 0x32, gBehaviourZone->entries[nextIdx].z, 0.0f, 0.0f, 0.0f, 240.0f, 0, red, green, 0xFF);
+                lightAdd(gBehaviourZone->entries[nextIdx].x, gBehaviourZone->entries[nextIdx].y - 0x32, gBehaviourZone->entries[nextIdx].z, 0.0f, 0.0f, 0.0f, 240.0f, LIGHT_POINT, red, green, 0xFF);
             }
         }
     }
-    if ((gCurrentActor->state == 0x27 && scriptState->phase == 4) || (gActorGlobalState.damaged != 0 && gCurrentActor->state != 0x37)) {
+    if ((gCurrentActor->state == WAYPOINT_BOSS_OP_HIT && scriptState->phase == 4) || (gActorGlobalState.damaged != 0 && gCurrentActor->state != BOSS_OP_DEFEATED)) {
         if (gPrimaryPlayerActor->state == 0x36) {
-            gCurrentActor->state = 0x2B;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = WAYPOINT_BOSS_OP_WAIT_RESTART;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         } else {
             actorScriptStart(gCurrentActor, 0x226);
-            gCurrentActor->state = 0x37;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = BOSS_OP_DEFEATED;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         }
     }
-    if (gCurrentActor->state == 0x23 && gCurrentActor->subState == 1 && playerAbove == 0 && waypoints->playerWasAbove != 0) {
-        gCurrentActor->state = 0x2B;
-        gCurrentActor->subState = 0;
+    if (gCurrentActor->state == BOSS_OP_CHASE && gCurrentActor->subState == WAYPOINT_BOSS_HOP_START && playerAbove == 0 && waypoints->playerWasAbove != 0) {
+        gCurrentActor->state = WAYPOINT_BOSS_OP_WAIT_RESTART;
+        gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
     }
     switch (gCurrentActor->state) {
-    case 0x1E:
+    case WAYPOINT_BOSS_OP_INTRO_LIGHTS:
         for (i = 0; i < 0x10; i++) {
             if (gBossWaypointLightPatterns[gBehaviourWorkState->timer & 0x1F] & (1 << i)) {
                 gBossWaypointLightFade[i] = 0xFA;
@@ -356,7 +436,7 @@ void bossMainStep(void) {
                 sx = gBossWaypointIsSpecial[i] != 0 ? 0.27 : 1.0;
                 sy = gBossWaypointIsSpecial[i] != 0 ? 0.62 : 1.0;
                 lightSetRadius(0x1388);
-                lightAdd(gBehaviourZone->entries[i].x, gBehaviourZone->entries[i].y - 0x28A, gBehaviourZone->entries[i].z, 0, 0.0f, 0.0f, 240.0f, 0, gBossWaypointLightFade[i] * sx, gBossWaypointLightFade[i] * sy, gBossWaypointLightFade[i]);
+                lightAdd(gBehaviourZone->entries[i].x, gBehaviourZone->entries[i].y - 0x28A, gBehaviourZone->entries[i].z, 0, 0.0f, 0.0f, 240.0f, LIGHT_POINT, gBossWaypointLightFade[i] * sx, gBossWaypointLightFade[i] * sy, gBossWaypointLightFade[i]);
                 gBossWaypointLightFade[i] -= 0x19;
             }
         }
@@ -364,24 +444,24 @@ void bossMainStep(void) {
             gBehaviourWorkState->timer++;
         }
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
-            gCurrentActor->state = 0x1F;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = WAYPOINT_BOSS_OP_INTRO_WAIT;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         }
         break;
-    case 0x1F:
+    case WAYPOINT_BOSS_OP_INTRO_WAIT:
         bright = mathSinF(gFrameCounter * 0x7D) * 100.0f + 155.0f;
         lightSetRadius(0x1388);
-        lightAdd(gBehaviourZone->entries[5].x, gBehaviourZone->entries[5].y - 0x28A, gBehaviourZone->entries[5].z, 0.0f, 0.0f, 0.0f, 240.0f, 0, bright, bright, bright);
+        lightAdd(gBehaviourZone->entries[5].x, gBehaviourZone->entries[5].y - 0x28A, gBehaviourZone->entries[5].z, 0.0f, 0.0f, 0.0f, 240.0f, LIGHT_POINT, bright, bright, bright);
         if (currentActorTestClearFlag() != 0) {
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x19C, 0x64, 0x7F, 0, 0, 0.0f, 0);
-            gCurrentActor->state = 0x20;
-            gCurrentActor->subState = 0;
+            gCurrentActor->state = WAYPOINT_BOSS_OP_INTRO_ENTER;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         }
         break;
-    case 0x20:
+    case WAYPOINT_BOSS_OP_INTRO_ENTER:
         behaviourUpdateShadowAlpha();
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
             effectSpawnBoneDebris(4, 1);
             debrisSfx = 1;
             actorApplyGravity();
@@ -391,12 +471,12 @@ void bossMainStep(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 1:
+        case WAYPOINT_BOSS_INTRO_LANDED:
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case WAYPOINT_BOSS_INTRO_PATH_START:
             actorScriptStart(gCurrentActor, 0x225);
             actorScriptExecute(gCurrentActor);
             scriptState->byteVars[0] = 2;
@@ -404,10 +484,10 @@ void bossMainStep(void) {
             waypoints->previous = 0xFF;
             gCurrentActor->subState++;
             gCurrentActor->contactFlags |= 1;
-        case 3:
+        case WAYPOINT_BOSS_INTRO_HOP_START:
             scriptSetActorRampTarget(gCurrentActor, 1.0f, 0.0f);
             gCurrentActor->subState++;
-        case 4:
+        case WAYPOINT_BOSS_INTRO_HOP:
             actorUpdatePrevContactFlags(gCurrentActor);
             actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
             bossInterpolateWaypoints(waypoints, 0.025f);
@@ -419,32 +499,32 @@ void bossMainStep(void) {
                 debrisSfx = 1;
             }
             break;
-        case 5:
+        case WAYPOINT_BOSS_INTRO_HOP_END:
             waypoints->current = waypoints->next;
             count = scriptState->byteVars[0];
             left = count - 1;
             if (count) {
                 scriptState->byteVars[0] = left;
                 waypoints->next = gBossIntroWaypointPath[left];
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = WAYPOINT_BOSS_INTRO_HOP_START;
             } else {
                 actorScriptStart(gCurrentActor, 0x224);
                 gCurrentActor->subState++;
             }
             break;
-        case 6:
+        case WAYPOINT_BOSS_INTRO_FACE_PLAYER:
             actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
             break;
-        case 7:
+        case WAYPOINT_BOSS_INTRO_ANIM_START:
             actorScriptStart(gCurrentActor, 0x222);
             gCurrentActor->subState++;
-        case 8:
+        case WAYPOINT_BOSS_INTRO_ANIM_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->subState++;
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x128, 0xFF, 0x19, 0);
             }
             break;
-        case 9:
+        case WAYPOINT_BOSS_INTRO_GROW:
             if (gCurrentActor->sub4->scaleY < gBehaviourWorkState->scale) {
                 actorSetUniformScale(gCurrentActor, gCurrentActor->sub4->scaleY * 1.01);
                 bossSpawnPuffDebris();
@@ -454,56 +534,56 @@ void bossMainStep(void) {
                 gCurrentActor->subState++;
             }
             break;
-        case 11:
+        case WAYPOINT_BOSS_INTRO_READY:
             gCurrentActor->contactFlags &= ~1;
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gCurrentActor, 0x22C);
                 gCurrentActor->subState++;
             }
             break;
-        case 13:
+        case WAYPOINT_BOSS_INTRO_BEGIN_FIGHT:
             camSetSecondTarget(gCamActor, gBehaviourZone->entries[17].x, gBehaviourZone->entries[17].z);
             scriptState->phase = 0;
             scriptState->scriptPos = 0;
             gCurrentActor->state = tbl[scriptState->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             waypoints->previous = 5;
             break;
         }
         break;
     case 0:
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
         case 1:
         case 2:
             bossSetRandomObjectPair(waypoints, 0);
             actorScriptStart(gCurrentActor, 0x226);
-            gCurrentActor->subState = 3;
+            gCurrentActor->subState = WAYPOINT_BOSS_PAUSE_WAIT_PLAYER;
             break;
-        case 3:
+        case WAYPOINT_BOSS_PAUSE_WAIT_PLAYER:
             if (gPrimaryPlayerActor->state != 0x33) {
                 scriptState->scriptPos = scriptState->loopPos;
                 gCurrentActor->state = tbl[scriptState->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             }
             break;
         }
         break;
-    case 0x23:
+    case BOSS_OP_CHASE:
         behaviourUpdateShadowAlpha();
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
             scriptState->byteVars[0] = tbl[scriptState->scriptPos++];
             scriptState->byteVars[1] = scriptState->byteVars[0];
             bossSetAnimationByWaypoint(waypoints);
             waypoints->next = bossPickWaypointStep(scriptState, waypoints);
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = WAYPOINT_BOSS_HOP_START;
             gCurrentActor->contactFlags |= 1;
-        case 1:
-            gCurrentActor->subState = 2;
+        case WAYPOINT_BOSS_HOP_START:
+            gCurrentActor->subState = WAYPOINT_BOSS_HOP_MOVE;
             scriptSetActorRampTarget(gCurrentActor, gBossWaypointPhaseAnimSpeeds[scriptState->phase], 0.0f);
             waypoints->playerWasAbove = playerAbove;
-        case 2:
+        case WAYPOINT_BOSS_HOP_MOVE:
             actorUpdatePrevContactFlags(gCurrentActor);
             actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
             bossInterpolateWaypoints(waypoints, gCurrentActor->sub4->animId == 0x223 ? 0.02173913f : 0.041666664f);
@@ -515,7 +595,7 @@ void bossMainStep(void) {
                 debrisSfx = 1;
             }
             break;
-        case 3:
+        case WAYPOINT_BOSS_HOP_LAND:
             waypoints->previous = waypoints->current;
             waypoints->current = waypoints->next;
             if (playerAbove != 0) {
@@ -525,30 +605,30 @@ void bossMainStep(void) {
                 waypoints->next = bossPickWaypointStep(scriptState, waypoints);
                 scriptState->byteVars[0]--;
                 bossSetAnimationByWaypoint(waypoints);
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = WAYPOINT_BOSS_HOP_START;
             } else {
                 gCurrentActor->state = tbl[scriptState->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             }
             break;
         }
         break;
-    case 0x25:
-    case 0x28:
+    case WAYPOINT_BOSS_OP_FIRE:
+    case WAYPOINT_BOSS_OP_PILLAR_ATTACK:
         actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
         if (bossCheckPlayerBelow(scriptState, tbl) != 0) {
             bossSetRandomObjectPair(waypoints, 0);
         } else if (volumeTriggerApplyActorState() == 0) {
             switch (gCurrentActor->subState) {
-            case 0:
+            case WAYPOINT_BOSS_STEP_ENTRY:
                 bossSetRandomObjectPair(waypoints, 0xA);
                 scriptState->byteVars[0] = tbl[scriptState->scriptPos++] - 1;
                 scriptState->byteVars[1] = tbl[scriptState->scriptPos++];
                 actorScriptStart(gCurrentActor, 0x229);
                 gCurrentActor->subState = 1;
                 break;
-            case 2:
-                if (gCurrentActor->state == 0x25) {
+            case WAYPOINT_BOSS_ATTACK_WINDUP:
+                if (gCurrentActor->state == WAYPOINT_BOSS_OP_FIRE) {
                     actorScriptStart(gCurrentActor, 0x228);
                 } else {
                     if (!(gBehaviourWorkState->flags & 0x8000)) {
@@ -560,10 +640,10 @@ void bossMainStep(void) {
                     }
                     actorScriptStart(gCurrentActor, 0x22F);
                 }
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = WAYPOINT_BOSS_ATTACK_CHARGE;
                 break;
-            case 3:
-                if (gCurrentActor->state == 0x25) {
+            case WAYPOINT_BOSS_ATTACK_CHARGE:
+                if (gCurrentActor->state == WAYPOINT_BOSS_OP_FIRE) {
                     effectSpawnBoneDebris(3, 1);
                     debrisSfx = 1;
                 } else {
@@ -578,8 +658,8 @@ void bossMainStep(void) {
                     effectCreateAtActorBone(&gEffectSpriteGlowRed, 3.0f, gCurrentActor, 1, 2);
                 }
                 break;
-            case 4:
-                if (gCurrentActor->state == 0x25) {
+            case WAYPOINT_BOSS_ATTACK_RELEASE:
+                if (gCurrentActor->state == WAYPOINT_BOSS_OP_FIRE) {
                     projectileGetTargetCoords(gCurrentActor, 3);
                     projectileAimAndSpawn(0x3B, 1, 1.2f, gPrimaryPlayerActor->x, gPrimaryPlayerActor->y + 5.0f, gPrimaryPlayerActor->z, 900.0f, gCurrentActor);
                 } else {
@@ -588,18 +668,18 @@ void bossMainStep(void) {
                 }
                 gCurrentActor->subState = 5;
                 break;
-            case 6:
+            case WAYPOINT_BOSS_ATTACK_NEXT_SHOT:
                 count = scriptState->byteVars[0];
                 if (count) {
                     scriptState->byteVars[0] = count - 1;
                     gBehaviourWorkState->timer = scriptState->byteVars[1];
-                    gCurrentActor->subState = 7;
+                    gCurrentActor->subState = WAYPOINT_BOSS_ATTACK_COOLDOWN;
                 } else {
                     actorScriptStart(gCurrentActor, 0x22D);
                     gCurrentActor->subState = 8;
                 }
                 break;
-            case 7:
+            case WAYPOINT_BOSS_ATTACK_COOLDOWN:
                 if (gBehaviourWorkState->timer != 0) {
                     if (gPrimaryPlayerActor->state == 0x33) {
                         gBehaviourWorkState->timer = scriptState->byteVars[1];
@@ -607,24 +687,24 @@ void bossMainStep(void) {
                         gBehaviourWorkState->timer--;
                     }
                 } else {
-                    gCurrentActor->subState = 2;
+                    gCurrentActor->subState = WAYPOINT_BOSS_ATTACK_WINDUP;
                 }
                 break;
-            case 9:
+            case WAYPOINT_BOSS_ATTACK_END:
                 bossSetRandomObjectPair(waypoints, 0);
                 actorScriptStart(gCurrentActor, 0x22C);
                 gCurrentActor->subState = 0xA;
                 break;
-            case 11:
+            case WAYPOINT_BOSS_ATTACK_DONE:
                 gCurrentActor->state = tbl[scriptState->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
                 break;
             }
         }
         break;
-    case 0x27:
+    case WAYPOINT_BOSS_OP_HIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
         case 1:
         case 2:
             actorAppendActiveCallback8();
@@ -635,17 +715,17 @@ void bossMainStep(void) {
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x305, 0xFF, 0x7F, 0, 0, 0.0f, 0);
             gCurrentActor->subState = 3;
             break;
-        case 4:
+        case WAYPOINT_BOSS_HIT_BEAMS:
             effectSpawnJointBeam(7, 0xB, 0x11, 0x20);
             effectSpawnJointBeam(0xC, 0x10, 0x11, 0x20);
             break;
-        case 5:
+        case WAYPOINT_BOSS_HIT_DEBRIS:
             effectSpawnRandomBoneDebris(7, 0x20);
             if (currentActorTestClearFlag() != 0 || camIsCutsceneActive() == 0) {
                 gCurrentActor->subState++;
             }
             break;
-        case 6:
+        case WAYPOINT_BOSS_HIT_RECOVER:
             if (scriptState->phase < 3) {
                 actorScriptStart(gCurrentActor, 0x22C);
             } else {
@@ -653,89 +733,89 @@ void bossMainStep(void) {
             }
             gCurrentActor->subState++;
             break;
-        case 8:
+        case WAYPOINT_BOSS_HIT_NEXT_PHASE:
             currentActorClearFlag();
             scriptState->scriptPos = 0;
             scriptState->phase++;
             tbl = gBossWaypointPhaseScripts[scriptState->phase];
             gCurrentActor->state = tbl[scriptState->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             break;
         }
         break;
-    case 0x29:
+    case WAYPOINT_BOSS_OP_FADE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
             gCurrentActor->flags &= ~0x8000;
             actorScriptStart(gCurrentActor, 0x231);
             scriptState->vars[0] = (s8)tbl[scriptState->scriptPos++];
             gCurrentActor->subState++;
             break;
-        case 2:
+        case WAYPOINT_BOSS_FADE_DEBRIS:
             effectSpawnBoneDebris(2, 1);
             effectSpawnBoneDebris(3, 1);
             debrisSfx = 1;
             break;
-        case 3:
+        case WAYPOINT_BOSS_FADE_DEBRIS_BURST:
             effectSpawnBoneDebrisScaled(2, (randomNonNegative() >> 15) % 0x7FFF % 6 + 5, 0x28);
             effectSpawnBoneDebrisScaled(3, (randomNonNegative() >> 15) % 0x7FFF % 6 + 5, 0x28);
             debrisSfx = 1;
             break;
-        case 4:
+        case WAYPOINT_BOSS_FADE_ALPHA:
             bossAdjustHealth(scriptState->vars[0]);
             break;
-        case 5:
+        case WAYPOINT_BOSS_FADE_DONE:
             gCurrentActor->state = tbl[scriptState->scriptPos++];
-            gCurrentActor->subState = 0;
+            gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             break;
         }
         break;
-    case 0x2B:
+    case WAYPOINT_BOSS_OP_WAIT_RESTART:
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
             actorScriptStart(gCurrentActor, 0x222);
             gBehaviourWorkState->timer = 0x5A;
             gCurrentActor->subState++;
             break;
-        case 1:
+        case WAYPOINT_BOSS_RESTART_WAIT:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
                 scriptState->scriptPos = scriptState->loopPos;
                 gCurrentActor->state = tbl[scriptState->scriptPos++];
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
             }
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 0:
+        case WAYPOINT_BOSS_STEP_ENTRY:
             camStartPath(gCurrentActor, 6, 0x81);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case WAYPOINT_BOSS_DEFEAT_CAM_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case WAYPOINT_BOSS_DEFEAT_FADE_IN:
             bossAdjustHealth(5);
             break;
-        case 3:
+        case WAYPOINT_BOSS_DEFEAT_PILLAR:
             if (currentActorTestClearFlag() != 0) {
                 csModelStateSetFirstByte(waypoints->current, 0x1E);
                 gCurrentActor->subState++;
             }
             break;
-        case 4:
+        case WAYPOINT_BOSS_DEFEAT_SMOKE:
             if (currentActorTestClearFlag() != 0) {
                 effectSpawnScatterRandom(&gEffectSpriteSmokeCloud, 0, 6.0f, 6, 0x50, 0x64, gCurrentActor->x, gPrimaryPlayerActor->y + 100.0f, gCurrentActor->z);
                 effectSpawnScatterRandom(&gEffectSpriteSmokeCloud, 0x14, 6.0f, 8, 0x96, 0x46, gCurrentActor->x, gPrimaryPlayerActor->y + 100.0f, gCurrentActor->z);
                 gCurrentActor->subState++;
             }
             break;
-        case 5:
+        case WAYPOINT_BOSS_DEFEAT_FINISH:
             if (camIsCutsceneActive() == 0) {
                 bossSetRandomObjectPair(waypoints, 0);
                 for (i = 0; i < 0x10; i++) {
@@ -770,7 +850,7 @@ void bossShockwaveTriggerDamage(void) {
     f32 dx, dz;
 
     switch (gCurrentActor->subState) {
-    case 1:
+    case SHOCKWAVE_DAMAGE:
         if (gCurrentActor->state == 0) {
             dx = gPrimaryPlayerActor->x - gCurrentActor->x;
             dz = gPrimaryPlayerActor->z - gCurrentActor->z;
@@ -782,7 +862,7 @@ void bossShockwaveTriggerDamage(void) {
             }
         }
         break;
-    case 3:
+    case SHOCKWAVE_DESPAWN:
         actorDespawn(gCurrentActor);
         break;
     }
