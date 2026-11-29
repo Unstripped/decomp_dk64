@@ -488,6 +488,17 @@ def test_enums_converts_subject_uses_and_inserts_before_record_comment(tmp_path,
     assert "UNMAPPED src/global/one.c:10:10 7" in out and "enums: 1 applied, 0 refused" in out
 
 
+def test_enums_inserts_above_the_first_listed_field_subjects_record(tmp_path):
+    # subjects are a set elsewhere: the anchor must follow the batch order, not the hash seed's
+    hdr = "// first\ntypedef struct M {\n    u8 kind;\n} M;\n\n" + ENUM_HDR
+    src = '#include "common.h"\n#include "types.h"\ns32 f(M *m, N *n) {\n    return m->kind == 1 || n->kind == 1;\n}\n'
+    for subj, before in (("field:N.kind,field:M.kind", "// comment\n"), ("field:M.kind,field:N.kind", "// first\n")):
+        _tree(tmp_path, {"include/types.h": hdr, "src/global/one.c": src})
+        batch = _enum_batch(tmp_path, f"include/types.h Kind {subj} * KIND_ONE=1\n")
+        assert _run(tmp_path, "enums", batch, "-j", "1") == 0
+        assert "enum Kind {\n    KIND_ONE = 1\n};\n\n" + before in (tmp_path / "include/types.h").read_text(), subj
+
+
 def test_enums_refusals(tmp_path, capsys):
     _tree(tmp_path, {
         "include/types.h": ENUM_HDR,

@@ -791,8 +791,10 @@ def scan_enum_uses(job):
 
 
 def enum_anchor(tu, target, subjects, lines):
-    """Insertion edit for the enum block: above the doc comment of the record (its typedef) or global the
-    subjects name in TARGET, else after the last #include (or the include guard's #define, else line 1)."""
+    """Insertion edit for the enum block: above the doc comment of the record (its typedef) of the first listed
+    field: subject in TARGET, else of the global a subject names, else after the last #include (or the include
+    guard's #define, else line 1). SUBJECTS in batch order: a set's order varies with the hash seed, so the dry
+    run and the apply (separate processes) could pick different records."""
     start = None
     for s in subjects:
         kind, _, rest = s.partition(":")
@@ -923,7 +925,7 @@ def enum_line(a, row, st):
         raise Refuse("no literal uses")
     if not reuse:
         block = f"enum {name} {{\n" + ",\n".join(f"    {n} = {v}" for n, v in sorted(consts, key=lambda x: x[1])) + "\n};"
-        at, after = enum_anchor(tu, target, subjects, text.split("\n"))
+        at, after = enum_anchor(tu, target, list(dict.fromkeys(subj.split(","))), text.split("\n"))
         edits.append((target, at, 0, "", "\n" + block if after else block + "\n"))
     # validation: every edited src file parses without a new error (a header target through its users)
     texts = edited_texts(st["accepted"] + edits)
