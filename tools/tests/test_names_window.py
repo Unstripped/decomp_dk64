@@ -117,3 +117,22 @@ def test_value_batch_apply_differing_from_dry_run_fails(capsys):
     with pytest.raises(SystemExit):
         names_window.run_value_batches(values, dry, lambda cmd: next(outs))
     assert "NAMES_WINDOW_FAIL: numeric: apply differs from its dry run" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("dry", [True, False])
+def test_value_batch_without_its_summary_line_fails_loudly(capsys, dry):
+    """A run that died mid-batch (a crash exits non-zero, but a truncated run can also exit 0 or 2) prints no
+    `enums:`/`numeric:` summary: the window must stop, not treat the partial output as its effects."""
+    values = {"numeric": None, "enums": "e.txt"}
+    partial = result(2, "REFUSE src/a.c x: no literal uses\nUNMAPPED src/a.c:3:4 7\n")
+    good = {"enums": ([], [])}
+    with pytest.raises(SystemExit):
+        names_window.run_value_batches(values, good if dry else None, lambda cmd: partial)
+    out = capsys.readouterr().out
+    assert "NAMES_WINDOW_FAIL: enums" in out and "no `enums:` summary line" in out
+
+
+def test_value_batch_with_its_summary_line_is_accepted():
+    ok = result(0, "src/a.c:3:16 \u2192 // NUMERIC: x\nnumeric: 1 applied (dry run), 0 refused\n")
+    effects = names_window.run_value_batches({"numeric": "n.txt", "enums": None}, None, lambda cmd: ok)
+    assert effects["numeric"][1] == []

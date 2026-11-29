@@ -513,6 +513,29 @@ def test_enums_refusals(tmp_path, capsys):
     assert "n->kind == 2U" in src and "n->kind == NODE_ZERO" in src
 
 
+def _undeclared_enum_tree(tmp_path):
+    """one.c includes the enum's header, two.c does not: an @position into two.c makes the edited file fail
+    validation (use of undeclared identifier)."""
+    _tree(tmp_path, {
+        "include/types.h": ENUM_HDR,
+        "src/global/one.c": '#include "common.h"\n#include "types.h"\n'
+                            "s32 f(N *n) {\n    switch (n->kind) {\n    case 1:\n        return 1;\n    }\n    return 0;\n}\n",
+        "src/global/two.c": '#include "common.h"\ns32 g(void) {\n    return 5;\n}\n',
+    })
+    return _enum_batch(tmp_path, "include/types.h BadScope field:N.kind src/global/two.c NODE_A=0,NODE_B=5 "
+                                 "@src/global/two.c:3:12\n"
+                                 "include/types.h NodeKind field:N.kind src/global/one.c NODE_X=0,NODE_Y=1\n")
+
+
+def test_enums_validation_error_refuses_the_line_and_the_batch_continues(tmp_path, capsys):
+    batch = _undeclared_enum_tree(tmp_path)
+    assert _run(tmp_path, "enums", batch, "--dry-run", "-j", "1") == 2
+    out = capsys.readouterr().out.splitlines()
+    assert any(l.startswith("REFUSE include/types.h BadScope") and "src/global/two.c: " in l and "NODE_" in l
+               for l in out)
+    assert "enums: 1 applied (dry run), 1 refused" in out  # the summary line is printed, the second line applies
+
+
 def test_numeric_tags_switch_line_and_refuses_commented_line(tmp_path, capsys):
     _tree(tmp_path, {"src/global/one.c": '#include "common.h"\n'
                                          "s32 f(s32 i) {\n"

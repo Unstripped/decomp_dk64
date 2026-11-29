@@ -102,8 +102,11 @@ def run_value_batches(batches, dry_run, runner=None):
         if not batches.get(name):
             continue
         r = runner(["uv", "run", "tools/rename.py", name, batches[name], *(["--dry-run"] if dry_run is None else [])])
+        step = f"{name}{' dry-run' if dry_run is None else ''}"
         if r.returncode not in (0, 2):
-            fail(f"{name}{' dry-run' if dry_run is None else ''}", r.stdout + r.stderr)
+            fail(step, r.stdout + r.stderr)
+        if not re.search(rf"^{name}: \d+ applied", r.stdout, re.M):  # a run that died mid-batch prints no summary
+            fail(f"{step}: no `{name}:` summary line", r.stdout + r.stderr)
         effects[name] = value_effects(r.stdout)
         if dry_run is not None and effects[name] != dry_run[name]:
             fail(f"{name}: apply differs from its dry run", r.stdout + r.stderr)

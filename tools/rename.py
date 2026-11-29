@@ -822,6 +822,13 @@ def enum_anchor(tu, target, subjects, lines):
     return 1, False
 
 
+def error_spellings(tu, ordered=False):
+    """Spellings of TU's error/fatal diagnostics, copied out while TU (the owner of the diagnostics) is
+    alive: a set, or in diagnostic order with ORDERED."""
+    out = [d.spelling for d in tu.diagnostics if d.severity >= clint.ci.Diagnostic.Error]
+    return out if ordered else set(out)
+
+
 def enum_line(a, row, st):
     """Edits of one `enums` batch line; prints its MACRO/SUFFIX/UNMAPPED notes, raises Refuse."""
     toks = row.split()
@@ -925,12 +932,13 @@ def enum_line(a, row, st):
         for extra in modes(f):
             k = (f, tuple(extra))
             if k not in st["base_errors"]:
-                st["base_errors"][k] = {d.spelling for d in clint.parse(f, extra).diagnostics
-                                        if d.severity >= clint.ci.Diagnostic.Error}
-            new = [d for d in clint.parse(f, extra, unsaved=unsaved).diagnostics
-                   if d.severity >= clint.ci.Diagnostic.Error and d.spelling not in st["base_errors"][k]]
+                st["base_errors"][k] = error_spellings(clint.parse(f, extra))
+            # a clang Diagnostic points into its TranslationUnit: read the text while the TU is alive
+            # (iterating `clint.parse(...).diagnostics` of a temporary TU read freed memory)
+            new = [s for s in error_spellings(clint.parse(f, extra, unsaved=unsaved), ordered=True)
+                   if s not in st["base_errors"][k]]
             if new:
-                raise Refuse(f"{f}: {new[0].spelling}")
+                raise Refuse(f"{f}: {new[0]}")
     st["claimed"] |= {(f, l, c) for f, l, c, *_ in edits}
     return edits
 
