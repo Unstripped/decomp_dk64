@@ -669,24 +669,24 @@ void playerCameraUpdateFromTarget(void) {
     if (gGameMode != GAME_MODE_CAM_PATH) {
         stateVal = camState->followActor->state;
         switch (stateVal) {
-        case 0x63:
+        case PLAYER_STATE_THRUST_FLIGHT:
             stepFactor = 0.02f;
             scaleFactor = 15.0f;
             goto calc_angle;
-        case 0x7:
-        case 0x8:
-        case 0x9:
-        case 0xA:
-        case 0xB:
-        case 0xF:
-        case 0x10:
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x14:
+        case PLAYER_STATE_RIDE:
+        case PLAYER_STATE_RIDE_CROUCH:
+        case PLAYER_STATE_RIDE_JUMP:
+        case PLAYER_STATE_RIDE_LEAN_LEFT:
+        case PLAYER_STATE_RIDE_LEAN_RIGHT:
+        case PLAYER_STATE_SLIDE:
+        case PLAYER_STATE_SLIDE_STEER_LEFT:
+        case PLAYER_STATE_SLIDE_STEER_RIGHT:
+        case PLAYER_STATE_SLIDE_STEER_FORWARD:
+        case PLAYER_STATE_SLIDE_STEER_BACK:
+        case PLAYER_STATE_SLIDE_AIRBORNE:
             maxDiff = 0x64;
             stepFactor = 0.1f;
-        case 0x4F:
+        case PLAYER_STATE_UNDERWATER_SWIM:
         case 0x69:
         case 0x6D:
         calc_angle:

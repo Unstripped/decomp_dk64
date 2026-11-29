@@ -359,6 +359,12 @@ void csCmdSpawnEffectsAtPos(CsState *cs, s16 csId, s16 b, s16 c) {
     }
 }
 
+enum CsPeriodicSfxPhase {
+    CS_PERIODIC_SFX_WINDUP = 0,
+    CS_PERIODIC_SFX_LOOP = 1,
+    CS_PERIODIC_SFX_DONE = 4
+};
+
 typedef struct {
     u32 phase;
     s32 frame;
@@ -373,12 +379,12 @@ void csCmdPeriodicSfxAlloc(CsState *cs, s16 csId, s16 b, s16 c) {
     if (cs->data == NULL) {
         q = heapAlloc(0xC);
         cs->data = q;
-        q->phase = 0;
+        q->phase = CS_PERIODIC_SFX_WINDUP;
         q->frame = 0;
     }
     q = cs->data;
     switch (q->phase) {
-        case 0:
+        case CS_PERIODIC_SFX_WINDUP:
             q->frame++;
             if (q->frame == 4) {
                 q->ticks = 0;
@@ -388,7 +394,7 @@ void csCmdPeriodicSfxAlloc(CsState *cs, s16 csId, s16 b, s16 c) {
                 }
             }
             break;
-        case 1:
+        case CS_PERIODIC_SFX_LOOP:
             q->frame++;
             if (q->frame == 7) {
                 q->frame = 4;
@@ -422,7 +428,7 @@ void csCmdPeriodicSfxAlloc(CsState *cs, s16 csId, s16 b, s16 c) {
                 sfxPlayFromTargetSlot(csId, 0x75, 0xFF, 0x7F, 0, 0x50, 0.3f);
             }
             break;
-        case 4:
+        case CS_PERIODIC_SFX_DONE:
             q->frame = 9;
             break;
         default: // ORIG: the bound check branches to its own block 0x1708 (q->frame reload lw a2,4(v1)) before the join 0x170c

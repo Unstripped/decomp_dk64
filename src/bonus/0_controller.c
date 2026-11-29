@@ -276,7 +276,7 @@ tail:
             volumeTriggerApplyActorState();
             goto render;
         case 5:
-            if (gCurrentMap == 0x85 && counter->countLeft == 1) {
+            if (gCurrentMap == MAP_SPLISH_SPLASH_SALVAGE_3 && counter->countLeft == 1) {
                 if (gCurrentActor->subState == 0) {
                     gCurrentActor->subState += 1;
                     csSendActorMessagePayload(0, 0);

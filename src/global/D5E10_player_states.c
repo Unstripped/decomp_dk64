@@ -738,9 +738,9 @@ void playerInputUpdateByMap(void) {
             playerInputUpdate(0x60);
             playerApplyMotion();
             return;
-        case 0x4D:
-        case 0x81:
-        case 0x82:
+        case MAP_MINECART_MAYHEM_1:
+        case MAP_MINECART_MAYHEM_2:
+        case MAP_MINECART_MAYHEM_3:
             if ((gActivePlayerState->stateFlags & 8) && (currentActorTestClearFlag() != 0)) {
                 gActivePlayerState->actor->state = 0xA;
                 gCurrentActor->subState++;
@@ -800,7 +800,7 @@ void playerInputUpdateByMapDirect(void) {
             playerInputUpdate(0x5F);
             playerApplyMotion();
             break;
-        case 0x4D:
+        case MAP_MINECART_MAYHEM_1:
             playerInputUpdate(0x5B);
             playerApplyMotion();
             break;
@@ -1103,7 +1103,7 @@ void playerStateGunIdle(void) {
 }
 
 void playerStateGunCrouch(void) {
-    if ((gCurrentMap == 0x4E) || (gCurrentMap == 0x4F) || (gCurrentMap == 0x83)) {
+    if ((gCurrentMap == MAP_BUSY_BARREL_BARRAGE_1) || (gCurrentMap == MAP_BUSY_BARREL_BARRAGE_2) || (gCurrentMap == MAP_BUSY_BARREL_BARRAGE_3)) {
         playerInputUpdate(0x1F);
     } else {
         playerInputUpdate(0x1E);

@@ -411,19 +411,19 @@ void textBoxUpdatePosition(Actor *actor, ResQueueActorState *state, f32 step) {
 
     nodeIndex = 0;
     switch (state->key->actorType) {
-    case 0x22:
+    case ACTOR_BONUS_TARGET_GAME:
     case ACTOR_SNAKE_BONUS_BARREL_GUN:
-    case 0x7C:
-    case 0x7D:
+    case ACTOR_BONUS_PERIL_PATH_PANIC_GAME:
+    case ACTOR_BONUS_LIGHT_FLASH_GAME:
     case ACTOR_FLY_SWATTER:
     case ACTOR_BONUS_SPOT_LIGHT:
-    case 0xDA:
-    case 0x100:
+    case ACTOR_BONUS_REEL_GAME:
+    case ACTOR_BONUS_CONTROLLER:
         state->anchorFixed = 1;
         state->anchorX = gPlayerSlots[gCurrentPlayerIndex].rect[2];
         state->anchorY = gPlayerSlots[gCurrentPlayerIndex].rect[3];
         break;
-    case 0xFE:
+    case ACTOR_SCRIPTED:
         script = ((ScriptedActor *)state->key)->scriptState;
         nodeIndex = script->anchorNode;
         break;

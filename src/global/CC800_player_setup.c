@@ -464,9 +464,9 @@ void playerSpawnMapHelpers(void) {
         gActivePlayerActor->sub4->scaleY = gActivePlayerActor->sub4->scaleY * scale;
         gActivePlayerActor->sub4->scaleZ = gActivePlayerActor->sub4->scaleZ * scale;
         return;
-    case 0x68:
-    case 0x88:
-    case 0x89:
+    case MAP_BEAVER_BOTHER_1:
+    case MAP_BEAVER_BOTHER_2:
+    case MAP_BEAVER_BOTHER_3:
         playerSetBaseGravity();
         actorScriptStart(gActivePlayerActor, 0);
         controllerAnimSetStateIfChanged(gActivePlayerActor, 0, 0.0f, 0.0f);
@@ -482,11 +482,11 @@ void playerSpawnMapHelpers(void) {
     case MAP_JUNGLE_JAPES_MINECART:
         playerSpawnMinecart(0x1D, 0, gActivePlayerActor);
         return;
-    case 0x20:
-    case 0x79:
-    case 0x7A:
-    case 0x7B:
-        actorSpawn(0xDA, 0x94);
+    case MAP_BATTY_BARREL_BANDIT_1:
+    case MAP_BATTY_BARREL_BANDIT_2:
+    case MAP_BATTY_BARREL_BANDIT_3:
+    case MAP_BATTY_BARREL_BANDIT_4:
+        actorSpawn(ACTOR_BONUS_REEL_GAME, 0x94);
         gActivePlayerState->actor = gSpawnedActor;
         return;
     case 0x4C:
@@ -500,9 +500,9 @@ void playerSpawnMapHelpers(void) {
         gActivePlayerActor->state = PLAYER_STATE_PARKED;
         gActivePlayerActor->subState = 0;
         return;
-    case 0x4E:
-    case 0x4F:
-    case 0x83:
+    case MAP_BUSY_BARREL_BARRAGE_1:
+    case MAP_BUSY_BARREL_BARRAGE_2:
+    case MAP_BUSY_BARREL_BARRAGE_3:
         playerKongDrawGun(gActivePlayerActor);
         gActivePlayerState->turnRate = gKongCrouchTurnRate[gCurrentCharacterIndex];
         gActivePlayerActor->state = PLAYER_STATE_GUN_CROUCH;
@@ -729,7 +729,7 @@ void playerLoadSpawnerAsset(s32 mapId) {
 
 
 void playerCheckSpawnerFlagFixup(s32 mapId) {
-    if (mapId == 0x1E) {
+    if (mapId == MAP_GLOOMY_GALLEON) {
         if (flagGet(0xA0, 0) != 0) {
             gMapSpawnPoints[18].y = 0x65D;
             gMapSpawnPoints[23].y = 0x65D;

@@ -11,6 +11,20 @@
 #include "proto/global/AA960_pickup_drops.h"
 #include "proto/global/B1F60_enemy_patrol.h"
 
+enum ProximityChaseState {
+    PROXIMITY_CHASE_POP_UP = 30
+};
+
+enum LinkedNodeFadeState {
+    LINKED_FADE_FOLLOW = 0,
+    LINKED_FADE_OUT = 1
+};
+
+enum DropInEnemyState {
+    DROP_IN_ENEMY_DESCEND = 30,
+    DROP_IN_ENEMY_IDLE = 40
+};
+
 enum DropInIdleStep {
     DROP_IN_IDLE_START = 0,
     DROP_IN_IDLE_SLOW = 1,
@@ -93,7 +107,7 @@ void behaviourTrackingPatrolEnemyEvadeUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         actorAllocBoneRotations(2, 1);
         behaviourSetAnimIds(0x1F8, 0x1F8, 0x1F9);
-        if (gCurrentMap == 0x68 || gCurrentMap == 0x88 || gCurrentMap == 0x89) {
+        if (gCurrentMap == MAP_BEAVER_BOTHER_1 || gCurrentMap == MAP_BEAVER_BOTHER_2 || gCurrentMap == MAP_BEAVER_BOTHER_3) {
             gCurrentActor->interactionType = 2;
         }
     }
@@ -145,17 +159,17 @@ void actorFollowLinkedNodeFadeUpdate(void) {
         gCurrentActor->flags |= 0x400;
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case LINKED_FADE_FOLLOW:
             linked = gCurrentActor->parentActor;
             if (linked == NULL || (linked->contactFlags & 1)) {
-                gCurrentActor->state = 1;
+                gCurrentActor->state = LINKED_FADE_OUT;
                 gCurrentActor->flags &= ~0x8000;
             } else {
                 actorGetNodePos(linked, 2, &gCurrentActor->x, &gCurrentActor->y, &gCurrentActor->z);
                 gCurrentActor->roll = gCurrentActor->parentActor->roll;
             }
             break;
-        case 1:
+        case LINKED_FADE_OUT:
             if (gCurrentActor->alpha >= 0xB) {
                 gCurrentActor->alpha -= 0xA;
             } else {
@@ -179,7 +193,7 @@ void behaviourDropInEnemyUpdate(void) {
         gBehaviourAnimState->flags |= 0x200;
         behaviourSetAnimIds(0x2F4, 0x2F4, 0x2F4);
         if (gCurrentActor->y != gCurrentActor->floorY) {
-            gCurrentActor->state = 0x1E;
+            gCurrentActor->state = DROP_IN_ENEMY_DESCEND;
             actorScriptStart(gCurrentActor, 0x2F8);
             actorSpawnLinkedFollower();
         }
@@ -195,7 +209,7 @@ void behaviourDropInEnemyUpdate(void) {
         gBehaviourWorkState->timer = 0x1F4;
     }
     switch (gCurrentActor->state) {
-        case 0x1E:
+        case DROP_IN_ENEMY_DESCEND:
             actorMoveWithinZone(ENEMY_STAND, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x4202, 0.0f);
             if (gCurrentActor->subState != 0) {
                 actorSetDefaultState(0x2F4);
@@ -215,7 +229,7 @@ void behaviourDropInEnemyUpdate(void) {
                 actorSetDefaultState(0x2F4);
             }
             break;
-        case 0x28:
+        case DROP_IN_ENEMY_IDLE:
             switch (gCurrentActor->subState) {
                 case DROP_IN_IDLE_START:
                     actorSetTargetSpeed(gCurrentActor, 0);
@@ -235,7 +249,7 @@ void behaviourDropInEnemyUpdate(void) {
         case ENEMY_WANDER:
             if ((randomNonNegative() >> 15) % 1000 >= 0x3E4) {
                 if (gCurrentActor->contactFlags & 1) {
-                    gCurrentActor->state = 0x28;
+                    gCurrentActor->state = DROP_IN_ENEMY_IDLE;
                     gCurrentActor->subState = 0;
                 }
             }
@@ -268,11 +282,11 @@ void behaviourProximityChaseEnemyUpdate(void) {
                 gCurrentActor->subState = 0;
             } else if (actorIsTargetWithinDistance(0x64) != 0) {
                 actorScriptStart(gCurrentActor, 0x31B);
-                gCurrentActor->state = 0x1E;
+                gCurrentActor->state = PROXIMITY_CHASE_POP_UP;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 0x1E:
+        case PROXIMITY_CHASE_POP_UP:
             if (gCurrentActor->sub4->animId == 0x31A) {
                 gCurrentActor->state = ENEMY_CHASE;
                 gCurrentActor->subState = 0;

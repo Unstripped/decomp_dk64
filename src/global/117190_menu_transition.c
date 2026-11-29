@@ -366,18 +366,18 @@ void menuCheckMapTransitionOnLoad(void) {
 
 void menuReturnToTitle(void) {
     gActivePlayerCount = 1;
-    menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
+    menuTransitionWithState(MAP_MAIN_MENU, 0, MENU_MODE_TITLE);
 }
 
 void menuCheckCutsceneTransition(s32 *map, s32 *exit) {
-    if ((gMenuCurrentMode == 0xC) && (!(gGlobalCutsceneFlags & 2) || (gCurrentMap == 0xCF) || (*map == 0x22))) {
-        *map = 0x50;
+    if ((gMenuCurrentMode == 0xC) && (!(gGlobalCutsceneFlags & 2) || (gCurrentMap == MAP_KROOL_FIGHT_CHUNKY) || (*map == MAP_DK_ISLES))) {
+        *map = MAP_MAIN_MENU;
         *exit = 0;
         gMenuTargetMode = MENU_MODE_TITLE;
         return;
     }
     if ((gMenuCurrentMode == 0xD) && (gCurrentMap != *map)) {
-        *map = 0xF;
+        *map = MAP_SNIDES_HQ;
         *exit = 0;
         gMenuTargetMode = MENU_MODE_GAME;
         return;
@@ -396,7 +396,7 @@ void menuUpdateTitleOrTransition(void) {
         menuReturnToTitle();
     } else if (gMenuStateTimer == 0) {
         if (gMenuTransitionCounter >= 3) {
-            menuTransitionRequest(0x28, 0, 1);
+            menuTransitionRequest(MAP_STARTUP, 0, 1);
         } else {
             demoPlaybackLoad(gMenuDemoEntries[gMenuDemoIndex].recordingIndex);
             demoGetStartMap(&map, &exit);
@@ -411,7 +411,7 @@ void menuHandleTitleScreenTransition(void) {
     gMenuStateTimer = 0x1E;
     if (gButtonsPressed & 0x8000) {
         transitionSetState(0);
-        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
+        menuTransitionWithState(MAP_MAIN_MENU, 0, MENU_MODE_TITLE);
     }
 }
 
@@ -423,13 +423,13 @@ void menuHandleCutsceneScreenTransition(void) {
     if ((gMenuTransitionFlag == 1) || (gMenuStateTimer == 0) || (gButtonsPressed & 0x8000)) {
         transitionSetState(0);
         gMenuTransitionFlag = 0;
-        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
+        menuTransitionWithState(MAP_MAIN_MENU, 0, MENU_MODE_TITLE);
         gMenuTransitionFlag = 2;
     }
 }
 void menuHandleIntroScreenTransition(void) {
     if ((gMenuFramesSinceLoad >= 0x1E && (gButtonsPressed & 0x9000)) || gMenuStateTimer == 0) {
-        menuTransitionRequest(0x28, 0, 1);
+        menuTransitionRequest(MAP_STARTUP, 0, 1);
     }
 }
 
@@ -711,10 +711,10 @@ void menuTransitionToMapIfUnlocked(s32 map, s32 cutscene, s32 gate) {
     }
     if (gMenuCurrentMode == 0xE) {
         transitionSetState(0);
-        menuTransitionWithState(0x50, 0, MENU_MODE_TITLE);
+        menuTransitionWithState(MAP_MAIN_MENU, 0, MENU_MODE_TITLE);
         return;
     }
-    menuTransitionRequest(0x28, 0, 1);
+    menuTransitionRequest(MAP_STARTUP, 0, 1);
 }
 
 Gfx *screenStateTickAndDraw(Gfx *dl) {

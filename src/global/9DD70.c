@@ -906,7 +906,7 @@ void carryObjectUpdate(void) {
         state->holder = gActorGlobalState.holderActor;
         gCurrentActor->state = CARRY_OBJECT_HELD;
         actorCallbackMaskDisable(gCurrentActor, 0x8000);
-        actorCollisionEventsCancel(state->holder, 1);
+        actorCollisionEventsCancel(state->holder, COLLISION_EVT_MOVE_TARGET);
         gCurrentActor->collisionMode = 0x2C;
     }
     if (gActorGlobalState.releaseReceived != 0) {
@@ -938,7 +938,7 @@ void carryObjectUpdate(void) {
         gCurrentActor->moveYaw = gActorGlobalState.launchYaw;
         gCurrentActor->speedY = gActorGlobalState.launchSpeedY;
         gCurrentActor->speedXZ = gActorGlobalState.launchSpeedXZ;
-        actorCollisionEventsCancel(state->holder, 1);
+        actorCollisionEventsCancel(state->holder, COLLISION_EVT_MOVE_TARGET);
         if (gCurrentActor->actorType == ACTOR_CHUNKY_CANNONBALL && gCurrentMap == MAP_GLOOMY_GALLEON) {
             gCurrentActor->flags |= 0x200000;
             state->throwFrame = gGameFrameCounter;

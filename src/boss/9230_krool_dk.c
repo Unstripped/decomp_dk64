@@ -15,6 +15,49 @@
 #include "proto/global/7130_sfx.h"
 #include "proto/global/936B0_projectile.h"
 
+enum KRoolDkTargetStep {
+    KROOL_DK_TARGET_LOAD = 0,
+    KROOL_DK_TARGET_CYCLE = 1,
+    KROOL_DK_TARGET_ANIM = 2,
+    KROOL_DK_TARGET_ANIM_DONE = 4,
+    KROOL_DK_TARGET_HOLD = 5
+};
+
+enum KRoolDkShockwaveStep {
+    KROOL_DK_SHOCKWAVE_LOAD = 0,
+    KROOL_DK_SHOCKWAVE_AIM = 1,
+    KROOL_DK_SHOCKWAVE_SHOOT = 3,
+    KROOL_DK_SHOCKWAVE_COOLDOWN = 4
+};
+
+enum KRoolDkOp {
+    KROOL_DK_OP_ANIM_WAIT = 0,
+    KROOL_DK_OP_BEGIN = 30,
+    KROOL_DK_OP_SHOCKWAVE = 40,
+    KROOL_DK_OP_LAUNCH_TARGET = 41,
+    KROOL_DK_OP_LAUNCH_TARGET_ONCE = 42,
+    KROOL_DK_OP_RESET_LAUNCHERS = 43,
+    KROOL_DK_OP_SHOCKWAVE_BURST = 44,
+    KROOL_DK_OP_HIT = 49
+};
+
+enum KRoolDkHitStep {
+    KROOL_DK_HIT_KNOCKBACK = 0,
+    KROOL_DK_HIT_BACK_START = 1,
+    KROOL_DK_HIT_BACK_MOVE = 2,
+    KROOL_DK_HIT_NEXT_PHASE = 3
+};
+
+enum KRoolDkDefeatStep {
+    KROOL_DK_DEFEAT_START = 0,
+    KROOL_DK_DEFEAT_WAIT = 1
+};
+
+enum KRoolDkAnimStep {
+    KROOL_DK_ANIM_START = 0,
+    KROOL_DK_ANIM_END = 2
+};
+
 extern const u8 D_80036660[24];
 extern const u8 D_80036678[14];
 extern const u8 D_80036688[17];
@@ -45,12 +88,12 @@ void bossKRoolDkStep(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         camSetSecondTarget(gCamActor, 0, 0);
         gCurrentActor->segmentFlags = 5;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = KROOL_DK_OP_BEGIN;
         gCurrentActor->subState = 0;
         gCurrentActor->floorNodeId = 1;
     }
     switch (gCurrentActor->state) {
-    case 0x2B:
+    case KROOL_DK_OP_RESET_LAUNCHERS:
         csSendActorMessagePayload(1, 0);
         csSendActorMessagePayload(2, 0);
         csSendActorMessagePayload(3, 0);
@@ -58,41 +101,41 @@ void bossKRoolDkStep(void) {
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x1E:
+    case KROOL_DK_OP_BEGIN:
         scriptState->phase = 0;
         scriptState->scriptPos = 0;
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed;
         break;
-    case 0:
+    case KROOL_DK_OP_ANIM_WAIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DK_ANIM_START:
             actorScriptStart(gCurrentActor, 0x3EA);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case KROOL_DK_ANIM_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x29:
-    case 0x2A:
+    case KROOL_DK_OP_LAUNCH_TARGET:
+    case KROOL_DK_OP_LAUNCH_TARGET_ONCE:
         actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
         if (gActorGlobalState.bossFightPhase == 4) {
             csSendActorMessagePayload(gActivePlayerState->hitActorId, 1);
             if (scriptState->phase == 3) {
-                gCurrentActor->state = 0x37;
+                gCurrentActor->state = BOSS_OP_DEFEATED;
                 gCurrentActor->subState = 0;
             } else {
-                behaviourSpawnExplosionAndSound(0x3EE, 0x31, gPrimaryPlayerActor);
+                behaviourSpawnExplosionAndSound(0x3EE, KROOL_DK_OP_HIT, gPrimaryPlayerActor);
                 camStartPath(gCurrentActor, 1, 1);
                 gCurrentActor->speedXZ *= 0.7;
             }
         } else if (gActorGlobalState.bossFightPhase == 2 && gCurrentActor->subState > 0) {
             actorScriptStart(gCurrentActor, 0);
-            gCurrentActor->state = 0;
+            gCurrentActor->state = KROOL_DK_OP_ANIM_WAIT;
             gCurrentActor->subState = 0;
         } else if (gPrimaryPlayerActor->state != 0x42 && gPrimaryPlayerActor->state != 0x44 && gCurrentActor->subState > 0) {
             actorScriptStart(gCurrentActor, 0);
@@ -100,24 +143,24 @@ void bossKRoolDkStep(void) {
             gCurrentActor->subState = 0;
         } else {
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_DK_TARGET_LOAD:
                 scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
                 scriptState->byteVars[1] = scriptOpcodes[scriptState->scriptPos++];
                 gCurrentActor->subState++;
                 /* fallthrough */
-            case 1:
+            case KROOL_DK_TARGET_CYCLE:
                 gBehaviourWorkState->timer = scriptState->byteVars[0];
                 gCurrentActor->subState++;
                 /* fallthrough */
-            case 2:
+            case KROOL_DK_TARGET_ANIM:
                 gCurrentActor->interactionType = 1;
                 actorScriptStart(gCurrentActor, 0x3EC);
                 gCurrentActor->subState++;
                 break;
-            case 4:
+            case KROOL_DK_TARGET_ANIM_DONE:
                 if (gBehaviourWorkState->timer != 0) {
                     gBehaviourWorkState->timer--;
-                    gCurrentActor->subState = 2;
+                    gCurrentActor->subState = KROOL_DK_TARGET_ANIM;
                 } else {
                     gCurrentActor->interactionType = 2;
                     actorScriptStart(gCurrentActor, 0x3E9);
@@ -125,21 +168,21 @@ void bossKRoolDkStep(void) {
                     gCurrentActor->subState++;
                 }
                 break;
-            case 5:
+            case KROOL_DK_TARGET_HOLD:
                 if (gBehaviourWorkState->timer != 0) {
                     gBehaviourWorkState->timer--;
-                } else if (gCurrentActor->state == 0x2A) {
+                } else if (gCurrentActor->state == KROOL_DK_OP_LAUNCH_TARGET_ONCE) {
                     gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
                     gCurrentActor->subState = 0;
                 } else {
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = KROOL_DK_TARGET_CYCLE;
                 }
                 break;
             }
         }
         break;
-    case 0x28:
-    case 0x2C:
+    case KROOL_DK_OP_SHOCKWAVE:
+    case KROOL_DK_OP_SHOCKWAVE_BURST:
         actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
         if (gPrimaryPlayerActor->state == 0x42 && gCurrentActor->subState > 0) {
             actorScriptStart(gCurrentActor, 0);
@@ -147,11 +190,11 @@ void bossKRoolDkStep(void) {
             gCurrentActor->subState = 0;
         } else {
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_DK_SHOCKWAVE_LOAD:
                 scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
                 gCurrentActor->subState++;
                 /* fallthrough */
-            case 1:
+            case KROOL_DK_SHOCKWAVE_AIM:
                 if (camIsCutsceneActive() == 0) {
                     gBehaviourWorkState->timer = scriptState->byteVars[0];
                     gBehaviourWorkState->countdown = 9;
@@ -159,25 +202,25 @@ void bossKRoolDkStep(void) {
                     gCurrentActor->subState++;
                 }
                 break;
-            case 3:
-                if (gCurrentActor->state == 0x28 || (gCurrentActor->state == 0x2C && (gBehaviourWorkState->countdown % 3) == 0)) {
+            case KROOL_DK_SHOCKWAVE_SHOOT:
+                if (gCurrentActor->state == KROOL_DK_OP_SHOCKWAVE || (gCurrentActor->state == KROOL_DK_OP_SHOCKWAVE_BURST && (gBehaviourWorkState->countdown % 3) == 0)) {
                     projectileSpawnWithShockwave(0xB8, 0.14f, 0x64, 0xFF, 0x96, 3, scriptState->phase * 0.01 + 1.04, 0.0f, 0.0f, 0.0f);
                     sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x25A, 0xFF, 0x7F, 1, 0, 0.3f, 0);
                     controllerAnimSetStateIfChanged(gSpawnedActor, 0x4F9, 0.0f, 0.0f);
                     scriptSetActorRampTarget(gSpawnedActor, 0.5f, 0.0f);
                 }
-                if (gCurrentActor->state == 0x28 || (gCurrentActor->state == 0x2C && gBehaviourWorkState->countdown == 0)) {
+                if (gCurrentActor->state == KROOL_DK_OP_SHOCKWAVE || (gCurrentActor->state == KROOL_DK_OP_SHOCKWAVE_BURST && gBehaviourWorkState->countdown == 0)) {
                     gCurrentActor->subState++;
                 } else {
                     gBehaviourWorkState->countdown--;
                     break;
                 }
                 /* fallthrough */
-            case 4:
+            case KROOL_DK_SHOCKWAVE_COOLDOWN:
                 if (gBehaviourWorkState->timer != 0) {
                     gBehaviourWorkState->timer--;
                 } else if (scriptState->loopPos != 0) {
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = KROOL_DK_SHOCKWAVE_AIM;
                 } else {
                     gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
                     gCurrentActor->subState = 0;
@@ -186,19 +229,19 @@ void bossKRoolDkStep(void) {
             }
         }
         break;
-    case 0x31:
+    case KROOL_DK_OP_HIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DK_HIT_KNOCKBACK:
             actorMoveWithinZone(0, 0.0f, 0.0f, 0x4310, 0.0f);
             break;
-        case 1:
+        case KROOL_DK_HIT_BACK_START:
             gCurrentActor->speedXZ = -40.0f;
             gCurrentActor->subState++;
             /* fallthrough */
-        case 2:
+        case KROOL_DK_HIT_BACK_MOVE:
             actorMoveWithinZone(0, 0.0f, 0.0f, 0x4310, 0.0f);
             break;
-        case 3:
+        case KROOL_DK_HIT_NEXT_PHASE:
             actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
             scriptState->scriptPos = 0;
             scriptState->loopPos = 0;
@@ -210,17 +253,17 @@ void bossKRoolDkStep(void) {
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DK_DEFEAT_START:
             actorScriptStart(gCurrentActor, 0);
             camStartPath(gCurrentActor, 2, 1);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_DK_DEFEAT_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 screenSetTransitionFadeType(SCREEN_FADE_BLACK);
-                mapRequestTransition(0xCC, 0);
+                mapRequestTransition(MAP_KROOL_FIGHT_DIDDY, 0);
                 gCurrentActor->subState++;
             }
             break;

@@ -63,7 +63,7 @@ void actorUpdateNearestSpotlight(void) {
     best = 999999;
     for (i = 0; i < gActiveActorCount; i++) {
         actor = gActiveActors[i].actor;
-        if (actor->actorType == 0xF0 || actor->actorType == 0xF9) {
+        if (actor->actorType == ACTOR_SPOTLIGHT_FOLLOWER_SUBMERGED || actor->actorType == ACTOR_SPOTLIGHT_FOLLOWER) {
             dx = actor->x - gPrimaryPlayerActor->x;
             dy = actor->y - gPrimaryPlayerActor->y;
             dz = actor->z - gPrimaryPlayerActor->z;
@@ -79,7 +79,7 @@ void actorUpdateNearestSpotlight(void) {
         return;
     }
     switch (gCurrentActor->actorType) {
-        case 0xF0:
+        case ACTOR_SPOTLIGHT_FOLLOWER_SUBMERGED:
             if (gCurrentActor->flags & 0x100) {
                 actorGetNodePos(gCurrentActor, 1, lightPos, &lightPos[1], &lightPos[2]);
             } else {
@@ -99,7 +99,7 @@ void actorUpdateNearestSpotlight(void) {
             }
             lightSetFovAngles(30.0f, 80.0f);
             break;
-        case 0xF9:
+        case ACTOR_SPOTLIGHT_FOLLOWER:
             lightPos[0] = gCurrentActor->x;
             lightPos[1] = gCurrentActor->y;
             lightPos[2] = gCurrentActor->z;
@@ -132,7 +132,7 @@ void spotlightFollowerStep(s16 yOffset, s16 stopDist, u16 flags) {
         light->unk2 = 0;
         light->brightness = 0xFF;
         gBehaviourAnimState->minAnimSpeed = 1.0f;
-        if (gCurrentActor->actorType == 0xF0) {
+        if (gCurrentActor->actorType == ACTOR_SPOTLIGHT_FOLLOWER_SUBMERGED) {
             sfxPlayActorSound(gCurrentActor, 0x132, 0, 0, 0, 0xA0, 1.0f, 0);
         }
     }

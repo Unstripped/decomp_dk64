@@ -466,10 +466,10 @@ void actorDropBounceExpireUpdate(f32 floorOffset) {
                 break;
             }
             switch (gCurrentActor->actorType) {
-            case 0x34:
+            case ACTOR_THROW_AMMO_DROP:
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0xF5, gCurrentActor->speedY + 105.0f, 0x7F, 0x1E);
                 break;
-            case 0x36:
+            case ACTOR_MINIGAME_COIN_DROP:
                 if (state->bounceCount == 0) {
                     sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x1D1, 0xFF, 0x7F, 0xA);
                 }

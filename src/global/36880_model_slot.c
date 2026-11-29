@@ -183,21 +183,21 @@ u16 modelTypeCountBeforeMap(u8 map) {
 
 s32 modelTypeIsCounted(u16 type) {
     switch (type) {
-        case 0xA:
-        case 0xD:
-        case 0x16:
-        case 0x1C:
-        case 0x1D:
-        case 0x1E:
-        case 0x1F:
-        case 0x23:
-        case 0x24:
-        case 0x27:
-        case 0x2B:
-        case 0x205:
-        case 0x206:
-        case 0x207:
-        case 0x208:
+        case COLLECTABLE_BANANA_DIDDY:
+        case COLLECTABLE_BANANA_DK:
+        case COLLECTABLE_BANANA_TINY:
+        case COLLECTABLE_COIN_TINY:
+        case COLLECTABLE_COIN_DK:
+        case COLLECTABLE_BANANA_LANKY:
+        case COLLECTABLE_BANANA_CHUNKY:
+        case COLLECTABLE_COIN_LANKY:
+        case COLLECTABLE_COIN_DIDDY:
+        case COLLECTABLE_COIN_CHUNKY:
+        case COLLECTABLE_BANANA_BUNCH_DK:
+        case COLLECTABLE_BANANA_BUNCH_LANKY:
+        case COLLECTABLE_BANANA_BUNCH_CHUNKY:
+        case COLLECTABLE_BANANA_BUNCH_TINY:
+        case COLLECTABLE_BANANA_BUNCH_DIDDY:
             return 1;
         default:
             return 0;
@@ -450,24 +450,24 @@ void modelNodeListSyncFlags(RenderEntry *node) {
             if (node->type == RENDER_OBJ_QUAD) {
                 obj = node->object;
                 switch (obj->modelType) {
-                    case 0xA:
-                    case 0x24:
-                    case 0x208:
+                    case COLLECTABLE_BANANA_DIDDY:
+                    case COLLECTABLE_COIN_DIDDY:
+                    case COLLECTABLE_BANANA_BUNCH_DIDDY:
                         flag = 6;
                         break;
-                    case 0x1F:
-                    case 0x27:
-                    case 0x206:
+                    case COLLECTABLE_BANANA_CHUNKY:
+                    case COLLECTABLE_COIN_CHUNKY:
+                    case COLLECTABLE_BANANA_BUNCH_CHUNKY:
                         flag = 0x75;
                         break;
-                    case 0x16:
-                    case 0x1C:
-                    case 0x207:
+                    case COLLECTABLE_BANANA_TINY:
+                    case COLLECTABLE_COIN_TINY:
+                    case COLLECTABLE_BANANA_BUNCH_TINY:
                         flag = 0x42;
                         break;
-                    case 0x1E:
-                    case 0x23:
-                    case 0x205:
+                    case COLLECTABLE_BANANA_LANKY:
+                    case COLLECTABLE_COIN_LANKY:
+                    case COLLECTABLE_BANANA_BUNCH_LANKY:
                         flag = 0x46;
                         break;
                     default:
@@ -1706,25 +1706,25 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
     if (gModelSlots[slot].csState != NULL) {
         sel = gModelSlots[slot].csState->collisionRebuildMode;
         switch (sel) {
-            case 0:
+            case COLLISION_REBUILD_ALWAYS:
                 flag = 1;
                 break;
-            case 2:
+            case COLLISION_REBUILD_PLAYER_IN_BOX:
                 if (gPlayerSlots == NULL) {
                     break;
                 }
                 for (i = 0; i < gPlayerCount; i++) { if (gPlayerSlots[i].active == 0) { continue; } flag |= collisionCheckBoundingBoxY(&gModelSlots[slot].triBuffer.bbox, gPlayerSlots[i].actor->y) != 0 && collisionCheckBoundingBoxXZ(&gModelSlots[slot].triBuffer.bbox, gPlayerSlots[i].actor->x, gPlayerSlots[i].actor->z) != 0; } // LAYOUT: keeps loop-latch loads after flag truncation
                 break;
-            case 1:
+            case COLLISION_REBUILD_PLAYER_NEAR_XZ:
                 if (gPlayerSlots == NULL) {
                     break;
                 }
                 for (i = 0; i < gPlayerCount; i++) { if (gPlayerSlots[i].active == 0) { continue; } flag |= collisionCheckBoundingBoxXZ(&gModelSlots[slot].triBuffer.bbox, gPlayerSlots[i].actor->x, gPlayerSlots[i].actor->z); } // LAYOUT: keeps loop-latch loads after flag truncation
                 break;
-            case 3:
-            case 4:
+            case COLLISION_REBUILD_ACTOR_IN_RADIUS:
+            case COLLISION_REBUILD_PLAYER_IN_RADIUS:
                 if (gPlayerSlots != NULL) {
-                    flag = activeActorBoxOverlapTest(gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].csState->collisionRebuildRadiusX, gModelSlots[slot].csState->collisionRebuildRadiusY, gModelSlots[slot].csState->collisionRebuildRadiusZ, sel == 3 ? 0xEF : 1);
+                    flag = activeActorBoxOverlapTest(gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].csState->collisionRebuildRadiusX, gModelSlots[slot].csState->collisionRebuildRadiusY, gModelSlots[slot].csState->collisionRebuildRadiusZ, sel == COLLISION_REBUILD_ACTOR_IN_RADIUS ? 0xEF : 1);
                 }
                 break;
         }
@@ -2420,8 +2420,8 @@ Gfx *renderModelAnimatedSlot(ModelType1RenderView *obj, Gfx *gfx, f32 camX, f32 
         return gfx;
     }
     switch (obj->modelType) {
-        case 0x74:
-        case 0x288:
+        case COLLECTABLE_GOLDEN_BANANA:
+        case COLLECTABLE_GOLDEN_BANANA_ALT:
         case 0x290:
             obj->rotY += 10.0;
             break;
@@ -2773,98 +2773,98 @@ void modelKongVisibilityCheck(s16 type, u8 *visibleOut, s16 *alphaOut) {
     PlayerState *playerState;
 
     switch (type) {
-    case 0x24:
+    case COLLECTABLE_COIN_DIDDY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
-    case 0x1D:
+    case COLLECTABLE_COIN_DK:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
-    case 0x1C:
+    case COLLECTABLE_COIN_TINY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
-    case 0x23:
+    case COLLECTABLE_COIN_LANKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
-    case 0x27:
+    case COLLECTABLE_COIN_CHUNKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;
-    case 0xD:
+    case COLLECTABLE_BANANA_DK:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
-    case 0xA:
+    case COLLECTABLE_BANANA_DIDDY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
-    case 0x16:
+    case COLLECTABLE_BANANA_TINY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
-    case 0x1E:
+    case COLLECTABLE_BANANA_LANKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
-    case 0x1F:
+    case COLLECTABLE_BANANA_CHUNKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;
-    case 0x2B:
+    case COLLECTABLE_BANANA_BUNCH_DK:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DONKEY) {
             hit = 1;
         }
         break;
-    case 0x208:
+    case COLLECTABLE_BANANA_BUNCH_DIDDY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_DIDDY) {
             hit = 1;
         }
         break;
-    case 0x207:
+    case COLLECTABLE_BANANA_BUNCH_TINY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_TINY) {
             hit = 1;
         }
         break;
-    case 0x205:
+    case COLLECTABLE_BANANA_BUNCH_LANKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_LANKY) {
             hit = 1;
         }
         break;
-    case 0x206:
+    case COLLECTABLE_BANANA_BUNCH_CHUNKY:
         if (gPlayerSlots[gCurrentPlayerIndex].actor->actorType != ACTOR_PLAYER_CHUNKY) {
             hit = 1;
         }
         break;
-    case 0x11:
+    case COLLECTABLE_HOMING_AMMO_CRATE:
         if ((gPlayerInventoryTable[gCurrentPlayerIndex].kong[gPlayerCharacterId[gCurrentPlayerIndex]].weaponFlags & 3) != 3) {
             hit = 1;
         }
         break;
-    case 0x8F:
+    case COLLECTABLE_AMMO_CRATE:
         if (!(gPlayerInventoryTable[gCurrentPlayerIndex].kong[gPlayerCharacterId[gCurrentPlayerIndex]].weaponFlags & 1)) {
             hit = 1;
         }
         break;
-    case 0x98:
+    case COLLECTABLE_CAMERA_FILM:
         playerState = gPlayerSlots[gCurrentPlayerIndex].actor->customState;
         if (!(playerState->stateFlags2 & 1)) {
             hit = 1;
         }
         break;
-    case 0x8E:
+    case COLLECTABLE_ABILITY_ENERGY:
         playerState = gPlayerSlots[gCurrentPlayerIndex].actor->customState;
         if (!(playerState->stateFlags2 & 2)) {
             hit = 1;

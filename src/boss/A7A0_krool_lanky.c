@@ -16,6 +16,36 @@
 #include "proto/global/7CA80_actor_manager.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum KRoolLankyOp {
+    KROOL_LANKY_OP_ANIM_WAIT = 0,
+    KROOL_LANKY_OP_BEGIN = 30,
+    KROOL_LANKY_OP_CHASE_TARGET = 43,
+    KROOL_LANKY_OP_RESUME_PATROL = 44,
+    KROOL_LANKY_OP_HIT = 49
+};
+
+enum KRoolLankyHitStep {
+    KROOL_LANKY_HIT_START = 0,
+    KROOL_LANKY_HIT_HOLD = 1,
+    KROOL_LANKY_HIT_NEXT_PHASE = 2
+};
+
+enum KRoolLankyDefeatStep {
+    KROOL_LANKY_DEFEAT_START = 0,
+    KROOL_LANKY_DEFEAT_WAIT = 1
+};
+
+enum KRoolLankyChaseStep {
+    KROOL_LANKY_CHASE_START = 0,
+    KROOL_LANKY_CHASE_ACCELERATE = 2,
+    KROOL_LANKY_CHASE_FOLLOW = 3
+};
+
+enum KRoolLankyAnimStep {
+    KROOL_LANKY_ANIM_START = 0,
+    KROOL_LANKY_ANIM_END = 2
+};
+
 extern const u8 D_80036840[14];
 extern const u8 D_80036850[5];
 
@@ -106,7 +136,7 @@ void bossKRoolLankyStep(void) {
     bossRoundFrame(scriptOpcodes);
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->segmentFlags = 1;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = KROOL_LANKY_OP_BEGIN;
         gCurrentActor->subState = 0;
         gCurrentActor->floorNodeId = 1;
         actorAllocBoneRotations(2, 1);
@@ -117,55 +147,55 @@ void bossKRoolLankyStep(void) {
         camStartPath(gCurrentActor, 0, 1);
         gBehaviourWorkState->flags |= 0x8000;
     }
-    if ((camIsPlayingPath(0) == 0) && (camIsPlayingPath(1) == 0) && ((gPrimaryPlayerActor->state != 0x67) || (gCurrentActor->state != 0x42))) {
+    if ((camIsPlayingPath(0) == 0) && (camIsPlayingPath(1) == 0) && ((gPrimaryPlayerActor->state != 0x67) || (gCurrentActor->state != BOSS_OP_PATROL))) {
         switch (gCurrentActor->state) {
-        case 0x2B:
+        case KROOL_LANKY_OP_CHASE_TARGET:
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_LANKY_CHASE_START:
                 actorSetTargetSpeed(gCurrentActor, 0);
                 camStartPath(gPrimaryPlayerActor, 9, 1);
                 bossKRoolLankySetAnim(0x3F5, 0x679);
                 gCurrentActor->subState++;
                 break;
-            case 2:
+            case KROOL_LANKY_CHASE_ACCELERATE:
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->chaseSpeed);
                 bossKRoolLankySetAnim(0x3F4, 0x678);
                 gCurrentActor->subState++;
                 break;
-            case 3:
+            case KROOL_LANKY_CHASE_FOLLOW:
                 if (gActorGlobalState.heavyHitReceived != 0) {
-                    gCurrentActor->state = 0x31;
+                    gCurrentActor->state = KROOL_LANKY_OP_HIT;
                     gCurrentActor->subState = 0;
                 } else if (gActorGlobalState.bossFightPhase == 2) {
                     bossResetMinions(NULL);
-                    gCurrentActor->state = 0x2C;
+                    gCurrentActor->state = KROOL_LANKY_OP_RESUME_PATROL;
                     gCurrentActor->subState = 0;
                 }
                 actorMoveWithinZone(0x23, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
                 break;
             }
             break;
-        case 0x2C:
+        case KROOL_LANKY_OP_RESUME_PATROL:
             if (gCurrentActor->subState == 0) {
                 playerStateQueueCallback(0x36, gCurrentActor, 0);
                 bossKRoolLankyRunTowardPlayer();
-                gCurrentActor->state = 0x42;
+                gCurrentActor->state = BOSS_OP_PATROL;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 0x1E:
+        case KROOL_LANKY_OP_BEGIN:
             scriptState->phase = 0;
             scriptState->scriptPos = 0;
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
-        case 0:
+        case KROOL_LANKY_OP_ANIM_WAIT:
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_LANKY_ANIM_START:
                 bossKRoolLankySetAnim(0x3F5, 0x679);
                 gCurrentActor->subState++;
                 break;
-            case 2:
+            case KROOL_LANKY_ANIM_END:
                 bossKRoolLankyRunTowardPlayer();
                 gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
                 gCurrentActor->subState = 0;
@@ -179,11 +209,11 @@ void bossKRoolLankyStep(void) {
                 break;
             }
             break;
-        case 0x31:
+        case KROOL_LANKY_OP_HIT:
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_LANKY_HIT_START:
                 if (scriptState->phase == 3) {
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = BOSS_OP_DEFEATED;
                     gCurrentActor->subState = 0;
                 } else {
                     actorScriptStart(gCurrentActor, 0x3F2);
@@ -192,10 +222,10 @@ void bossKRoolLankyStep(void) {
                     gCurrentActor->subState++;
                 }
                 break;
-            case 1:
+            case KROOL_LANKY_HIT_HOLD:
                 actorMoveWithinZone(0, 0.0f, 0.0f, 0x310, 0.0f);
                 break;
-            case 2:
+            case KROOL_LANKY_HIT_NEXT_PHASE:
                 bossResetMinions(NULL);
                 bossKRoolLankyRunTowardPlayer();
                 scriptState->scriptPos = 0;
@@ -206,18 +236,18 @@ void bossKRoolLankyStep(void) {
                 break;
             }
             break;
-        case 0x37:
+        case BOSS_OP_DEFEATED:
             switch (gCurrentActor->subState) {
-            case 0:
+            case KROOL_LANKY_DEFEAT_START:
                 actorDespawn(scriptState->linkedActor);
                 actorScriptStart(gCurrentActor, 0);
                 camStartPath(gCurrentActor, 5, 1);
                 gCurrentActor->subState++;
                 break;
-            case 1:
+            case KROOL_LANKY_DEFEAT_WAIT:
                 if (currentActorTestClearFlag() != 0) {
                     screenSetTransitionFadeType(SCREEN_FADE_BLACK);
-                    mapRequestTransition(0xCE, 0);
+                    mapRequestTransition(MAP_KROOL_FIGHT_TINY, 0);
                     gCurrentActor->subState++;
                 }
                 break;

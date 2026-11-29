@@ -973,7 +973,7 @@ void actorGroupBoneFrameUpdate(void) {
             animSetChannelFrames(gCurrentActor, gActorGroupFirstAnimFrames[entry], gActorGroupSecondAnimFrames[entry++]);
             spacing = 75.0f * scaleRatio;
             for (i = 1; i < 12; i++) {
-                actorSpawn(0x94, 0xE1);
+                actorSpawn(ACTOR_RING_ROPE, 0xE1);
                 childState = gSpawnedActor->customState;
                 childState->frames = state->frames;
                 gSpawnedActor->formationIndex = i;

@@ -257,6 +257,14 @@ enum CsPushInput {
     CS_PUSH_INPUT_BACKWARD = 2
 };
 
+enum CollisionRebuildMode {
+    COLLISION_REBUILD_ALWAYS = 0,
+    COLLISION_REBUILD_PLAYER_NEAR_XZ = 1,
+    COLLISION_REBUILD_PLAYER_IN_BOX = 2,
+    COLLISION_REBUILD_ACTOR_IN_RADIUS = 3,
+    COLLISION_REBUILD_PLAYER_IN_RADIUS = 4
+};
+
 // Per-model cutscene playback state (ModelSlot.unk7C: heapAlloc(0xA4) + csStateInit, 42630.c). csStateUpdate hands the
 // same pointer to csCmdExec (gCsCmdTable handlers) and csCondEval (gCsCondTable handlers, 478F0.c).
 typedef struct CsState {

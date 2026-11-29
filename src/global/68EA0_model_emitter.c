@@ -98,7 +98,7 @@ void modelEmitterDisable(s16 modelId) {
 }
 
 s32 modelTypeIsEmitter(s16 modelType) {
-    if (modelType == 1 || modelType == 0x10 || modelType == 0x74 || modelType == 0xF3 || modelType == 0x138 || modelType == 0x288) {
+    if (modelType == 1 || modelType == 0x10 || modelType == COLLECTABLE_GOLDEN_BANANA || modelType == 0xF3 || modelType == 0x138 || modelType == COLLECTABLE_GOLDEN_BANANA_ALT) {
         return 1;
     }
     return 0;
@@ -120,8 +120,8 @@ void modelEmittersUpdate(void) {
                     case 0x138:
                         modelEmitterSpawnJitterParticle(i);
                         break;
-                    case 0x74:
-                    case 0x288:
+                    case COLLECTABLE_GOLDEN_BANANA:
+                    case COLLECTABLE_GOLDEN_BANANA_ALT:
                         modelEmitterSpawnScaledParticle(i);
                         break;
                 }

@@ -178,22 +178,22 @@ void bonusReelGameUpdate(void) {
         camSetTargetScaled(player->camActor, gPrimaryPlayerActor, CAM_MODE_TARGET_LOCKED, 0, 0xAA, 0, 0, 0, 0, 0, 1.0f);
         camStartPath(0, 1, 1);
         switch (gCurrentMap) {
-        case 0x20:
+        case MAP_BATTY_BARREL_BANDIT_1:
             obj->timerSeconds = 0x2D;
             obj->firstRoundSpeed = 0x20;
             obj->lastRoundSpeed = 0x20;
             break;
-        case 0x79:
+        case MAP_BATTY_BARREL_BANDIT_2:
             obj->timerSeconds = 0x2D;
             obj->firstRoundSpeed = 0x34;
             obj->lastRoundSpeed = 0x20;
             break;
-        case 0x7A:
+        case MAP_BATTY_BARREL_BANDIT_3:
             obj->timerSeconds = 0x28;
             obj->firstRoundSpeed = 0x34;
             obj->lastRoundSpeed = 0x2A;
             break;
-        case 0x7B:
+        case MAP_BATTY_BARREL_BANDIT_4:
             obj->timerSeconds = 0x23;
             obj->firstRoundSpeed = 0x40;
             obj->lastRoundSpeed = 0x37;

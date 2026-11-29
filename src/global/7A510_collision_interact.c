@@ -756,8 +756,8 @@ void actorCollisionProcessHit(Actor *targetActor, ActorCallbackNode *node) {
                                     if (playerState->surfaceTimer != 0) {
                                         if (gActorTypeCollisionTables[targetActor->actorType].invulnBlocksDamage != 0) {
                                             switch (gActorGlobalState.collisionEvents[gActorGlobalState.collisionEventCount - 1]) {
-                                            case 5:
-                                            case 0xF:
+                                            case COLLISION_EVT_DAMAGE_REACTION:
+                                            case COLLISION_EVT_DAMAGE_REACTION_HEAVY:
                                                 gActorGlobalState.collisionEventCount--;
                                                 break;
                                             }
@@ -886,7 +886,7 @@ void actorCollisionRecordDefaultHit(Actor *actor) {
     }
     if (gActorGlobalState.collisionEventCount < 0xF) {
         gActorGlobalState.collisionEventActors[gActorGlobalState.collisionEventCount] = actor;
-        gActorGlobalState.collisionEvents[gActorGlobalState.collisionEventCount] = 2;
+        gActorGlobalState.collisionEvents[gActorGlobalState.collisionEventCount] = COLLISION_EVT_DEFAULT_HIT;
         gActorGlobalState.collisionEventCount++;
     }
 }

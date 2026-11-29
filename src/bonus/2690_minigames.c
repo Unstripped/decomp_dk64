@@ -441,7 +441,7 @@ void bonusTargetGameUpdate(void) {
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x310;
         switch (gCurrentMap) {
-        case 0xA:
+        case MAP_KREMLING_KOSH_1:
             game->spawnThreshold = 0x55;
             game->typeThreshold = 0x46;
             game->targetAnimSpeed = 0.85f;
@@ -449,7 +449,7 @@ void bonusTargetGameUpdate(void) {
             game->targetsLeft = game->shownCount;
             game->timeLimit = 0x3C;
             break;
-        case 0x73:
+        case MAP_KREMLING_KOSH_2:
             game->spawnThreshold = 0x5A;
             game->typeThreshold = 0x46;
             game->targetAnimSpeed = 1.0f;
@@ -457,7 +457,7 @@ void bonusTargetGameUpdate(void) {
             game->targetsLeft = game->shownCount;
             game->timeLimit = 0x3C;
             break;
-        case 0x74:
+        case MAP_KREMLING_KOSH_3:
             game->spawnThreshold = 0x57;
             game->typeThreshold = 0x50;
             game->targetAnimSpeed = 1.2f;
@@ -465,7 +465,7 @@ void bonusTargetGameUpdate(void) {
             game->targetsLeft = game->shownCount;
             game->timeLimit = 0x3C;
             break;
-        case 0x75:
+        case MAP_KREMLING_KOSH_4:
             game->spawnThreshold = 0x5C;
             game->typeThreshold = 0x50;
             game->targetAnimSpeed = 1.3f;
@@ -562,25 +562,25 @@ void bonusTurtleTroubleGameUpdate(void) {
         camStartPath(0, 0, 1);
         gCurrentActor->roll = 0x9A;
         switch (gCurrentMap) {
-        case 0x12:
+        case MAP_TEETERING_TURTLE_TROUBLE_1:
             game->spinDecay = 0.5f;
             game->timeLimit = 0x2D;
             game->slowDelayMin = 0x1E;
             game->slowDelayMax = 0x46;
             break;
-        case 0x76:
+        case MAP_TEETERING_TURTLE_TROUBLE_2:
             game->spinDecay = 0.8f;
             game->timeLimit = 0x2D;
             game->slowDelayMin = 0x14;
             game->slowDelayMax = 0x46;
             break;
-        case 0x77:
+        case MAP_TEETERING_TURTLE_TROUBLE_3:
             game->spinDecay = 1.0f;
             game->timeLimit = 0x3C;
             game->slowDelayMin = 0x14;
             game->slowDelayMax = 0x46;
             break;
-        case 0x78:
+        case MAP_TEETERING_TURTLE_TROUBLE_4:
             game->spinDecay = 1.5f;
             game->timeLimit = 0x3C;
             game->slowDelayMin = 0x14;
@@ -968,19 +968,19 @@ void bonusLightFlashGameUpdate(void) {
         bonusExt->ammoCount = 5;
         bonusExt->phase = -2;
         switch (gCurrentMap) {
-        case 0x65:
+        case MAP_KRAZY_KONG_KLAMOUR_1:
             game->targetsLeft = 0xA;
             sFlashResetTime = 0x30;
             break;
-        case 0x8D:
+        case MAP_KRAZY_KONG_KLAMOUR_2:
             game->targetsLeft = 0xF;
             sFlashResetTime = 0x30;
             break;
-        case 0x8E:
+        case MAP_KRAZY_KONG_KLAMOUR_3:
             game->targetsLeft = 5;
             sFlashResetTime = 0x1E;
             break;
-        case 0x8F:
+        case MAP_KRAZY_KONG_KLAMOUR_4:
             game->targetsLeft = 0xA;
             sFlashResetTime = 0x1E;
             break;
@@ -1191,12 +1191,12 @@ Gfx *bonusRenderMiniGameHud(Gfx *gdl, Actor *actor) {
     gDPSetRenderMode(gdl++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
     gSPMatrix(gdl++, D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     switch (actor->actorType) {
-    case 0x7D:
+    case ACTOR_BONUS_LIGHT_FLASH_GAME:
         if (actor->state != FLASH_PANIC_ENDED) {
             gdl = hudDrawRollingCounter(textDrawAnimated(gdl, lightFlash->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &lightFlash->shownCount, lightFlash->targetsLeft, &lightFlash->rollTimer);
         }
         break;
-    case 0x7C:
+    case ACTOR_BONUS_PERIL_PATH_PANIC_GAME:
         if (actor->state != FLASH_PANIC_ENDED) {
             gdl = hudDrawRollingCounter(textDrawAnimated(gdl, pathPanic->counterTextId, TEXT_ANIM_HUD_LABEL, 30.0f, 36.0f, 0.0f, 1.5f), 0x26, 0x32, &pathPanic->shownCount, pathPanic->fairiesLeft, &pathPanic->rollTimer);
         }
@@ -1355,19 +1355,19 @@ void bonusPerilPathPanicGameUpdate(void) {
         bonusExt->phase = -2;
         sPathPanicFairyLane = 0;
         switch (gCurrentMap) {
-        case 0x90:
+        case MAP_PERIL_PATH_PANIC_1:
             game->fairiesLeft = 6;
             sPathPanicSnapDelay = 0x15;
             break;
-        case 0x91:
+        case MAP_PERIL_PATH_PANIC_2:
             game->fairiesLeft = 8;
             sPathPanicSnapDelay = 0x12;
             break;
-        case 0x92:
+        case MAP_PERIL_PATH_PANIC_3:
             game->fairiesLeft = 0xA;
             sPathPanicSnapDelay = 0xF;
             break;
-        case 0x93:
+        case MAP_PERIL_PATH_PANIC_4:
             game->fairiesLeft = 0xC;
             sPathPanicSnapDelay = 0xC;
             break;
@@ -1619,16 +1619,16 @@ void bonusBigBugBashGameUpdate(void) {
         game->centerZ = gCurrentActor->z + 8.0;
         gCurrentActor->y = gCurrentActor->y + 50.0;
         switch (gCurrentMap) {
-        case 0x66:
+        case MAP_BIG_BUG_BASH_1:
             game->fliesLeft = 4;
             break;
-        case 0x94:
+        case MAP_BIG_BUG_BASH_2:
             game->fliesLeft = 6;
             break;
-        case 0x95:
+        case MAP_BIG_BUG_BASH_3:
             game->fliesLeft = 8;
             break;
-        case 0x96:
+        case MAP_BIG_BUG_BASH_4:
             game->fliesLeft = 0xA;
             break;
         }
@@ -1977,19 +1977,19 @@ void bonusSearchlightSeekGameUpdate(void) {
         subExt->centerX = gCurrentActor->x;
         subExt->centerZ = gCurrentActor->z;
         switch (gCurrentMap) {
-            case 0x67:
+            case MAP_SEARCHLIGHT_SEEK_1:
                 subExt->targetsLeft = 4;
                 sSearchlightTargetSpeed = 1.0f;
                 break;
-            case 0x8A:
+            case MAP_SEARCHLIGHT_SEEK_2:
                 subExt->targetsLeft = 6;
                 sSearchlightTargetSpeed = 1.3f;
                 break;
-            case 0x8B:
+            case MAP_SEARCHLIGHT_SEEK_3:
                 subExt->targetsLeft = 8;
                 sSearchlightTargetSpeed = 1.6f;
                 break;
-            case 0x8C:
+            case MAP_SEARCHLIGHT_SEEK_4:
                 subExt->targetsLeft = 0xA;
                 sSearchlightTargetSpeed = 1.9f;
                 break;

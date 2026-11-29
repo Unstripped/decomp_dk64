@@ -7,6 +7,34 @@
 #include "proto/global/35000_render_entry.h"
 #include "proto/global/8CA50_anim_list.h"
 #include "proto/global/B1F60_enemy_patrol.h"
+
+enum KutOutShrinkStep {
+    KUT_OUT_SHRINK_START = 0,
+    KUT_OUT_SHRINK_SPIN_UP = 1,
+    KUT_OUT_SHRINK_SPIN_DOWN = 2,
+    KUT_OUT_SHRINK_HIDDEN = 3
+};
+
+enum KutOutOp {
+    KUT_OUT_OP_INTRO = 30,
+    KUT_OUT_OP_FIGHT = 39,
+    KUT_OUT_OP_SHRINK = 40
+};
+
+enum KutOutIntroStep {
+    KUT_OUT_INTRO_WAIT_CUE = 0,
+    KUT_OUT_INTRO_HOLD = 1,
+    KUT_OUT_INTRO_DESCEND = 2,
+    KUT_OUT_INTRO_FINISH = 3
+};
+
+enum KutOutFightStep {
+    KUT_OUT_FIGHT_SPAWN_GHOSTS = 0,
+    KUT_OUT_FIGHT_WAIT_GHOSTS = 1,
+    KUT_OUT_FIGHT_EXPOSED = 2,
+    KUT_OUT_FIGHT_LASER_WINDUP = 3,
+    KUT_OUT_FIGHT_FIRE_LASER = 4
+};
 s16 mathAngleBetweenPoints2D(f32, f32, f32, f32);
 
 extern Actor *gCurrentActor;
@@ -148,14 +176,14 @@ void bossKutOutStep(void) {
         gBehaviourAnimState->flags |= 0x200;
         gCurrentActor->flags |= 0x400;
         gCurrentActor->interactionType = 4;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = KUT_OUT_OP_INTRO;
         actorSetUniformScale(gCurrentActor, 2.0 * gCurrentActor->sub4->scaleX);
         actorSpawnLinkedFollower();
     }
-    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != 0x37)) {
+    if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (gCurrentActor->state != ENEMY_DYING)) {
         if (flagGet(0xF7, 0) != 0) {
             tagBarrelSpawnActorSmokePuffs(0, 1);
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
         } else {
             camStartPath(gCurrentActor, 6, 1);
             gCurrentActor->speedY = 200.0f;
@@ -163,42 +191,42 @@ void bossKutOutStep(void) {
         }
     }
     switch (gCurrentActor->state) {
-    case 0x28:
+    case KUT_OUT_OP_SHRINK:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KUT_OUT_SHRINK_START:
             camStartPath(gCurrentActor, 8, 1);
             actorScriptStart(gCurrentActor, 0);
             controllerAnimSetStateIfChanged(gCurrentActor, 0x589, 0.0f, 0.0f);
             gBehaviourWorkState->timer = 0;
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = KUT_OUT_SHRINK_SPIN_UP;
             gCurrentActor->collisionMode = 1;
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x2FC, 0xFF, 0x7F, 0, 0, 0.0f, 0);
-        case 1:
+        case KUT_OUT_SHRINK_SPIN_UP:
             gBehaviourWorkState->timer += 8;
             if (gBehaviourWorkState->timer >= 0x259) {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = KUT_OUT_SHRINK_SPIN_DOWN;
             }
             gCurrentActor->y += 2.0f;
             gCurrentActor->yaw += gBehaviourWorkState->timer;
             actorSetUniformScale(gCurrentActor, ((0.3 - gCurrentActor->sub4->scaleY) * 0.05) + gCurrentActor->sub4->scaleY);
             break;
-        case 2:
+        case KUT_OUT_SHRINK_SPIN_DOWN:
             gBehaviourWorkState->timer -= 0x14;
             if (gBehaviourWorkState->timer < 0) {
                 gBehaviourWorkState->timer = 0;
             }
             gCurrentActor->yaw += gBehaviourWorkState->timer;
             if (currentActorTestClearFlag() != 0) {
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = KUT_OUT_SHRINK_HIDDEN;
                 gCurrentActor->flags &= ~4;
             }
             break;
-        case 3:
+        case KUT_OUT_SHRINK_HIDDEN:
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->eyeHeight = 0xA;
                 gBehaviourWorkState->animBounceState |= 0x8000;
                 gCurrentActor->interactionType = 1;
-                gCurrentActor->state = 0x23;
+                gCurrentActor->state = ENEMY_CHASE;
                 actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->chaseSpeed);
                 gCurrentActor->collisionMode = 0x24;
                 actorScriptStart(gCurrentActor, 0x2F4);
@@ -206,41 +234,41 @@ void bossKutOutStep(void) {
             break;
         }
         break;
-    case 0x1E:
+    case KUT_OUT_OP_INTRO:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KUT_OUT_INTRO_WAIT_CUE:
             if (currentActorTestClearFlag() != 0) {
                 gBehaviourWorkState->animBounceState |= 0x8000;
-                gCurrentActor->subState = 1;
+                gCurrentActor->subState = KUT_OUT_INTRO_HOLD;
             }
             break;
-        case 2:
+        case KUT_OUT_INTRO_DESCEND:
             if ((gCurrentActor->y - gCurrentActor->floorY) > 300.0f) {
                 gCurrentActor->y -= 10.0f;
             } else {
                 gBehaviourWorkState->animBounceState |= 0x8000;
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = KUT_OUT_INTRO_FINISH;
             }
             break;
-        case 3:
+        case KUT_OUT_INTRO_FINISH:
             if (currentActorTestClearFlag() != 0) {
-                gCurrentActor->state = 0x27;
+                gCurrentActor->state = KUT_OUT_OP_FIGHT;
                 gCurrentActor->subState = 0;
                 camSetSecondTarget(gCamActor, 0, 0);
             }
             break;
         }
         break;
-    case 0x27:
+    case KUT_OUT_OP_FIGHT:
         gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, mathAngleBetweenPoints2D(gBehaviourTargetActor->x, gBehaviourTargetActor->z, gCurrentActor->x, gCurrentActor->z), 8.0f);
         switch (gCurrentActor->subState) {
-        case 0:
+        case KUT_OUT_FIGHT_SPAWN_GHOSTS:
             bossKutOutSpawnGhosts();
-            gCurrentActor->subState = 1;
+            gCurrentActor->subState = KUT_OUT_FIGHT_WAIT_GHOSTS;
             break;
-        case 1:
+        case KUT_OUT_FIGHT_WAIT_GHOSTS:
             if ((spawnNodeHasActor(2) == 0) && (spawnNodeHasActor(3) == 0) && (spawnNodeHasActor(4) == 0)) {
-                gCurrentActor->subState = 2;
+                gCurrentActor->subState = KUT_OUT_FIGHT_EXPOSED;
                 gBehaviourWorkState->timer = 0x96;
                 gBehaviourWorkState->animBounceState |= 0x8000;
                 gCurrentActor->interactionType = 8;
@@ -248,10 +276,10 @@ void bossKutOutStep(void) {
             }
             if ((camIsCutsceneActive() == 0) && ((randomNonNegative() >> 15) % 1000 >= 0x3E4)) {
                 actorScriptStart(gCurrentActor, 0x2FD);
-                gCurrentActor->subState = 3;
+                gCurrentActor->subState = KUT_OUT_FIGHT_LASER_WINDUP;
             }
             break;
-        case 2:
+        case KUT_OUT_FIGHT_EXPOSED:
             if ((gBehaviourWorkState->timer != 0) && (gActorGlobalState.bossFightPhase != 4)) {
                 gBehaviourWorkState->timer -= 1;
             } else {
@@ -262,25 +290,25 @@ void bossKutOutStep(void) {
                     swayState->phase = 0x800;
                     gCurrentActor->moveYaw = gCurrentActor->yaw;
                     if (gCurrentActor->health == 1) {
-                        gCurrentActor->state = 0x28;
+                        gCurrentActor->state = KUT_OUT_OP_SHRINK;
                         gCurrentActor->subState = 0;
                     }
                 }
                 gCurrentActor->interactionType = 4;
                 gBehaviourWorkState->animBounceState |= 0x8000;
-                gCurrentActor->subState = 0;
+                gCurrentActor->subState = KUT_OUT_FIGHT_SPAWN_GHOSTS;
             }
             break;
-        case 4:
-            gCurrentActor->subState = 1;
+        case KUT_OUT_FIGHT_FIRE_LASER:
+            gCurrentActor->subState = KUT_OUT_FIGHT_WAIT_GHOSTS;
             bossKutOutFireLaser();
             break;
         }
         break;
-    case 0x23:
+    case ENEMY_CHASE:
         actorMoveWithinZone(0x23, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
         break;
-    case 0x37:
+    case ENEMY_DYING:
         actorPatrolFollowerUpdate(0x2F7, 1, 0);
         break;
     }

@@ -3487,9 +3487,9 @@ void camInit(void *mapPathSrc) {
         gCamFastTurnScale = 12.0f;
     }
     switch (gCurrentMap) {
-        case 0x4E:
-        case 0x4F:
-        case 0x83:
+        case MAP_BUSY_BARREL_BARRAGE_1:
+        case MAP_BUSY_BARREL_BARRAGE_2:
+        case MAP_BUSY_BARREL_BARRAGE_3:
             gCamMapFocusOffset = 0x1E;
             break;
         case 0x25:

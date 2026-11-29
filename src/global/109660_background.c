@@ -383,18 +383,18 @@ void gfxGetBackgroundTint(s16 yPos, u8 *outR, u8 *outG, u8 *outB) {
             *outG = gTintKeyframes[idx + 1].g + (f32)(key->g - gTintKeyframes[idx + 1].g) * t;
             *outB = gTintKeyframes[idx + 1].b + (f32)(key->b - gTintKeyframes[idx + 1].b) * t;
             return;
-        case 0x41:
-        case 0x42:
-        case 0x43:
-        case 0x44:
-        case 0x45:
-        case 0x4A:
-        case 0x4B:
-        case 0x7C:
-        case 0x7D:
-        case 0x7E:
-        case 0x7F:
-        case 0x80:
+        case MAP_STEALTHY_SNOOP_4:
+        case MAP_MAD_MAZE_MAUL_1:
+        case MAP_STASH_SNATCH_1:
+        case MAP_MAD_MAZE_MAUL_2:
+        case MAP_MAD_MAZE_MAUL_3:
+        case MAP_STASH_SNATCH_2:
+        case MAP_STASH_SNATCH_3:
+        case MAP_MAD_MAZE_MAUL_4:
+        case MAP_STASH_SNATCH_4:
+        case MAP_STEALTHY_SNOOP_1:
+        case MAP_STEALTHY_SNOOP_2:
+        case MAP_STEALTHY_SNOOP_3:
             *outR = 0x3F;
             *outG = 0x3F;
             *outB = 0x3F;
@@ -594,22 +594,22 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         break;
     case 0x3:
     case 0xB:
-    case 0x41:
-    case 0x42:
-    case 0x43:
-    case 0x44:
-    case 0x45:
-    case 0x4A:
-    case 0x4B:
-    case 0x7C:
-    case 0x7D:
-    case 0x7E:
-    case 0x7F:
-    case 0x80:
+    case MAP_STEALTHY_SNOOP_4:
+    case MAP_MAD_MAZE_MAUL_1:
+    case MAP_STASH_SNATCH_1:
+    case MAP_MAD_MAZE_MAUL_2:
+    case MAP_MAD_MAZE_MAUL_3:
+    case MAP_STASH_SNATCH_2:
+    case MAP_STASH_SNATCH_3:
+    case MAP_MAD_MAZE_MAUL_4:
+    case MAP_STASH_SNATCH_4:
+    case MAP_STEALTHY_SNOOP_1:
+    case MAP_STEALTHY_SNOOP_2:
+    case MAP_STEALTHY_SNOOP_3:
         dl = gfxDrawRotatedTiledBackground(dl, rotX, rotY, 0x2E, 320.0f, 240.0f);
         break;
     case MAP_ANGRY_AZTEC:
-        switch (gPlayerSlots->camChunk) {
+        switch (gPlayerSlots->camChunk) { // NUMERIC: map chunk index of the camera (PlayerStruct.camChunk, mapChunkFindByPosition) on this map
         case 0:
         case 1:
         case 3:
@@ -636,11 +636,11 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
     case 0x4:
         dl = gfxClearScreenSetViewportScissor(dl);
         break;
-    case 0xB0:
+    case MAP_TRAINING_GROUNDS:
         dl = gfxClearScreenSetViewportScissor(dl);
         break;
     case MAP_JUNGLE_JAPES:
-        switch (gPlayerSlots->camChunk) {
+        switch (gPlayerSlots->camChunk) { // NUMERIC: map chunk index of the camera (PlayerStruct.camChunk, mapChunkFindByPosition) on this map
         case 8:
         case 9:
         case 12:

@@ -454,7 +454,7 @@ void minecartPlayerCartJunctionBehaviour(void) {
         break;
     case MINECART_RIDE_START_TIMER:
         sfxAllocateChannel(0x5A, 1.0f);
-        hudSpawnCountdownTimer(0x78, 0x78, (gCurrentMap == 0x4D) ? 0x1E : (gCurrentMap == 0x81) ? 0x2D : 0x3C);
+        hudSpawnCountdownTimer(0x78, 0x78, (gCurrentMap == MAP_MINECART_MAYHEM_1) ? 0x1E : (gCurrentMap == MAP_MINECART_MAYHEM_2) ? 0x2D : 0x3C);
         hudCountdownTimerStart(gCurrentActor->parentActor);
         playerState->stateFlags &= ~8;
         gCurrentActor->state = MINECART_RIDE_ROLLING;
@@ -532,7 +532,7 @@ void minecartFollowTrack(MinecartCart *cart, s16 yawDeltaOverride, u8 maxTiltLim
     actorGetNodePos(gCurrentActor, 3, &frontNodePos[0], &frontNodePos[1], &frontNodePos[2]);
     actorGetNodePos(gCurrentActor, 4, &rearNodePos[0], &rearNodePos[1], &rearNodePos[2]);
     stepDist = gCurrentActor->sub4->scaleY * gCurrentActor->speedXZ * 0.16666666675;
-    if (gCurrentMap == 0x4D || gCurrentMap == 0x81 || gCurrentMap == 0x82) {
+    if (gCurrentMap == MAP_MINECART_MAYHEM_1 || gCurrentMap == MAP_MINECART_MAYHEM_2 || gCurrentMap == MAP_MINECART_MAYHEM_3) {
         stepDist *= 1.8;
     } else {
         if (2.0 * mathSinF(gCurrentActor->roll) + 1.0 < 0.6) {

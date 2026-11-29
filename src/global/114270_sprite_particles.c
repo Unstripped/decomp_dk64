@@ -432,7 +432,7 @@ Gfx *effectSpriteRenderPool(Gfx *glist, Actor *actor) {
         if ((entry->age != 0) && ((entry->mapChunk == -1) || mapChunkContainsPoint(entry->drawX, entry->y, entry->mapChunk)) && !skipNearPlayer && !skipTimer) {
             gDPSetPrimColor(glist++, 0, 0, gEffectSpriteBrightness, gEffectSpriteBrightness, gEffectSpriteBrightness, entry->alpha);
             if (gEffectSpritePoolType == 4) {
-                switch (entry->phase) {
+                switch (entry->phase) { // NUMERIC: random sprite variant
                 case 8:
                 case 10:
                 case 12:

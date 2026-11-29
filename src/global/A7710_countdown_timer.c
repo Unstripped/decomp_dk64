@@ -242,11 +242,11 @@ void hudCountdownTimerUpdate(void) {
         case 0x16:
         case 0x17:
         case 0x18:
-        case 0xCB:
-        case 0xCC:
-        case 0xCD:
-        case 0xCE:
-        case 0xCF:
+        case MAP_KROOL_FIGHT_DONKEY:
+        case MAP_KROOL_FIGHT_DIDDY:
+        case MAP_KROOL_FIGHT_LANKY:
+        case MAP_KROOL_FIGHT_TINY:
+        case MAP_KROOL_FIGHT_CHUNKY:
             break;
         default:
             if (gCurrentActor->subState == 0) {

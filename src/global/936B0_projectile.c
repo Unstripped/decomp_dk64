@@ -1385,7 +1385,7 @@ void projectileHomingUpdate(void) {
     actorUpdatePrevContactFlags(gCurrentActor);
     actorApplyVelocity(gCurrentActor);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
-    if (gCurrentMap == 0xCC) {
+    if (gCurrentMap == MAP_KROOL_FIGHT_DIDDY) {
         gCurrentActor->arcSpeedCap = 0x2328;
         hit = gCurrentActor->hasArcBounds != 0 && actorAngleInArc(gCurrentActor, gCurrentActor->moveYaw) == 0;
     } else {

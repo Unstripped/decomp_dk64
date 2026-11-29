@@ -556,7 +556,7 @@ void minecartUpdateObstacleType2(void) {
     cart = ((MinecartObstacleActor *)gCurrentActor)->cart;
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
-        if ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82)) {
+        if ((gCurrentMap == MAP_MINECART_MAYHEM_1) || (gCurrentMap == MAP_MINECART_MAYHEM_2) || (gCurrentMap == MAP_MINECART_MAYHEM_3)) {
             actorGetOrSetNodeScale(gCurrentActor, 1, 50.0f);
         }
         effectSetDepth(1);
@@ -588,7 +588,7 @@ void minecartUpdateObstacleType2(void) {
         }
         /* fallthrough */
     case MINECART_OBSTACLE_RIDING:
-        if ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82)) {
+        if ((gCurrentMap == MAP_MINECART_MAYHEM_1) || (gCurrentMap == MAP_MINECART_MAYHEM_2) || (gCurrentMap == MAP_MINECART_MAYHEM_3)) {
             minecartChooseBranchSide(cart);
             minecartApplyJunction(cart, gMinecartJunctionTable, 0, 3);
             actorGetNodePos(gCurrentActor, 1, &node1X, &node1Y, &node1Z);
@@ -596,7 +596,7 @@ void minecartUpdateObstacleType2(void) {
         }
         actorApproachTargetSpeed(0x200);
         minecartFollowTrack(cart, 0x7FFF, 0x23);
-        if ((gCurrentActor->state == MINECART_OBSTACLE_ROUTE_END) && ((gCurrentMap == 0x4D) || (gCurrentMap == 0x81) || (gCurrentMap == 0x82))) {
+        if ((gCurrentActor->state == MINECART_OBSTACLE_ROUTE_END) && ((gCurrentMap == MAP_MINECART_MAYHEM_1) || (gCurrentMap == MAP_MINECART_MAYHEM_2) || (gCurrentMap == MAP_MINECART_MAYHEM_3))) {
             gCurrentActor->state = MINECART_OBSTACLE_RIDING;
             cart->routeCursor--;
         }

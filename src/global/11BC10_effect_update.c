@@ -1270,7 +1270,7 @@ void effectFollowParentUpdate(EffectNode *effect, u8 *isDone) {
             effect->z = (f32) ((f64) effect->z + (((f64) parent->speedXZ * 0.003) * (f64) trig));
             effect->y = (f32) ((f64) effect->y - 0.1);
         }
-        if (parent->actorType == 0xFE) {
+        if (parent->actorType == ACTOR_SCRIPTED) {
             effect->y = (f32) ((f64) effect->y - 0.6);
         }
         memcpy(&effect->matrices[0][gGfxBufferIndex], effect->allocation, 0x40);

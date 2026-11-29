@@ -121,7 +121,7 @@ void behaviourFrameBegin(void) {
             }
         }
     }
-    if (gCurrentActor->actorType != 0xAF && gCurrentActor->state == ENEMY_DYING && gCurrentActor->callbackMask != 0) {
+    if (gCurrentActor->actorType != ACTOR_EXPLODING_CHASER && gCurrentActor->state == ENEMY_DYING && gCurrentActor->callbackMask != 0) {
         gCurrentActor->callbackMask = 0;
     }
     collisionClearFlags();
@@ -1036,7 +1036,7 @@ u8 patrolPathStep(u8 state, u8 flags) {
                 gCurrentActor->subState = 0;
                 break;
             case WAYPOINT_KILL:
-                if (gCurrentActor->actorType == 0xAF) {
+                if (gCurrentActor->actorType == ACTOR_EXPLODING_CHASER) {
                     gCurrentActor->state = ENEMY_DYING;
                     gCurrentActor->subState = 0;
                 }

@@ -22,6 +22,36 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum FairyWanderState {
+    FAIRY_WANDER_AWAIT_COMMAND = 0,
+    FAIRY_WANDER_INTRO = 1,
+    FAIRY_WANDER_SPAWN_FIRST = 2,
+    FAIRY_WANDER_AWAIT_FIRST = 3,
+    FAIRY_WANDER_SPAWN_PAIR = 4,
+    FAIRY_WANDER_AWAIT_PAIR = 5,
+    FAIRY_WANDER_SPAWN_SECOND_PAIR = 6,
+    FAIRY_WANDER_AWAIT_SECOND_PAIR = 7,
+    FAIRY_WANDER_SPAWN_FOLLOWERS = 8,
+    FAIRY_WANDER_FADE_OUT = 9,
+    FAIRY_WANDER_FADE_IN = 10
+};
+
+enum FairyWanderIntroStep {
+    FAIRY_WANDER_INTRO_COUNTDOWN = 0,
+    FAIRY_WANDER_INTRO_SPARKLE = 2,
+    FAIRY_WANDER_INTRO_END = 3
+};
+
+enum FairyScaleChaseStep {
+    FAIRY_SCALE_STEP_INTRO = 0,
+    FAIRY_SCALE_STEP_FOLLOW = 1,
+    FAIRY_SCALE_STEP_HOLD = 2
+};
+
+enum ArmadilloPatrolState {
+    ARMADILLO_PATROL_ROLL_STOP = 24
+};
+
 enum ToppleStep {
     TOPPLE_STEP_WOBBLE = 0,
     TOPPLE_STEP_FALL = 1,
@@ -88,7 +118,7 @@ void behaviourArmadilloPatrol(void) {
         behaviourSpawnExplosionAndSound(0x326, ENEMY_KNOCKBACK, gActorGlobalState.targetActor);
     }
     switch (gCurrentActor->state) {
-    case 0x18:
+    case ARMADILLO_PATROL_ROLL_STOP:
         switch (gCurrentActor->subState) {
         case ARMADILLO_STOP_SPIN:
             if (gBehaviourWorkState->timer != 0) {
@@ -187,7 +217,7 @@ void behaviourArmadilloPatrol(void) {
                 if (gCurrentActor->speedXZ != 0.0f) {
                     gCurrentActor->speedXZ = gCurrentActor->speedXZ - 1.0f;
                 } else {
-                    gCurrentActor->state = 0x18;
+                    gCurrentActor->state = ARMADILLO_PATROL_ROLL_STOP;
                     gCurrentActor->subState = 0; // ORIG: the target stores 0 (sb zero,341(t9) at 0x6e8) before the 1 (sb t2,341(t3) at 0x6f0)
                     gCurrentActor->subState = 1;
                     gBehaviourWorkState->timer = 0;
@@ -666,31 +696,31 @@ void behaviourFairyInitPlayerScale(void) {
         gBehaviourAnimState->animId1 = 0x21C;
     }
     switch (gCurrentActor->state) {
-        case 4:
-            gCurrentActor->state = 0x23;
+        case ENEMY_LURK:
+            gCurrentActor->state = ENEMY_CHASE;
             gCurrentActor->subState = 0;
-        case 0x23:
+        case ENEMY_CHASE:
             switch (gCurrentActor->subState) {
-                case 0:
-                    actorMoveWithinZone(0x37, 0.0f, 0.0f, 0x202, 0.0f);
+                case FAIRY_SCALE_STEP_INTRO:
+                    actorMoveWithinZone(ENEMY_DYING, 0.0f, 0.0f, 0x202, 0.0f);
                     break;
                 join:
-                case 1:
+                case FAIRY_SCALE_STEP_FOLLOW:
                     if (gCurrentActor->sub4->animId != 0x21C) {
                         actorScriptStart(gCurrentActor, 0x21C);
                     }
                     actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0, 0.0f);
                     break;
-                case 2:
+                case FAIRY_SCALE_STEP_HOLD:
                     break;
                 default:
-                    gCurrentActor->subState = 1;
+                    gCurrentActor->subState = FAIRY_SCALE_STEP_FOLLOW;
                     goto join;
             }
             break;
-        case 0x37:
+        case ENEMY_DYING:
             playerSetLargeModeScale(0.3f);
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             break;
     }
     gBehaviourZone->attachedCount = 0;
@@ -759,33 +789,33 @@ void behaviourFairyWanderUpdate(void) {
         gCurrentActor->cullMarginX = 0x3C;
         gCurrentActor->cullMarginY = 0x3C;
         gCurrentActor->drawDistance = 0x3E8;
-        gCurrentActor->state = 0;
+        gCurrentActor->state = FAIRY_WANDER_AWAIT_COMMAND;
         gCurrentActor->subState = 0;
         actorScriptStart(gCurrentActor, 0x3DC);
         gBehaviourWorkState->timer = 0x78;
         gCurrentActor->renderFlags |= 0x20;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case FAIRY_WANDER_AWAIT_COMMAND:
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                 gCurrentActor->state++;
             }
         }
         break;
-    case 1:
+    case FAIRY_WANDER_INTRO:
         switch (gCurrentActor->subState) {
-        case 0:
+        case FAIRY_WANDER_INTRO_COUNTDOWN:
             if (gBehaviourWorkState->timer-- < 0x3C) {
                 gCurrentActor->flags |= 0x400;
                 actorScriptStart(gCurrentActor, 0x3DD);
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case FAIRY_WANDER_INTRO_SPARKLE:
             effectSpawnChildAtNode(0, (randomNonNegative() >> 15) % 2048 + gCurrentActor->yaw - 0x400, (randomNonNegative() >> 15) % 1024);
             break;
-        case 3:
+        case FAIRY_WANDER_INTRO_END:
             gGlobalCutsceneFlags |= 1;
             sfxAllocateChannel(0x68, 1.0f);
             gBehaviourWorkState->timer = 0x32;
@@ -794,38 +824,38 @@ void behaviourFairyWanderUpdate(void) {
             break;
         }
         break;
-    case 2:
+    case FAIRY_WANDER_SPAWN_FIRST:
         if (actorSpawnJitteredChild(0x2A, speed, speedY, NULL) != 0) {
             gCurrentActor->state++;
         }
         break;
-    case 3:
+    case FAIRY_WANDER_AWAIT_FIRST:
         if (spawnNodeHasActor(0x2A) == 0) {
             gBehaviourWorkState->timer = 0xA;
             gCurrentActor->state++;
         }
         break;
-    case 4:
+    case FAIRY_WANDER_SPAWN_PAIR:
         behaviourFairyPlaySound();
         actorSpawnJitteredChild(0x28, speed, speedY, NULL);
         if (actorSpawnJitteredChild(0x29, speed + 0x28, speedY + 0x50, NULL) != 0) {
             gCurrentActor->state++;
         }
         break;
-    case 5:
+    case FAIRY_WANDER_AWAIT_PAIR:
         if (spawnNodeHasActor(0x28) == 0 && spawnNodeHasActor(0x29) == 0) {
             gBehaviourWorkState->timer = 0xA;
             gCurrentActor->state++;
         }
         break;
-    case 6:
+    case FAIRY_WANDER_SPAWN_SECOND_PAIR:
         behaviourFairyPlaySound();
         actorSpawnJitteredChild(0x2B, speed, speedY, NULL);
         if (actorSpawnJitteredChild(0x2C, speed + 0x28, speedY + 0x50, NULL) != 0) {
             gCurrentActor->state++;
         }
         break;
-    case 7:
+    case FAIRY_WANDER_AWAIT_SECOND_PAIR:
         if (spawnNodeHasActor(0x2B) == 0 && spawnNodeHasActor(0x2C) == 0) {
             csSendActorMessagePayload(0x11, 1);
             spawnNodeSpawnById(0x2D, mathSinF(gCurrentActor->yaw) * 80.0f + gCurrentActor->x, gCurrentActor->y, mathCosF(gCurrentActor->yaw) * 80.0f + gCurrentActor->z, gCurrentActor->yaw, 0, 0);
@@ -836,7 +866,7 @@ void behaviourFairyWanderUpdate(void) {
             gCurrentActor->subState = 0xA;
         }
         break;
-    case 8:
+    case FAIRY_WANDER_SPAWN_FOLLOWERS:
         if (gBehaviourWorkState->timer != 0) {
             gBehaviourWorkState->timer--;
         } else {
@@ -857,7 +887,7 @@ void behaviourFairyWanderUpdate(void) {
             gBehaviourWorkState->timer = 0xF;
         }
         break;
-    case 9:
+    case FAIRY_WANDER_FADE_OUT:
         alpha = gCurrentActor->alpha - 0xA;
         if (alpha < 0) {
             gCurrentActor->alpha = 0;
@@ -882,7 +912,7 @@ void behaviourFairyWanderUpdate(void) {
             camStartPath(gCurrentActor, 0x1F, 5);
         }
         break;
-    case 10:
+    case FAIRY_WANDER_FADE_IN:
         alpha = gCurrentActor->alpha + 0xA;
         if (alpha >= 0x100) {
             gCurrentActor->alpha = 0xFF;

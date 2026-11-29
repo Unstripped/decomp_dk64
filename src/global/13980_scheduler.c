@@ -57,9 +57,9 @@ void schedCreate(SchedStruct *sc, void *stack, s32 priority, u8 viMode, u8 retra
     gSchedPendingSwapTask = NULL;
     osCreateMesgQueue(&sc->interruptQ, sc->intMsgs, 16);
     osCreateMesgQueue(&sc->cmdQ, sc->cmdMsgs, 16);
-    osSetEventMesg(OS_EVENT_SP, &sc->interruptQ, (OSMesg)0x29B);
-    osSetEventMesg(OS_EVENT_DP, &sc->interruptQ, (OSMesg)0x29C);
-    osViSetEvent(&sc->interruptQ, (OSMesg)0x29A, retraceCount);
+    osSetEventMesg(OS_EVENT_SP, &sc->interruptQ, (OSMesg)SCHED_MSG_RSP_DONE);
+    osSetEventMesg(OS_EVENT_DP, &sc->interruptQ, (OSMesg)SCHED_MSG_RDP_DONE);
+    osViSetEvent(&sc->interruptQ, (OSMesg)SCHED_MSG_RETRACE, retraceCount);
     osCreateThread(&sc->thread, 5, schedMain, sc, stack, priority);
     osStartThread(&sc->thread);
 }
@@ -153,23 +153,23 @@ void schedMain(void *arg) {
             }
         }
         switch ((u32)msg) {
-        case 0x29A:
+        case SCHED_MSG_RETRACE:
             if (++sRetraceCount % 480 == 0) {
                 gSchedYieldTimePeak = gSchedYieldTime;
                 D_807F04D8 = D_807F04DC;
             }
             schedHandleRetrace(sc);
             break;
-        case 0x29E:
+        case SCHED_MSG_START_AUDIO_OR_YIELD:
             schedStartAudioOrYield(sc);
             break;
-        case 0x29B:
+        case SCHED_MSG_RSP_DONE:
             schedHandleRSP(sc);
             break;
-        case 0x29C:
+        case SCHED_MSG_RDP_DONE:
             schedHandleRDP(sc);
             break;
-        case 0x29F:
+        case SCHED_MSG_AUDIO_TIMER:
             if (osSendMesg(gSchedAudioTimer.mq, gSchedAudioTimer.msg, OS_MESG_BLOCK) == -1) {  // ORIG: target compares the result at 0x4f0/0x4f4 (li at,-1; bnel v0,at), both arms rejoin the loop head
             }
             break;
@@ -271,7 +271,7 @@ void schedHandleRetrace(SchedStruct *sc) {
     }
     for (client = sc->clientList; client != NULL; client = client->next) {
         if (client->kind == 3) {
-            osSendMesg(client->msgQ, (OSMesg)0x29A, OS_MESG_NOBLOCK);
+            osSendMesg(client->msgQ, (OSMesg)SCHED_MSG_RETRACE, OS_MESG_NOBLOCK);
         }
     }
 }

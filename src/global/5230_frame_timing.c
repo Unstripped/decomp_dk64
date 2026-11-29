@@ -43,13 +43,13 @@ void frameTimingReset(s32 mapId) {
 
     sFrameTimingLastRetrace = gScheduler.retraceCount;
     switch (mapId) {
-    case 0x6:
-    case 0x1B:
-    case 0x27:
-    case 0x28:
-    case 0x37:
+    case MAP_JUNGLE_JAPES_MINECART:
+    case MAP_FRANTIC_FACTORY_RACE:
+    case MAP_GLOOMY_GALLEON_RACE:
+    case MAP_STARTUP:
+    case MAP_FUNGI_FOREST_MINECART:
     case 0x4C:
-    case 0x6A:
+    case MAP_CREEPY_CASTLE_MINECART:
     case 0x98:
     case 0x99:
     case 0xAC:

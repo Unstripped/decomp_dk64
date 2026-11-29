@@ -16,6 +16,49 @@
 #include "proto/global/7CA80_actor_manager.h"
 #include "proto/global/936B0_projectile.h"
 
+enum KRoolDiddyOp {
+    KROOL_DIDDY_OP_ANIM_WAIT = 0,
+    KROOL_DIDDY_OP_BEGIN = 30,
+    KROOL_DIDDY_OP_START_ANIM = 39,
+    KROOL_DIDDY_OP_FIRE = 40,
+    KROOL_DIDDY_OP_DETACH = 41,
+    KROOL_DIDDY_OP_MODELS_ON = 44,
+    KROOL_DIDDY_OP_HIT = 49
+};
+
+enum KRoolDiddyHitStep {
+    KROOL_DIDDY_HIT_START = 0,
+    KROOL_DIDDY_HIT_CUE_ANIM = 1,
+    KROOL_DIDDY_HIT_CUE_ATTACH = 2,
+    KROOL_DIDDY_HIT_CUE_DONE = 3,
+    KROOL_DIDDY_HIT_NEXT_PHASE = 4
+};
+
+enum KRoolDiddyFireStep {
+    KROOL_DIDDY_FIRE_LOAD = 0,
+    KROOL_DIDDY_FIRE_AIM = 1,
+    KROOL_DIDDY_FIRE_SHOOT = 3,
+    KROOL_DIDDY_FIRE_RECOVER = 5,
+    KROOL_DIDDY_FIRE_RESTORE = 7,
+    KROOL_DIDDY_FIRE_COOLDOWN = 8
+};
+
+enum KRoolDiddyDetachStep {
+    KROOL_DIDDY_DETACH_START = 0,
+    KROOL_DIDDY_DETACH_END = 2
+};
+
+enum KRoolDiddyDefeatStep {
+    KROOL_DIDDY_DEFEAT_START = 0,
+    KROOL_DIDDY_DEFEAT_WAIT = 1
+};
+
+enum KRoolDiddyAnimStep {
+    KROOL_DIDDY_ANIM_START = 0,
+    KROOL_DIDDY_ANIM_TURN = 1,
+    KROOL_DIDDY_ANIM_END = 2
+};
+
 extern const u8 D_80036750[23];
 extern const u8 D_80036768[9];
 extern const u8 D_80036774[9];
@@ -80,35 +123,35 @@ void bossKRoolDiddyStep(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         camSetSecondTarget(gCamActor, 0, 0);
         gCurrentActor->segmentFlags = 5;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = KROOL_DIDDY_OP_BEGIN;
         gCurrentActor->subState = 0;
         gCurrentActor->floorNodeId = 1;
         actorScriptStart(gCurrentActor, 0x3E3);
         actorAllocBoneRotations(2, 1);
     }
-    if (gCurrentActor->state != 0x28) {
+    if (gCurrentActor->state != KROOL_DIDDY_OP_FIRE) {
         actorTrackBoneTowardTarget(HEAD_TRACK_FORWARD);
     }
     switch (gCurrentActor->state) {
-    case 0x1E:
+    case KROOL_DIDDY_OP_BEGIN:
         scriptState->phase = 0;
         scriptState->scriptPos = 0;
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed;
         break;
-    case 0x27:
+    case KROOL_DIDDY_OP_START_ANIM:
         actorScriptStart(gCurrentActor, 0x3E1);
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x2C:
+    case KROOL_DIDDY_OP_MODELS_ON:
         switch (gCurrentActor->subState) {
-        case 0:
+        case BOSS_HOLD_LOAD:
             gBehaviourWorkState->timer = 0x14;
             gCurrentActor->subState++;
             break;
-        case 1:
+        case BOSS_HOLD_COUNT:
             actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
@@ -121,50 +164,50 @@ void bossKRoolDiddyStep(void) {
             break;
         }
         break;
-    case 0:
+    case KROOL_DIDDY_OP_ANIM_WAIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DIDDY_ANIM_START:
             actorScriptStart(gCurrentActor, 0x3EA);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_DIDDY_ANIM_TURN:
             actorTurnTowardActorYaw(0xA, gPrimaryPlayerActor);
             break;
-        case 2:
+        case KROOL_DIDDY_ANIM_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x28:
+    case KROOL_DIDDY_OP_FIRE:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DIDDY_FIRE_LOAD:
             scriptState->byteVars[0] = scriptOpcodes[scriptState->scriptPos++];
             scriptState->byteVars[1] = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState++;
             /* fallthrough */
-        case 1:
+        case KROOL_DIDDY_FIRE_AIM:
             if (camIsCutsceneActive() == 0) {
                 gBehaviourWorkState->timer = scriptState->byteVars[0];
                 actorScriptStart(gCurrentActor, 0x3EF);
                 gCurrentActor->subState++;
             }
             break;
-        case 3:
+        case KROOL_DIDDY_FIRE_SHOOT:
             gCurrentActor->segmentFlags = 6;
             projectileGetTargetCoords(gCurrentActor, 4);
             projectileSpawnNodeEntry(0xAA, 1, gCurrentActor->sub4->scaleY, 0, scriptState->byteVars[1] * projectileScale, 0.0f, gCurrentActor);
             gCurrentActor->subState++;
             break;
-        case 5:
+        case KROOL_DIDDY_FIRE_RECOVER:
             actorScriptStart(gCurrentActor, 0x3F0);
             gCurrentActor->subState++;
             break;
-        case 7:
+        case KROOL_DIDDY_FIRE_RESTORE:
             gCurrentActor->segmentFlags = 5;
             gCurrentActor->subState++;
             /* fallthrough */
-        case 8:
+        case KROOL_DIDDY_FIRE_COOLDOWN:
             actorTrackBoneTowardTarget(HEAD_TRACK_PLAYER);
             if (gCurrentActor->sub4->boneRotations->rotX < 0x7FFF) {
                 gCurrentActor->sub4->boneRotations->rotX = 0xFFFF;
@@ -182,41 +225,41 @@ void bossKRoolDiddyStep(void) {
             break;
         }
         break;
-    case 0x29:
+    case KROOL_DIDDY_OP_DETACH:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DIDDY_DETACH_START:
             gCurrentActor->segmentFlags = 5;
             actorScriptStart(gCurrentActor, scriptState->phase ? 0x409 : 0x408);
             actorScriptExecute(gCurrentActor);
             controllerAnimSetStateIfChanged(scriptState->linkedActor, 0x675, 0.0f, 0.0f);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case KROOL_DIDDY_DETACH_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x31:
+    case KROOL_DIDDY_OP_HIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DIDDY_HIT_START:
             gCurrentActor->segmentFlags = 5;
             actorScriptStart(gCurrentActor, 0);
             bossDespawnEntities();
             camStartPath(gCurrentActor, 1, 1);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_DIDDY_HIT_CUE_ANIM:
             if (currentActorTestClearFlag() != 0) {
                 actorScriptStart(gCurrentActor, 0x403);
                 gCurrentActor->subState++;
             }
             break;
-        case 2:
+        case KROOL_DIDDY_HIT_CUE_ATTACH:
             if (currentActorTestClearFlag() != 0) {
                 camStartShake(gCamActor, 5, 0x14);
                 if (scriptState->phase == 3) {
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = BOSS_OP_DEFEATED;
                     gCurrentActor->subState = 0;
                 } else {
                     bossAttachActor();
@@ -228,12 +271,12 @@ void bossKRoolDiddyStep(void) {
                 }
             }
             break;
-        case 3:
+        case KROOL_DIDDY_HIT_CUE_DONE:
             if (currentActorTestClearFlag() != 0) {
                 gCurrentActor->subState++;
             }
             break;
-        case 4:
+        case KROOL_DIDDY_HIT_NEXT_PHASE:
             actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);
             scriptState->scriptPos = 0;
             scriptState->phase++;
@@ -246,18 +289,18 @@ void bossKRoolDiddyStep(void) {
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_DIDDY_DEFEAT_START:
             gCurrentActor->yaw = mathAngleBetweenPoints2D(gBehaviourZone->entries[4].x, gBehaviourZone->entries[4].z, gCurrentActor->x, gCurrentActor->z);
             actorScriptStart(gCurrentActor, 0);
             camStartPath(gCurrentActor, 2, 1);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_DIDDY_DEFEAT_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 screenSetTransitionFadeType(SCREEN_FADE_BLACK);
-                mapRequestTransition(0xCD, 0);
+                mapRequestTransition(MAP_KROOL_FIGHT_LANKY, 0);
                 gCurrentActor->subState++;
             }
             break;

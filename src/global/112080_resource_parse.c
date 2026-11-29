@@ -200,7 +200,7 @@ ResQueueLink *resQueueGetOrCreate(Actor *key) {
         *link = heapAlloc(0x10);
         heapClearBlock(*link);
         (*link)->key = key;
-        actorSpawn(0x12B, 0);
+        actorSpawn(ACTOR_TEXT_BOX, 0);
         gSpawnedActor->state = TEXT_BOX_OPEN;
         (*link)->actor = gSpawnedActor;
         state = gSpawnedActor->customState;

@@ -1097,7 +1097,7 @@ void playerWeaponReload(Actor *actor, PlayerState *ps, u16 weapon) {
     s32 shouldSpawn;
 
     switch (weapon) {
-    case 0:
+    case CHARACTER_DONKEY:
         state0 = ps->recoilTimer;
         if (state0 != 0) {
             if ((state0 == 0x10) && (ps->recentShotCount < 4)) {
@@ -1108,7 +1108,7 @@ void playerWeaponReload(Actor *actor, PlayerState *ps, u16 weapon) {
             effectSpawnBoneWhite(actor, 0xA, 0.3f, 0.0f, 0.0f, 0.0f, -10);
         }
         break;
-    case 1:
+    case CHARACTER_DIDDY:
         selector = ps->recoilTimer;
         shouldSpawn = 0;
         if ((selector != 0) && (selector != 3)) {
@@ -1128,8 +1128,8 @@ void playerWeaponReload(Actor *actor, PlayerState *ps, u16 weapon) {
             return;
         }
         break;
-    case 4:
-    case 5:
+    case CHARACTER_CHUNKY:
+    case CHARACTER_KRUSHA:
         state2 = ps->recoilTimer;
         if (state2 != 0) {
             if ((state2 == 0x10) && (ps->recentShotCount < 3)) {
@@ -1170,14 +1170,14 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
             playerWeaponCrosshairRender(actor, entries, &entryCount);
         }
         switch (weapon) {
-        case 0:
+        case CHARACTER_DONKEY:
             playerWeaponUpdateHomingTarget(actor, slots, &slotCount);
             playerWeaponAimTarget(actor, slots, &slotCount);
             if (ps->recoilTimer != 0) {
                 playerWeaponCalculateTrajectory4(actor, slots, &slotCount);
             }
             break;
-        case 1:
+        case CHARACTER_DIDDY:
             switch (actor->state) {
             case PLAYER_STATE_RIDE:
             case PLAYER_STATE_RIDE_CROUCH:
@@ -1201,7 +1201,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                 playerWeaponCalculateTrajectory7(actor, slots, &slotCount);
             }
             break;
-        case 2:
+        case CHARACTER_LANKY:
             switch (actor->state) {
             case PLAYER_STATE_ATTACK:
                 if (actor->subState != 0) {
@@ -1212,7 +1212,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                         v = t - 6.0f;
                     }
                     charge = v / 17.0 > 1.0 ? 1.0 : v / 17.0;
-                    playerWeaponFireGun(actor, entries, &entryCount, 0xA, 0xB, charge, gCurrentMap == 0xCD ? 17.0 : 2.5);
+                    playerWeaponFireGun(actor, entries, &entryCount, 0xA, 0xB, charge, gCurrentMap == MAP_KROOL_FIGHT_LANKY ? 17.0 : 2.5);
                 }
                 break;
             case PLAYER_STATE_ATTACK_COMBO: {
@@ -1223,7 +1223,7 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
                     v = t - 6.0f;
                 }
                 charge = v / 17.0 > 1.0 ? 1.0 : v / 17.0;
-                playerWeaponFireGun(actor, entries, &entryCount, 5, 6, charge, gCurrentMap == 0xCD ? 17.0 : 2.5);
+                playerWeaponFireGun(actor, entries, &entryCount, 5, 6, charge, gCurrentMap == MAP_KROOL_FIGHT_LANKY ? 17.0 : 2.5);
                 break;
             }
             case PLAYER_STATE_ATTACK_FINISHER: {
@@ -1252,19 +1252,19 @@ void playerWeaponSpawnMuzzleFlash(Actor *actor, u16 weapon) {
             }
             }
             break;
-        case 3:
+        case CHARACTER_TINY:
             playerWeaponSpawnProjectile(actor, slots, &slotCount);
             if (ps->recoilTimer != 0) {
                 playerWeaponCalculateTrajectory23(actor, slots, &slotCount);
             }
             break;
-        case 4:
-        case 5:
+        case CHARACTER_CHUNKY:
+        case CHARACTER_KRUSHA:
             if (ps->recoilTimer != 0) {
                 playerWeaponCalculateTrajectory22(actor, slots, &slotCount);
             }
             break;
-        case 6:
+        case CHARACTER_RAMBI:
             break;
         }
         slots[slotCount].weight = 0;

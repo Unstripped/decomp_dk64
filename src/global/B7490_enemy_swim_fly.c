@@ -22,6 +22,21 @@
 #include "proto/global/B7490_enemy_swim_fly.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum TimedScriptCycleState {
+    TIMED_CYCLE_REST = 0,
+    TIMED_CYCLE_WINDUP = 1,
+    TIMED_CYCLE_HOLD = 2,
+    TIMED_CYCLE_HARMFUL = 3
+};
+
+enum FlySwoopState {
+    FLY_SWOOP_FADE_IN = 6
+};
+
+enum FlyReturnState {
+    FLY_RETURN_CIRCLE_HOME = 35
+};
+
 enum SwimDyingStep {
     SWIM_DYING_LEVEL = 0,
     SWIM_DYING_FADE = 1,
@@ -203,7 +218,7 @@ void behaviourSwimShooterUpdate(void) {
                     projectileSpawnNodeEntry(0x112, 0, 0.3f, gCurrentActor->yaw, 300.0f, mathSinF(gCurrentActor->roll) * 300.0f, gCurrentActor);
                     effectSpawnSparks(1, 1);
                     break;
-                case 3:
+                case ACTION_STEP_RECOVER:
                     actorSetDefaultState(0x2E2);
                     break;
             }
@@ -277,7 +292,7 @@ void behaviourTimedScriptCycleUpdate(void) {
         gCurrentActor->renderFlags |= 0x24;
         gCurrentActor->flags |= 0x400;
         gBehaviourWorkState->timer = 0x5A;
-        gCurrentActor->state = 0;
+        gCurrentActor->state = TIMED_CYCLE_REST;
         gCurrentActor->subState = 0;
         actorUpdatePrevContactFlags(gCurrentActor);
         actorClearNodeFlag(gCurrentActor, 1);
@@ -291,37 +306,37 @@ void behaviourTimedScriptCycleUpdate(void) {
         gCurrentActor->flags &= 0x7FFFFFFF;
     }
     switch (gCurrentActor->state) {
-        case 0:
+        case TIMED_CYCLE_REST:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
                 actorScriptStart(gCurrentActor, 0x35D);
                 scriptSetActorRampTarget(gCurrentActor, 0.5f, 0.0f);
-                gCurrentActor->state = 1;
+                gCurrentActor->state = TIMED_CYCLE_WINDUP;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 1:
+        case TIMED_CYCLE_WINDUP:
             if (gCurrentActor->subState != 0) {
-                gCurrentActor->state = 2;
+                gCurrentActor->state = TIMED_CYCLE_HOLD;
                 gCurrentActor->subState = 0;
                 gBehaviourWorkState->timer = 0x5A;
             }
             break;
-        case 2:
+        case TIMED_CYCLE_HOLD:
             if (gBehaviourWorkState->timer != 0) {
                 gBehaviourWorkState->timer--;
             } else {
                 gCurrentActor->interactionType = 2;
                 scriptSetActorRampTarget(gCurrentActor, 0.5f, 0.0f);
-                gCurrentActor->state = 3;
+                gCurrentActor->state = TIMED_CYCLE_HARMFUL;
                 gCurrentActor->subState = 0;
             }
             break;
-        case 3:
+        case TIMED_CYCLE_HARMFUL:
             if (gCurrentActor->subState != 0) {
                 gCurrentActor->interactionType = 1;
-                gCurrentActor->state = 0;
+                gCurrentActor->state = TIMED_CYCLE_REST;
                 gCurrentActor->subState = 0;
                 gBehaviourWorkState->timer = 0x5A;
             }
@@ -872,14 +887,14 @@ void behaviourEnemyFlySwoop(void) {
     actorApplyVelocityCustom(gCurrentActor, gCurrentActor->speedXZ, 0.0f);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     switch (gCurrentActor->state) {
-    case 6:
+    case FLY_SWOOP_FADE_IN:
         gCurrentActor->alpha += gCurrentActor->alphaStep;
         if (gCurrentActor->alpha >= 0xFF) {
             gCurrentActor->alpha = 0xFF;
-            gCurrentActor->state = 0x37;
+            gCurrentActor->state = ENEMY_DYING;
         }
         break;
-    case 0x37:
+    case ENEMY_DYING:
         gCurrentActor->alpha -= gCurrentActor->alphaStep;
         if (gCurrentActor->alpha < 0) {
             gCurrentActor->state = ENEMY_DESPAWN_RESET;
@@ -929,7 +944,7 @@ void behaviourEnemyFlyReturn(void) {
         gBehaviourAnimState->flags |= 0x20;
         gBehaviourAnimState->flags &= 0xFFF7;
         gCurrentActor->speedXZ = 40.0f;
-        gCurrentActor->state = 0x23;
+        gCurrentActor->state = FLY_RETURN_CIRCLE_HOME;
         gCurrentActor->subState = 0;
         gCurrentActor->alphaStep = ((randomNonNegative() >> 15) % 7) + 0xF;
         state->targetX = gCurrentActor->x;
@@ -948,7 +963,7 @@ void behaviourEnemyFlyReturn(void) {
             state->targetY = gPrimaryPlayerActor->y;
             state->targetZ = gPrimaryPlayerActor->z;
             state->chaseTimer = (randomLcgNext() & 0xFF) + 0x78;
-        case 0x23:
+        case FLY_RETURN_CIRCLE_HOME:
             gCurrentActor->yaw -= mathAngleSignedDistance(mathAngleBetweenPoints2D(gCurrentActor->x, gCurrentActor->z, state->targetX, state->targetZ) + 0x800, gCurrentActor->yaw) >> 4;
             state->retargetTimer--;
             if (state->retargetTimer <= 0) {
@@ -960,9 +975,9 @@ void behaviourEnemyFlyReturn(void) {
                 state->targetX = (mathSinF(angle) * dist) + zoneX;
                 state->targetY = state->homeY;
                 state->targetZ = (mathCosF(angle) * dist) + zoneZ;
-                gCurrentActor->state = 0x23;
+                gCurrentActor->state = FLY_RETURN_CIRCLE_HOME;
             }
-            if (gCurrentActor->state == 0x23) {
+            if (gCurrentActor->state == FLY_RETURN_CIRCLE_HOME) {
                 state->chaseTimer--;
                 if (state->chaseTimer <= 0) {
                     state->retargetTimer = 0x3C;

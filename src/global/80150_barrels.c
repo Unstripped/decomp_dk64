@@ -767,7 +767,7 @@ void throwableBarrelUpdate(void) {
             gCurrentActor->state = THROWABLE_BARREL_HELD;
             state->pitch = 360.0f;
             actorCallbackMaskDisable(gCurrentActor, 0x8000);
-            actorCollisionEventsCancel(state->holder, 1);
+            actorCollisionEventsCancel(state->holder, COLLISION_EVT_MOVE_TARGET);
             gCurrentActor->collisionMode = 0x2C;
             pathFollowFree(gCurrentActor);
         } else {
@@ -802,7 +802,7 @@ void throwableBarrelUpdate(void) {
         state->waterBounces = 0;
         state->groundBounces = 0;
         gCurrentActor->speedXZ = gActorGlobalState.launchSpeedXZ;
-        actorCollisionEventsCancel(state->holder, 1);
+        actorCollisionEventsCancel(state->holder, COLLISION_EVT_MOVE_TARGET);
     }
 
     actorUpdatePrevContactFlags(gCurrentActor);
@@ -1683,7 +1683,7 @@ void transformBarrelUpdate(void) {
         gCurrentActor->alpha = 0;
         state->timer--;
         if (state->timer == 0) {
-            if (gCurrentMap == 0xCE) {
+            if (gCurrentMap == MAP_KROOL_FIGHT_TINY) {
                 tagBarrelTriggerRecoil();
             } else {
                 tagBarrelResetMovement();
@@ -1934,7 +1934,7 @@ void movingLaunchBarrelUpdate(void) {
         }
         break;
     }
-    if (gCurrentMap == 0xCB) {
+    if (gCurrentMap == MAP_KROOL_FIGHT_DONKEY) {
         gCurrentActor->flags |= 0x400;
     }
     guRotateF(gCurrentActor->modelMtx, sub->pitch, 1.0f, 0.0f, 0.0f);
@@ -2425,7 +2425,7 @@ void rocketbarrelUpdate(void) {
         switch (gCurrentMap) {
         case MAP_HIDEOUT_HELM:
         case 0xC9:
-        case 0xCC:
+        case MAP_KROOL_FIGHT_DIDDY:
             break;
         default:
             sfxAllocateChannel(0x48, 1.0f);

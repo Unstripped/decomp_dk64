@@ -28,6 +28,14 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum HitKind {
+    HIT_KIND_STOMP_BOUNCE = 0,
+    HIT_KIND_TAKE_HIT = 1,
+    HIT_KIND_CHARGE_HIT = 3,
+    HIT_KIND_LIGHT_HIT = 4,
+    HIT_KIND_HEAVY_HIT = 6
+};
+
 // This TU's .data (0x8074DA30-0x8074E7A0), in address order.
 s32 (*gActorInitFuncs[10])(s32 *) = {
     (s32 (*)(s32 *))func_8067B2B0,
@@ -1281,13 +1289,13 @@ void actorDispatchCallbacks(Actor *actor) {
                 break;
             case ACTOR_CB_HIT_RECEIVED:
                 switch (node->subtype) {
-                case 0:
+                case HIT_KIND_STOMP_BOUNCE:
                     gActorGlobalState.stompBounceReceived = 1;
                     if (actor == gActivePlayerActor) {
                         playerStateQueueCallback(PLAYER_CALLBACK_BOUNCE, NULL, gCurrentPlayerIndex);
                     }
                     break;
-                case 1:
+                case HIT_KIND_TAKE_HIT:
                     gActorGlobalState.takeHitReceived = 1;
                     if (actor == gActivePlayerActor) {
                         playerStateQueueCallback(PLAYER_CALLBACK_HIT, node->source, gCurrentPlayerIndex);
@@ -1299,22 +1307,22 @@ void actorDispatchCallbacks(Actor *actor) {
                         playerStateQueueCallback(0x12, NULL, gCurrentPlayerIndex);
                     }
                     break;
-                case 3:
+                case HIT_KIND_CHARGE_HIT:
                     gActorGlobalState.chargeHitReceived = 1;
                     if (actor == gActivePlayerActor) {
                         playerStateQueueCallback(PLAYER_CALLBACK_RUN_ATTACK, NULL, gCurrentPlayerIndex);
                     }
                     break;
-                case 6:
+                case HIT_KIND_HEAVY_HIT:
                     gActorGlobalState.heavyHitReceived = 1;
                     if (actor == gActivePlayerActor) {
                         playerStateQueueCallback(0x36, node->source, gCurrentPlayerIndex);
                     }
                     break;
-                case 4:
+                case HIT_KIND_LIGHT_HIT:
                 case 5:
                     if (actor == gActivePlayerActor) {
-                        if (node->subtype == 4) {
+                        if (node->subtype == HIT_KIND_LIGHT_HIT) {
                             playerStateQueueCallback(PLAYER_CALLBACK_LIGHT_HIT, node->source, gCurrentPlayerIndex);
                         } else {
                             playerStateQueueCallback(0x32, node->source, gCurrentPlayerIndex);
@@ -1632,7 +1640,7 @@ void actorCollisionEventsCancel(Actor *node, u8 event) {
 
     for (i = 0; i < gActorGlobalState.collisionEventCount; i++) {
         if ((gActorGlobalState.collisionEvents[i] == event) && (gActorGlobalState.collisionEventActors[i] == node)) {
-            gActorGlobalState.collisionEvents[i] = 0;
+            gActorGlobalState.collisionEvents[i] = COLLISION_EVT_NONE;
         }
     }
 }
@@ -1647,33 +1655,33 @@ void actorDispatchCollisionResults(Actor *actor) {
 
     for (i = 0; i < gActorGlobalState.collisionEventCount; i++) {
         switch (gActorGlobalState.collisionEvents[i]) {
-        case 0:
+        case COLLISION_EVT_NONE:
             break;
-        case 1:
+        case COLLISION_EVT_MOVE_TARGET:
             if (actorCollisionGetNodeHitPoint(actor, gActorGlobalState.collisionEventActors[i], &hitX, &hitZ) != 0) {
                 actorAppendMoveTarget2D(actor, gActorGlobalState.collisionEventActors[i], hitX, hitZ, 0, 1);
             }
             break;
-        case 2:
+        case COLLISION_EVT_DEFAULT_HIT:
             actorCollisionGetNodeHitPoint(actor, gActorGlobalState.collisionEventActors[i], &otherX, &otherZ);
             break;
-        case 4:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 1, 0, 0);
+        case COLLISION_EVT_TAKE_HIT:
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, HIT_KIND_TAKE_HIT, 0, 0);
             break;
-        case 3:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 0, 0, 0);
+        case COLLISION_EVT_STOMP_BOUNCE:
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, HIT_KIND_STOMP_BOUNCE, 0, 0);
             break;
         case 8:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 2, 0, 0);
             break;
-        case 10:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 3, 0, 0);
+        case COLLISION_EVT_CHARGE_HIT:
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, HIT_KIND_CHARGE_HIT, 0, 0);
             break;
-        case 13:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 6, 0, 0);
+        case COLLISION_EVT_HEAVY_HIT:
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, HIT_KIND_HEAVY_HIT, 0, 0);
             break;
-        case 11:
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 4, 0, 0);
+        case COLLISION_EVT_LIGHT_HIT:
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, HIT_KIND_LIGHT_HIT, 0, 0);
             break;
         case 12:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_HIT_RECEIVED, 5, 0, 0);
@@ -1687,16 +1695,16 @@ void actorDispatchCollisionResults(Actor *actor) {
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 0x80, 0, 0, 0);
             playerDropHeldActor(actor);
             break;
-        case 5:
+        case COLLISION_EVT_DAMAGE_REACTION:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_DAMAGE_REACTION, 0, 0, 0);
             break;
-        case 15:
+        case COLLISION_EVT_DAMAGE_REACTION_HEAVY:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_DAMAGE_REACTION_HEAVY, 0, 0, 0);
             break;
-        case 9:
+        case COLLISION_EVT_GRAB_CANDIDATE:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_GRAB_CANDIDATE, 0, 0, 0);
             break;
-        case 14:
+        case COLLISION_EVT_NOTIFY:
             actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_NOTIFY, 0, 0, 0);
             break;
         }

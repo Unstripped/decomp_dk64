@@ -283,7 +283,7 @@ void bossDogadonStep(void) {
         case DOGADON_DEFEAT_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 screenSetTransitionFadeType(SCREEN_FADE_BLACK);
-                mapRequestTransition(0xCF, 0);
+                mapRequestTransition(MAP_KROOL_FIGHT_CHUNKY, 0);
                 gCurrentActor->subState++;
             }
             break;
@@ -471,7 +471,7 @@ void bossKRoolTinyStep(void) {
             actorScriptStartByIndex(gPrimaryPlayerActor, 0x4A);
             screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
             transitionSetState(1);
-            mapRequestTransition(0xCE, 0);
+            mapRequestTransition(MAP_KROOL_FIGHT_TINY, 0);
             flagSet(scriptState->stagesDone + 0x51, 1, 2);
             gCurrentActor->subState++;
         }

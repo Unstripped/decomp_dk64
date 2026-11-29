@@ -189,7 +189,7 @@ void audioThreadMain(void *arg) {
         switch ((s32)receivedMsg) {
         case 5:
             if (gScheduler.audioListHead != NULL) {
-                osSendMesg(&gScheduler.interruptQ, (OSMesg)0x29E, OS_MESG_BLOCK);
+                osSendMesg(&gScheduler.interruptQ, (OSMesg)SCHED_MSG_START_AUDIO_OR_YIELD, OS_MESG_BLOCK);
             }
             audioBuildTask(sAudioMgr.tasks[sAudioFrameCount % numBuffers], prevAiTask);
             prevAiTask = sAudioMgr.tasks[(sAudioFrameCount + 1) % numBuffers];

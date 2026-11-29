@@ -18,6 +18,13 @@
 #include "proto/global/CC800_player_setup.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum BossSpawnerPlayerStage {
+    BOSS_SPAWNER_PLAYER_HELD = 0,
+    BOSS_SPAWNER_PLAYER_LAUNCHED = 1,
+    BOSS_SPAWNER_PLAYER_INTRO = 2,
+    BOSS_SPAWNER_PLAYER_ALL_FREED = 3
+};
+
 // DAA0: hidden translation-unit boundary at 0x80031AA0 (C920's .data/.rodata end 16-/8-aligned before it)
 s16 gBossSideOffsetX[4] = { 0, 0x26C, 0, -0x26C };
 s16 gBossSideOffsetZ[4] = { 0x26C, 0, -0x26C, 0 };
@@ -45,6 +52,19 @@ typedef struct BossFollowerLink {
     /* 0x04 */ s8 slot; // side index 0-3
     /* 0x05 */ s8 mirrored; // 1 for the second follower of a pair (opposite side, dark tint)
 } BossFollowerLink;
+
+enum BossSpawnerFightStep {
+    BOSS_SPAWNER_FIGHT_LOWER = 0,
+    BOSS_SPAWNER_FIGHT_RAISE = 1,
+    BOSS_SPAWNER_FIGHT_VOLLEY_LOWER = 2,
+    BOSS_SPAWNER_FIGHT_VOLLEY_FIRE = 3,
+    BOSS_SPAWNER_FIGHT_SPIN = 4,
+    BOSS_SPAWNER_FIGHT_NEXT_ROUND = 5,
+    BOSS_SPAWNER_FIGHT_SHUFFLE = 6,
+    BOSS_SPAWNER_FIGHT_VANISH = 7,
+    BOSS_SPAWNER_FIGHT_WAIT_TRIGGER = 8,
+    BOSS_SPAWNER_FIGHT_DONE = 9
+};
 
 // customState of the spawner actor (bossSpawnerUpdate); bossFollowerActorUpdate reads it through link->parent.
 typedef struct BossSpawnerState {
@@ -122,11 +142,11 @@ void bossSpawnerUpdate(void) {
         }
         gCurrentActor->drawDistance = 0x7D0;
         collisionCheckActorFloor(gCurrentActor, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, &gCurrentActor->floorY);
-        gCurrentActor->state = 2;
+        gCurrentActor->state = BOSS_SPAWNER_PLAYER_INTRO;
         camStartPath(0, 3, 1);
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case BOSS_SPAWNER_PLAYER_HELD:
         gPrimaryPlayerActor->x = gCurrentActor->x;
         gPrimaryPlayerActor->y = gCurrentActor->y;
         gPrimaryPlayerActor->z = gCurrentActor->z;
@@ -148,34 +168,34 @@ void bossSpawnerUpdate(void) {
             gPrimaryPlayerActor->state = 0xC;
             gPrimaryPlayerActor->subState = 0;
             actorAppendPlayerLaunch(gCurrentActor, gPrimaryPlayerActor, 0, 180.0f, 0x46);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = BOSS_SPAWNER_PLAYER_LAUNCHED;
             gPrimaryPlayerActor->collisionMode = gBossSavedPlayerCollisionMode;
         }
         break;
-    case 1:
+    case BOSS_SPAWNER_PLAYER_LAUNCHED:
         gPrimaryPlayerActor->flags |= 4;
         dx = gPrimaryPlayerActor->x - gCurrentActor->x;
         z = gPrimaryPlayerActor->z - gCurrentActor->z;
         if (dx > 700.0 || dx < -700.0 || z > 700.0 || z < -700.0) {
             if (gBossKongsFreed < 5) {
-                gCurrentActor->state = 0;
+                gCurrentActor->state = BOSS_SPAWNER_PLAYER_HELD;
                 camStartPath(0, 2, 1);
             } else {
                 mapRequestTransition(MAP_TROFF_N_SCOFF, 2);
-                gCurrentActor->state = 3;
+                gCurrentActor->state = BOSS_SPAWNER_PLAYER_ALL_FREED;
             }
         }
         break;
-    case 2:
+    case BOSS_SPAWNER_PLAYER_INTRO:
         state->introTimer--;
         if (state->introTimer < 0) {
-            gCurrentActor->state = 0;
+            gCurrentActor->state = BOSS_SPAWNER_PLAYER_HELD;
             playerSetKongByActorType(4);
             playerKongStopAudioChannels(gPrimaryPlayerActor, 4);
-            state->subState = 1;
+            state->subState = BOSS_SPAWNER_FIGHT_RAISE;
         }
         break;
-    case 3:
+    case BOSS_SPAWNER_PLAYER_ALL_FREED:
         break;
     }
     gCurrentActor->yaw += 0x32;
@@ -200,7 +220,7 @@ void bossSpawnerUpdate(void) {
     state->fireFlag = 0;
     prevSubState = state->subState;
     switch (state->subState) {
-    case 0:
+    case BOSS_SPAWNER_FIGHT_LOWER:
         if (state->phase == 2) {
             i = 5;
             j = 0xC;
@@ -213,7 +233,7 @@ void bossSpawnerUpdate(void) {
         if (i < state->stepTimer) {
             state->repeatCount++;
             if (state->repeatCount < j) {
-                state->subState = 1;
+                state->subState = BOSS_SPAWNER_FIGHT_RAISE;
                 sfxPlayOnFreeSlot(0x37D, 0x7D00, 63.0, 1.0, 0, 0);
                 if (state->phase == 2) {
                     sfxPlayOnFreeSlot(0x381, 0x7D00, 63.0, 1.0, 0, 0);
@@ -221,7 +241,7 @@ void bossSpawnerUpdate(void) {
                     sfxPlayOnFreeSlot(0x37F, 0x7D00, 63.0, 1.0, 0, 0);
                 }
             } else {
-                state->subState = 2;
+                state->subState = BOSS_SPAWNER_FIGHT_VOLLEY_LOWER;
                 state->repeatCount = 0;
             }
         }
@@ -230,8 +250,8 @@ void bossSpawnerUpdate(void) {
             gBossFollowerPitch = 0;
         }
         break;
-    case 1:
-        switch (state->phase) {
+    case BOSS_SPAWNER_FIGHT_RAISE:
+        switch (state->phase) { // NUMERIC: rounds won (BossSpawnerState.phase 0-3, ++ after each third hit) picking the raised hold time and lift speed
         case 2:
             i = 0xA;
             state->liftSpeed = 0.2f;
@@ -248,7 +268,7 @@ void bossSpawnerUpdate(void) {
         if (bounceDir == 1) {
             topReached = 1;
             if (i < state->stepTimer) {
-                state->subState = 0;
+                state->subState = BOSS_SPAWNER_FIGHT_LOWER;
                 state->repeatCount++;
                 sfxPlayOnFreeSlot(0x17D, 0x3E80, 63.0, 1.0, 0, 0);
             }
@@ -256,12 +276,12 @@ void bossSpawnerUpdate(void) {
                 sfxPlayOnFreeSlot(0x97, 0x7D00, 63.0, 1.0, 0, 0);
                 state->hitCount++;
                 state->repeatCount = 0;
-                state->subState = 2;
+                state->subState = BOSS_SPAWNER_FIGHT_VOLLEY_LOWER;
                 if (state->hitCount == 3) {
                     sfxPlayOnFreeSlot(0x385, 0x7D00, 63.0, 1.0, 0, 0);
                     state->hitCount = 0;
                     camPausePath();
-                    state->subState = 4;
+                    state->subState = BOSS_SPAWNER_FIGHT_SPIN;
                 } else {
                     sfxPlayOnFreeSlot(0x38E, 0x7D00, 63.0, 1.0, 0, 0);
                     sfxPlayOnFreeSlot(0x383, 0x7D00, 63.0, 1.0, 0, 0);
@@ -269,16 +289,16 @@ void bossSpawnerUpdate(void) {
             }
         }
         break;
-    case 2:
+    case BOSS_SPAWNER_FIGHT_VOLLEY_LOWER:
         state->liftSpeed = -0.1f;
         if (state->stepTimer >= 0x5B) {
             state->repeatCount++;
             if (state->repeatCount < 3) {
-                state->subState = 3;
+                state->subState = BOSS_SPAWNER_FIGHT_VOLLEY_FIRE;
                 sfxPlayOnFreeSlot(0x37D, 0x7D00, 63.0, 1.0, 0, 0);
                 sfxPlayOnFreeSlot(0x380, 0x7D00, 63.0, 1.0, 0, 0);
             } else {
-                state->subState = 0;
+                state->subState = BOSS_SPAWNER_FIGHT_LOWER;
                 state->repeatCount = 0;
             }
         }
@@ -286,17 +306,17 @@ void bossSpawnerUpdate(void) {
             spawnParticle = 1;
         }
         break;
-    case 3:
+    case BOSS_SPAWNER_FIGHT_VOLLEY_FIRE:
         state->liftSpeed = 0.1f;
         if (state->stepTimer >= 0x1F) {
-            state->subState = 2;
+            state->subState = BOSS_SPAWNER_FIGHT_VOLLEY_LOWER;
             sfxPlayOnFreeSlot(0x17D, 0x3E80, 63.0, 1.0, 0, 0);
         }
         if (bounceDir != 0) {
             state->fireFlag = 1;
         }
         break;
-    case 4:
+    case BOSS_SPAWNER_FIGHT_SPIN:
         gBossSpawnerSpinFrame += 1.0;
         if (gBossSpawnerSpinFrame > 24.0) {
             gBossSpawnerSpinFrame = 24.0f;
@@ -307,26 +327,26 @@ void bossSpawnerUpdate(void) {
                 gBossFollowerPitch = 0;
                 gBossFollowerRaisedMask = gBossRaisedMaskSteps[gBossRaisedMaskStep];
                 gBossRaisedMaskStep += 1;
-                state->subState = 5;
+                state->subState = BOSS_SPAWNER_FIGHT_NEXT_ROUND;
             }
         }
         break;
-    case 5:
+    case BOSS_SPAWNER_FIGHT_NEXT_ROUND:
         state->stepTimer++;
         if (state->stepTimer >= 0x3D) {
             state->liftSpeed = -0.1f;
             camResumePath();
-            state->subState = 0;
+            state->subState = BOSS_SPAWNER_FIGHT_LOWER;
             state->phase++;
             if (state->phase == 1) {
                 spawnNodesSendVolumeTrigger(1, 7, 0, 0, 0);
             }
             if (state->phase == 3) {
-                state->subState = 7;
+                state->subState = BOSS_SPAWNER_FIGHT_VANISH;
             }
         }
         break;
-    case 6:
+    case BOSS_SPAWNER_FIGHT_SHUFFLE:
         state->liftSpeed = -0.1f;
         if (bounceDir == -1) {
             topReached = 1;
@@ -339,7 +359,7 @@ void bossSpawnerUpdate(void) {
                 }
                 if (sBounceLimit >= 0x1A) {
                     sBounceLimit = (randomLcgNext() & 3) + 4;
-                    state->subState = 1;
+                    state->subState = BOSS_SPAWNER_FIGHT_RAISE;
                     state->repeatCount++;
                     sfxPlayOnFreeSlot(0x37F, 0x7D00, 63.0, 1.0, 0, 0);
                     sfxPlayOnFreeSlot(0x381, 0x7D00, 63.0, 1.0, 0, 0);
@@ -350,7 +370,7 @@ void bossSpawnerUpdate(void) {
         }
         break;
 
-    case 7:
+    case BOSS_SPAWNER_FIGHT_VANISH:
         state->stepTimer++;
         state->liftSpeed = -0.1f;
         if (state->stepTimer >= 0x10) {
@@ -360,23 +380,23 @@ void bossSpawnerUpdate(void) {
             gCurrentActor->flags &= ~0x8000;
             gCurrentActor->alpha = 0;
             camStartPath(0, 4, 1);
-            state->subState = 8;
+            state->subState = BOSS_SPAWNER_FIGHT_WAIT_TRIGGER;
         }
         break;
-    case 8:
+    case BOSS_SPAWNER_FIGHT_WAIT_TRIGGER:
         state->liftSpeed = -0.1f;
         if (gActorGlobalState.volumeTriggerQueueCount != 0) {
             sfxAllocateChannel(0x35, 1.0);
             bossSpawnParticleRing(0x13D, gCurrentActor->x, gCurrentActor->y + 200.0f, gCurrentActor->z + 40.0f, 0x800, 1);
-            state->subState = 9;
+            state->subState = BOSS_SPAWNER_FIGHT_DONE;
         }
         break;
-    case 9:
+    case BOSS_SPAWNER_FIGHT_DONE:
         break;
     }
-    if (state->phase == 3 && state->subState == 0) {
+    if (state->phase == 3 && state->subState == BOSS_SPAWNER_FIGHT_LOWER) {
         if (state->repeatCount < 2) {
-            state->subState = 6;
+            state->subState = BOSS_SPAWNER_FIGHT_SHUFFLE;
         } else {
             state->repeatCount = 0x14;
         }
@@ -490,7 +510,7 @@ void bossFollowerActorUpdate(void) {
         gCurrentActor->collisionMode = 0xC;
         if (link->slot == 0) {
             if (parentState->fireFlag == 1) {
-                if (link->parent->state == 0) {
+                if (link->parent->state == BOSS_SPAWNER_PLAYER_HELD) {
                     sFireCooldown = 0x28;
                 }
                 sFireCooldown--;

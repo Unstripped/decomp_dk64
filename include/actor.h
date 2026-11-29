@@ -636,6 +636,21 @@ enum PlayerEventKind {
     PLAYER_EVENT_MAP_TRANSITION = 10
 };
 
+enum CollisionEvent {
+    COLLISION_EVT_NONE = 0,
+    COLLISION_EVT_MOVE_TARGET = 1,
+    COLLISION_EVT_DEFAULT_HIT = 2,
+    COLLISION_EVT_STOMP_BOUNCE = 3,
+    COLLISION_EVT_TAKE_HIT = 4,
+    COLLISION_EVT_DAMAGE_REACTION = 5,
+    COLLISION_EVT_GRAB_CANDIDATE = 9,
+    COLLISION_EVT_CHARGE_HIT = 10,
+    COLLISION_EVT_LIGHT_HIT = 11,
+    COLLISION_EVT_HEAVY_HIT = 13,
+    COLLISION_EVT_NOTIFY = 14,
+    COLLISION_EVT_DAMAGE_REACTION_HEAVY = 15
+};
+
 typedef struct ActorGlobalState {
     /* 0x000 */ u8 notifyReceived; // set by actorDispatchCallbacks for a 0x2000000 callback; cleared by actorGlobalStateClearEvents
     /* 0x001 */ u8 notifyValue[1]; // its subtype (A2F10 sends 1 to attached children, 936B0 0); a plain u8 changes C8C10 registers

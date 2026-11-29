@@ -516,7 +516,7 @@ void mpUpdateCrownSpawns(MpControllerState *controllerState) {
     }
     leaderIndex = mpUpdateScoreEffects();
     if (leaderIndex == -1) {
-        if (controllerState->crownSpawnDelay == 0 && actorFindByType(0x7A) == 0 && mpFindModelSlotByType(0x1D2) == 0) {
+        if (controllerState->crownSpawnDelay == 0 && actorFindByType(ACTOR_BATTLE_CROWN) == 0 && mpFindModelSlotByType(0x1D2) == 0) {
             if (delayedSpawnQueueContains(0x1D2, 0, spawnPoint->x, spawnPoint->y, spawnPoint->z) == 0) {
                 delayedSpawnQueueAddModel(0x1D2, spawnPoint->x, spawnPoint->y, spawnPoint->z, 10);
             }

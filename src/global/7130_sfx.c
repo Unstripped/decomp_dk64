@@ -769,7 +769,7 @@ void sfxUpdateLevelAmbient(void) {
         emitterCount = 4;
         emitters = sAmbientEmittersDkIsles;
         break;
-    case 0xB0:
+    case MAP_TRAINING_GROUNDS:
         emitterCount = 3;
         emitters = sAmbientEmittersTrainingGrounds;
         break;

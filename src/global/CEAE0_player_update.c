@@ -212,43 +212,43 @@ f32 gPlayerLargeModeScale = 0.3f;
 
 void playerUpdateSoundEffect0(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 0);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_DONKEY);
 }
 
 void playerUpdateSoundEffect2(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 2);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_LANKY);
 }
 
 void playerUpdateSoundEffect3(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 3);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_TINY);
 }
 
 void playerUpdateSoundEffect4(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 4);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_CHUNKY);
 }
 
 void playerUpdateSoundEffect6(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 6);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_RAMBI);
 }
 
 void playerUpdateSoundEffect1(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 1);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_DIDDY);
 }
 
 void playerUpdateSoundEffect7(void) {
     actorOrNodeFlags(gCurrentActor, 3, 8);
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 7);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_ENGUARDE);
 }
 
 void playerUpdateSoundEffect5(void) {
     playerUpdateCommon(0);
-    playerWeaponSpawnMuzzleFlash(gCurrentActor, 5);
+    playerWeaponSpawnMuzzleFlash(gCurrentActor, CHARACTER_KRUSHA);
 }
 
 void playerCheckAndResetCarriedActor(Actor *actor) {
@@ -653,7 +653,7 @@ void playerUpdateCommon(s32 mode) {
     if ((gCurrentActor->x < gMapBoundMinX || gCurrentActor->z < gMapBoundMinZ || gCurrentActor->x > gMapBoundMaxX || gCurrentActor->z > gMapBoundMaxZ || materialType != 0) && gActivePlayerState->idleTimeoutFlag == 0 && gFrameCounter >= 0x65 && !(gGlobalOverlayFlags & 0x4000) && gCurrentMap != MAP_ANGRY_AZTEC_RACE) {
         if (gPlayerCount == 1) {
             if (flagGet(0x186, 0) == 0) {
-                mapSetPendingTransition(0xB0, 1);
+                mapSetPendingTransition(MAP_TRAINING_GROUNDS, 1);
             }
             healthRefill(gCurrentPlayerIndex);
             mapExecuteDeathTransition(gCurrentPlayerIndex);
@@ -756,7 +756,7 @@ void playerUpdateScaleAndPhysics(void) {
     }
     gActivePlayerState->stateFlags &= ~0x80000000;
     if (((gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 2) && (gPlayerPadState[gCurrentPlayerIndex].heldButtons & 0x2000) && gPlayerCount == 1) || slotQueueGetValue(SLOT_ABILITY_ENERGY, gActivePlayerState->playerIndex) == 0) {
-        if (!(gActivePlayerState->stateFlags & 0x2000) && gCurrentMap != 0xCF) {
+        if (!(gActivePlayerState->stateFlags & 0x2000) && gCurrentMap != MAP_KROOL_FIGHT_CHUNKY) {
             flag = 0;
             if (gPlayerSlots[gCurrentPlayerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
                 playerSetSizeMode(gActivePlayerActor, PLAYER_SIZE_NORMAL);

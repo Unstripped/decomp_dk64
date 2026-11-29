@@ -2106,13 +2106,13 @@ void menuHandleCheatsInput(Actor *actor, s32 buttons) {
                         break;
                     case MENU_CHEAT_MAP_CHARACTER:
                         switch (gMenuCheatMapCharacters[choice].map) {
-                        case 0xBF:
+                        case MAP_RAMBI_BONUS:
                             sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
                             state->transitionPhase = 0;
                             state->nextScreen = MENU_SCREEN_HIGH_SCORES;
                             gMenuHighScoreGame = 0;
                             break;
-                        case 0xB8:
+                        case MAP_ENGUARDE_BONUS:
                             sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
                             state->transitionPhase = 0;
                             state->nextScreen = MENU_SCREEN_HIGH_SCORES;

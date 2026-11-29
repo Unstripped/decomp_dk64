@@ -20,6 +20,45 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum KRoolChunkyRopeStep {
+    KROOL_CHUNKY_ROPE_START = 0,
+    KROOL_CHUNKY_ROPE_TURN = 1,
+    KROOL_CHUNKY_ROPE_BACK_START = 2,
+    KROOL_CHUNKY_ROPE_BACK = 3,
+    KROOL_CHUNKY_ROPE_TURN_AROUND = 4
+};
+
+enum KRoolChunkyOp {
+    KROOL_CHUNKY_OP_ANIM_WAIT = 0,
+    KROOL_CHUNKY_OP_BEGIN = 30,
+    KROOL_CHUNKY_OP_ROPE_TURN = 39,
+    KROOL_CHUNKY_OP_TAUNT = 40,
+    KROOL_CHUNKY_OP_FIGHT = 41
+};
+
+enum KRoolChunkyFightStep {
+    KROOL_CHUNKY_FIGHT_HOLD = 0,
+    KROOL_CHUNKY_FIGHT_SETUP = 1,
+    KROOL_CHUNKY_FIGHT_APPROACH_START = 3,
+    KROOL_CHUNKY_FIGHT_APPROACH = 4,
+    KROOL_CHUNKY_FIGHT_HIT_WINDOW_OPEN = 5,
+    KROOL_CHUNKY_FIGHT_HIT_WINDOW = 6,
+    KROOL_CHUNKY_FIGHT_HIT_PLAYER = 7,
+    KROOL_CHUNKY_FIGHT_WAIT_CAM = 8,
+    KROOL_CHUNKY_FIGHT_NEXT_PHASE = 9,
+    KROOL_CHUNKY_FIGHT_RESUME = 10
+};
+
+enum KRoolChunkyDefeatStep {
+    KROOL_CHUNKY_DEFEAT_START = 0,
+    KROOL_CHUNKY_DEFEAT_WAIT = 1
+};
+
+enum KRoolChunkyAnimStep {
+    KROOL_CHUNKY_ANIM_START = 0,
+    KROOL_CHUNKY_ANIM_END = 2
+};
+
 // K. Rool (Chunky phase) actor: component 1 (0x174) is gBehaviourWorkState, component 2 the script state.
 typedef struct BossKRoolChunkyActor {
     /* 0x000 */ Actor base;
@@ -111,7 +150,7 @@ void bossKRoolChunkyStep(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         camSetSecondTarget(gCamActor, 0, 0);
         gCurrentActor->segmentFlags = 5;
-        gCurrentActor->state = 0x1E;
+        gCurrentActor->state = KROOL_CHUNKY_OP_BEGIN;
         gCurrentActor->subState = 0;
         gCurrentActor->floorNodeId = 0;
         actorAllocBoneRotations(2, 1);
@@ -127,7 +166,7 @@ void bossKRoolChunkyStep(void) {
             gCurrentActor->alpha = 0;
             gBehaviourWorkState->flags &= ~1;
         }
-    } else if (gCurrentActor->state != 0x29 && (gActivePlayerState->stateFlags & 0x40) && gCurrentActor->alpha < 0xFF) {
+    } else if (gCurrentActor->state != KROOL_CHUNKY_OP_FIGHT && (gActivePlayerState->stateFlags & 0x40) && gCurrentActor->alpha < 0xFF) {
         if (!(gBehaviourWorkState->flags & 0x8000)) {
             camStartPath(gCurrentActor, 2, 1);
             gBehaviourWorkState->flags |= 0x8000;
@@ -139,20 +178,20 @@ void bossKRoolChunkyStep(void) {
             gCurrentActor->alpha = 0xFF;
         }
     }
-    if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL && (gCurrentActor->state == 0x42 || gCurrentActor->state == 0x27)) {
+    if (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL && (gCurrentActor->state == BOSS_OP_PATROL || gCurrentActor->state == KROOL_CHUNKY_OP_ROPE_TURN)) {
         gCurrentActor->collisionMode = 1;
         actorSetTargetSpeed(gCurrentActor, 0);
-        gCurrentActor->state = 0x29;
+        gCurrentActor->state = KROOL_CHUNKY_OP_FIGHT;
         gCurrentActor->subState = 0;
-        gCurrentActor->subState = 1;
+        gCurrentActor->subState = KROOL_CHUNKY_FIGHT_SETUP;
     }
     switch (gCurrentActor->state) {
-    case 0x29:
+    case KROOL_CHUNKY_OP_FIGHT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_CHUNKY_FIGHT_HOLD:
             actorMoveWithinZone(0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x309, 0.0f);
             break;
-        case 1:
+        case KROOL_CHUNKY_FIGHT_SETUP:
             if (scriptState->phase >= 2) {
                 bossKRoolChunkyPlayTauntSfx();
             }
@@ -161,23 +200,23 @@ void bossKRoolChunkyStep(void) {
             scriptSetActorRampTarget(gCurrentActor, sKRoolChunkyPhaseRampTarget[scriptState->phase], 0.0f);
             gCurrentActor->subState++;
             break;
-        case 3:
+        case KROOL_CHUNKY_FIGHT_APPROACH_START:
             gCurrentActor->splineT = 0.0f;
             gCurrentActor->subState++;
             /* fallthrough */
-        case 4:
+        case KROOL_CHUNKY_FIGHT_APPROACH:
             bossKRoolChunkyInterpolatePosition(sKRoolChunkyPhaseApproachRate[scriptState->phase]);
             if (scriptState->phase == 3) {
                 bossKRoolChunkyOscillateSway();
             }
             break;
-        case 5:
+        case KROOL_CHUNKY_FIGHT_HIT_WINDOW_OPEN:
             gCurrentActor->subState++;
             break;
-        case 6:
+        case KROOL_CHUNKY_FIGHT_HIT_WINDOW:
             if (gActorGlobalState.bossFightPhase == 5 && gPrimaryPlayerActor->state == 0x24 && gCurrentActor->splineT > 0.79) {
                 if (scriptState->phase == 3) {
-                    gCurrentActor->state = 0x37;
+                    gCurrentActor->state = BOSS_OP_DEFEATED;
                     gCurrentActor->subState = 0;
                     actorScriptStart(gPrimaryPlayerActor, 0);
                     actorScriptStart(gCurrentActor, 0);
@@ -186,7 +225,7 @@ void bossKRoolChunkyStep(void) {
                 } else {
                     gCurrentActor->alpha = 0xFF;
                     gCurrentActor->interactionType = 1;
-                    gCurrentActor->subState = 8;
+                    gCurrentActor->subState = KROOL_CHUNKY_FIGHT_WAIT_CAM;
                     camStartPath(gCurrentActor, 0x17, 1);
                     actorScriptStart(gCurrentActor, 0);
                 }
@@ -197,26 +236,26 @@ void bossKRoolChunkyStep(void) {
                 bossKRoolChunkyOscillateSway();
             }
             break;
-        case 7:
+        case KROOL_CHUNKY_FIGHT_HIT_PLAYER:
             gCurrentActor->alpha = 0xFF;
             gActivePlayerState->surfaceTimer = 0x12C;
             camStartPath(gCurrentActor, 0x18, 1);
             csSendActorMessagePayload(2, 0xFF);
             scriptSetActorRampTarget(gCurrentActor, 1.0f, 0.0f);
             actorScriptStart(gCurrentActor, 0);
-            gCurrentActor->subState = 0xA;
+            gCurrentActor->subState = KROOL_CHUNKY_FIGHT_RESUME;
             break;
-        case 8:
+        case KROOL_CHUNKY_FIGHT_WAIT_CAM:
             if (camIsCutsceneActive() == 0) {
                 gCurrentActor->subState++;
             }
             break;
-        case 9:
+        case KROOL_CHUNKY_FIGHT_NEXT_PHASE:
             scriptState->scriptPos = 0;
             scriptState->phase++;
             scriptOpcodes = sKRoolChunkyPhaseScripts[scriptState->phase];
             /* fallthrough */
-        case 10:
+        case KROOL_CHUNKY_FIGHT_RESUME:
         case 11:
         case 12:
             if (camIsCutsceneActive() == 0) {
@@ -240,14 +279,14 @@ void bossKRoolChunkyStep(void) {
             break;
         }
         break;
-    case 0x28:
+    case KROOL_CHUNKY_OP_TAUNT:
         bossKRoolChunkyPlayTauntSfx();
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         break;
-    case 0x27:
+    case KROOL_CHUNKY_OP_ROPE_TURN:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_CHUNKY_ROPE_START:
             patrolGetNextWaypointPos(&waypointCoords[2], &waypointCoords[1], &waypointCoords[0]);
             actorSetGroupState(sKRoolChunkyPathGroupState[gBehaviourAnimState->path[gBehaviourWorkState->waypointIndex & 0x7F][0] - 1], 1);
             gCurrentActor->waypointYaw = mathAngleBetweenPoints2D(waypointCoords[2], waypointCoords[0], gCurrentActor->x, gCurrentActor->z);
@@ -259,19 +298,19 @@ void bossKRoolChunkyStep(void) {
             actorSetTargetSpeed(gCurrentActor, 0);
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_CHUNKY_ROPE_TURN:
             gCurrentActor->yaw = mathAngleEaseToward(gCurrentActor->yaw, gCurrentActor->waypointYaw + 0x800, 10.0f);
             actorMoveWithinZone(0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x309, 0.0f);
             break;
-        case 2:
+        case KROOL_CHUNKY_ROPE_BACK_START:
             gCurrentActor->moveYaw = gCurrentActor->yaw;
             gCurrentActor->speedXZ = -150.0f;
             gCurrentActor->subState++;
             /* fallthrough */
-        case 3:
+        case KROOL_CHUNKY_ROPE_BACK:
             actorMoveWithinZone(0, gBehaviourWorkState->targetX, gBehaviourWorkState->targetZ, 0x309, 0.0f);
             break;
-        case 4:
+        case KROOL_CHUNKY_ROPE_TURN_AROUND:
             gCurrentActor->speedXZ *= -1.0f;
             gCurrentActor->yaw += 0x800;
             gCurrentActor->moveYaw = gCurrentActor->yaw;
@@ -281,31 +320,31 @@ void bossKRoolChunkyStep(void) {
             break;
         }
         break;
-    case 0x1E:
+    case KROOL_CHUNKY_OP_BEGIN:
         scriptState->phase = 0;
         scriptState->scriptPos = 0;
         gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
         gCurrentActor->subState = 0;
         gCurrentActor->speedXZ = gBehaviourExtraState->targetSpeed;
         break;
-    case 0:
+    case KROOL_CHUNKY_OP_ANIM_WAIT:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_CHUNKY_ANIM_START:
             actorScriptStart(gCurrentActor, 0x3EA);
             gCurrentActor->subState++;
             break;
-        case 2:
+        case KROOL_CHUNKY_ANIM_END:
             gCurrentActor->state = scriptOpcodes[scriptState->scriptPos++];
             gCurrentActor->subState = 0;
             break;
         }
         break;
-    case 0x37:
+    case BOSS_OP_DEFEATED:
         switch (gCurrentActor->subState) {
-        case 0:
+        case KROOL_CHUNKY_DEFEAT_START:
             gCurrentActor->subState++;
             break;
-        case 1:
+        case KROOL_CHUNKY_DEFEAT_WAIT:
             if (currentActorTestClearFlag() != 0) {
                 gPrimaryPlayerActor->flags &= ~4;
                 camStartPath(gCurrentActor, 0x1A, 1);

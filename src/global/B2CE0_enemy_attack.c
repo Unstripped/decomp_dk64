@@ -25,6 +25,10 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum ExplosiveAwareState {
+    EXPLOSIVE_AWARE_REACT = 40
+};
+
 enum KnockbackHopStep {
     HOP_STEP_SLIDE = 0,
     HOP_STEP_LAUNCH = 1,
@@ -804,7 +808,7 @@ s32 behaviourDetectNearbyExplosive(void) {
             dy = other->y - gCurrentActor->y;
             dz = other->z - gCurrentActor->z;
             if (dx * dx + dy * dy + dz * dz < 10000.0f) {
-                gCurrentActor->state = 0x28;
+                gCurrentActor->state = EXPLOSIVE_AWARE_REACT;
                 found = 1;
                 gCurrentActor->subState = 0;
             }
@@ -882,7 +886,7 @@ void behaviourExplosiveAwareEnemyUpdate(void) {
                     break;
             }
             break;
-        case 0x28:
+        case EXPLOSIVE_AWARE_REACT:
             actorTurnTowardActorYaw(0xA, gBehaviourTargetActor);
             actorMoveWithinZone(gCurrentActor->state, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0x200, 0.0f);
             switch (gCurrentActor->subState) {

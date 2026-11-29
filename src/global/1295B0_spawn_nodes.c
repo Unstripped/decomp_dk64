@@ -629,7 +629,7 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
             break;
         case 6:
             controllerState = ((SpawnControllerActor *)act)->controllerState;
-            if (act->actorType == 0xFE) {
+            if (act->actorType == ACTOR_SCRIPTED) {
                 *controllerState = sSpawnControllerStateIds[node->stateIdIndex];
             } else {
                 *controllerState = controllerLookupModelAssetId(act);
@@ -640,9 +640,9 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
     act->tintG = 0xFF;
     act->tintB = 0xFF;
     switch (gCurrentMap) {
-        case 0x4E:
-        case 0x4F:
-        case 0x83:
+        case MAP_BUSY_BARREL_BARRAGE_1:
+        case MAP_BUSY_BARREL_BARRAGE_2:
+        case MAP_BUSY_BARREL_BARRAGE_3:
             sum = node->chaseSpeed + (node->spawnCount * 0xA);
             if (sum >= 0x100) {
                 node->chaseSpeed = 0xFF;
@@ -677,19 +677,19 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
         case 0xD0:
             node->flags |= 0x20;
         case 0x3:
-        case 0x43:
-        case 0x44:
-        case 0x4A:
+        case MAP_STASH_SNATCH_1:
+        case MAP_MAD_MAZE_MAUL_2:
+        case MAP_STASH_SNATCH_2:
         case 0xD1:
             act->flags |= 0x800000;
             break;
-        case 0x45:
+        case MAP_MAD_MAZE_MAUL_3:
             act->flags |= 0x800000;
-        case 0x42:
-        case 0x68:
-        case 0x7C:
-        case 0x88:
-        case 0x89:
+        case MAP_MAD_MAZE_MAUL_1:
+        case MAP_BEAVER_BOTHER_1:
+        case MAP_MAD_MAZE_MAUL_4:
+        case MAP_BEAVER_BOTHER_2:
+        case MAP_BEAVER_BOTHER_3:
         case 0xA5:
             if (node->actorState != ENEMY_LURK) {
                 st->engageState = ENEMY_FLEE_TO_POINT;

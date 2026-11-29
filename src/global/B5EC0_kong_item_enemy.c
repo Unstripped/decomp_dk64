@@ -75,7 +75,7 @@ void kongItemEnemyStateUpdate(u8 spawnSfxNodes) {
 
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
-        if (gCurrentMap == 0x43) {
+        if (gCurrentMap == MAP_STASH_SNATCH_1) {
             gBehaviourExtraState->chaseSpeed = 0x82;
             gBehaviourAnimState->flags |= 0x40;
         }

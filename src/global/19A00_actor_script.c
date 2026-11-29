@@ -2231,7 +2231,7 @@ void scriptCmdSpawnEffectChildAndNode(Actor *actor) {
             default:
                 scale *= 0.2;
                 break;
-            case 0xBB:
+            case ACTOR_PROJECTILE_ENEMY:
                 scale *= 0.4;
                 effectSetColor(0, 0xFF, 0, 0xFF);
                 break;

@@ -1200,27 +1200,27 @@ void gridCollectActorsInRange(u8 playerIndex) {
                             if (pickupState->collectable != 0) {
                                 if (gPlayerCount >= 2) {
                                     switch (actor->actorType) {
-                                    case 0x7A:
+                                    case ACTOR_BATTLE_CROWN:
                                         playerStateHandleSoundEffects(COLLECTABLE_BATTLE_CROWN, playerIndex);
                                         gridCollectItem(playerIndex, COLLECTABLE_BATTLE_CROWN, 0);
                                         break;
-                                    case 0x79:
+                                    case ACTOR_ABILITY_ENERGY_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_ABILITY_ENERGY, playerIndex);
                                         playerState->pendingPickupEffect = MP_PICKUP_LARGE;
                                         break;
-                                    case 0x2F:
+                                    case ACTOR_HEALTH_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_HEALTH, playerIndex);
                                         gridCollectItem(playerIndex, COLLECTABLE_HEALTH, 0);
                                         break;
-                                    case 0x77:
+                                    case ACTOR_OPPONENT_KNOCKBACK_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_STATUS_ATTACK, playerIndex);
                                         playerState->pendingPickupEffect = MP_PICKUP_KNOCKBACK_OTHERS;
                                         break;
-                                    case 0x78:
+                                    case ACTOR_SPEED_BOOST_DROP:
                                         playerStateHandleSoundEffects(0x1CF, playerIndex);
                                         playerState->pendingPickupEffect = MP_PICKUP_SPRINT;
                                         break;
-                                    case 0x33:
+                                    case ACTOR_AMMO_CRATE_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_AMMO_CRATE, playerIndex);
                                         if (mpIsMatchType(0) != 0) {
                                             ps = player->customState;
@@ -1230,18 +1230,18 @@ void gridCollectActorsInRange(u8 playerIndex) {
                                             }
                                         }
                                         break;
-                                    case 0x34:
+                                    case ACTOR_THROW_AMMO_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_THROW_AMMO, playerIndex);
                                         playerState->pendingPickupEffect = MP_PICKUP_LIGHT_PULSE;
                                         break;
-                                    case 0x76:
+                                    case ACTOR_RANDOM_EFFECT_DROP:
                                         playerStateHandleSoundEffects(COLLECTABLE_RANDOM_EFFECT, playerIndex);
                                         playerState->pendingPickupEffect = MP_PICKUP_RANDOM;
                                         break;
                                     }
                                 } else {
                                     switch (actor->actorType) {
-                                    case 0x2F:
+                                    case ACTOR_HEALTH_DROP:
                                     case ACTOR_DK_KEY:
                                     case ACTOR_CROWN:
                                         isGlobal = 1;

@@ -3,6 +3,14 @@
 
 #include "common.h"
 
+enum SchedMessage {
+    SCHED_MSG_RETRACE = 666,
+    SCHED_MSG_RSP_DONE = 667,
+    SCHED_MSG_RDP_DONE = 668,
+    SCHED_MSG_START_AUDIO_OR_YIELD = 670,
+    SCHED_MSG_AUDIO_TIMER = 671
+};
+
 // Scheduler task / client node (0x5C bytes)
 typedef struct TaskNode {
     /* 0x00 */ struct TaskNode *next;

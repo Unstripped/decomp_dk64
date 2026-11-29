@@ -2729,7 +2729,7 @@ void playerInputCheckInstrumentPlayback(void) {
         (playerInputCheckTargetMoved(gCurrentActor) == 0) && (actorAnyActiveHasFlag2000000() == 0) &&
         (gActivePlayerState->damageCooldown == 0)) {
         onOwnPad = playerIsOnOwnInstrumentPad(gCurrentActor);
-        if ((gCurrentMap != 0xCD) || onOwnPad) {
+        if ((gCurrentMap != MAP_KROOL_FIGHT_LANKY) || onOwnPad) {
             if (slotQueueGetValue(SLOT_INSTRUMENT_ENERGY, gCurrentPlayerIndex) || onOwnPad) {
                 playerStateQueueCallback(PLAYER_CALLBACK_PLAY_INSTRUMENT, 0, gActivePlayerState->playerIndex);
                 if (!(gGlobalCutsceneFlags & 2)) {

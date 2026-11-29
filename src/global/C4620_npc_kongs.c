@@ -34,6 +34,11 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum KongWarpEffectStep {
+    KONG_WARP_FX_HIDE_KONG = 1,
+    KONG_WARP_FX_FINISH = 3
+};
+
 enum WalkOffStep {
     WALK_OFF_STEP_START = 0,
     WALK_OFF_STEP_WAIT = 1,
@@ -286,7 +291,7 @@ void actorScriptedCommandUpdate(void) {
         }
         gCurrentActor->accelY = gDefaultActorGravity;
     }
-    if (gGameMode != GAME_MODE_CAM_PATH && gCurrentMap != 0x4C && gCurrentActor->actorType != 0xFE) {
+    if (gGameMode != GAME_MODE_CAM_PATH && gCurrentMap != 0x4C && gCurrentActor->actorType != ACTOR_SCRIPTED) {
         gCurrentActor->flags &= ~0x10000000;
         return;
     }
@@ -636,11 +641,11 @@ void actorNpcKongTalkThenWarpOut(u8 paramA, u16 actionId, s16 scriptId) {
 
 void actorNpcKongWarpEffectUpdate(void) {
     switch (gCurrentActor->subState) {
-        case 1:
+        case KONG_WARP_FX_HIDE_KONG:
             gCurrentActor->parentActor->flags &= ~4;
             gCurrentActor->subState++;
             break;
-        case 3:
+        case KONG_WARP_FX_FINISH:
             camEndPath(gCamActor);
             gCurrentActor->parentActor->state = ENEMY_DEAD;
             actorDespawn(gCurrentActor);
@@ -661,7 +666,7 @@ void actorSetAnimForMoveTier(s16 threshold, s16 animLow, s16 animMid, s16 animHi
     }
     val = ret = playerSelectMoveTier(gCurrentActor, gCurrentActor->speedXZ, gBehaviourWorkState->targetSpeed, gBehaviourWorkState->lastMoveTier, threshold);
     if (ret != gBehaviourWorkState->lastMoveTier) {
-        switch (ret) {
+        switch (ret) { // NUMERIC: move speed tier
             case 0:
             case 1:
             case 2:
@@ -1312,7 +1317,7 @@ void actorScriptedUpdate(void) {
                 actorSpawnParticlesAlongNodeRanges();
                 break;
             case 0x68:
-                if (gCurrentMap == 0xCD) {
+                if (gCurrentMap == MAP_KROOL_FIGHT_LANKY) {
                     gCurrentActor->segmentFlags = 1;
                 } else {
                     gCurrentActor->segmentFlags = 5;

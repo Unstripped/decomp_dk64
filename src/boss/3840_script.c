@@ -450,7 +450,7 @@ void bossRoundFrame(const u8 *script) {
     BossSoundState *sound;
 
     scriptState = BOSS_ACTOR->scriptState;
-    mapOffset = gCurrentMap - 0xCB;
+    mapOffset = gCurrentMap - MAP_KROOL_FIGHT_DONKEY;
     sound = BOSS_ACTOR->typeState;
     if (gPrimaryPlayerActor->y < 30.0f) {
         gPrimaryPlayerActor->x = 780.0f;

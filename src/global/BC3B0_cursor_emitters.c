@@ -299,10 +299,10 @@ void actorUpdateBurstProjectileEmitter(void) {
     if (gBehaviourWorkState->timer != 0 && *cooldown == 0) {
         projectileSetTargetCoords(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
         switch (gCurrentActor->actorType) {
-            case 0xDC:
+            case ACTOR_CANNONBALL_BURST_EMITTER:
                 kind = 0x37;
                 break;
-            case 0xDF:
+            case ACTOR_FLAME_BURST_EMITTER:
                 kind = 0x1E;
                 break;
         }

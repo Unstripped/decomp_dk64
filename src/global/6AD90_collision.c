@@ -22,6 +22,13 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FE40_asset_dma.h"
 
+enum SurfaceKind {
+    SURFACE_KIND_SOLID = 0,
+    SURFACE_KIND_WATER = 1,
+    SURFACE_KIND_LETHAL_FLOOR = 2,
+    SURFACE_KIND_DAMAGE_FLOOR = 3
+};
+
 // This TU's .data (0x80748E10-0x80748E40): D_80748E10 is unreferenced; sAssetTableCompressed flags the asset
 // tables loaded compressed.
 s32 D_80748E10 = 0;
@@ -262,7 +269,7 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
     dynHit *= 2;
     boxHit *= 4;
     hits = meshHit + dynHit + boxHit;
-    switch (hits) {
+    switch (hits) { // NUMERIC: hit count
     case 0:
         source = 0;
         break;
@@ -643,7 +650,7 @@ u8 collisionTestSubmeshBoundary(f32 x, f32 z, f32 *yInOut, Actor *actor) {
     gridY = *yInOut;
     hits = collisionTestGridMeshHeight(x, z, &gridY, actor) * 2;
     hits += staticHit;
-    switch (hits) {
+    switch (hits) { // NUMERIC: hit count
     case 0:
         break;
     case 1:
@@ -734,15 +741,15 @@ s32 collisionTestGridMeshHeight(f32 posX, f32 posZ, f32 *height, Actor *actor) {
             }
 
             switch (node->sub->collisionKind) {
-            case 0:
-            case 2:
-            case 3:
-                if ((node->sub->collisionKind == 2 || node->sub->collisionKind == 3) && (floorY < *height ? *height - floorY : -(*height - floorY)) < 6.0f) {
+            case SURFACE_KIND_SOLID:
+            case SURFACE_KIND_LETHAL_FLOOR:
+            case SURFACE_KIND_DAMAGE_FLOOR:
+                if ((node->sub->collisionKind == SURFACE_KIND_LETHAL_FLOOR || node->sub->collisionKind == SURFACE_KIND_DAMAGE_FLOOR) && (floorY < *height ? *height - floorY : -(*height - floorY)) < 6.0f) {
                     switch (node->sub->collisionKind) {
-                    case 2:
+                    case SURFACE_KIND_LETHAL_FLOOR:
                         sHazardFloorKind = HAZARD_FLOOR_LETHAL;
                         break;
-                    case 3:
+                    case SURFACE_KIND_DAMAGE_FLOOR:
                         sHazardFloorKind = HAZARD_FLOOR_DAMAGE;
                         break;
                     }
@@ -752,7 +759,7 @@ s32 collisionTestGridMeshHeight(f32 posX, f32 posZ, f32 *height, Actor *actor) {
                     bestY = floorY;
                 }
                 break;
-            case 1:
+            case SURFACE_KIND_WATER:
                 if (actor != NULL) {
                     if (actor->y < floorY) {
                         actor->contactFlags |= 4;

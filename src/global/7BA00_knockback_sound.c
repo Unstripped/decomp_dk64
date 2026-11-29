@@ -25,7 +25,7 @@ void actorTriggerPlayerKnockbackSound(Actor* attacker, Actor* target, u8 phase, 
                                 sfxPlayAtPositionPooled(target->x, target->y, target->z, 0x1E0, 0xFF, 0x64, 0x1E, 0, 0.3f, 0);
                             }
                         }
-                    } else if (attacker->actorType == 0xBB) {
+                    } else if (attacker->actorType == ACTOR_PROJECTILE_ENEMY) {
                         sfxPlayAtPositionPooled(target->x, target->y, target->z, 0x37, 0xFF, 0x7F, 0x1E, 0x5A, 0.3f, 0);
                     } else {
                         sfxPlayAtPositionPooled(target->x, target->y, target->z, 0x1E0, 0xFF, 0x7F, 0x1E, 0x5A, 0.3f, 0);
