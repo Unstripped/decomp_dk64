@@ -43,8 +43,8 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   libultra's AL_FILTER_* filter message ids repeated in include/audio_synth.h (synthInternals.h stays un-includable: its
   `struct PVoice_s` is N_PVoice's tag here), 46 respellings in 10 n_ synth files (SynCoreParam.type, envmixer/resampler/
   _decodeChunk paramIDs); B (98675df2) `enum BonusReelGameState` moved from 12A0 to include/actor.h, E4090
-  playerInputHandleAButtonReelGame's cases 2/5 and state 4 named. Names lead, not applied: BillboardData.texFormat and
-  billboardSubmit's `texFormat` (61AA0:179/281) hold a G_IM_SIZ_* texel size (format always IA).
+  playerInputHandleAButtonReelGame's cases 2/5 and state 4 named. Names follow-up (BillboardData.texFormat holds a G_IM_SIZ_*
+  texel size): names-queue Held.
 
 ## Closed or held by ruling (reopen only with the new evidence named)
 - 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
