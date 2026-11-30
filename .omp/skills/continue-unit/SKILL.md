@@ -66,20 +66,19 @@ own report is enough between full runs):
 Refill a slot the moment its worker reports and its merge lands. No rounds: nothing waits for the
 slowest worker. Names yield falls once every file has had a reader (leftovers: held items, macro uses, rulings):
 stop names slots there; a last round split by `debt.py names` rank took only magic cases 594 → 546 (2026-11-29b).
-- hack: first every open `uv run tools/fakehunt.py hits` line (one apply item per function: the worker
-  diffs the hit against src, merges through `merge_record`, records `diagnose fixed note="fakehunt
-  <recipe|remove|plain> hit <path>"`; a ZERO-PERMUTE dir goes to a worker that rewrites the permuter
-  output into readable C; on a reuse site the zeros are the steer re-spelled (2026-11-26: 7 sites, 164 zeros, every one
-  re-merges the split local): send the census instead), then `rank` top to bottom (`next=retry` included). Run `uv run tools/fakehunt.py
-  run` (`--parallel 3 -j 2`) only while no merge is expected: a `--stages recipes --hours 1.5` pass at unit start
-  (2026-11-25c: 9 min, 100 functions) and `--stages as1,permute` between units; never during merges (its as1probe
-  scans hold shared dk locks that stall each merge's `make expected`: lost unit 2026-11-25, 27 min).
-  A pure respelling lever still goes into `tools/variants.py` as a recipe, not into a
-  dispatch. Check a lever's precondition on the target asm before dispatch (unit 2: 2 fixes of 10
-  transfers; Q1594/Q1595/Q1597/Q1598/Q1599/Q1602 list why the rest failed). `// LAYOUT:` lines are
-  not sites.
-  Since 2026-11-26 every reuse site is censused or screened (frame-keeping split: part 1 fails) and all 25 gotos are
-  verified Q0591 shared tails: hack yield needs new knowledge or a new lever, not more `rank` retries.
+- hack: first every open `uv run tools/fakehunt.py hits` line (one apply item per function: the worker diffs the hit against
+  src, merges through `merge_record`, records `diagnose fixed note="fakehunt <recipe|remove|plain> hit <path>"`; a ZERO-PERMUTE
+  dir goes to a worker that rewrites the permuter output into readable C; on a reuse site the zeros are the steer re-spelled
+  (2026-11-26: 164 zeros on 7 sites): send the census instead), then `rank` top to bottom (`next=retry` included). Run `uv run
+  tools/fakehunt.py run` (`--parallel 3 -j 2`) only while no merge is expected: a `--stages recipes --hours 1.5` pass at unit
+  start (8-9 min, 42-100 functions) and `--stages as1,permute` between units; never during merges (its as1probe scans hold shared
+  dk locks that stall each merge's `make expected`: lost unit 2026-11-25, 27 min). A pure respelling lever goes into
+  `tools/variants.py` as a recipe, not into a dispatch. Check a lever's precondition on the target asm before dispatch (unit 2:
+  2 fixes of 10 transfers, Q1594/5/7/8/9, Q1602; 2026-11-30: a held Gfx view that no FAKE body reads moved nothing). Since
+  2026-11-26 every reuse site is censused or screened and all 25 gotos are verified Q0591 shared tails: hack yield needs new
+  knowledge or a new lever, not more `rank` retries (2026-11-30: first as1probe multi-round scans on 4 next=retry functions, 9 sites: 0).
+  `// LAYOUT:` lines are not sites, so no rung re-tests them: re-check every tag (plain layout, gbi macro; one fast scout, fdiff
+  per line) after windows or batches touch tagged lines (2026-11-30: 9 of 84 dropped, rulings.md "ORIG and LAYOUT", Q1697).
 - a lever or ruling found mid-unit goes straight back out over every site of its kind (lever scout with asm
   proof, then one worker per file): 2026-11-25c's frame-word placement and three-part reuse census (rulings.md)
   removed ~20 FAKE across 11 files; each census lives in the function's dossier, and every worker also checks
@@ -111,16 +110,17 @@ functions' reviews (carry: `not a pure rename`): one ledger-only re-review worke
 before the next window. Every commit passes the full ROM gate; a merged file's net hacks and cfe
 warnings never rise. One `merge_record` at a time (concurrent runs race on `git add drafts/quality`); push
 each gated merge at once. Workers' shared dk locks (variants/permute/as1probe) also stall its `make expected`
-(2026-11-25: 27 min): expected, never kill them; one permuter run per worker at a time. A names window needs
-every file it renames free of worker copies and open types
-batches: run it before dispatching a worker onto those files (2026-11-24b: R3 window before the
-batch_18 H re-measure). `[type]`/`[local]` queue lines have no names_window mode: snapshot, edit,
+(2026-11-25: 27 min): expected, never kill them; one permuter run per worker at a time. A names window needs every file it
+renames free of worker copies and open types batches: run it before dispatching a worker onto those files (2026-11-24b: R3
+window before the batch_18 H re-measure). `[type]`/`[local]` queue lines have no names_window mode: snapshot, edit,
 `protos.py gen`, `merge_gate.sh --commit ... --stage <headers> - - <srcs>`, then `carry` (typedef and
 record renames carry since a075dea7). A carry gap is a worker-sized tooling fix (patch handed over,
 applied by the lead in a quiet window), not a lead re-review. Since 15f27049 the recipe rung scores every
 variant: merge_record's sweep takes 5-30 min per file, so keep merges back to back and briefs saying "sweep once
-at the end". After a harness restart: resume from `.scratch/<lead>/dispatch.md`; a merge_record that died after
-`COMMITTED` is finished by hand in its own step order (docstring); dead workers' names stay locked, so respawn
+at the end". After a harness restart: resume from `.scratch/<lead>/dispatch.md`; a replaced lead may still run (history://
+shows `running`): message it to stop after its current step and check `ps`/`tools/dk --status` for its gate before gating
+(2026-11-30: Lead31 re-ran batch A's gate beside Lead32's: a header-only 49858a2c, the src in 0a7a3e54). A merge_record that
+died after `COMMITTED` is finished by hand in its own step order (docstring); dead workers' names stay locked, so respawn
 them under new names working in the old `.scratch/<A>/` and recording under their OWN new names from the first
 line (`--agent`, unit "cleanup <new name>"). A ledger recorded under a dead agent's name is a provenance error:
 re-record it under the real name with the note "provenance correction of <sha>: ..." (2026-11-25c, 76a354c7).
