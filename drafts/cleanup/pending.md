@@ -145,8 +145,8 @@ global/function proposals (gArcadeEntities, gArcadeScreenMode, gMainLoopWatchdog
   8ffd3b5b). 2026-11-24b emulator residue: `drafts/cleanup/names-queue.md` "Held" lines (EmuFieldsU5, EmuGlobalsU5).
 - Emulator runtime on the Windows host works through in-container scripts since 2026-11-28 (EmuNames28; warp.py/states.py gdb
   timeout 6bb792b7): D_807530D0 landed as gKongEnemyAttackHitInvulnFrames, D_8076A0A6 (gVolumeTriggerPressedButtons) confirmed (2
-  accesses per frame, both actorNodeRingUpdate). Still held: ActorGlobalState.unk18 (store at 0x80679798 never fired in the map 0x9B
-  arena; needs a slide attack on an interactionType-8 enemy, names-queue EmuFieldsU5 line). The state library is per checkout and empty.
+  accesses per frame, both actorNodeRingUpdate). Still held: ActorGlobalState.unk18 (its store is 0x80679774; 0x80679798, watched by the
+  earlier arena runs, is chargeHitReceived; the map 0x9B arena enemies have no event-8 rows: EmuNames31, names-queue EmuFieldsU5 line). The state library is per checkout and empty.
 - D_80753354 (s16 per-kong turn rate; gKongTurnRate is CEAE0's other table),
   D_807FC952 (= gPlayerInventoryTable[0].kong[0].weaponFlags; cannot fold), race/0 D_8002FB10/D_8002FB70 route tables (D_80750650 is
   gEnemyGridLeaping since f79601f5).
