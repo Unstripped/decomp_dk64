@@ -15,31 +15,28 @@ def result(rc=0, out="", err=""):
     return subprocess.CompletedProcess([], rc, out, err)
 
 
-def test_carry_runs_once_per_file_and_prints_each_result(capsys):
+def test_carry_runs_once_over_every_file_and_prints_its_result(capsys):
     cmds = []
 
     def runner(cmd):
         cmds.append(cmd)
-        return result(out="carry: skipped x\ncarried 3 events\n" if cmd[-1] == "src/a.c" else "")
+        return result(out="carry: skipped x\ncarried 3 events\n",
+                      err="carry: chunk 1/1: 3 events: src/a.c src/b.c\n")
 
     assert names_window.carry_files(["src/a.c", "src/b.c"], "abc123", "U1", runner) is None
-    assert cmds == [["uv", "run", "tools/quality.py", "carry", "--rev", "abc123^", "--unit", "U1", f]
-                    for f in ("src/a.c", "src/b.c")]
-    assert capsys.readouterr().out == "carry src/a.c: carried 3 events\ncarry src/b.c: nothing\n"
+    assert cmds == [["uv", "run", "tools/quality.py", "carry", "--rev", "abc123^", "--unit", "U1", "src/a.c", "src/b.c"]]
+    assert capsys.readouterr().out == "carry: carried 3 events\n"
+    assert names_window.carry_files([], "abc123", "U1", runner) is None and len(cmds) == 1  # nothing to carry
 
 
-def test_carry_stops_at_the_first_failure_and_names_what_is_left(capsys):
-    seen = []
-
-    def runner(cmd):
-        seen.append(cmd[-1])
-        return result(rc=-9 if cmd[-1] == "src/b.c" else 0, out="done\n", err="boom\n")
-
-    files = ["src/a.c", "src/b.c", "src/c.c"]
-    cmd, r, left = names_window.carry_files(files, "g", "U", runner)
-    assert seen == ["src/a.c", "src/b.c"] and r.returncode == -9
-    assert cmd[-1] == "src/b.c" and left == ["src/b.c", "src/c.c"]  # the failed file is not carried
-    assert capsys.readouterr().out == "carry src/a.c: done\n"
+def test_carry_failure_names_the_files_of_no_finished_chunk(capsys):
+    files = ["src/a.c", "src/b.c", "src/c.c", "src/d.c"]
+    # chunk 1 (a, b) was appended; b failed to compile; the run was killed before chunk 2 (c, d) finished
+    err = "carry: chunk 1/2: 4 events: src/a.c\ncarry: not carried src/b.c: cannot compile src/b.c\n"
+    cmd, r, left = names_window.carry_files(files, "g", "U", lambda cmd: result(rc=-9, out="", err=err))
+    assert r.returncode == -9 and cmd[-4:] == files
+    assert left == ["src/b.c", "src/c.c", "src/d.c"]
+    assert capsys.readouterr().out == "carry: nothing\n"
 
 
 def test_carry_failure_report(capsys):

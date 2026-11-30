@@ -12,9 +12,10 @@ names); each apply must print exactly its dry run's edits and refusals, else `NA
 differs from its dry run`. Steps: dry-run everything (refusals printed and skipped;
 `--dry-run` stops here), snapshot every src file a rename touches, apply, `tools/dk make split`, touch src, `tools/dk
 make` (must end `build/dk64.us.z64: OK`), `make expected`, `unit_check.py vanished`, one `merge_gate.sh --commit`
-staging every changed include/, symbol and data_inc file, then `quality.py carry --rev <gate>^` once per touched src
-file with functions (data-only files skipped; each file's last output line is printed). A failing carry prints its
-command, exit code and stderr tail, names the files not yet carried and the retry command, and ends
+staging every changed include/, symbol and data_inc file, then one `quality.py carry --rev <gate>^` over every touched
+src file with functions (data-only files skipped; carry works in chunks and appends each finished chunk to the ledger;
+its last output line is printed). A failing carry prints its command, exit code and stderr tail, names the files not
+yet carried (those of no finished chunk) and the retry command, and ends
 `NAMES_WINDOW_FAIL: carry (not yet carried: <files>)`. Prints `NAMES_WINDOW_OK gate=<sha> renamed=<n> refused=<n>` or
 `NAMES_WINDOW_FAIL: <step>`; the ledger commit is left to the caller (`drafts/quality`)."""
 import argparse
@@ -29,6 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shadow import dk_argv, script_argv  # noqa: E402
 
 STDERR_TAIL = 20  # lines of a failed carry's stderr printed
+CHUNK = re.compile(r"^carry: chunk \d+/\d+: \d+ events(?: \(dry run\))?: (.*)$")  # a finished carry chunk's files
 
 LOC = re.compile(r"^((?:src|include)/[^:\s]+|symbol_addrs[^:\s]*|data_inc\.us\.txt):\d+:\d+ ")
 
@@ -54,24 +56,26 @@ def pairs(spec):
 
 
 def carry_files(files, gate, unit, runner=None):
-    """`quality.py carry --rev GATE^` once per file (one long carry over every file died silently on a loaded
-    host), printing each file's last output line. None when every file carried; else (command, result, files
-    not yet carried: the failing one first) for the first failure."""
+    """One `quality.py carry --rev GATE^` over FILES (it appends each finished chunk of files to the ledger and
+    lists the chunk's files on stderr), printing its last output line. None when every file carried (or there
+    were none); else (command, result, files not yet carried: those of no finished chunk, in FILES' order)."""
+    if not files:
+        return None  # carry without files would take every src file changed since GATE^
     runner = runner or run
-    for i, f in enumerate(files):
-        cmd = ["uv", "run", "tools/quality.py", "carry", "--rev", f"{gate}^", "--unit", unit, f]
-        r = runner(cmd)
-        if r.returncode:
-            return cmd, r, list(files[i:])
-        out = r.stdout.strip()
-        print(f"carry {f}: {out.splitlines()[-1] if out else 'nothing'}", flush=True)
+    cmd = ["uv", "run", "tools/quality.py", "carry", "--rev", f"{gate}^", "--unit", unit, *files]
+    r = runner(cmd)
+    out = r.stdout.strip()
+    print(f"carry: {out.splitlines()[-1] if out else 'nothing'}", flush=True)
+    if r.returncode:
+        done = {f for line in (r.stderr or "").splitlines() if (m := CHUNK.match(line)) for f in m.group(1).split()}
+        return cmd, r, [f for f in files if f not in done]
     return None
 
 
 def carry_failed(cmd, r, left, gate, unit, header_carve=False):
     """Report a failed carry command (the command, its exit code, the tail of its stderr, what is not yet
     carried and the command that finishes it) and exit through `fail`. HEADER_CARVE: the `--header-carve`
-    carry has not run either (the per-file carry failed first)."""
+    carry has not run either (the file carry failed first)."""
     tail = "\n".join((r.stderr or "").rstrip().splitlines()[-STDERR_TAIL:])
     sys.stderr.write(f"carry failed: {shlex.join(cmd)}\nexit code: {r.returncode}\nstderr tail:\n{tail}\n")
     if left:
@@ -79,7 +83,8 @@ def carry_failed(cmd, r, left, gate, unit, header_carve=False):
         sys.stderr.write(f"not yet carried ({len(left)}): {' '.join(left)}\nretry: {shlex.join(retry)}\n")
     if header_carve:
         sys.stderr.write("not yet run: carry --header-carve\n")
-    fail("carry" + (f" (not yet carried: {' '.join(left)})" if left else " --header-carve"))
+    fail("carry" + (f" (not yet carried: {' '.join(left)})" if left else " --header-carve" if "--header-carve" in cmd
+                    else ""))
 
 
 # numeric first: an enum inserted into a .c moves the lines a numeric batch names, a NUMERIC tag adds no line

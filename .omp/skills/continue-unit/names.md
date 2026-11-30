@@ -72,15 +72,18 @@ One line per accepted proposal, appended by the lead, deleted by the window that
    [--macro-arg FILE:LINE:COL]... [--in-macros D_X]...` (enums/numeric F: the bare batch lines, the queue
    line without `- [enum] `/`- [numeric] ` and the `| ...` tail; dry-run first with `--dry-run`; keep func and global tsv names distinct: a
    `w-global-*` glob once swallowed func files). It snapshots, renames, splits, builds, gates, then
-   runs `carry --rev <gate>^` once per touched file (aliasing renamed `assets/inc` files for REV's text),
-   printing each file's result (a failure prints the command, exit code and stderr tail and names the
-   files not yet carried: finish with the printed `retry:` command), and `carry --header-carve` when a
+   runs one `carry --rev <gate>^` over every touched file (aliasing renamed `assets/inc` files for REV's text;
+   carry works in chunks of 25 files, one batched compile per side and `--jobs` workers each, appending each
+   finished chunk to the ledger), printing its last line (a failure prints the command, exit code and stderr
+   tail and names the files of no finished chunk: finish with the printed `retry:` command; a file whose
+   compile fails is named on stderr `carry: not carried <file>: <error>`), and `carry --header-carve` when a
    header changed: without it every function reaching a
    renamed field loses its automatic rungs (unit 1: sites_open 8 -> 120). Commit `drafts/quality`.
-   On a loaded host run `--no-carry` and carry per file yourself (~2.5 min/file dominates a unit): when consecutive
-   windows share files, carry each once after the last of them from the first gate's parent (2026-11-29: 149 carries,
-   not 231). Carry reads the working tree and its headers: never carry a file a window or gate is editing, and
-   commit nothing while a gate runs (`COMMIT_FAILED: HEAD moved`).
+   When consecutive windows share files, run them `--no-carry` and carry once after the last of them from the
+   first gate's parent over the union of their files (2026-11-29: 149 files, not 231); a killed carry keeps
+   its finished chunks, rerun the same command (finished files add nothing). Carry reads the working tree and
+   its headers: never carry a file a window or gate is editing, and commit nothing while a gate runs
+   (`COMMIT_FAILED: HEAD moved`).
 4. Macro uses: a field spelled as a macro argument at the call site (`MIN(p->unkD, x)`) or a global in
    a `#define` body is renamed only after reading that line: `--macro-arg` with the exact column,
    `--in-macros` per global. A field used inside a macro's own body stays unnamed (rename the macro).

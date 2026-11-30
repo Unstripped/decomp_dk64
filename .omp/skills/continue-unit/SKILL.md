@@ -125,8 +125,9 @@ them under new names working in the old `.scratch/<A>/` and recording under thei
 line (`--agent`, unit "cleanup <new name>"). A ledger recorded under a dead agent's name is a provenance error:
 re-record it under the real name with the note "provenance correction of <sha>: ..." (2026-11-25c, 76a354c7).
 quality.py agent names are `[A-Za-z0-9_]` (no `-`): the lead records under a CamelCase spelling of its id (LeadMeasure).
-Run a names window with `--no-carry`, then per-file carries and `--header-carve` ([names.md](names.md) "Apply" 3: span
-consecutive windows, no commits while a gate runs); the in-window carry died silently on a loaded host (2026-11-26). The
+A names window carries its touched files in one chunked `carry` (each finished chunk is appended, so a killed carry
+keeps them; rerun the printed `retry:` command), then `--header-carve` ([names.md](names.md) "Apply" 3: span
+consecutive windows with `--no-carry` and one carry from the first gate's parent, no commits while a gate runs). The
 window refuses uncommitted src/include, so a comment naming a renamed field goes in a separate comment-only gate.
 
 ## 5. Close (user asks to stop, or every stream's queue is empty/exhausted/held)

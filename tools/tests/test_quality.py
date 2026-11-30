@@ -1472,6 +1472,81 @@ def test_carry_func_limits_functions(tmp_path, monkeypatch, capsys):
     assert "x.c: h:" not in out
 
 
+def _two_file_repo(tmp_path, monkeypatch):
+    """Repo with f in src/global/x.c and h in src/global/y.c, a review of each recorded, then a pure local
+    rename in both bodies. Returns the rev before the renames."""
+    repo = tmp_path.resolve() / "repo"
+    (repo / "src" / "global").mkdir(parents=True)
+    monkeypatch.chdir(repo)
+    for mod in (q, q.clint, q.ledger):
+        monkeypatch.setattr(mod, "ROOT", str(repo))
+    monkeypatch.setattr(q, "LEDGER", str(tmp_path / "quality"))
+    monkeypatch.setattr(q, "_know", {})
+    monkeypatch.setattr(q, "_symtext", {})
+    monkeypatch.setattr(q, "resolve_vram", lambda seg, name, src: {"f": 0x80600000, "h": 0x80610000}[name])
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@example.com")
+    _git(repo, "config", "user.name", "t")
+    body = "int %s(int x) {\n    int %s;\n    %s = x + 1;\n    return %s;\n}\n"
+    for name, f in (("f", "x.c"), ("h", "y.c")):
+        (repo / "src" / "global" / f).write_text(body % (name, "y", "y", "y"))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "a")
+    rev_a = _git(repo, "rev-parse", "HEAD")
+    for name, f in (("f", "x.c"), ("h", "y.c")):
+        fn = dict(q.analyze(f"src/global/{f}", "global")["functions"][0], file=f"src/global/{f}")
+        q.append_events([q.event("u1", "a", fn, None, "review", "nohit", note=REVIEW)])
+        (repo / "src" / "global" / f).write_text(body % (name, "total", "total", "total"))
+    _git(repo, "commit", "-qam", "b")
+    return rev_a
+
+
+def _carried():
+    return sorted(e["name"] for e in q.load_events() if e.get("agent") == "carry")
+
+
+def test_carry_appends_each_chunk_and_names_a_file_that_does_not_compile(tmp_path, monkeypatch, capsys):
+    rev_a = _two_file_repo(tmp_path, monkeypatch)
+
+    def collect(items, rev=None):
+        if any(p == "src/global/y.c" for p, _, _ in items):
+            raise q.cwarn.CompileError("src/global/y.c", "cfe: Error: y.c, line 2: boom\n", rev)
+        return [[] for _ in items]
+
+    monkeypatch.setattr(q.cwarn, "collect", collect)
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as ex:
+        q.main(["carry", "--rev", rev_a, "--unit", "u2", "--chunk", "1", "src/global/x.c", "src/global/y.c"])
+    assert "1 file(s) not carried (cfe compile failed): src/global/y.c" in str(ex.value.code)
+    out, err = capsys.readouterr()
+    assert f"carried 1 events from {rev_a}" in out
+    assert "carry: chunk 1/2: 1 events: src/global/x.c\n" in err
+    assert f"carry: not carried src/global/y.c: cannot compile src/global/y.c at {rev_a}: cfe: Error" in err
+    assert _carried() == ["f"]  # x.c's chunk was appended; y.c is left for a rerun
+
+
+def test_carry_keeps_finished_chunks_when_a_later_chunk_dies(tmp_path, monkeypatch, capsys):
+    rev_a = _two_file_repo(tmp_path, monkeypatch)
+    job = q._carry_job
+
+    def dies_on_y(j):
+        if j[0] == "src/global/y.c":
+            raise RuntimeError("killed")
+        return job(j)
+
+    monkeypatch.setattr(q, "_carry_job", dies_on_y)
+    args = ["carry", "--rev", rev_a, "--unit", "u2", "--chunk", "1", "src/global/x.c", "src/global/y.c"]
+    with pytest.raises(RuntimeError):
+        q.main(args)
+    assert _carried() == ["f"]
+    units = [e for e in q.load_events() if e.get("type") == "unit" and e["unit"] == "u2"]
+    assert len(units) == 1
+    monkeypatch.setattr(q, "_carry_job", job)
+    q.main(args)  # the rerun carries y.c and adds nothing for x.c
+    assert _carried() == ["f", "h"]
+    assert len([e for e in q.load_events() if e.get("type") == "unit" and e["unit"] == "u2"]) == 1
+
+
 def test_carry_header_carve_rejects_shifted_offset(tmp_path, monkeypatch, capsys):
     _, rev_a = _carve_repo(tmp_path, monkeypatch, CARVE_H.replace(
         "    char pad4[4];\n", "    short unk4;\n    char pad6[4];\n"))
