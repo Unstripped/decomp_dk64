@@ -50,7 +50,7 @@ void timedSmokeTargetHostUpdate(void) {
         effectSetDepth(1);
         effectSetDuration(-1);
         effectSetMaxDistance(gSpawnedActor->drawDistance * 0.75);
-        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.28f, gSpawnedActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.28f, gSpawnedActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         actorScriptStart(gCurrentActor, 0x300);
         sfxPlayActorSound(gCurrentActor, 0x135, 0x64, 0, 0, 0x78, 1.0f, 0);
     }
@@ -142,7 +142,7 @@ void smokeTargetChaserUpdate(void) {
     }
     if (gFrameCounter % 10 == 0) {
         effectSetDepth(1);
-        effectCreateAtActorBone(&gEffectSpriteExplosion, gCurrentActor->sub4->scaleY * 6.66666667 * 0.9, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteExplosion, gCurrentActor->sub4->scaleY * 6.66666667 * 0.9, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
     }
     if (actorTableContains(gBehaviourTargetActor) == 0) {
         gBehaviourWorkState->targetActor = gPrimaryPlayerActor;

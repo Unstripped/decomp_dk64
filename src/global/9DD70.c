@@ -669,7 +669,7 @@ void actorNumberedTargetUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetCallback(effectScaleSpinUpdate);
-        effectCreateAtActorBone(&gEffectSpriteTargetRing, 0.9f, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteTargetRing, 0.9f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         *spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x80000;
         collisionCheckActorFloor(gCurrentActor, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, &gCurrentActor->floorY);
@@ -743,7 +743,7 @@ void actorPlayerWarpEffectUpdate(void) {
                             sprite = &gEffectSpriteSparkleGreen;
                             break;
                     }
-                    effectCreateAtActorBone(sprite, 0.6f, gCurrentActor, j, 0);
+                    effectCreateAtActorBone(sprite, 0.6f, gCurrentActor, j, EFFECT_ANCHOR_NONE);
                 }
             }
         }
@@ -1028,7 +1028,7 @@ void carryObjectUpdate(void) {
         break;
     case CARRY_OBJECT_BREAK:
         if (gCurrentActor->actorType == ACTOR_CHUNKY_ROCK && state->respawns == 0) {
-            switch (actorListFindIdByActor(gCurrentActor)) {
+            switch (actorListFindIdByActor(gCurrentActor)) { // NUMERIC: map placement id of the broken rock (actorListFindIdByActor) picks its reward
             case 0x17:
                 if (flagGet(0x19, 0) == 0) {
                     actorSpawnNodeEntryScaled(0x2D, gCurrentActor->x, gCurrentActor->y + 10.0f,

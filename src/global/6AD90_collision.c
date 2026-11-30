@@ -242,7 +242,7 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
             sFloorQueryPlayer->stateFlags &= ~0x6000;
         }
     }
-    sFloorSource = 0;
+    sFloorSource = FLOOR_SOURCE_NONE;
     sMeshFloorGrabbable = 0;
     sObjectFloorGrabbable = 0;
     sActorFloorGrabbable = 0;
@@ -271,56 +271,56 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
     hits = meshHit + dynHit + boxHit;
     switch (hits) { // NUMERIC: hit count
     case 0:
-        source = 0;
+        source = FLOOR_SOURCE_NONE;
         break;
     case 1:
-        source = 1;
+        source = FLOOR_SOURCE_MAP;
         break;
     case 2:
-        source = 2;
+        source = FLOOR_SOURCE_MODEL;
         break;
     case 3:
         if (collisionPickCloserFloor(dynY, meshY, threshold, 0) != 0) {
-            source = 1;
+            source = FLOOR_SOURCE_MAP;
         } else {
-            source = 2;
+            source = FLOOR_SOURCE_MODEL;
         }
         break;
     case 4:
-        source = 3;
+        source = FLOOR_SOURCE_ACTOR;
         break;
     case 5:
         if (collisionPickCloserFloor(boxY, meshY, threshold, 0) != 0) {
-            source = 1;
+            source = FLOOR_SOURCE_MAP;
         } else {
-            source = 3;
+            source = FLOOR_SOURCE_ACTOR;
         }
         break;
     case 6:
         if (collisionPickCloserFloor(boxY, dynY, threshold, 0) != 0) {
-            source = 2;
+            source = FLOOR_SOURCE_MODEL;
         } else {
-            source = 3;
+            source = FLOOR_SOURCE_ACTOR;
         }
         break;
     case 7:
         if (collisionPickCloserFloor(dynY, meshY, threshold, 0) != 0) {
             if (collisionPickCloserFloor(boxY, meshY, threshold, 0) != 0) {
-                source = 1;
+                source = FLOOR_SOURCE_MAP;
             } else {
-                source = 3;
+                source = FLOOR_SOURCE_ACTOR;
             }
         } else if (collisionPickCloserFloor(dynY, boxY, threshold, 0) != 0) {
-            source = 3;
+            source = FLOOR_SOURCE_ACTOR;
         } else {
-            source = 2;
+            source = FLOOR_SOURCE_MODEL;
         }
     }
     switch (source) {
     default:
         sFloorGrabbable = 0;
         break;
-    case 1:
+    case FLOOR_SOURCE_MAP:
         if (actor != NULL) {
             actor->floorSlopeType = sSourceSlopeType[0];
             actor->floorTiltPitch = sSourceTiltPitch[0];
@@ -334,9 +334,9 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
         sFloorTiltYaw = sSourceTiltYaw[0];
         sFloorY = meshY;
         sFloorGrabbable = sMeshFloorGrabbable;
-        sFloorSource = 1;
+        sFloorSource = FLOOR_SOURCE_MAP;
         break;
-    case 2:
+    case FLOOR_SOURCE_MODEL:
         if (actor != NULL) {
             actor->floorSlopeType = sSourceSlopeType[1];
             actor->floorTiltPitch = sSourceTiltPitch[1];
@@ -350,9 +350,9 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
         sFloorTiltYaw = sSourceTiltYaw[1];
         sFloorY = dynY;
         sFloorGrabbable = sObjectFloorGrabbable;
-        sFloorSource = 2;
+        sFloorSource = FLOOR_SOURCE_MODEL;
         break;
-    case 3:
+    case FLOOR_SOURCE_ACTOR:
         if (actor != NULL) {
             actor->floorSlopeType = sSourceSlopeType[2];
             actor->floorTiltPitch = sSourceTiltPitch[2];
@@ -367,7 +367,7 @@ u8 collisionFindFloorAtPoint(Actor *actor, f32 x, f32 y, f32 z, u8 *outHasFloor,
         sFloorTiltYaw = sSourceTiltYaw[2];
         sFloorY = boxY;
         sFloorGrabbable = sActorFloorGrabbable;
-        sFloorSource = 3;
+        sFloorSource = FLOOR_SOURCE_ACTOR;
         break;
     }
     *outHasFloor = sCeilingClampActive;
@@ -1205,7 +1205,7 @@ u8 collisionPointInTriangleXZS16(CollisionStaticTri *tri, f32 x, f32 z) {
     midZ = (z0 + hz) * 0.5;
 
     for (i = 0; i < 3; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: edge index of the for (i = 0; i < 3; i++) loop: picks the triangle edge
         case 0:
             ex = tri->x[1] - tri->x[0];
             ez = tri->z[1] - tri->z[0];
@@ -1604,7 +1604,7 @@ u8 collisionCheckTriangleContainsPointXZ(CollisionTriF *tri, f32 x, f32 z) {
     cx = (tri->x[0] + hx) * 0.5;
     cz = (tri->z[0] + b) * 0.5;
     for (i = 0; i < 3; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: edge index of the for (i = 0; i < 3; i++) loop: picks the triangle edge
         case 0:
             dx = tri->x[1] - tri->x[0];
             dz = tri->z[1] - tri->z[0];
@@ -1873,7 +1873,7 @@ u8 collisionCheckBoxTriangleContainsPointXZ(CollisionBoxTri *tri, f32 x, f32 z) 
     cx = (tri->x0 + hx) * 0.5;
     cz = (tri->z0 + b) * 0.5;
     for (i = 0; i < 3; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: edge index of the for (i = 0; i < 3; i++) loop: picks the triangle edge
         case 0:
             dx = tri->x1 - tri->x0;
             dz = tri->z1 - tri->z0;

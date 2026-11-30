@@ -521,7 +521,7 @@ void raceOpponentBehaviourUpdate(void) {
                 if (flagGet(config->rewardFlag, 0) != 0) {
                     mapCheckAutoTransition();
                 } else {
-                    hudSpawnTextScreen(1);
+                    hudSpawnTextScreen(TEXT_SCREEN_NO_REWARD);
                 }
                 controller->statusStep++;
             }

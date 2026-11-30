@@ -6,6 +6,12 @@
 #include "proto/global/8CA50_anim_list.h"
 #include "proto/global/8F050_actor_config.h"
 
+enum OverrideModelMode {
+    OVERRIDE_MODEL_PLAYER_SLOT = 0,
+    OVERRIDE_MODEL_FAR = 1,
+    OVERRIDE_MODEL_NEAR = 2
+};
+
 // Per-actor-type override-model rule (actorProximityUpdate): mode 0 = multiplayer anim frame,
 // 1 = load the override model beyond `range`, 2 = load it within `range`.
 typedef struct ActorOverrideModelConfig {
@@ -98,7 +104,7 @@ void actorProximityUpdate(void) {
             if (actorConfigLookup(actor->actorType, &cfgIndex) != 0) {
                 scaledRange = renderScaleDistanceByFov(gActorOverrideModelConfigs[cfgIndex].range);
                 switch (gActorOverrideModelConfigs[cfgIndex].mode) {
-                case 0:
+                case OVERRIDE_MODEL_PLAYER_SLOT:
                     if (gPlayerCount >= 2) {
                         playerState = actor->customState;
                         frame = gMpSettings.playerControllerSlots[playerState->playerIndex];
@@ -107,7 +113,7 @@ void actorProximityUpdate(void) {
                         }
                     }
                     break;
-                case 1:
+                case OVERRIDE_MODEL_FAR:
                     if (scaledRange * scaledRange < distSq) {
                         if (actor->overrideModel == NULL) {
                             actor->overrideModel = controllerAnimStateLoadAsset(actor, gActorOverrideModelConfigs[cfgIndex].modelAssetId, 0);
@@ -116,7 +122,7 @@ void actorProximityUpdate(void) {
                         controllerAnimFreeModel(actor, ANIM_MODEL_OVERRIDE);
                     }
                     break;
-                case 2:
+                case OVERRIDE_MODEL_NEAR:
                     if (distSq < scaledRange * scaledRange) {
                         if (actor->overrideModel == NULL) {
                             actor->overrideModel = controllerAnimStateLoadAsset(actor, gActorOverrideModelConfigs[cfgIndex].modelAssetId, 0);

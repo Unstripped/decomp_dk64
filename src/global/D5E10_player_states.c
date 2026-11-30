@@ -567,7 +567,7 @@ void playerStateSwimAnimalUnderwaterCharge(void) {
             playerApproachVelocity(gCurrentActor->yaw, gActivePlayerState->maxSpeed, gActivePlayerState->slideLaunchSpeed);
             playerApplyMotion();
             break;
-        case 3:
+        case SWIM_ANIMAL_UNDERWATER_CHARGE_STEP_FINISH:
             playerInputUpdate(0x69);
             playerApplyHorizontalMotion();
             if (gCurrentActor->waterY < gCurrentActor->y + 4.0f) {
@@ -640,7 +640,7 @@ void playerStateGameOver(void) {
         playerApplyFullPhysics();
     }
     if ((currentActorTestClearFlag() != 0) || --gActivePlayerState->stateCountdown == 0) {
-        hudSpawnTextScreen(0);
+        hudSpawnTextScreen(TEXT_SCREEN_GAME_OVER);
         gCurrentActor->subState++;
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
@@ -1512,7 +1512,7 @@ void playerStateSprintJump(void) {
             playerInputUpdate(0x2C);
             playerApplyFullPhysics();
             break;
-        case 1:
+        case SPRINT_JUMP_STEP_TAKEOFF:
             gCurrentActor->speedY = gActivePlayerState->jumpVelocityY;
             playerSetTerminalVelocity5B0();
             playerUpdateTargetYawFromStick();
@@ -2284,25 +2284,25 @@ void playerStateSlopeSlideArc(void) {
                 effectSetCallback(effectSineHorizontalDriftUpdate);
                 effectSetFrameDelay(2);
                 effectSetDepth(1);
-                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 2, 0);
+                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 2, EFFECT_ANCHOR_NONE);
             }
             if (randomLcgNext() % 3U == 0) {
                 effectSetCallback(effectSineHorizontalDriftUpdate);
                 effectSetFrameDelay(2);
                 effectSetDepth(1);
-                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 3, 0);
+                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 3, EFFECT_ANCHOR_NONE);
             }
             if (randomLcgNext() % 3U == 0) {
                 effectSetCallback(effectSineHorizontalDriftUpdate);
                 effectSetFrameDelay(2);
                 effectSetDepth(1);
-                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 9, 0);
+                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 9, EFFECT_ANCHOR_NONE);
             }
             if (randomLcgNext() % 3U == 0) {
                 effectSetCallback(effectSineHorizontalDriftUpdate);
                 effectSetFrameDelay(2);
                 effectSetDepth(1);
-                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 0xA, 0);
+                effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.2f, gCurrentActor, 0xA, EFFECT_ANCHOR_NONE);
             }
         }
         break;
@@ -3058,7 +3058,7 @@ void playerStateLaunched(void) {
     if (!(gCurrentActor->contactFlags & 1)) {
         effectSetDepth(1);
         effectSetDuration(1);
-        effectCreateAtActorBone(&gEffectSpriteSmokePuff, 0.8f, gCurrentActor, 1, 0);
+        effectCreateAtActorBone(&gEffectSpriteSmokePuff, 0.8f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
     }
     decel = (gCurrentActor->contactFlags & gCurrentActor->prevContactFlags & 1) ? 2 : 1;
     if (!gCurrentActor->prevContactFlags & gCurrentActor->contactFlags & 1) {
@@ -3096,7 +3096,7 @@ void playerStateDamageFallTumble(void) {
             if (!(gCurrentActor->contactFlags & 1)) {
                 effectSetDepth(1);
                 effectSetDuration(1);
-                effectCreateAtActorBone(&gEffectSpriteSmokePuff, 0.8f, gCurrentActor, 1, 0);
+                effectCreateAtActorBone(&gEffectSpriteSmokePuff, 0.8f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
             }
             decel = (gCurrentActor->contactFlags & gCurrentActor->prevContactFlags & 1) ? 2 : 1;
             if (!gCurrentActor->prevContactFlags & gCurrentActor->contactFlags & 1) {

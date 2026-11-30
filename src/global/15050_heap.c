@@ -135,7 +135,7 @@ void loadOverlay(u8 keepSurvivors, u8 overlayId, s32 bufferSize) {
     gGfxDepthBuffer = (u16 *)(0x805FAE00 - depthSize);
     top = 0x805FAE00 - depthSize;
     for (i = 4; i >= 0; i--) {
-        switch (i) {
+        switch (i) { // NUMERIC: heap pool loop index (0 general pool, 1-4 block pools): the case sets the pool size
             case 0:
                 sz = top - (fb1 + fbSize);
                 break;

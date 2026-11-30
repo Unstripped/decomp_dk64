@@ -28,7 +28,7 @@ void renderEntryListsReset(void) {
 s32 renderEntryIsTranslucent(u8 renderType, void *object) {
     RenderQuadModelObj *quad;
 
-    if (renderType == 2) {
+    if (renderType == RENDER_OBJ_QUAD) {
         quad = object;
         if (quad->flags & 2) {
             return 0;
@@ -39,10 +39,10 @@ s32 renderEntryIsTranslucent(u8 renderType, void *object) {
         return 0;
     }
     switch (renderType) {
-    case 0:
-    case 1:
+    case RENDER_OBJ_ACTOR:
+    case RENDER_OBJ_MODEL:
         return 0;
-    case 5:
+    case RENDER_OBJ_EFFECT_GRID:
         return 1;
     default:
         return 0;
@@ -506,7 +506,7 @@ Gfx *renderActorEntryBuildDisplayList(FrameMatrices *frame, Actor *actor, Gfx *g
     if (actor->flags & 0x8000) {
         renderCalcPlayerDistanceAlpha(actor->x, actor->y, actor->z, actor->drawDistance, -1, &actor->alpha);
     }
-    if (actor->collisionFlags != 0x80 && actor->collisionFlags != 0x40 && actor->collisionFlags != 8) {
+    if (actor->collisionFlags != ACTOR_CLASS_BOSS && actor->collisionFlags != ACTOR_CLASS_NPC && actor->collisionFlags != ACTOR_CLASS_OBJECT) {
         if ((actor->y - 5.0f < gPlayerSlots[gCurrentPlayerIndex].eyeY && gPlayerSlots[gCurrentPlayerIndex].eyeY < actor->y + 2.0 * actor->eyeHeight) || (actor->contactFlags & 0x2000)) {
             distSq = (actor->x - gPlayerSlots[gCurrentPlayerIndex].eyeX) * (actor->x - gPlayerSlots[gCurrentPlayerIndex].eyeX)
                    + (actor->z - gPlayerSlots[gCurrentPlayerIndex].eyeZ) * (actor->z - gPlayerSlots[gCurrentPlayerIndex].eyeZ);

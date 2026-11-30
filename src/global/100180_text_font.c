@@ -274,7 +274,7 @@ s32 textMapCharToGlyph(s16 font, u8 *ch) {
         charsetB = sCharsetFont6;
         *ch = _strchr(charsetB.b, *ch) - charsetB.b;
         break;
-    case 2:
+    case TEXT_FONT_ARCADE:
         charsetC = sCharsetFont2;
         *ch = _strchr(charsetC.b, *ch) - charsetC.b;
         break;
@@ -285,7 +285,7 @@ s32 textMapCharToGlyph(s16 font, u8 *ch) {
         *ch = _strchr(digits, *ch) - digits;
         break;
     }
-    case 4:
+    case TEXT_FONT_JETPAC:
         if (*ch == '@') {
             *ch = 0x60;
         } else {
@@ -392,14 +392,14 @@ Gfx *textLoadFontSheetGfx(Gfx *dl, u8 font, s16 line) {
     case TEXT_FONT_LABEL:
         gDPLoadTextureBlock(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 76, 24, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 2:
+    case TEXT_FONT_ARCADE:
         gDPLoadTextureBlock_4b(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_I, 512, 8, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
     case TEXT_FONT_DIGITS:
     case 7:
         gDPLoadTextureBlock(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
-    case 4:
+    case TEXT_FONT_JETPAC:
         gDPLoadTextureBlock_4b(dl++, gTextFontSheets[sheet] + 0x80000000, G_IM_FMT_I, 1024, 8, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
         break;
     case 5:

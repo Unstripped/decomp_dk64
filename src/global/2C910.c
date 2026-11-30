@@ -298,7 +298,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
     firstByte = d;
     switch (cmd & 0xFF) {
         case CAM_PATH_CMD_SET_NODE_STATE_BY_FLAG:
-            spawnNodesSetActorStateByFlag(2, 0x40);
+            spawnNodesSetActorStateByFlag(2, ENEMY_DEAD);
             return;
         case CAM_PATH_CMD_SHOW_SUBTITLE:
             textSpawnSubtitle(a & 0xFF, (s16)(b != 0 ? b : 0x5A), (u8)c);
@@ -321,7 +321,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             return;
         case CAM_PATH_CMD_START_ACTOR_PARTICLES:
             comp = ((ScriptedActor *)actorFromSpawnNodeOrDefault(a))->scriptState;
-            comp->particlePath = 0xFE;
+            comp->particlePath = PARTICLE_PATH_ACTOR_NODE;
             comp->particleSprite = b;
             comp->particleScalePct = c;
             comp->particleColor = d;
@@ -329,7 +329,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             return;
         case CAM_PATH_CMD_STOP_ACTOR_PARTICLES:
             comp = ((ScriptedActor *)actorFromSpawnNodeOrDefault(a))->scriptState;
-            comp->particlePath = 0xFF;
+            comp->particlePath = PARTICLE_PATH_NONE;
             return;
         case CAM_PATH_CMD_LAUNCH_PLAYER:
             playerState->launchYaw = gPrimaryPlayerActor->yaw;
@@ -465,7 +465,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 }
                 playerResumeLocomotion(gPrimaryPlayerActor);
                 gPrimaryPlayerActor->flags |= 4;
-                actor->state = 0x40;
+                actor->state = ENEMY_DEAD;
             }
             break;
         case CAM_PATH_CMD_PARK_PLAYER_AS_ACTOR:

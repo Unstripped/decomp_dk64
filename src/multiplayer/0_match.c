@@ -470,7 +470,7 @@ s32 mpUpdateScoreEffects(void) {
                 effectSetFrameDelay(2);
                 effectSetColor(0xFF, 0xFF, 0xFF, 0x7F);
                 effectSetCallback(effectScaleWithOwnerUpdate);
-                playerState->scoreEffect = effectCreateAtActorBone(&gEffectSpriteDkCoin, 0.5f, gPlayerSlots[i].actor, boneIndex, 2);
+                playerState->scoreEffect = effectCreateAtActorBone(&gEffectSpriteDkCoin, 0.5f, gPlayerSlots[i].actor, boneIndex, EFFECT_ANCHOR_ACTOR_BONE);
                 score->crownBestHealth = totalScore;
             }
             if (score->crownBestHealth < totalScore) {
@@ -1043,7 +1043,7 @@ void mpCreditKill(u8 victimIndex, s8 delta) {
     if (victimScore->health + victimScore->healthDelta > 0) {
         if (victimPlayer->queuedActor != NULL) {
             killer = actorResolveKillCreditOwner(victimPlayer->queuedActor);
-            if (killer != NULL && killer->collisionFlags == 1) {
+            if (killer != NULL && killer->collisionFlags == ACTOR_CLASS_PLAYER) {
                 killerState = killer->customState;
                 if (victimScore->health + victimScore->healthDelta + delta <= 0) {
                     gPlayerInventoryTable[killerState->playerIndex].kills[victimIndex]++;

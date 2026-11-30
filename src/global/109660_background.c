@@ -10,6 +10,11 @@
 #include "proto/global/8F4B0.h"
 #include "proto/global/90D80_render_callbacks.h"
 
+enum BgColorMode {
+    BG_COLOR_WHITE = 0,
+    BG_COLOR_LIT = 1
+};
+
 extern Actor *gPrimaryPlayerActor;
 extern PlayerStruct *gPlayerSlots;
 extern u8 gPlayerCount;
@@ -170,12 +175,12 @@ Gfx *gfxDrawBackgroundQuad(Gfx *gdl, f32 rotX, f32 angle, Mtx *mtx, u8 skyTypeA,
     }
 
     switch (colorMode) {
-    case 0:
+    case BG_COLOR_WHITE:
         blue = 1.0f;
         green = 1.0f;
         red = 1.0f;
         break;
-    case 1:
+    case BG_COLOR_LIT:
         if (gLightOverrideR >= 0.0f) {
             red = gLightOverrideR;
             green = gLightOverrideG;
@@ -620,7 +625,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
             break;
         default:
             lensFlareAddFromAngle(0x3E8, 0x4E20, 0);
-            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, 0, -1, 0.0f);
+            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, BG_COLOR_WHITE, -1, 0.0f);
             break;
         }
         break;
@@ -631,7 +636,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         break;
     case MAP_GLOOMY_GALLEON_RACE:
         lensFlareAddFromAngle(0xBB8, 0x2328, 0);
-        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, 0, -1, 0.0f);
+        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 0, 0, BG_COLOR_WHITE, -1, 0.0f);
         break;
     case 0x4:
         dl = gfxClearScreenSetViewportScissor(dl);
@@ -650,27 +655,27 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         case 11:
         case 14:
             lensFlareAddFromAngle(0, 0x7530, 1);
-            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 4, 4, 1, -1, 0.0f);
+            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 4, 4, BG_COLOR_LIT, -1, 0.0f);
             break;
         default:
             lensFlareAddFromAngle(0, 0x7530, 0);
-            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 4, 4, 0, -1, 0.0f);
+            dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 4, 4, BG_COLOR_WHITE, -1, 0.0f);
             break;
         }
         break;
     case MAP_JUNGLE_JAPES_BOSS:
-        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 3, 3, 1, -1, 0.0f), 0, 0x7D00, 0);
+        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 3, 3, BG_COLOR_LIT, -1, 0.0f), 0, 0x7D00, 0);
         break;
     case MAP_FUNGI_FOREST:
         if ((gPlayerSlots->camChunk >= 0xC) && (gPlayerSlots->camChunk < 0x12)) {
             dl = gfxClearScreenSetViewportScissor(dl);
         } else {
             lensFlareAddFromAngle(0, 0x5DC0, 1);
-            dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 2, 2, 1, -1, 0.0f), 0, 0x5DC0, 1);
+            dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 2, 2, BG_COLOR_LIT, -1, 0.0f), 0, 0x5DC0, 1);
         }
         break;
     case MAP_FUNGI_FOREST_MINECART:
-        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 1, 1, 1, -1, 0.0f);
+        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 1, 1, BG_COLOR_LIT, -1, 0.0f);
         break;
     case MAP_DK_ISLES:
         if (camIsCutsceneActive() != 0) {
@@ -690,22 +695,22 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
             weatherSetLightLevel(1.0f);
         }
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
-        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 6, 1, -1, 0.0f);
+        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 6, BG_COLOR_LIT, -1, 0.0f);
         break;
     case MAP_INTRO_STORY:
     case 0xAC:
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
-        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 5, 1, -1, 0.0f);
+        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 5, BG_COLOR_LIT, -1, 0.0f);
         break;
     case MAP_GLOOMY_GALLEON_BOSS:
-        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, 1, -1, 0.0f), 0xC8, 0x4268, 0);
+        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, BG_COLOR_LIT, -1, 0.0f), 0xC8, 0x4268, 0);
         break;
     case MAP_CREEPY_CASTLE:
-        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, 1, -1, 0.0f), 0x3E8, 0x2EE0, 0);
+        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 6, 6, BG_COLOR_LIT, -1, 0.0f), 0x3E8, 0x2EE0, 0);
         break;
     case 0xD5:
         lensFlareAddFromAngle(0x8FC, 0x1388, 0);
-        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 7, 7, 0, -1, 0.0f);
+        dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 7, 7, BG_COLOR_WHITE, -1, 0.0f);
         break;
     case 0xD0:
         gDPSetFillColor(dl++, 0xFFFFFFFF);
@@ -715,7 +720,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         goto fill;
     case MAP_MAIN_MENU:
         lensFlareAddFromAngle(0x8FC, 0x1388, 1);
-        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 7, 6, 0, -1, gBackgroundBlend), 0xC8, 0x2EE0, 2);
+        dl = gfxDrawSkySprite(gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 7, 6, BG_COLOR_WHITE, -1, gBackgroundBlend), 0xC8, 0x2EE0, 2);
         break;
     default:
         gDPSetFillColor(dl++, 0x10001);

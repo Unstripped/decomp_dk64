@@ -2749,22 +2749,22 @@ s32 actorCheckCameraBoundaryCondition(s8 condition) {
     PlayerState *state;
 
     switch (condition) {
-    case 0:
+    case CAM_BOUND_CAMERA:
         if (sColliderActorType == 0xBC) {
             return 1;
         }
         break;
-    case 1:
+    case CAM_BOUND_NOT_CAMERA:
         if (sColliderActorType != 0xBC) {
             return 1;
         }
         break;
-    case 2:
+    case CAM_BOUND_NOT_TINY_RESIZED:
         if (sColliderActorType != 5 || gPlayerSlots->sizeMode == PLAYER_SIZE_NORMAL) {
             return 1;
         }
         break;
-    case 3:
+    case CAM_BOUND_TINY_RESIZED:
         if (sColliderActorType == 5 && gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL) {
             return 1;
         }
@@ -2783,7 +2783,7 @@ s32 actorCheckCameraBoundaryCondition(s8 condition) {
             return 1;
         }
         break;
-    case 7:
+    case CAM_BOUND_CHUNKY_RESIZED:
         state = gPrimaryPlayerActor->customState;
         if (sColliderActorType == 6 && (gPlayerSlots->sizeMode != PLAYER_SIZE_NORMAL || state->targetScale[0] != state->currentScale[0])) {
             return 1;

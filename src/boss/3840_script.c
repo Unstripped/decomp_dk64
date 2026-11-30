@@ -597,7 +597,7 @@ void bossRoundFrame(const u8 *script) {
                 sound->lastTick = gScheduler.tickCount;
             }
             sound->stepCount++;
-            switch (sound->stepCount) {
+            switch (sound->stepCount) { // NUMERIC: beat counter: sound->stepCount++ once per 6 scheduler ticks while sound flag 8 is set, sfx 0x1E9 on beats 1/16/29/41/52/62, cleared on beat 62
             case 0x3E:
                 sound->stepCount = 0;
                 sound->flags &= ~8;

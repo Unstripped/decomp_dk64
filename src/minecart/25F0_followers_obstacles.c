@@ -561,7 +561,7 @@ void minecartUpdateObstacleType2(void) {
         }
         effectSetDepth(1);
         effectSetDuration(-1);
-        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 0xB, 2);
+        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 0xB, EFFECT_ANCHOR_ACTOR_BONE);
         gCurrentActor->state = MINECART_OBSTACLE_WAIT_TRIGGER;
     }
     if ((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) {
@@ -632,7 +632,7 @@ void minecartUpdateObstacleType3(void) {
         gBehaviourWorkState->acceleration = 2;
         effectSetDepth(1);
         effectSetDuration(-1);
-        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 0xB, 2);
+        effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 0xB, EFFECT_ANCHOR_ACTOR_BONE);
     }
     if (gActorGlobalState.bossFightPhase == 4) {
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0xF6, 0xFF, 0x7F, 0x1E);

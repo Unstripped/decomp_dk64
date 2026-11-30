@@ -34,6 +34,25 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum CsShopkeeperHead {
+    CS_HEAD_CANDY = 0,
+    CS_HEAD_CRANKY = 1,
+    CS_HEAD_FUNKY = 2,
+    CS_HEAD_SNIDE = 3
+};
+
+enum CsNodeAction {
+    CS_NODE_ACTION_RESET = 0,
+    CS_NODE_ACTION_ANIMATE = 1,
+    CS_NODE_ACTION_SPAWN = 2
+};
+
+enum CsBurstLightMode {
+    CS_BURST_LIGHT_FULL = 0,
+    CS_BURST_AT_NODE = 10,
+    CS_BURST_AT_CUTSCENE_POS = 11
+};
+
 extern Actor *gCurrentActor;
 extern Actor *gPrimaryPlayerActor;
 extern f32 gCsPosX;
@@ -45,9 +64,9 @@ extern EffectGridAsset sEffectSparkConfig;
 
 
 void csCmdSpawnFixedNodeEffects(CsState *cs, s16 csId, s16 b, s16 c) {
-    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 1, 0);
-    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 2, 0);
-    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 3, 0);
+    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 1, EFFECT_ANCHOR_NONE);
+    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 2, EFFECT_ANCHOR_NONE);
+    effectCreateAtModelNode(&gEffectSpriteDustPuff, 0.3f, csId, 3, EFFECT_ANCHOR_NONE);
 }
 
 extern ModelSlot *gModelSlots;
@@ -151,7 +170,7 @@ void csCmdPeriodicNodeEffect(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectSinkBySpeedUpdate);
         effectSetDepth(1);
         effectSetFrameDelay(3);
-        effectCreateAtModelNode(&sEffectSparkConfig, 1.5f, csId, idx, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 1.5f, csId, idx, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -298,13 +317,13 @@ void csCmdPeriodicEffectPair(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetDepth(1);
         effectSetFrameDelay(3);
         effectSetColor(0xFF, 0xFF, 0xFF, 0x96);
-        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, 1, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, 1, EFFECT_ANCHOR_NONE);
         effectSetSpeed(-0x78);
         effectSetCallback(effectSinkBySpeedUpdate);
         effectSetDepth(1);
         effectSetFrameDelay(3);
         effectSetColor(0xFF, 0xFF, 0xFF, 0x96);
-        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, 2, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, 2, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -553,7 +572,7 @@ extern EffectGridAsset gEffectSpriteBlast;
 void csCmdSpawnEffectAtNode(CsState *cs, s16 csId, s16 b, s16 c) {
     effectSetFrameDelay(2);
     effectSetDepth(1);
-    effectCreateAtModelNode(&gEffectSpriteBlast, 1.5f, csId, b, 1);
+    effectCreateAtModelNode(&gEffectSpriteBlast, 1.5f, csId, b, EFFECT_ANCHOR_MODEL_NODE);
 }
 
 
@@ -748,7 +767,7 @@ void csCmdChanceNodeEffect(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectLightFlickerDecay);
         effectSetColor(0xFF, 0xFF, 0xFF, 0xFF);
         effectSetDepth(1);
-        effectCreateAtModelNode(&gEffectSpriteGlintYellow, 0.5f, csId, node + 1, 0);
+        effectCreateAtModelNode(&gEffectSpriteGlintYellow, 0.5f, csId, node + 1, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -825,7 +844,7 @@ void csCmdSpawnEffectsAtNodeRange(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetCallback(effectSinkBySpeedUpdate);
         effectSetDepth(1);
         effectSetFrameDelay(2);
-        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, i + 1, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 1.0f, csId, i + 1, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -913,7 +932,7 @@ void csCmdPeriodicProximityEffects(CsState *cs, s16 csId, s16 b, s16 c) {
             effectSetCallback(effectProximityFadeUpdate);
             effectSetSpeed(0x2BC);
             effectSetMaxDistance(0x2BC);
-            effectCreateAtModelNode(&gEffectSpriteCloud, scale + 1.1, csId, i, 1);
+            effectCreateAtModelNode(&gEffectSpriteCloud, scale + 1.1, csId, i, EFFECT_ANCHOR_MODEL_NODE);
             scale += 0.05;
         }
     }
@@ -1257,7 +1276,7 @@ void csCmdSpawnModelNodeEffects(CsState *cs, s16 csId, s16 b, s16 c) {
     effectSetCallback(effectSinkBySpeedUpdate);
     effectSetDepth(1);
     effectSetFrameDelay(3);
-    effectCreateAtModelNode(&sEffectSparkConfig, 1.5f, csId, 1, 0);
+    effectCreateAtModelNode(&sEffectSparkConfig, 1.5f, csId, 1, EFFECT_ANCHOR_NONE);
 }
 
 void csCmdGetModelNodeAndProject(CsState *cs, s16 csId, s16 b, s16 c) {
@@ -1363,7 +1382,7 @@ void csCmdSpawnFallingSparkles(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetDepth(1);
         effectSetFrameDelay(3);
         effectSetColor(0xFF, 0xFF, 0xFF, gCsFallingSparkleColor[3]);
-        effectCreateAtModelNode(&sEffectSparkConfig, gCsFallingSparkleScale, csId, i, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, gCsFallingSparkleScale, csId, i, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -1388,7 +1407,7 @@ void csCmdSpawnTumbleBounceRing(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetDepth(1);
         effectSetFrameDelay(3);
         effectSetColor(0xFF, 0xFF, 0xFF, 0x78);
-        effectCreateAtModelNode(&sEffectSparkConfig, 3.0f, csId, i, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 3.0f, csId, i, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -1437,7 +1456,7 @@ void csCmdBlinkNodeFrames(CsState *cs, s16 csId, s16 b, s16 c) {
     if (p->state == 0) {
         return;
     }
-    switch (p->state) {
+    switch (p->state) { // NUMERIC: blink frame counter 1-7: odd frames set node frame 1, 2, 1, 0
         case 1:
             modelSlotSetNodeFrame(csId, 1, 1, 0);
             break;
@@ -1463,7 +1482,7 @@ void csCmdSpawnPointParticles(CsState *cs, s16 csId, s16 b, s16 c) {
     if (b != 0) {
         effectCreateAtPosition(&gEffectSpriteBlast, 3.0f, gCsPosX, gCsPosY, gCsPosZ);
     } else {
-        effectCreateAtModelNode(&gEffectSpriteBlast, 3.0f, csId, 1, 0);
+        effectCreateAtModelNode(&gEffectSpriteBlast, 3.0f, csId, 1, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -1481,7 +1500,7 @@ void csCmdSpawnDustPuffs(CsState *cs, s16 csId, s16 b, s16 c) {
             dy = (f32)((randomLcgNext() / 10000U) % 200U) * 0.25 - 2.0;
             dz = (f32)((randomLcgNext() / 10000U) % 200U) * 0.25 - 2.0;
             effectSetDepth(1);
-            effectSetSpeed(1);
+            effectSetSpeed(BUBBLE_SMALL);
             effectSetDuration(-1);
             effectSetCallback(effectWobbleRiseUpdate);
             effectCreateAtPosition(&gEffectSpriteBubble, 0.0f, gCsPosX + dx, gCsPosY + dy, gCsPosZ + dz);
@@ -1525,7 +1544,7 @@ void csCmdCameraLookAtMatrixUpdate(CsState *cs, s16 csId, s16 b, s16 c) {
     x += gCsPosX;
     z += gCsPosZ;
     effectSetDepth(1);
-    effectSetSpeed(2);
+    effectSetSpeed(BUBBLE_LARGE);
     effectSetDuration(-1);
     effectSetCallback(effectWobbleRiseUpdate);
     effectCreateAtPosition(&gEffectSpriteBubble, 0.0f, x, m->y, z);
@@ -1562,16 +1581,16 @@ void csCmdSpawnOrbitingSparks(CsState *cs, s16 csId, s16 b, s16 c) {
     p = cs->data;
     effectSetDepth(1);
     switch (b) {
-        case 0:
+        case CS_HEAD_CANDY:
             tex = &gEffectSpriteCandyHead;
             break;
-        case 1:
+        case CS_HEAD_CRANKY:
             tex = &gEffectSpriteCrankyHead;
             break;
-        case 2:
+        case CS_HEAD_FUNKY:
             tex = &gEffectSpriteFunkyHead;
             break;
-        case 3:
+        case CS_HEAD_SNIDE:
             tex = &gEffectSpriteSnideHead;
             break;
     }
@@ -1607,7 +1626,7 @@ void csCmdSpawnSphereEffects(CsState *cs, s16 csId, s16 b, s16 c) {
     f32 scale;
 
     n = c & 0xFF;
-    switch ((s16)(b >> 8)) {
+    switch ((s16)(b >> 8)) { // NUMERIC: size tier from the high byte of command argument b: 0 scale 1, 1 scale 4
         case 0:
             scale = 1;
             break;
@@ -1651,7 +1670,7 @@ void csCmdSpawnPuffBurst(CsState *cs, s16 csId, s16 b, s16 c) {
     f32 scale;
 
     hi = b >> 8;
-    switch (hi) {
+    switch (hi) { // NUMERIC: size tier from the high byte of command argument b (hi = b >> 8): 0 scale 1, 1 scale 4
         case 0:
             scale = 1;
             break;
@@ -1734,6 +1753,12 @@ s32 csIsCamChunk4OrC(void) {
 }
 
 
+enum CsFadePhase {
+    CS_FADE_WAIT = 0,
+    CS_FADE_RISE = 1,
+    CS_FADE_FALL = 2
+};
+
 typedef struct CsFade {
     /* 0x0 */ u8 phase;
     /* 0x2 */ u16 timer;
@@ -1753,7 +1778,7 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
     if (cs->data == NULL) {
         q = heapAlloc(8);
         cs->data = q;
-        q->phase = 0;
+        q->phase = CS_FADE_WAIT;
         q->timer = 0;
         q->level = 0.0f;
     }
@@ -1764,10 +1789,10 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
         flag = 0;
     }
     switch (q->phase) {
-        case 0:
+        case CS_FADE_WAIT:
             if (q->timer == 0) {
                 if (csIsCamChunk4OrC() != 0 || flag == 0) {
-                    q->phase = 1;
+                    q->phase = CS_FADE_RISE;
                     q->timer = 0x190;
                     q->level = 0.0f;
                     if (flag != 0) {
@@ -1778,22 +1803,22 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
                 q->timer--;
             }
             break;
-        case 1:
+        case CS_FADE_RISE:
             q->level += 0.01;
             if (q->level > 1.0) {
                 q->level = 1.0f;
                 if (--q->timer == 0 || (csIsCamChunk4OrC() == 0 && flag != 0)) {
-                    q->phase = 2;
+                    q->phase = CS_FADE_FALL;
                 }
             }
             if (flag != 0) {
                 sfxSetChannelPriority(cs->sfxSources[0], q->level * 200.0f);
             }
             break;
-        case 2:
+        case CS_FADE_FALL:
             q->level -= 0.01;
             if (q->level < 0.0) {
-                q->phase = 0;
+                q->phase = CS_FADE_WAIT;
                 q->timer = 0x190;
                 q->level = 0.0f;
                 if (flag != 0) {
@@ -1806,7 +1831,7 @@ void csCmdSfxFadeLoop(CsState *cs, s16 csId, s16 b, s16 c) {
             break;
     }
     if ((gPrimaryPlayerActor->state == PLAYER_STATE_LAUNCH_WAIT && gActivePlayerState->hitActorType == 0x62) || gPrimaryPlayerActor->state == PLAYER_STATE_PLAY_INSTRUMENT) {
-        q->phase = 0;
+        q->phase = CS_FADE_WAIT;
         q->timer = 0x190;
         q->level = 0.0f;
         if (flag != 0) {
@@ -1833,7 +1858,7 @@ void csCmdSpawnFallingWhiteSparks(CsState *cs, s16 csId, s16 b, s16 c) {
         effectSetDepth(1);
         effectSetFrameDelay(3);
         effectSetColor(0xFF, 0xFF, 0xFF, 0x96);
-        effectCreateAtModelNode(&sEffectSparkConfig, 3.5f, csId, i, 0);
+        effectCreateAtModelNode(&sEffectSparkConfig, 3.5f, csId, i, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -2749,11 +2774,11 @@ extern Actor *gSpawnedActor;
 void csCmdSpawnActorNodeByCase(CsState *cs, s16 csId, s16 b, s16 c) {
     Actor *a;
     switch (b) {
-        case 2:
+        case CS_NODE_ACTION_SPAWN:
             spawnNodeSpawnById(8, 0, 0, 0, 0, 0, 0);
             gSpawnedActor->flags &= ~4;
             break;
-        case 1:
+        case CS_NODE_ACTION_ANIMATE:
             a = spawnNodeActivate(8, 0);
             if (a != NULL) {
                 a->flags |= 4;
@@ -2761,10 +2786,10 @@ void csCmdSpawnActorNodeByCase(CsState *cs, s16 csId, s16 b, s16 c) {
                 scriptSetActorRampTarget(a, 0.9f, 0.0f);
             }
             break;
-        case 0:
+        case CS_NODE_ACTION_RESET:
             a = spawnNodeActivate(8, 0);
             if (a != NULL) {
-                a->state = 0x3C;
+                a->state = ENEMY_DESPAWN_RESET;
             }
             break;
     }
@@ -2773,7 +2798,7 @@ void csCmdSpawnActorNodeByCase(CsState *cs, s16 csId, s16 b, s16 c) {
 
 void csCmdSetPositionPreset(CsState *cs, s16 csId, s16 b, s16 c) {
     s16 x, y, z;
-    switch (b) {
+    switch (b) { // NUMERIC: position preset index: each case is the spot actor 5 is moved to
         case 0:
             x = 0x3A4; y = 6; z = 0x16A;
             break;
@@ -3116,7 +3141,7 @@ void csCmdSpawnPuffsOnModelAnim(CsState *cs, s16 csId, s16 b, s16 c) {
     modelAnimEntryGetState(csId, 2, &anim, &animT, &animFlag);
     anim = anim + animT;
     if (anim != *p) {
-        switch (anim) {
+        switch (anim) { // NUMERIC: model animation frame: puff sfx 0x3A every 12 frames
             case 0:
             case 0xC:
             case 0x18:
@@ -3326,6 +3351,13 @@ s32 gCsBeatRampStep = 2;
 s32 D_807482D4 = 2;
 f32 gCsBeatAltStopTime = 0.95f;
 
+enum CsBeatPhase {
+    CS_BEAT_RAMP_UP = 0,
+    CS_BEAT_TOP_SPEED = 1,
+    CS_BEAT_COAST_TO_STOP = 2,
+    CS_BEAT_WAIT = 3
+};
+
 typedef struct {
     s32 phase;
     s32 timer;
@@ -3349,7 +3381,7 @@ void csCmdBeatSyncAnimation(CsState *cs, s16 csId, s16 b, s16 c) {
     if (cs->data == NULL) {
         p = heapAlloc(0x18);
         cs->data = p;
-        p->phase = 0;
+        p->phase = CS_BEAT_RAMP_UP;
         p->timer = 0;
         p->parity = 0;
         p->period = gCsBeatInitialPeriod;
@@ -3359,26 +3391,26 @@ void csCmdBeatSyncAnimation(CsState *cs, s16 csId, s16 b, s16 c) {
     p = cs->data;
     frame = modelAnimEntryGetUnkC(csId, 1);
     switch (p->phase) {
-        case 0:
+        case CS_BEAT_RAMP_UP:
             if (p->timer == 0) {
                 p->timer = gCsBeatRampInterval;
                 frame = frame + gCsBeatRampStep;
                 modelAnimEntrySetUnkC(csId, 1, frame);
                 if (frame >= gCsBeatRampPeak) {
-                    p->phase = 1;
+                    p->phase = CS_BEAT_TOP_SPEED;
                     p->timer = gCsBeatTopSpeedHold;
                 }
             } else {
                 p->timer--;
             }
             break;
-        case 1:
+        case CS_BEAT_TOP_SPEED:
             p->timer--;
             if (p->timer == 0) {
-                p->phase = 2;
+                p->phase = CS_BEAT_COAST_TO_STOP;
             }
             break;
-        case 2:
+        case CS_BEAT_COAST_TO_STOP:
             if (gCsBeatCoastSpeed < frame) {
                 frame = frame - 1;
                 modelAnimEntrySetUnkC(csId, 1, frame);
@@ -3393,14 +3425,14 @@ void csCmdBeatSyncAnimation(CsState *cs, s16 csId, s16 b, s16 c) {
                 if (d < gCsBeatStopTolerance) {
                     modelAnimEntrySetUnkC(csId, 1, 0);
                     modelAnimEntrySetTime(csId, 1, anim, target);
-                    p->phase = 3;
+                    p->phase = CS_BEAT_WAIT;
                     p->timer = p->period;
                     p->parity ^= 1;
                     modelAnimEntryStart(csId, 2, 1);
                 }
             }
             break;
-        case 3:
+        case CS_BEAT_WAIT:
             p->timer--;
             if (cs->stateBytes[0] == 2) {
                 p->timer = 0;
@@ -3408,7 +3440,7 @@ void csCmdBeatSyncAnimation(CsState *cs, s16 csId, s16 b, s16 c) {
                 p->period = p->period - gCsBeatPeriodStep;
             }
             if (p->timer == 0) {
-                p->phase = 0;
+                p->phase = CS_BEAT_RAMP_UP;
                 p->timer = 0;
                 modelAnimEntryStart(csId, 2, 1);
             }
@@ -3501,7 +3533,7 @@ void csCmdAnimStepInterpolate(CsState *cs, s16 csId, s16 b, s16 c) {
     p = cs->data;
     modelAnimEntryGetState(csId, 1, &anim, &t, &flag);
     if (anim != *p) {
-        switch (anim) {
+        switch (anim) { // NUMERIC: model anim frame index from modelAnimEntryGetState: sfx 0x8E at frame 15, 0x8F at frame 0
             case 0xF:
                 sfxPlayAtPositionPooled(gModelSlots[csId].x, gModelSlots[csId].y + 300.0f, gModelSlots[csId].z, 0x8E, 0xFF, 0x50, 0, 0x50, 0.3f, 0);
                 break;
@@ -3727,7 +3759,7 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
     f64 g;
     f64 bl;
 
-    if (b != 11) {
+    if (b != CS_BURST_AT_CUTSCENE_POS) {
         modelSlotGetNodePos(csId, 1, 1, &x, &y, &z);
     }
     cs->lightYOffset = y - gCsPosY;
@@ -3738,8 +3770,8 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
     }
     q = cs->data;
     switch (b) {
-        case 10:
-        case 11:
+        case CS_BURST_AT_NODE:
+        case CS_BURST_AT_CUTSCENE_POS:
             sfxPlayAtPositionPooled(x, y, z, 0x305, 0x64, 0x7F, 0, 0, 0.0f, 0);
             actorSpawn(0xB3, 0x5D);
             gSpawnedActor->sub4->scaleX = gSpawnedActor->sub4->scaleX * 3.2;
@@ -3747,7 +3779,7 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
             gSpawnedActor->sub4->scaleZ = gSpawnedActor->sub4->scaleZ * 3.2;
             gSpawnedActor->flags |= 0x400;
             actorScriptStart(gSpawnedActor, 0x335);
-            if (b == 11) {
+            if (b == CS_BURST_AT_CUTSCENE_POS) {
                 gSpawnedActor->x = gCsPosX;
                 gSpawnedActor->y = gCsPosY;
                 gSpawnedActor->z = gCsPosZ;
@@ -3765,8 +3797,8 @@ void csCmdSpawnBurstColoredLights(CsState *cs, s16 csId, s16 b, s16 c) {
                 *q = 0;
                 break;
             }
-        case 0:
-            if (b == 0) {
+        case CS_BURST_LIGHT_FULL:
+            if (b == CS_BURST_LIGHT_FULL) {
                 *q = 0xFF;
             }
             lightSetRadius(0x1388);
@@ -3884,6 +3916,13 @@ s32 csCondCheckAllKongs(CsState *cs, s16 csId, s16 b, s16 c) {
     return res;
 }
 
+enum CsBobPulsePhase {
+    CS_BOB_PULSE_GROW = 0,
+    CS_BOB_PULSE_SHOW = 1,
+    CS_BOB_PULSE_PAUSED = 2,
+    CS_BOB_PULSE_SHRINK = 3
+};
+
 // Per-effect state of csEffectBobAndPulseUpdate, heapAlloc'd into EffectNode.allocation on the first frame.
 typedef struct CsBobPulseState {
     /* 0x0 */ s16 phase;
@@ -3900,34 +3939,34 @@ void csEffectBobAndPulseUpdate(EffectNode *e, u8 *flag) {
     if (e->allocation == NULL) {
         s = heapAlloc(8);
         e->allocation = s;
-        s->phase = 0;
+        s->phase = CS_BOB_PULSE_GROW;
         s->unk2 = 0;
         s->baseY = e->y;
     }
     s = e->allocation;
     switch (s->phase) {
-        case 0:
+        case CS_BOB_PULSE_GROW:
             e->scaleX = e->scaleX + 0.015;
             if (e->scaleX > 0.5) {
                 e->scaleX = 0.5f;
-                s->phase = 1;
+                s->phase = CS_BOB_PULSE_SHOW;
             }
             break;
-        case 1:
+        case CS_BOB_PULSE_SHOW:
             if (camIsPathPaused() != 0) {
-                s->phase = 2;
+                s->phase = CS_BOB_PULSE_PAUSED;
             }
             if (camIsCutsceneActive() == 0) {
-                s->phase = 2;
+                s->phase = CS_BOB_PULSE_PAUSED;
             }
             break;
-        case 2:
+        case CS_BOB_PULSE_PAUSED:
             if (camIsPathPaused() == 0 || camIsCutsceneActive() == 0) {
-                s->phase = 3;
+                s->phase = CS_BOB_PULSE_SHRINK;
                 sfxPlayOnFreeSlot(0x2E8, 0x7FFF, 63.0f, 1.0f, 0, 0);
             }
             break;
-        case 3:
+        case CS_BOB_PULSE_SHRINK:
             e->scaleX = e->scaleX - 0.015;
             if (e->scaleX < 0.0) {
                 gCsHintFinished = 1;
@@ -3936,7 +3975,7 @@ void csEffectBobAndPulseUpdate(EffectNode *e, u8 *flag) {
             }
             break;
     }
-    if (s->phase != 3) {
+    if (s->phase != CS_BOB_PULSE_SHRINK) {
         e->y = mathSinF((gFrameCounter * 0x3C) & 0xFFF) * 2.75f + s->baseY;
     }
     e->scaleY = e->scaleX;

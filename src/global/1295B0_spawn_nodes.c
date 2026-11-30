@@ -23,6 +23,30 @@
 #include "proto/global/8F4B0.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum ZoneBannerKind {
+    ZONE_BANNER_SPRITE_LEFT = 0,
+    ZONE_BANNER_SPRITE_RIGHT = 1,
+    ZONE_BANNER_ROUND = 10,
+    ZONE_BANNER_COUNT_TO_TEN = 11,
+    ZONE_BANNER_COUNT_TO_EIGHT = 12,
+    ZONE_BANNER_KROOL = 13,
+    ZONE_BANNER_SCRIPTED_ACTOR = 20,
+    ZONE_BANNER_NAME_DONKEY = 30,
+    ZONE_BANNER_NAME_DIDDY = 31,
+    ZONE_BANNER_NAME_LANKY = 32,
+    ZONE_BANNER_NAME_TINY = 33,
+    ZONE_BANNER_NAME_CHUNKY = 34,
+    ZONE_BANNER_NAME_KROOL = 35
+};
+
+enum SpawnEntryKind {
+    SPAWN_KIND_UNSQUASHABLE = 4,
+    SPAWN_KIND_IN_WATER = 5,
+    SPAWN_KIND_CONTROLLER = 6,
+    SPAWN_KIND_NO_FLOOR = 8,
+    SPAWN_KIND_HOLD_EXEMPT = 10
+};
+
 enum ZoneEntryEffect {
     ZONE_FX_SPARKS = 0,
     ZONE_FX_RING_SHAKE = 1,
@@ -624,10 +648,10 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
         case 1:
             node->flags |= 8;
             break;
-        case 10:
+        case SPAWN_KIND_HOLD_EXEMPT:
             node->flags |= 0x80;
             break;
-        case 6:
+        case SPAWN_KIND_CONTROLLER:
             controllerState = ((SpawnControllerActor *)act)->controllerState;
             if (act->actorType == ACTOR_SCRIPTED) {
                 *controllerState = sSpawnControllerStateIds[node->stateIdIndex];
@@ -652,7 +676,7 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
             break;
         case MAP_FUNGI_FOREST_BOSS:
         case MAP_ANGRY_AZTEC_BOSS:
-            if (type != 6) {
+            if (type != SPAWN_KIND_CONTROLLER) {
                 break;
             }
         case MAP_DK_RAP:
@@ -711,18 +735,18 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
     }
     node->nearTurnSpeedScale = 0.75f;
     act->floorY = node->y;
-    if (type != 8) {
+    if (type != SPAWN_KIND_NO_FLOOR) {
         actorUpdateFloorContactAndTilt(act, 0.0f);
         if (gGlobalCutsceneFlags & 2) {
             act->attachMode = 0;
-        } else if ((type == 4) || (act->actorType == 0xF8)) {
+        } else if ((type == SPAWN_KIND_UNSQUASHABLE) || (act->actorType == 0xF8)) {
             node->flags |= 0x800;
             act->attachMode = 0;
         } else if (act->attachMode == 1) {
             node->flags |= 0x200;
         }
     }
-    if (type == 5) {
+    if (type == SPAWN_KIND_IN_WATER) {
         gCurrentActor->contactFlags |= 4;
         gCurrentActor->prevContactFlags |= 4;
     }
@@ -1417,54 +1441,54 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
             tagBarrelSpawnSmokeAndPuffs((f32)x, (f32)y, (f32)z, param * 0.01, 0, 0);
             return;
         case ZONE_FX_BANNER:
-            if (param != 0x14) {
+            if (param != ZONE_BANNER_SCRIPTED_ACTOR) {
                 actorSpawn(0x104, 0);
                 gSpawnedActor->splineT = count;
             }
             switch (param) {
-                case 0:
+                case ZONE_BANNER_SPRITE_LEFT:
                     gSpawnedActor->x = 450.0f;
                     gSpawnedActor->y = 500.0f;
                     gSpawnedActor->bannerId = 0x14;
                     break;
-                case 1:
+                case ZONE_BANNER_SPRITE_RIGHT:
                     gSpawnedActor->x = 820.0f;
                     gSpawnedActor->y = 500.0f;
                     gSpawnedActor->bannerId = 0x15;
                     break;
-                case 10:
+                case ZONE_BANNER_ROUND:
                     sfxPlayOnFreeSlot(0x3F3, 0x7FFF, 63.0f, 1.0f, 0, 0);
-                    gSpawnedActor->bannerId = 0;
+                    gSpawnedActor->bannerId = BANNER_ROUND;
                     gSpawnedActor->x = 500.0f;
                     gSpawnedActor->y = 80.0f;
                     break;
-                case 11:
+                case ZONE_BANNER_COUNT_TO_TEN:
                     sfxPlayOnFreeSlot(0x3F4, 0x7FFF, 63.0f, 1.0f, 0, 0);
                     gSpawnedActor->bannerId = 0x89;
                     gSpawnedActor->x = 600.0f;
                     gSpawnedActor->y = 80.0f;
                     break;
-                case 12:
+                case ZONE_BANNER_COUNT_TO_EIGHT:
                     sfxPlayOnFreeSlot(0x3F4, 0x7FFF, 63.0f, 1.0f, 0, 0);
                     gSpawnedActor->bannerId = 0x47;
                     gSpawnedActor->x = 600.0f;
                     gSpawnedActor->y = 80.0f;
                     break;
-                case 13:
-                    gSpawnedActor->bannerId = 0x23;
+                case ZONE_BANNER_KROOL:
+                    gSpawnedActor->bannerId = BANNER_KING;
                     gSpawnedActor->x = 600.0f;
                     gSpawnedActor->y = 80.0f;
                     break;
-                case 20:
+                case ZONE_BANNER_SCRIPTED_ACTOR:
                     actorSpawn(0x92, 0x73);
                     actorScriptStart(gSpawnedActor, 0x42A);
                     return;
-                case 30:
-                case 31:
-                case 32:
-                case 33:
-                case 34:
-                case 35:
+                case ZONE_BANNER_NAME_DONKEY:
+                case ZONE_BANNER_NAME_DIDDY:
+                case ZONE_BANNER_NAME_LANKY:
+                case ZONE_BANNER_NAME_TINY:
+                case ZONE_BANNER_NAME_CHUNKY:
+                case ZONE_BANNER_NAME_KROOL:
                     gSpawnedActor->bannerId = param;
                     gSpawnedActor->x = 500.0f;
                     gSpawnedActor->y = 80.0f;
@@ -1572,7 +1596,7 @@ void zoneEntrySpawnEffect(s16 effect, s16 entryIndex, s16 param, s16 count) {
                 offY = (f32)(randomLcgNext() / 10000 % 200) / 10.0 - 5.0;
                 offZ = (f32)(randomLcgNext() / 10000 % 200) / 10.0 - 5.0;
                 effectSetDepth(1);
-                effectSetSpeed(2);
+                effectSetSpeed(BUBBLE_LARGE);
                 effectSetDuration(-1);
                 effectSetCallback(effectWobbleRiseUpdate);
                 effectSetFlags(4);

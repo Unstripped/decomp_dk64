@@ -31,13 +31,13 @@ u8 mode;
 {
     gPrevGameMode = gGameMode;
     switch (mode) {
-    case 2:
+    case TRANSITION_START_OUT:
         sTransitionSoundPitch.f = 1.0f;
         sTransitionStarted = 0;
         gTransitionPhase = TRANSITION_PHASE_OUT;
         gGameMode = GAME_MODE_TRANSITION;
         break;
-    case 3:
+    case TRANSITION_START_IN:
         sTransitionSoundPitch.f = 0.5f;
         sTransitionStarted = 0;
         gTransitionPhase = TRANSITION_PHASE_IN;
@@ -132,6 +132,12 @@ typedef struct MeshBlob {
     /* 0x28 */ s32 tileHeight;
 } MeshBlob;
 
+enum AnimEntryKind {
+    ANIM_ENTRY_END = 0,
+    ANIM_ENTRY_ROTATE_GROUP = 1,
+    ANIM_ENTRY_COPY_VERTEX = 2
+};
+
 typedef struct AnimEntry {
     s32 kind;
     s32 group;
@@ -177,7 +183,7 @@ s32 meshBlobParse(MeshBlob *blob, MeshBlob **outMesh, AnimTable **outAnim, void 
         anim = (AnimTable *)(blob->columnEnds + count);
         anim->entries = (AnimEntry *)(anim + 1);
         count = 0;
-        while (anim->entries[count++].kind != 0) {
+        while (anim->entries[count++].kind != ANIM_ENTRY_END) {
         }
         anim->counts = (s32 *)(anim->entries + count);
         groupSlots = 0;
@@ -310,7 +316,7 @@ void meshApplyAnimation(MeshBlob *model, AnimTable *table, s32 frame) {
     u32 j;
 
     idx = 0; // LAYOUT: the init on its own line keeps as1 zeroing idx (s5) before its entry offset (s3); for (idx = 0; ...) swaps the two moves (Q0591)
-    for (; table->entries[idx].kind != 0; idx++) {
+    for (; table->entries[idx].kind != ANIM_ENTRY_END; idx++) {
         clampedFrame = frame;
         if (frame < table->entries[idx].start) {
             continue;
@@ -319,7 +325,7 @@ void meshApplyAnimation(MeshBlob *model, AnimTable *table, s32 frame) {
             clampedFrame = table->entries[idx].end;
         }
         switch (table->entries[idx].kind) {
-        case 1:
+        case ANIM_ENTRY_ROTATE_GROUP:
             sidx = table->entries[idx].source;
             didx = table->entries[idx].destination;
             src = &model->vertices[sidx];
@@ -347,7 +353,7 @@ void meshApplyAnimation(MeshBlob *model, AnimTable *table, s32 frame) {
                 model->vertices[j].z = x * xformMtx[0][2] + y * xformMtx[1][2] + z * xformMtx[2][2] + xformMtx[3][2];
             }
             break;
-        case 2:
+        case ANIM_ENTRY_COPY_VERTEX:
             sidx = table->entries[idx].source;
             didx = table->entries[idx].destination;
             model->vertices[sidx].x = model->vertices[didx].x;

@@ -100,7 +100,7 @@ void actorTriggerRampWithSfx(void) {
             actor->flags = flags | 4;
             controllerAnimSetState(gCurrentActor, 0x407, 0.0f, 0.0f);
             scriptSetActorRampTarget(gCurrentActor, 1.0f, 0.0f);
-            switch (actorListFindIdByActor(gCurrentActor)) {
+            switch (actorListFindIdByActor(gCurrentActor)) { // NUMERIC: map placement id of the actor (actorListFindIdByActor) picks its sound 0x1D7-0x1DC
             case 5:
                 sfxPlayOnFreeSlot(0x1D7, 0x7FFF, 63.0f, 1.0f, 0x1E, 0);
                 break;
@@ -536,18 +536,18 @@ Gfx *actorBannerTextRender(Gfx *dl, Actor *actor) {
     font = TEXT_FONT_LABEL;
     sel = actor->bannerId;
     switch (sel ^ 0) { // FAKE: keeps the switch selector copy (v0) out of copy propagation
-    case 0:
+    case BANNER_ROUND:
         _sprintf(text, "ROUND");
         break;
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x21:
-    case 0x22:
-    case 0x23:
-    case 0x24:
-    case 0x25:
-    case 0x26:
+    case BANNER_DONKEY:
+    case BANNER_DIDDY:
+    case BANNER_LANKY:
+    case BANNER_TINY:
+    case BANNER_CHUNKY:
+    case BANNER_KING:
+    case BANNER_K:
+    case BANNER_ROOL:
+    case BANNER_KONG:
         centered = 1;
         _sprintf(text, sBannerNameWords[sel - 0x1E]);
         break;
@@ -593,7 +593,7 @@ void actorUpdateBannerFade(void) {
         } else {
             renderCallbacksRegister(actorBannerTextRender, gCurrentActor, 3);
         }
-        if (gCurrentActor->bannerId == 0 && (s16)gCurrentActor->splineT == 3) {
+        if (gCurrentActor->bannerId == BANNER_ROUND && (s16)gCurrentActor->splineT == 3) {
             actorSpawn(0x104, 0);
             gSpawnedActor->splineT = gCurrentActor->moveYaw;
             gSpawnedActor->bannerId = gBossRoundNumber;
@@ -605,12 +605,12 @@ void actorUpdateBannerFade(void) {
         if (gCurrentActor->bannerId >= 0x1E && gCurrentActor->bannerId < 0x25 && (s16)gCurrentActor->splineT == 5) {
             actorSpawn(0x104, 0);
             gSpawnedActor->splineT = gCurrentActor->moveYaw;
-            if (gCurrentActor->bannerId == 0x23) {
-                gSpawnedActor->bannerId = 0x24;
-            } else if (gCurrentActor->bannerId == 0x24) {
-                gSpawnedActor->bannerId = 0x25;
+            if (gCurrentActor->bannerId == BANNER_KING) {
+                gSpawnedActor->bannerId = BANNER_K;
+            } else if (gCurrentActor->bannerId == BANNER_K) {
+                gSpawnedActor->bannerId = BANNER_ROOL;
             } else {
-                gSpawnedActor->bannerId = 0x26;
+                gSpawnedActor->bannerId = BANNER_KONG;
             }
             gSpawnedActor->y = 80.0f;
             gSpawnedActor->x = 500.0f;

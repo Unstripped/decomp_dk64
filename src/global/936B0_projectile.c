@@ -176,7 +176,7 @@ void actorSpawnNodeEffectFacingCamera(s32 node, u8 alphaMax) {
                 vol *= gCurrentActor->sub4->scaleY;
             }
             effectSetColor(0xFF, 0xFF, 0xFF, alpha);
-            effectCreateAtActorBone(&gEffectSpriteGlowRed, vol, gCurrentActor, node, 2);
+            effectCreateAtActorBone(&gEffectSpriteGlowRed, vol, gCurrentActor, node, EFFECT_ANCHOR_ACTOR_BONE);
         }
     }
 }
@@ -238,7 +238,7 @@ void mountedBarrelUpdate(void) {
     }
     buf = gCurrentActor->sub4->boneRotations;
     switch (owner->collisionFlags) {
-    case 1:
+    case ACTOR_CLASS_PLAYER:
         playerState = owner->customState;
         buf->rotX = playerState->aimPitch;
         if ((owner->contactFlags & 5) || playerState->attachmentExitTimer == 1 || (owner->state == PLAYER_STATE_LAUNCH_WAIT && playerState->hitActorType != 0x31) || owner->state == PLAYER_STATE_SHRINK_TO_SAVED_POINT) {
@@ -271,7 +271,7 @@ void mountedBarrelUpdate(void) {
             }
         }
         break;
-    case 0x40:
+    case ACTOR_CLASS_NPC:
         model = owner->sub4->model;
         switch (model->animId) {
         case 0x113:
@@ -312,7 +312,7 @@ void mountedBarrelUpdate(void) {
     actorGetNodePos(owner, 0xB, &boneX, &boneY, &boneZ);
     mathNudgeCoords(gCurrentActor->x, gCurrentActor->z, &boneX, &boneZ);
     pitch = mathAtan2(boneX - gCurrentActor->x, boneZ - gCurrentActor->z);
-    if (owner->collisionFlags == 0x40) {
+    if (owner->collisionFlags == ACTOR_CLASS_NPC) {
         actorGetNodePos(owner, 0xC, &nodeX, &nodeY, &nodeZ);
         owner->moveYaw = mathAngleBetweenPoints2D(nodeX, nodeZ, gCurrentActor->x, gCurrentActor->z);
         matrixMakeRotationY(rotY, (owner->moveYaw * 360) / 4096);
@@ -1105,7 +1105,7 @@ void projectileBounceParticleUpdate(void *effectCfg) {
         effectSetDepth(1);
         effectSetMaxDistance(1000);
         effectSetFlags(4);
-        effectCreateAtActorBone(effectCfg, scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(effectCfg, scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         if (state->param >= 0xB) {
             gCurrentActor->interactionType = 2;
         }
@@ -1131,10 +1131,10 @@ void projectileBounceParticleUpdate(void *effectCfg) {
             if (state->cooldown == 0) {
                 switch (state->param) {
                 case 11:
-                    projectileSpawnSpriteRing(0, 0, 5.0f, 2.0f, 1, 0);
+                    projectileSpawnSpriteRing(SPRITE_RING_EXPANDING, 0, 5.0f, 2.0f, 1, 0);
                     break;
                 case 20:
-                    projectileSpawnSpriteRing(1, 7, 5.0f, 3.0f, 0xC8, 0x20);
+                    projectileSpawnSpriteRing(SPRITE_RING_ADVANCING, 7, 5.0f, 3.0f, 0xC8, 0x20);
                     break;
                 }
                 camStartShake(gCamActor, 0xA, 0x14);
@@ -1224,11 +1224,11 @@ void projectileSparkleUpdate(u8 silver) {
         switch (silver) {
         case 0:
             effectSetColor(0xFF, 0xD7, 0x58, 0xFF);
-            effectCreateAtActorBone(&gEffectSpriteFireBurst, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+            effectCreateAtActorBone(&gEffectSpriteFireBurst, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
             break;
         case 1:
             effectSetColor(0xC8, 0xC8, 0xFA, 0x9B);
-            effectCreateAtActorBone(&gEffectSpriteSmokeCloud, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+            effectCreateAtActorBone(&gEffectSpriteSmokeCloud, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
             break;
         }
         state->param = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->param;
@@ -1312,7 +1312,7 @@ void projectileDespawnOrExplode(void) {
         actorAppendModelSubNode(gCurrentActor, 0.0f, 0.0f, 0.0f, -1);
         effectSetDuration(-1);
         effectSetDepth(1);
-        effectCreateAtActorBone(&gEffectSpriteMelonSpin, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteMelonSpin, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->spawnFrame = gGameFrameCounter;
     }
     actorUpdatePrevContactFlags(gCurrentActor);
@@ -1362,7 +1362,7 @@ void projectileHomingUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpritePeanut, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpritePeanut, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->scale = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale;
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x01080000;
@@ -1393,7 +1393,7 @@ void projectileHomingUpdate(void) {
     }
     if (hit ||
         actorGetFloorSnapped() != 0 ||
-        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == 1) ||
+        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == FLOOR_SOURCE_MAP) ||
         gActorGlobalState.damaged != 0 ||
         (((ProjectileSpawnParams *)gCurrentActor->spawnData)->shortLived != 0.0f && state->spawnFrame + 1 < gGameFrameCounter)) {
         effectSetDepth(1);
@@ -1441,7 +1441,7 @@ void projectileMultiplayerUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpriteGrape, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteGrape, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->scale = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale;
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x01080000;
@@ -1466,7 +1466,7 @@ void projectileMultiplayerUpdate(void) {
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     if (gCurrentActor->collisionHit != 0 ||
         actorGetFloorSnapped() != 0 ||
-        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == 1) ||
+        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == FLOOR_SOURCE_MAP) ||
         gActorGlobalState.damaged != 0 ||
         (((ProjectileSpawnParams *)gCurrentActor->spawnData)->shortLived != 0.0f && state->spawnFrame + 1 < gGameFrameCounter)) {
         if (gMultiplayerReducedEffects == 0) {
@@ -1561,7 +1561,7 @@ void projectileBounceExplodeScaledUpdate(void) {
         } else {
             gCurrentActor->speedY = 200.0f * scale;
         }
-        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->bounceCount = 0;
         gCurrentActor->flags |= 0x01080000;
         gCurrentActor->arcSpeedCap = 0x2328;
@@ -1709,7 +1709,7 @@ void projectileBounceExplodeGreenUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetColor(0, 0xFF, 0, 0xFF);
-        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->spawnFrame = gGameFrameCounter;
         state->bounceCount = 0;
         gCurrentActor->flags |= 0x80000;
@@ -1803,7 +1803,7 @@ void projectileBeamUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpritePineapple, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpritePineapple, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->scale = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale;
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x01080000;
@@ -1828,7 +1828,7 @@ void projectileBeamUpdate(void) {
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     if (actorGetFloorSnapped() != 0 ||
         gCurrentActor->collisionHit != 0 ||
-        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == 1) ||
+        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == FLOOR_SOURCE_MAP) ||
         gActorGlobalState.damaged != 0 ||
         (((ProjectileSpawnParams *)gCurrentActor->spawnData)->shortLived != 0.0f && state->spawnFrame + 1 < gGameFrameCounter)) {
         effectSetDepth(1);
@@ -1875,7 +1875,7 @@ void projectileImpactExplosionUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteOrangeGrenade, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->scale = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale;
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x01080000;
@@ -1945,7 +1945,7 @@ void projectileRotatingUpdate(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpriteCoconut, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteCoconut, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->scale = ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale;
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x01080000;
@@ -1970,7 +1970,7 @@ void projectileRotatingUpdate(void) {
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     if (gCurrentActor->collisionHit != 0 ||
         actorGetFloorSnapped() != 0 ||
-        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == 1) ||
+        ((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == FLOOR_SOURCE_MAP) ||
         gActorGlobalState.damaged != 0 ||
         (((ProjectileSpawnParams *)gCurrentActor->spawnData)->shortLived != 0.0f && state->spawnFrame + 1 < gGameFrameCounter)) {
         effectSetDepth(1);
@@ -2078,7 +2078,7 @@ void projectileMatrixRotationUpdate(void) {
         }
         break;
     }
-    if (((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == 1) || gActorGlobalState.damaged != 0) {
+    if (((gCurrentActor->contactFlags & 1) && collisionGetFloorSource() == FLOOR_SOURCE_MAP) || gActorGlobalState.damaged != 0) {
         actorDespawn(gCurrentActor);
     }
     if (gPlayerCount >= 2) {
@@ -2194,7 +2194,7 @@ void projectileParticleSpawnerTick(void) {
         actorAppendModelSubNode(gCurrentActor, 0.0f, 0.0f, 0.0f, -1);
         effectSetDuration(-1);
         effectSetDepth(1);
-        effectCreateAtActorBone(&gEffectSpriteCannonball, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteCannonball, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x80000;
         if (state->param != 0xA) {
@@ -2264,7 +2264,7 @@ void projectileHomingParticleUpdate(void) {
         actorAppendModelSubNode(gCurrentActor, 0.0f, 0.0f, 0.0f, -1);
         effectSetDuration(-1);
         effectSetDepth(1);
-        effectCreateAtActorBone(&gEffectSpriteCannonball, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteCannonball, ((ProjectileSpawnParams *)gCurrentActor->spawnData)->scale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         state->spawnFrame = gGameFrameCounter;
         gCurrentActor->flags |= 0x80000;
     }
@@ -2488,7 +2488,7 @@ void projectileChaseTargetUpdate(void) {
         effectSetCallback(effectFollowParentUpdate);
         effectSetMaxDistance(1000);
         effectSetSpeed((s32)gCurrentActor);
-        effectCreateAtActorBone(&gEffectSpriteFireBurst, 1.0f, gCurrentActor, 1, 0);
+        effectCreateAtActorBone(&gEffectSpriteFireBurst, 1.0f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
     }
     actorUpdateModelMatrix(gCurrentActor, 0);
 }

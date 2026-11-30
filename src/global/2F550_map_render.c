@@ -26,6 +26,17 @@
 #include "proto/global/70FD0_collision_geometry.h"
 #include "proto/global/CC800_player_setup.h"
 
+enum ClipBound {
+    CLIP_BOUND_MIN = 0,
+    CLIP_BOUND_MAX = 1
+};
+
+enum ClipAxis {
+    CLIP_AXIS_X = 0,
+    CLIP_AXIS_Y = 1,
+    CLIP_AXIS_Z = 2
+};
+
 CamZoomEntry gCamZoomTable[23][4] = {
     { { 0, 0 }, { 80, 200 }, { 300, 300 }, { 300, 300 } },
     { { 0, 0 }, { 25, 70 }, { 35, 90 }, { 60, 140 } },
@@ -225,7 +236,7 @@ void polyFlipWinding(PlanePoly *poly) {
     s16 y;
     s16 z;
 
-    switch (poly->type) {
+    switch (poly->type) { // NUMERIC: vertex count of the polygon (3 triangle, 4 quad; clipPolyToBox passes it as clipPolyAgainstAxis srcCount)
         case 3:
             x = poly->v[0][0];
             y = poly->v[0][1];
@@ -1105,27 +1116,27 @@ s32 clipPolyToBox(s32 planeIdx, s16 minX, s16 minY, s16 minZ, s16 maxX, s16 maxY
     s32 count;
     char pad;
 
-    clipPolyAgainstAxis(planes[planeIdx].v, bufA, planes[planeIdx].type, &count, 0, minX, 0);
+    clipPolyAgainstAxis(planes[planeIdx].v, bufA, planes[planeIdx].type, &count, CLIP_AXIS_X, minX, CLIP_BOUND_MIN);
     if (count == 0) {
         return 0;
     }
-    clipPolyAgainstAxis(bufA, bufB, count, &count, 0, maxX, 1);
+    clipPolyAgainstAxis(bufA, bufB, count, &count, CLIP_AXIS_X, maxX, CLIP_BOUND_MAX);
     if (count == 0) {
         return 0;
     }
-    clipPolyAgainstAxis(bufB, bufA, count, &count, 1, minY, 0);
+    clipPolyAgainstAxis(bufB, bufA, count, &count, CLIP_AXIS_Y, minY, CLIP_BOUND_MIN);
     if (count == 0) {
         return 0;
     }
-    clipPolyAgainstAxis(bufA, bufB, count, &count, 1, maxY, 1);
+    clipPolyAgainstAxis(bufA, bufB, count, &count, CLIP_AXIS_Y, maxY, CLIP_BOUND_MAX);
     if (count == 0) {
         return 0;
     }
-    clipPolyAgainstAxis(bufB, bufA, count, &count, 2, minZ, 0);
+    clipPolyAgainstAxis(bufB, bufA, count, &count, CLIP_AXIS_Z, minZ, CLIP_BOUND_MIN);
     if (count == 0) {
         return 0;
     }
-    clipPolyAgainstAxis(bufA, bufB, count, &count, 2, maxZ, 1);
+    clipPolyAgainstAxis(bufA, bufB, count, &count, CLIP_AXIS_Z, maxZ, CLIP_BOUND_MAX);
     if (count != 0) {
         return 1;
     }
@@ -1163,23 +1174,23 @@ s32 clipVertexTestAxis(s16 *vtx, u8 axis, f64 bound, u8 isMax) {
     f64 coord;
 
     switch (axis) {
-        case 0:
+        case CLIP_AXIS_X:
             coord = vtx[0];
             break;
-        case 1:
+        case CLIP_AXIS_Y:
             coord = vtx[1];
             break;
-        case 2:
+        case CLIP_AXIS_Z:
             coord = vtx[2];
             break;
     }
     switch (isMax) {
-        case 0:
+        case CLIP_BOUND_MIN:
             if (bound <= coord) {
                 return 1;
             }
             break;
-        case 1:
+        case CLIP_BOUND_MAX:
             if (coord <= bound) {
                 return 1;
             }
@@ -1201,19 +1212,19 @@ void clipEdgeIntersectAxis(s16 *from, s16 *to, u8 axis, f64 bound, s16 *out) {
     f32 t;
 
     switch (axis) {
-        case 0:
+        case CLIP_AXIS_X:
             t = (bound - from[0]) / (to[0] - from[0]);
             out[1] = (to[1] - from[1]) * t + from[1];
             out[2] = (to[2] - from[2]) * t + from[2];
             out[0] = bound;
             break;
-        case 1:
+        case CLIP_AXIS_Y:
             t = (bound - from[1]) / (to[1] - from[1]);
             out[0] = (to[0] - from[0]) * t + from[0];
             out[2] = (to[2] - from[2]) * t + from[2];
             out[1] = bound;
             break;
-        case 2:
+        case CLIP_AXIS_Z:
             t = (bound - from[2]) / (to[2] - from[2]);
             out[0] = (to[0] - from[0]) * t + from[0];
             out[1] = (to[1] - from[1]) * t + from[1];

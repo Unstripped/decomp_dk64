@@ -106,6 +106,12 @@ extern s16 gMapFogDist;
 extern u8 gMapHasCellLitChunks;
 extern MapPortal *gMapPortals;
 extern s32 gMapPortalCount;
+enum MapGridProjection {
+    GRID_PROJECT_XY = 0,
+    GRID_PROJECT_XZ = 1,
+    GRID_PROJECT_YZ = 2
+};
+
 typedef struct MapGridPoint {
     /* 0x00 */ s64 nx;
     /* 0x08 */ s64 ny;
@@ -503,13 +509,13 @@ void mapGridTriangleBuildPlane(s32 tri, MapGridPoint *plane) {
     absY = plane->ny >= 0 ? plane->ny : 0 - plane->ny;
     absZ = plane->nz >= 0 ? plane->nz : 0 - plane->nz;
     if ((absZ >= absX) && (absZ >= absY)) {
-        plane->axis = 0;
+        plane->axis = GRID_PROJECT_XY;
     }
     if ((absY >= absX) && (absY >= absZ)) {
-        plane->axis = 1;
+        plane->axis = GRID_PROJECT_XZ;
     }
     if ((absX >= absY) && (absX >= absZ)) {
-        plane->axis = 2;
+        plane->axis = GRID_PROJECT_YZ;
     }
 }
 
@@ -704,7 +710,7 @@ u8 mapChunkCheckActorCollision(Actor *actor, f32 x, f32 z, f32 y, f32 *outFloorY
     s16 gz;
 
     result = 0;
-    mode = renderEntryIsTranslucent(1, 0);
+    mode = renderEntryIsTranslucent(RENDER_OBJ_MODEL, 0);
     i = 0;
     if (gMapChunkCount > 0) {
         gx = x * 6.0f;
@@ -1090,7 +1096,7 @@ u8 mapNodeTriangleContainsPoint(MapCollisionNode *tri, f32 x, f32 z) {
     cx = (tri->x0 + mx) * 0.5;
     cz = (tri->z0 + tz) * 0.5;
     for (i = 0; i < 3; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: edge index of the for (i = 0; i < 3; i++) loop: picks the triangle edge (v0-v1, v0-v2, v1-v2)
         case 0:
             dx = tri->x1 - tri->x0;
             dz = tri->z1 - tri->z0;
@@ -1557,7 +1563,7 @@ u8 mapTriangleContainsPoint(MapTriangle *tri, f32 x, f32 z) {
     cx = (tri->x0 + mx) * 0.5;
     cz = (tri->z0 + tz) * 0.5;
     for (i = 0; i < 3; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: edge index of the for (i = 0; i < 3; i++) loop: picks the triangle edge
         case 0:
             dx = tri->x1 - tri->x0;
             dz = tri->z1 - tri->z0;
@@ -1919,7 +1925,7 @@ Gfx *mapChunkEmitLayerDisplayLists(Gfx *gfx, s32 chunk, u8 layer) {
 
     gDPPipeSync(gfx++);
     if (gMapChunks[chunk].kind != 2) {
-        switch (layer) {
+        switch (layer) { // NUMERIC: display-list layer index (layerDl0-3, cells[].dl[layer])
         case 0:
             gSPDisplayList(gfx++, osVirtualToPhysical((void *)gMapChunks[chunk].layerDl0));
             break;
@@ -2170,7 +2176,7 @@ s32 mapGridQuadContainsPoint(MapGridQuad *quad) {
     mx = (quad->x[0] + quad->x[2]) * 0.5;
     my = (quad->y[0] + quad->y[2]) * 0.5;
     for (i = 0; i != 4; i++) {
-        switch (i) {
+        switch (i) { // NUMERIC: quad corner loop index: the case picks corner i and its edge
         case 0:
             vx = quad->x[0];
             vy = quad->y[0];
@@ -2218,7 +2224,7 @@ void mapGridPointBuildVectors(s32 tri, f32 x, f32 y, f32 z, MapGridQuad *quad) {
     s32 k;
 
     switch (gMapGridTrianglePlanes[tri].axis) {
-    case 0:
+    case GRID_PROJECT_XY:
         quad->px = x;
         quad->py = y;
         for (k = 0; k < 4; k++) {
@@ -2226,7 +2232,7 @@ void mapGridPointBuildVectors(s32 tri, f32 x, f32 y, f32 z, MapGridQuad *quad) {
             quad->y[k] = gMapGridTriangleVerts[tri].y[k];
         }
         break;
-    case 1:
+    case GRID_PROJECT_XZ:
         quad->px = x;
         quad->py = z;
         for (k = 0; k < 4; k++) {
@@ -2234,7 +2240,7 @@ void mapGridPointBuildVectors(s32 tri, f32 x, f32 y, f32 z, MapGridQuad *quad) {
             quad->y[k] = gMapGridTriangleVerts[tri].z[k];
         }
         break;
-    case 2:
+    case GRID_PROJECT_YZ:
         quad->px = y;
         quad->py = z;
         for (k = 0; k < 4; k++) {

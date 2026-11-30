@@ -413,7 +413,7 @@ void bossMainStep(void) {
         }
     }
     if ((gCurrentActor->state == WAYPOINT_BOSS_OP_HIT && scriptState->phase == 4) || (gActorGlobalState.damaged != 0 && gCurrentActor->state != BOSS_OP_DEFEATED)) {
-        if (gPrimaryPlayerActor->state == 0x36) {
+        if (gPrimaryPlayerActor->state == PLAYER_STATE_DEATH) {
             gCurrentActor->state = WAYPOINT_BOSS_OP_WAIT_RESTART;
             gCurrentActor->subState = WAYPOINT_BOSS_STEP_ENTRY;
         } else {
@@ -655,7 +655,7 @@ void bossMainStep(void) {
                     effectSetCallback(effectEaseToTargetNodeUpdate);
                     effectSetSpeed((s32)gCurrentActor);
                     effectCreateAtPosition(&gEffectSpriteSparklePurple, 1.5f, boneX, boneY, boneZ);
-                    effectCreateAtActorBone(&gEffectSpriteGlowRed, 3.0f, gCurrentActor, 1, 2);
+                    effectCreateAtActorBone(&gEffectSpriteGlowRed, 3.0f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
                 }
                 break;
             case WAYPOINT_BOSS_ATTACK_RELEASE:
@@ -824,7 +824,7 @@ void bossMainStep(void) {
                     }
                 }
                 bossSpawnParticleRing(0x8A, gBehaviourZone->entries[waypoints->current].x, gBehaviourZone->entries[waypoints->current].y, gBehaviourZone->entries[waypoints->current].z, 0x5DC, 1);
-                gCurrentActor->state = 0x40;
+                gCurrentActor->state = ENEMY_DEAD;
                 for (i = 0; i < 7; i++) {
                     volumeTriggerSetEnabled(i, 0);
                 }
@@ -855,7 +855,7 @@ void bossShockwaveTriggerDamage(void) {
             dx = gPrimaryPlayerActor->x - gCurrentActor->x;
             dz = gPrimaryPlayerActor->z - gCurrentActor->z;
             if (dx * dx + dz * dz < 4225.0f) {
-                if (gPrimaryPlayerActor->state != 0x31) {
+                if (gPrimaryPlayerActor->state != PLAYER_STATE_HURT_DAMAGE) {
                     playerStateQueueCallback(0x2E, gCurrentActor, 0);
                 }
                 gCurrentActor->state++;

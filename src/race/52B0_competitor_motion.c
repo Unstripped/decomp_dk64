@@ -444,7 +444,7 @@ void raceOpponentRacerBehaviorUpdate(void) {
                     csModelStateSetFirstByte(0x3B, 0xA);
                     flagSet(0xA5, 1, 0);
                 } else {
-                    hudSpawnTextScreen(1);
+                    hudSpawnTextScreen(TEXT_SCREEN_NO_REWARD);
                     participant->statusStep++;
                 }
                 participant->statusStep++;

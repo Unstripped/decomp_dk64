@@ -140,7 +140,7 @@ void minecartSpawnWheelEffect(MinecartCart *cart, u8 side, u8 probabilityThresho
         sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x8A, 0x96, 0x7F, 0x32);
         effectSetSpeed((s32)gCurrentActor);
         effectSetCallback(effectTimedLightIntensityFade);
-        gMinecartWheelEffect = effectCreateAtActorBone(&gSparkEffectSprite, 0.4f, gCurrentActor, side + 7, 2);
+        gMinecartWheelEffect = effectCreateAtActorBone(&gSparkEffectSprite, 0.4f, gCurrentActor, side + 7, EFFECT_ANCHOR_ACTOR_BONE);
     }
 }
 

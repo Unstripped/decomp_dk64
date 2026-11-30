@@ -22,6 +22,15 @@
 #include "proto/global/F56F0_player_weapon.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum ScriptEffectMotion {
+    SCRIPT_EFFECT_NONE = 0,
+    SCRIPT_EFFECT_FLOOR_FALL = 1,
+    SCRIPT_EFFECT_WOBBLE_RISE = 2,
+    SCRIPT_EFFECT_RANDOM_YAW_DECAL = 3,
+    SCRIPT_EFFECT_SINK = 4,
+    SCRIPT_EFFECT_SHRINK = 5
+};
+
 enum ScriptBranchCase {
     SCRIPT_BRANCH_END = 0,
     SCRIPT_BRANCH_JUMP_IF_EQUAL = 1,
@@ -1827,7 +1836,7 @@ void scriptCmdSpawnDownwardDriftEffect(Actor *actor) {
     effectSetFrameDelay(2);
     effectSetSpeed(actor->yaw);
     effectSetDepth(1);
-    effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, 0);
+    effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, EFFECT_ANCHOR_NONE);
 }
 
 void scriptCmdEnablePlayerFlag40000(Actor *actor) {
@@ -1848,7 +1857,7 @@ void scriptCmdSpawnUpwardDriftEffect(Actor *actor) {
         effectSetSpeed((actor->yaw + 0x800) & 0xFFF);
         effectSetDepth(1);
         effectSetFlags(0x80);
-        effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, 0);
+        effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -1860,7 +1869,7 @@ void scriptCmdSpawnSineDriftEffect(Actor *actor) {
     effectSetFrameDelay(2);
     effectSetSpeed(actor->moveYaw);
     effectSetDepth(1);
-    effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, 0);
+    effectCreateAtActorBone(&gEffectSpriteDustPuff, 0.4f, actor, imm, EFFECT_ANCHOR_NONE);
 }
 
 extern s32 gGlobalCutsceneFlags;
@@ -1877,14 +1886,14 @@ void scriptCmdSpawnAttachedActor(Actor *actor) {
             effectSetDuration(-1);
             effectSetCallback(effectFloorFallUpdate);
             effectSetFlags(4);
-            effectCreateAtActorBone(&gEffectSpriteWaterDroplet, 0.1f, actor, imm, 0);
+            effectCreateAtActorBone(&gEffectSpriteWaterDroplet, 0.1f, actor, imm, EFFECT_ANCHOR_NONE);
         }
         return;
     }
     sfxPlayFromActorWithAltitudeCheck(actor, 0x8A, 0x96, 0x7F, 0x32);
     effectSetSpeed((s32)actor);
     effectSetCallback(effectTimedLightIntensityFade);
-    effectCreateAtActorBone(&gSparkEffectSprite, 0.4f, actor, imm, 2);
+    effectCreateAtActorBone(&gSparkEffectSprite, 0.4f, actor, imm, EFFECT_ANCHOR_ACTOR_BONE);
 }
 
 void scriptCmdSpawnBoneEffects(Actor *actor) {
@@ -2074,7 +2083,7 @@ void scriptCmdSpawnOrbitEffects(Actor *actor) {
         effectSetStartDelay(1);
         effectSetSpeed(1);
         effectSetFlags(0x20);
-        effectCreateAtActorBone(sScriptEffectSprites[i], 0.2f, actor, 7, 0);
+        effectCreateAtActorBone(sScriptEffectSprites[i], 0.2f, actor, 7, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -2172,19 +2181,19 @@ void scriptCmdSpawnFallingEffect(Actor *actor) {
             actorGetNodePos(actor, imm4, &x, &y, &z);
         }
         y += imm5 * scale;
-        if (imm6 != 0) {
+        if (imm6 != SCRIPT_EFFECT_NONE) {
             effectSetCallback(sScriptEffectCallbacks[imm6]);
         }
         effect = effectCreateAtPosition(sScriptEffectSprites[imm], scale, x, y, z);
         freed = 0;
         switch (imm6) {
-            case 1:
+            case SCRIPT_EFFECT_FLOOR_FALL:
                 effectFallStateInit(actor, effect, &freed);
                 break;
-            case 2:
-                effect->speed = 1;
+            case SCRIPT_EFFECT_WOBBLE_RISE:
+                effect->speed = BUBBLE_SMALL;
                 break;
-            case 4:
+            case SCRIPT_EFFECT_SINK:
                 effect->speed = -50 - ((randomNonNegative() >> 15) % 50);
                 break;
         }
@@ -2250,7 +2259,7 @@ void scriptCmdSpawnEffectChildAndNode(Actor *actor) {
     }
     gSpawnedActor->y -= node->yOffset;
     if (spriteId != 0xFFFF) {
-        effectCreateAtActorBone(sScriptEffectSprites[spriteId], scale, gSpawnedActor, 1, 2);
+        effectCreateAtActorBone(sScriptEffectSprites[spriteId], scale, gSpawnedActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
     }
     node->scriptA = imm2;
     node->parent = actor;

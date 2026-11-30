@@ -271,14 +271,14 @@ Actor *actorResolveKillCreditOwner(Actor *actor) {
         return actor;
     }
     switch (actor->collisionFlags) {
-        case 4:
+        case ACTOR_CLASS_PROJECTILE:
             actor = actor->parentActor;
             break;
-        case 8:
+        case ACTOR_CLASS_OBJECT:
             actor = actor->parentActor;
             break;
     }
-    if (actor != NULL && (actor->collisionFlags == 1 || actor->collisionFlags == 2)) {
+    if (actor != NULL && (actor->collisionFlags == ACTOR_CLASS_PLAYER || actor->collisionFlags == ACTOR_CLASS_ENEMY)) {
         return actor;
     }
     return original;
@@ -317,12 +317,12 @@ void playerRecordHitSource(Actor *player, Actor *source, s32 strength) {
     bad = 0;
     if (source == NULL) {
         bad = 1;
-    } else if (source->collisionFlags == 1) {
+    } else if (source->collisionFlags == ACTOR_CLASS_PLAYER) {
         ok = 1;
         sourceState = source->customState;
         state->hitSourcePlayerIndex = sourceState->playerIndex;
         state->hitSourceSpawnNodeId = 0;
-    } else if (source->collisionFlags == 2) {
+    } else if (source->collisionFlags == ACTOR_CLASS_ENEMY) {
         state->hitSourceSpawnNodeId = spawnNodeIdForActor(source);
         ok = 1;
         state->hitSourcePlayerIndex = -1;
@@ -724,7 +724,7 @@ void playerUpdateScaleAndPhysics(void) {
             effectSetCallback(effectOrbitRiseUpdate);
             effectSetDepth(1);
             effectSetFlags(6);
-            effectCreateAtActorBone(&sEffectSparkConfig, ((randomNonNegative() >> 15) % 50) / 80.0 + 0.5, gCurrentActor, 2, 0);
+            effectCreateAtActorBone(&sEffectSparkConfig, ((randomNonNegative() >> 15) % 50) / 80.0 + 0.5, gCurrentActor, 2, EFFECT_ANCHOR_NONE);
             gActivePlayerState->sparkTimer--;
             sparkTimer = gActivePlayerState->sparkTimer;
         }
@@ -1408,8 +1408,8 @@ s16 playerSelectMoveTier(Actor *actor, f32 targetSpeed, f32 speed, s16 tier, s16
     if ((actor->contactFlags | actor->prevContactFlags) & 1) {
         switch (tier) {
             case MOVE_TIER_STOPPED:
-            case 1:
-            case 2:
+            case MOVE_TIER_STOPPED_STILL:
+            case MOVE_TIER_STOPPED_SHOP:
                 if (speed != 0.0f) {
                     if (speed < gKongHighTierEnterSpeeds[character]) {
                         tier = MOVE_TIER_LOW;
@@ -1465,10 +1465,10 @@ s16 playerSelectMoveTier(Actor *actor, f32 targetSpeed, f32 speed, s16 tier, s16
             }
         }
         if (tier == MOVE_TIER_STOPPED && (gCurrentMap == MAP_FUNKYS_STORE || gCurrentMap == MAP_CRANKYS_LAB || gCurrentMap == MAP_CANDYS_MUSIC_SHOP || gCurrentMap == MAP_SNIDES_HQ)) {
-            tier = 2;
+            tier = MOVE_TIER_STOPPED_SHOP;
         } else if (tier == MOVE_TIER_STOPPED && (gPlayerCount >= 2 || (gActivePlayerState->stateFlags & 0x40) || !(actor->flags & 4) || gGameMode == GAME_MODE_CAM_PATH)) {
-            tier = 1;
-        } else if (tier == 1 && gPlayerCount < 2 && !(gActivePlayerState->stateFlags & 0x40) && (actor->flags & 4) && gGameMode != GAME_MODE_CAM_PATH) {
+            tier = MOVE_TIER_STOPPED_STILL;
+        } else if (tier == MOVE_TIER_STOPPED_STILL && gPlayerCount < 2 && !(gActivePlayerState->stateFlags & 0x40) && (actor->flags & 4) && gGameMode != GAME_MODE_CAM_PATH) {
             tier = MOVE_TIER_STOPPED;
         }
     } else {
@@ -1505,7 +1505,7 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_IDLE;
                 break;
-            case 1:
+            case MOVE_TIER_STOPPED_STILL:
                 if (gActivePlayerState->stateFlags & 0x100) {
                     actorScriptStart(actor, 0x1AD);
                 } else {
@@ -1514,7 +1514,7 @@ s16 playerSelectWalkRunState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_IDLE;
                 break;
-            case 2:
+            case MOVE_TIER_STOPPED_SHOP:
                 actorScriptStartByIndex(actor, 0x87);
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_IDLE;
@@ -1614,7 +1614,7 @@ s16 playerSelectCarryState(Actor *actor, f32 targetSpeed, f32 speed, s32 unused)
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_GUN_IDLE;
                 break;
-            case 1:
+            case MOVE_TIER_STOPPED_STILL:
                 actorScriptStart(actor, 0x23);
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_GUN_IDLE;
@@ -1704,8 +1704,8 @@ s16 playerSelectSurfaceState(Actor *actor, f32 targetSpeed, f32 speed, s32 unuse
     if (prevTier != tier) {
         switch (tier) {
             case MOVE_TIER_STOPPED:
-            case 1:
-            case 2:
+            case MOVE_TIER_STOPPED_STILL:
+            case MOVE_TIER_STOPPED_SHOP:
                 actorScriptStart(actor, 0x150);
                 scriptSetActorRampTarget(actor, 1.0f, 0.0f);
                 nextState = PLAYER_STATE_SPRINT_IDLE;
@@ -1773,8 +1773,8 @@ s16 playerSelectSurfaceMoveTier(Actor *actor, f32 targetSpeed, f32 speed, s16 ti
     if ((actor->contactFlags | actor->prevContactFlags) & 1) {
         switch (tier) {
             case MOVE_TIER_STOPPED:
-            case 1:
-            case 2:
+            case MOVE_TIER_STOPPED_STILL:
+            case MOVE_TIER_STOPPED_SHOP:
                 if (speed != 0.0f) {
                     if (speed < gKongMaxTierEnterSpeeds[character]) {
                         tier = MOVE_TIER_HIGH;
@@ -2175,7 +2175,7 @@ void playerUpdateIdleVariantsAndBubbles(void) {
         effectSetCallback(effectWobbleRiseUpdate);
         effectSetDepth(1);
         effectSetDuration(-1);
-        effectCreateAtActorBone(&gEffectSpriteBubble, 0, gCurrentActor, 4, 0);
+        effectCreateAtActorBone(&gEffectSpriteBubble, 0, gCurrentActor, 4, EFFECT_ANCHOR_NONE);
         gActivePlayerState->bubbleFrame = gFrameCounter;
     }
 }
@@ -2200,7 +2200,7 @@ void playerSpawnSpiralDriftEffects(void) {
         effectSetDepth(1);
         effectSetSpeed(i);
         effectSetDuration(0x45);
-        effectCreateAtActorBone(&gEffectSpriteStar, 0.05f, gCurrentActor, 6, 2);
+        effectCreateAtActorBone(&gEffectSpriteStar, 0.05f, gCurrentActor, 6, EFFECT_ANCHOR_ACTOR_BONE);
     }
 }
 

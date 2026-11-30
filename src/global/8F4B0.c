@@ -78,6 +78,12 @@ u8 gLightFlickerColors[9][3] = {
 extern Actor *gCurrentActor;
 u8 gWeatherLightningRequest;
 u8 gCutsceneLightIndex;
+enum LightFlickerMode {
+    LIGHT_FLICKER_OFF = 0,
+    LIGHT_FLICKER_SLOW = 1,
+    LIGHT_FLICKER_FAST = 2
+};
+
 u8 gCutsceneLightFlickerMode;
 
 
@@ -90,17 +96,17 @@ void lightUpdateFromActorLighting(u8 *outR, u8 *outG, u8 *outB) {
 
     if (gCurrentActor->flags & 4) {
         switch (gCutsceneLightFlickerMode) {
-        case 0:
+        case LIGHT_FLICKER_OFF:
             *outR = 0xFF;
             *outG = 0xFF;
             *outB = 0xFF;
             break;
-        case 1:
+        case LIGHT_FLICKER_SLOW:
             if (!(gFrameCounter & 0xF)) {
                 goto set_color;
             }
             break;
-        case 2:
+        case LIGHT_FLICKER_FAST:
             if (!(gFrameCounter & 3)) {
 set_color:
                 idx = mathCosF(gFrameCounter * 200) * 4.0f + 4.0f;
@@ -116,7 +122,7 @@ set_color:
             targetX = gCutsceneSpotLights[gCutsceneLightIndex - 1].targetX;
             targetY = gCutsceneSpotLights[gCutsceneLightIndex - 1].targetY;
             targetZ = gCutsceneSpotLights[gCutsceneLightIndex - 1].targetZ;
-            if (gCutsceneLightFlickerMode != 0) {
+            if (gCutsceneLightFlickerMode != LIGHT_FLICKER_OFF) {
                 targetX += 80.0f * mathSinF(gFrameCounter * 400);
                 targetZ += 80.0f * mathCosF(gFrameCounter * 200);
             }
@@ -358,7 +364,7 @@ void actorCutsceneDispatchEvents(void) {
         case CS_EVENT_SET_TRANSITION_COUNTER:
             mapSetTransitionExtraCounter(eventData[0]);
             break;
-        case 0xA:
+        case CS_EVENT_REVERT_TRANSFORM:
             ((PlayerState *)gPlayerSlots->actor->customState)->stateFlags |= 0x40000800;
             break;
         case CS_EVENT_BOSS_MAP_TRANSITION:
@@ -388,16 +394,16 @@ void actorCutsceneDispatchEvents(void) {
         case CS_EVENT_SET_PLAYER_GRAVITY:
             gActivePlayerActor->accelY = eventData[0] / 10.0;
             break;
-        case 0x12:
+        case CS_EVENT_SLIDE_SURFACE_SET:
             gActivePlayerActor->contactFlags |= 0x200;
             break;
-        case 0x13:
+        case CS_EVENT_SLIDE_SURFACE_CLEAR:
             gActivePlayerActor->contactFlags &= 0xFDFF;
             break;
         case CS_EVENT_CUTSCENE_LIGHT:
             gCutsceneLightIndex = eventData[0];
             gCutsceneLightFlickerMode = eventData[1];
-            if (gCutsceneLightFlickerMode != 0) {
+            if (gCutsceneLightFlickerMode != LIGHT_FLICKER_OFF) {
                 commandSetColor(0x35, 0x18, 0x28);
                 commandSetParameters(0x320, 0x82, 0, 0x64, 0x64, 0x64);
             }
@@ -409,7 +415,7 @@ void actorCutsceneDispatchEvents(void) {
         case CS_EVENT_CAPTURE_PRESSED_BUTTONS:
             gVolumeTriggerPressedButtons = gPadPressedButtons[0];
             break;
-        case 0x1A:
+        case CS_EVENT_REVERT_ABILITY:
             ((PlayerState *)gPlayerSlots->actor->customState)->stateFlags |= 0x80000000;
             break;
         case CS_EVENT_REQUEST_CHUNK_STREAMING:
@@ -434,7 +440,7 @@ void actorCutsceneDispatchEvents(void) {
     case 0x7:
         weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, 5);
         break;
-    case 0x5:
+    case WEATHER_FLUFF:
         weatherSpawnDriftParticles(state->density, state->windAngle, state->mapChunk, EFFECT_SPRITE_POOL_FLUFF);
         break;
     case WEATHER_SNOW:
@@ -497,7 +503,7 @@ void weatherTriggerLightningFlash(void) {
 
 void cutsceneLightReset(void) {
     gCutsceneLightIndex = 0;
-    gCutsceneLightFlickerMode = 0;
+    gCutsceneLightFlickerMode = LIGHT_FLICKER_OFF;
 }
 
 void weatherSetMode(s16 mode, s16 densityPct, s16 windAngle) {

@@ -16,6 +16,11 @@
 #include "proto/global/8D3E0_actor_list.h"
 #include "proto/global/CC800_player_setup.h"
 
+enum MapModelsLoadMode {
+    MAP_MODELS_LOAD_FRESH = 0,
+    MAP_MODELS_LOAD_SAVED = 1
+};
+
 typedef struct ActorListRecord {
     /* 0x00 */ f32 x;
     /* 0x04 */ f32 y;
@@ -252,12 +257,12 @@ void actorMapModelsSetup(u8 *modelData, u8 loadMode, u8 skipExtra) {
     slot = mapFindSlotIndex(gCurrentMap);
     if (slot == -1) {
         switch (loadMode) {
-        case 0:
+        case MAP_MODELS_LOAD_FRESH:
             gSavedMapModelData = modelData;
             preMapModelCount = modelTypeCountBeforeMap(gCurrentWorldId);
             checkSaved = 1;
             break;
-        case 1:
+        case MAP_MODELS_LOAD_SAVED:
             modelData = gSavedMapModelData;
             break;
         }
@@ -390,12 +395,12 @@ s32 actorListLookupEntry(u16 targetId) {
 
 s32 actorListGetTypeIdCount(u16 typeId) {
     switch (typeId) {
-    case 0x5B:
-    case 0x6F:
-    case 0x70:
-    case 0x71:
-    case 0x72:
-    case 0x8B:
+    case ACTOR_DIDDY_BANANA_BALLOON:
+    case ACTOR_CHUNKY_BANANA_BALLOON:
+    case ACTOR_TINY_BANANA_BALLOON:
+    case ACTOR_LANKY_BANANA_BALLOON:
+    case ACTOR_DONKEY_BANANA_BALLOON:
+    case ACTOR_MOUND:
         return 1;
     default:
         return 0;

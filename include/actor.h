@@ -4,6 +4,43 @@ struct CollisionStaticTri;
 
 #include "common.h"
 
+enum SpriteRingType {
+    SPRITE_RING_EXPANDING = 0,
+    SPRITE_RING_ADVANCING = 1
+};
+
+enum FloorSource {
+    FLOOR_SOURCE_NONE = 0,
+    FLOOR_SOURCE_MAP = 1,
+    FLOOR_SOURCE_MODEL = 2,
+    FLOOR_SOURCE_ACTOR = 3
+};
+
+enum FlagBank {
+    FLAG_BANK_FILE = 0,
+    FLAG_BANK_GLOBAL = 1,
+    FLAG_BANK_TEMP = 2
+};
+
+enum EffectAnchorType {
+    EFFECT_ANCHOR_NONE = 0,
+    EFFECT_ANCHOR_MODEL_NODE = 1,
+    EFFECT_ANCHOR_ACTOR_BONE = 2
+};
+
+enum BubbleSize {
+    BUBBLE_MEDIUM = 0,
+    BUBBLE_SMALL = 1,
+    BUBBLE_LARGE = 2
+};
+
+enum BoneEffectType {
+    BONE_FX_FIRE = 0,
+    BONE_FX_GREY_SPARKS = 1,
+    BONE_FX_FIRE_SKIP_LOW_BONES = 2,
+    BONE_FX_GREY_SPARKS_SKIP_LOW_BONES = 3
+};
+
 enum ScreenFadeType {
     SCREEN_FADE_BLACK = 0,
     SCREEN_FADE_SPIN_TEXTURE = 1,
@@ -669,6 +706,12 @@ enum CollisionEvent {
     COLLISION_EVT_DAMAGE_REACTION_HEAVY = 15
 };
 
+enum DragonBarrelGenOp {
+    DRAGON_BARREL_GEN_SIZE_BARREL = 1,
+    DRAGON_BARREL_GEN_STOP = 2,
+    DRAGON_BARREL_GEN_TNT = 3
+};
+
 typedef struct ActorGlobalState {
     /* 0x000 */ u8 notifyReceived; // set by actorDispatchCallbacks for a 0x2000000 callback; cleared by actorGlobalStateClearEvents
     /* 0x001 */ u8 notifyValue[1]; // its subtype (A2F10 sends 1 to attached children, 936B0 0); a plain u8 changes C8C10 registers
@@ -1090,6 +1133,42 @@ enum CarryObjectPhase {
     CARRY_OBJECT_HIDDEN = 99
 };
 
+enum TextScreenKind {
+    TEXT_SCREEN_GAME_OVER = 0,
+    TEXT_SCREEN_NO_REWARD = 1,
+    TEXT_SCREEN_TARGET_COURSE = 2,
+    TEXT_SCREEN_TARGET_GAME = 3,
+    TEXT_SCREEN_GATED_TARGET_GAME = 4
+};
+
+enum ProjectileKind {
+    PROJECTILE_KIND_REVERSE_CONTROLS = 1,
+    PROJECTILE_KIND_STATUS_EFFECT = 2,
+    PROJECTILE_KIND_SLOW = 3
+};
+
+enum BannerId {
+    BANNER_ROUND = 0,
+    BANNER_DONKEY = 30,
+    BANNER_DIDDY = 31,
+    BANNER_LANKY = 32,
+    BANNER_TINY = 33,
+    BANNER_CHUNKY = 34,
+    BANNER_KING = 35,
+    BANNER_K = 36,
+    BANNER_ROOL = 37,
+    BANNER_KONG = 38
+};
+
+enum ActorClass {
+    ACTOR_CLASS_PLAYER = 1,
+    ACTOR_CLASS_ENEMY = 2,
+    ACTOR_CLASS_PROJECTILE = 4,
+    ACTOR_CLASS_OBJECT = 8,
+    ACTOR_CLASS_NPC = 64,
+    ACTOR_CLASS_BOSS = 128
+};
+
 typedef struct Actor {
     /* 0x000 */ void *animState;
     /* 0x004 */ ActorSub4 *sub4;
@@ -1308,6 +1387,11 @@ typedef struct DropBounceState {
     /* 0x8 */ u16 expireTimer;
     /* 0xA */ s16 flagId;
 } DropBounceState; // size = 0xC
+
+enum ParticlePathId {
+    PARTICLE_PATH_ACTOR_NODE = 254,
+    PARTICLE_PATH_NONE = 255
+};
 
 // Third component (Actor 0x17C) of the scripted actors (C4620.c behaviours; cutscene commands 0x33, 0x34
 // and 0x3C address it in camPathCommandDispatch, 2C910.c).

@@ -6,6 +6,12 @@
 #include "proto/global/7CA80_actor_manager.h"
 
 
+enum InteractionChain {
+    INTERACTION_CHAIN_END = 0,
+    INTERACTION_CHAIN_CONTINUE = 1,
+    INTERACTION_CHAIN_STOP = 2
+};
+
 typedef struct InteractionEntry {
     s16 patternA;
     s16 patternB;
@@ -768,12 +774,12 @@ void actorCollisionProcessHit(Actor *targetActor, ActorCallbackNode *node) {
                                     }
                                 }
                             }
-                            if (interactions[i].chain == 0 || interactions[i].chain == 2) {
+                            if (interactions[i].chain == INTERACTION_CHAIN_END || interactions[i].chain == INTERACTION_CHAIN_STOP) {
                                 done = 1;
                             }
                         }
                     }
-                    if (interactions[i].chain == 0) {
+                    if (interactions[i].chain == INTERACTION_CHAIN_END) {
                         done = 1;
                     }
                     i++;
@@ -816,14 +822,14 @@ void actorCollisionRunInteractionTable(Actor *actorA, Actor *actorB) {
             if (found) {
                 gActorInteractionTable[i].handler(actorA, actorB, gActorInteractionTable[i].phase, gActorInteractionTable[i].event);
                 switch (gActorInteractionTable[i].chain) {
-                case 0:
-                case 2:
+                case INTERACTION_CHAIN_END:
+                case INTERACTION_CHAIN_STOP:
                     done = 1;
                     break;
                 }
             }
         }
-        if (gActorInteractionTable[i].chain == 0) {
+        if (gActorInteractionTable[i].chain == INTERACTION_CHAIN_END) {
             done = 1;
         }
     }

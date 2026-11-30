@@ -558,7 +558,7 @@ void effectSpawnActorParticleBurst(u8 nodeIndex) {
         effectSetCallback(effectTumbleBounceUpdate);
         effectSetFrameDelay(2);
         effectSetSpeed(0);
-        effectCreateAtActorBone(&gEffectSpriteShardGold, scaleFactor * 0.15, gCurrentActor, nodeIndex, 0);
+        effectCreateAtActorBone(&gEffectSpriteShardGold, scaleFactor * 0.15, gCurrentActor, nodeIndex, EFFECT_ANCHOR_NONE);
     }
 }
 

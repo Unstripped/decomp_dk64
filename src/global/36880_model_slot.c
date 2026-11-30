@@ -30,6 +30,19 @@
 #include "proto/global/8D3E0_actor_list.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum PosListMode {
+    POS_LIST_BUILD = 0,
+    POS_LIST_UPDATE = 1
+};
+
+enum MapObjectKongOnly {
+    MAP_OBJ_DONKEY_ONLY = 2,
+    MAP_OBJ_DIDDY_ONLY = 3,
+    MAP_OBJ_LANKY_ONLY = 4,
+    MAP_OBJ_TINY_ONLY = 5,
+    MAP_OBJ_CHUNKY_ONLY = 6
+};
+
 typedef struct ModelMapIdValueTriple {
     /* 0x0 */ u16 map;
     /* 0x2 */ u16 id;
@@ -384,6 +397,11 @@ typedef struct TexAnimCmdSet {
     /* 0x8 */ u32 *primColorCmd;
 } TexAnimCmdSet;
 
+enum TexAnimMode {
+    TEX_ANIM_MANUAL = 0,
+    TEX_ANIM_AUTO = 1
+};
+
 // Texture animation of one model texture; its command sets are per display list (A/B) and gfx buffer.
 typedef struct TexAnimNode {
     /* 0x00 */ TexAnimCmdSet cmdsA[2];
@@ -582,8 +600,8 @@ s16 modelSlotInit(s32 slot, s32 modelType, f32 x, f32 y, f32 z, f32 rotX, f32 ro
     gModelSlots[slot].triBuffer.flags = 0;
     modelSlotBuildTriangleBuffer(slot, info, x, y, z, rotX, rotY, rotZ, scale);
     modelSlotTriBufferRelease(&gModelSlots[slot].triBuffer);
-    modelSlotBuildVertPosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, 0);
-    modelSlotBuildNodePosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, 0);
+    modelSlotBuildVertPosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, POS_LIST_BUILD);
+    modelSlotBuildNodePosList(slot, info, x, y, z, rotX, rotY, rotZ, scale, POS_LIST_BUILD);
     modelSlotBuildProxPaths(gModelSlots[slot].id, info, scale);
     if (type == RENDER_OBJ_MODEL) {
         modelSlotReplaceSegment6Commands(&gModelSlots[slot]);
@@ -669,19 +687,19 @@ void modelFlagsApplyMapPairs(s16 id, u8 *flags) {
 
 void modelFlagsApplyState(s16 map, s16 id, u8 *flags) {
     switch (flagValueForMapObject(map, id)) {
-        case 2:
+        case MAP_OBJ_DONKEY_ONLY:
             *flags |= 8;
             break;
-        case 5:
+        case MAP_OBJ_TINY_ONLY:
             *flags |= 4;
             break;
-        case 6:
+        case MAP_OBJ_CHUNKY_ONLY:
             *flags |= 1;
             break;
-        case 3:
+        case MAP_OBJ_DIDDY_ONLY:
             *flags |= 2;
             break;
-        case 4:
+        case MAP_OBJ_LANKY_ONLY:
             *flags |= 0x10;
             break;
     }
@@ -822,7 +840,7 @@ void modelSlotBuildVertPosList(s32 slot, ModelAssetHeader *verts, f32 x, f32 y, 
 
     node = NULL;
     tail = &gModelSlots[slot].attachPoints;
-    if (mode == 0) {
+    if (mode == POS_LIST_BUILD) {
         *tail = NULL;
     }
     tbl = (s32 *)(verts->attachPointsOff + (s32)verts);
@@ -831,13 +849,13 @@ void modelSlotBuildVertPosList(s32 slot, ModelAssetHeader *verts, f32 x, f32 y, 
     if (count != 0) {
         do {
             switch (mode) {
-                case 0:
+                case POS_LIST_BUILD:
                     node = heapAlloc(sizeof(ModelPosNode));
                     *tail = node;
                     tail = &node->next;
                     node->next = NULL;
                     break;
-                case 1:
+                case POS_LIST_UPDATE:
                     if (node == NULL) {
                         node = *tail;
                     } else {
@@ -916,7 +934,7 @@ void modelSlotBuildNodePosList(s32 slot, ModelAssetHeader *verts, f32 x, f32 y, 
 
     node = NULL;
     tail = &gModelSlots[slot].nodePosList;
-    if (mode == 0) {
+    if (mode == POS_LIST_BUILD) {
         *tail = NULL;
     }
     tbl = (s32 *)(verts->nodesOff + (s32)verts);
@@ -925,13 +943,13 @@ void modelSlotBuildNodePosList(s32 slot, ModelAssetHeader *verts, f32 x, f32 y, 
     if (count != 0) {
         do {
             switch (mode) {
-                case 0:
+                case POS_LIST_BUILD:
                     node = heapAlloc(sizeof(ModelPosNode));
                     *tail = node;
                     tail = &node->next;
                     node->next = NULL;
                     break;
-                case 1:
+                case POS_LIST_UPDATE:
                     if (node == NULL) {
                         node = *tail;
                     } else {
@@ -1221,7 +1239,7 @@ void modelSlotInitTexAnimNodes(ModelAssetHeader *asset, ModelSlot *slot, s32 typ
     count = *tbl;
     entry = tbl + 1;
     switch (type) {
-        case 1:
+        case RENDER_OBJ_MODEL:
             tail = &((ModelKindObj *)slot->renderObj)->type1.texAnims;
             if (count != 0) {
                 obj = slot->renderObj;
@@ -1233,13 +1251,13 @@ void modelSlotInitTexAnimNodes(ModelAssetHeader *asset, ModelSlot *slot, s32 typ
                 memcpy(obj->type1.displayListBCopy, obj->type1.displayListB, len2);
             }
             break;
-        case 2:
+        case RENDER_OBJ_QUAD:
             tail = &((ModelKindObj *)slot->renderObj)->type2.texAnims;
             break;
     }
     for (i = 0; i < count; i++) {
         node = heapAlloc(sizeof(TexAnimNode));
-        node->animMode = 1;
+        node->animMode = TEX_ANIM_AUTO;
         node->frameChanged = 0;
         node->findSecond = entry[1];
         node->frameTicks = entry[2];
@@ -1261,7 +1279,7 @@ void modelSlotInitTexAnimNodes(ModelAssetHeader *asset, ModelSlot *slot, s32 typ
         node->scrollSpeedX = 0;
         node->scrollSpeedY = 0;
         node->lastFrame = -1;
-        if (type == 1) {
+        if (type == RENDER_OBJ_MODEL) {
             dlFindTextureCommands(obj->type1.displayListA, len1, entry[0], entry[1], &node->cmdsA[0].texCmd, &node->cmdsA[0].texCmd2, &node->cmdsA[0].primColorCmd);
             dlFindTextureCommands(obj->type1.displayListACopy, len1, entry[0], entry[1], &node->cmdsA[1].texCmd, &node->cmdsA[1].texCmd2, &node->cmdsA[1].primColorCmd);
             dlFindTextureCommands(obj->type1.displayListB, len2, entry[0], entry[1], &node->cmdsB[0].texCmd, &node->cmdsB[0].texCmd2, &node->cmdsB[0].primColorCmd);
@@ -1733,8 +1751,8 @@ void modelSlotTransformBoundsAndNodes(s32 slot, f32 x, f32 y, f32 z, f32 rotX, f
         collisionTransformNode(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale);
         modelSlotBuildTriangleBufferThunk(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale);
     }
-    modelSlotBuildVertPosList(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale, 1);
-    modelSlotBuildNodePosList(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale, 1);
+    modelSlotBuildVertPosList(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale, POS_LIST_UPDATE);
+    modelSlotBuildNodePosList(slot, gModelSlots[slot].asset, gModelSlots[slot].x, gModelSlots[slot].y, gModelSlots[slot].z, gModelSlots[slot].rotX, gModelSlots[slot].rotY, gModelSlots[slot].rotZ, gModelSlots[slot].scale, POS_LIST_UPDATE);
 }
 
 s32 activeActorBoxOverlapTest(f32 x, f32 y, f32 z, s16 radiusX, s16 radiusY, s16 radiusZ, u16 mask) {
@@ -2067,7 +2085,7 @@ u8 restore;
         found = 0;
         if ((w >> 24) == 0xFD) {
             for (node = nodes; found == 0 && node != NULL; node = node->next) {
-                switch (tail) {
+                switch (tail) { // NUMERIC: display-list index of the pair: 0 scans the nodes' cmdsA (displayListA), 1 cmdsB (displayListB)
                     case 0:
                         if ((TexImageCmdSpan *)start == node->cmdsA[0].texCmd) {
                             found = 1;
@@ -2640,7 +2658,7 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
     }
     guTranslateF(tmpMtx, obj->x, obj->y + obj->averageY * obj->scale, obj->z);
     guMtxCatF(modelMtx, tmpMtx, modelMtx);
-    switch (gGfxBufferIndex) {
+    switch (gGfxBufferIndex) { // NUMERIC: double-buffer index (gGfxBufferIndex ^= 1 each frame): picks frameMtx0 or frameMtx1
     case 0:
         mtx = obj->frameMtx0 + gCurrentPlayerIndex;
         break;
@@ -3057,7 +3075,7 @@ s32 texAnimNodeAdvance(TexAnimNode *node, s32 *frameOut, s32 *nextFrameOut) {
 
     result = 0;
     switch (node->animMode) {
-        case 1:
+        case TEX_ANIM_AUTO:
             node->tick += 1;
             if (node->tick == node->frameTicks) {
                 node->tick = 0;
@@ -3068,7 +3086,7 @@ s32 texAnimNodeAdvance(TexAnimNode *node, s32 *frameOut, s32 *nextFrameOut) {
                 result = 1;
             }
             break;
-        case 0:
+        case TEX_ANIM_MANUAL:
             if (node->frameChanged != 0) {
                 result = 1;
             }
@@ -3663,11 +3681,11 @@ void modelSlotSerializeAll(u8 **bufOut, s32 *sizeOut) {
         out->yOffset = gModelSlots[i].yOffset;
         out->csModelId = gModelSlots[i].csModelId;
         switch (out->kind) {
-        case 2:
+        case RENDER_OBJ_QUAD:
             out->flags = ((RenderQuadModelObj *)gModelSlots[i].renderObj)->flags;
             out->light = ((RenderQuadModelObj *)gModelSlots[i].renderObj)->light;
             break;
-        case 1:
+        case RENDER_OBJ_MODEL:
             out->flags = 0;
             out->light = ((ModelType1Obj *)gModelSlots[i].renderObj)->light;
             break;

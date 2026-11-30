@@ -12,6 +12,12 @@
 #include "proto/global/63EC0_effect_water.h"
 #include "proto/global/6AD90_collision.h"
 
+enum WaterHeightMode {
+    WATER_HEIGHT_WAVES = 0,
+    WATER_HEIGHT_RIPPLE = 1,
+    WATER_HEIGHT_RIPPLE_EDGE_FADE = 2
+};
+
 #define WRITE_GFX(pkt, _w0, _w1) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = (_w0); _g->words.w1 = (u32)(_w1); }
 
 // One water surface type (WaterSurfaceDef.type indexes gWaterTypeTable).
@@ -515,13 +521,13 @@ f32 effectWaterGetHeightAt(WaterSurface *water, s32 worldX, s32 worldZ, u8 type)
     f32 edgeDist;
 
     switch (type) {
-    case 0:
+    case WATER_HEIGHT_WAVES:
         phaseOffX = (s32)(water->sub->waveFreqX * (f32)worldX);
         phaseOffZ = (s32)(water->sub->waveFreqZ * (f32)worldZ);
         return ((f32)water->sub->surfaceY + water->level + (water->sub->waveAmpX * mathSinF((s16)((water->wavePhaseX + phaseOffX) % 4095)))) + (mathSinF((s16)((water->wavePhaseZ + phaseOffZ) % 4095)) * water->sub->waveAmpZ);
 
-    case 1:
-    case 2:
+    case WATER_HEIGHT_RIPPLE:
+    case WATER_HEIGHT_RIPPLE_EDGE_FADE:
         if (gWaterRippleActive != 0) {
             dz = (f32)worldZ - gWaterRippleCenter[1];
             dx = (f32)worldX - gWaterRippleCenter[0];
@@ -553,7 +559,7 @@ f32 effectWaterGetHeightAt(WaterSurface *water, s32 worldX, s32 worldZ, u8 type)
             r = baseH;
         }
 
-        if (type == 2) {
+        if (type == WATER_HEIGHT_RIPPLE_EDGE_FADE) {
             edgeDist = (f32)WATER_ABS(worldX - water->sub->minX);
 
             dz = (f32)WATER_ABS(worldX - water->sub->maxX);

@@ -232,7 +232,7 @@ void bananaDeliveryNpcUpdate(void) {
                     effectSetDuration(-1);
                     effectSetDepth(1);
                     effectSetSpeed((s32)gCurrentActor);
-                    effectCreateAtActorBone(slotQueueGetSpriteAsset(SLOT_COLORED_BANANAS), 0.3f, gPrimaryPlayerActor, 4, 0);
+                    effectCreateAtActorBone(slotQueueGetSpriteAsset(SLOT_COLORED_BANANAS), 0.3f, gPrimaryPlayerActor, 4, EFFECT_ANCHOR_NONE);
                 }
             } else if (gBehaviourWorkState->countdown == 0) {
                 gBehaviourWorkState->timer = 0x1E;
@@ -472,7 +472,7 @@ void actorTargetCourseHostUpdate(void) {
                         gCurrentActor->state = ENEMY_DEAD;
                     } else {
                         if (gCurrentActor->sub4->animId != 0x308) {
-                            hudSpawnTextScreen(2);
+                            hudSpawnTextScreen(TEXT_SCREEN_TARGET_COURSE);
                         }
                         csModelStateSetFirstByte(0x1F, 1);
                         gCurrentActor->state = ENEMY_DESPAWN_RESET;

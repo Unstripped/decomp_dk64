@@ -69,7 +69,7 @@ void effectSpawnActorBone(Actor *owner, u8 bone, f32 scale) {
     effectSetCallback(effectFollowParentUpdate);
     effectSetSpeed((s32)owner);
     effectSetFlags(4);
-    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, bone, 0);
+    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
 }
 
 void effectSpawnRandomBoneDebris(u8 minBone, u8 maxBone) {
@@ -141,7 +141,7 @@ void effectSpawnSmoke(u8 bone) {
         effectSetDuration(0x3C);
         effectSetCallback(effectWobbleScaleUpdate);
         if (bone) {
-            effectCreateAtActorBone(&gEffectSpriteSleepZ, 0.05f, gCurrentActor, bone, 0);
+            effectCreateAtActorBone(&gEffectSpriteSleepZ, 0.05f, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
         } else {
             effectCreateAtPosition(&gEffectSpriteSleepZ, 0.05f, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
         }
@@ -158,7 +158,7 @@ void effectSpawnBurst(u8 useAltRange) {
     effectSetCallback(effectOrbitRiseUpdate);
     effectSetDepth(1);
     effectSetFlags(4);
-    effectCreateAtActorBone(&gEffectSpriteGlowOrange, (((randomNonNegative() >> 15) % 50) / 80.0) + 0.1, gCurrentActor, 8, 0);
+    effectCreateAtActorBone(&gEffectSpriteGlowOrange, (((randomNonNegative() >> 15) % 50) / 80.0) + 0.1, gCurrentActor, 8, EFFECT_ANCHOR_NONE);
 }
 
 void effectSpawnBoneDebris(s16 bone, s8 direction) {
@@ -218,7 +218,7 @@ void effectSpawnAuraBurst(u8 rate) {
                 y = ((f32)(randomLcgNext() / 10000 % 200) / 10.0) - 5.0;
                 z = ((f32)(randomLcgNext() / 10000 % 200) / 10.0) - 5.0;
                 effectSetDepth(1);
-                effectSetSpeed(1);
+                effectSetSpeed(BUBBLE_SMALL);
                 effectSetDuration(-1);
                 effectSetCallback(effectWobbleRiseUpdate);
                 effectSetFlags(4);
@@ -235,7 +235,7 @@ void effectSpawnSparks(u8 frameMask, u8 bone) {
         effectSetDuration(-1);
         effectSetFlags(4);
         if (bone) {
-            effectCreateAtActorBone(&gEffectSpriteBubble, 0.0f, gCurrentActor, bone, 0);
+            effectCreateAtActorBone(&gEffectSpriteBubble, 0.0f, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
         } else {
             effectCreateAtPosition(&gEffectSpriteBubble, 0.0f, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z);
         }
@@ -267,7 +267,7 @@ void effectSpawnSpeedDustAtBone(f32 scale, s16 speedThreshold, s16 bone) {
         effectSetCallback(effectSinkBySpeedUpdate);
         effectSetSpeed(-0x32);
         effectSetFlags(4);
-        effectCreateAtActorBone(&gEffectSpriteDustPuff, scale, gCurrentActor, bone, 0);
+        effectCreateAtActorBone(&gEffectSpriteDustPuff, scale, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -458,7 +458,7 @@ void effectActorCheckGroundScaleSpawn(Actor *actor) {
 
     shouldSpawn = 0;
     if (actor->animState != NULL && actor->sub4 != NULL) {
-        if (actor->collisionFlags == 1) {
+        if (actor->collisionFlags == ACTOR_CLASS_PLAYER) {
             if (gPlayerSlots[gCurrentPlayerIndex].sizeMode == PLAYER_SIZE_NORMAL) {
                 headHeight = gKongNormalWaterRippleDepths[actor->actorType - 2];
             } else {
@@ -685,28 +685,28 @@ void effectSpawnActorBoneEffects(u8 effectType) {
         }
 
         switch (effectType) {
-        case 3:
+        case BONE_FX_GREY_SPARKS_SKIP_LOW_BONES:
             if (bone < 10) {
                 break;
             }
             /* fallthrough */
-        case 1:
+        case BONE_FX_GREY_SPARKS:
             effectSetFrameDelay(1);
             effectSetColor(0xB4, 0xB4, 0xB4, 0xC8);
             effectSpawnBoneDefault(gCurrentActor, bone, 2.0f, 0.0f, 0.0f, 0.0f, -0x78);
             break;
 
-        case 2:
+        case BONE_FX_FIRE_SKIP_LOW_BONES:
             if (bone < 10) {
                 break;
             }
             /* fallthrough */
-        case 0:
+        case BONE_FX_FIRE:
             effectSetDepth(1);
             effectSetCallback(effectSinkBySpeedUpdate);
             effectSetSpeed(-0x3E8);
             effectSetColor(0xFF, 0xD7, 0x58, 0xFF);
-            effectCreateAtActorBone(&gEffectSpriteFireBurst, (((randomNonNegative() >> 15) % 100) / 30.0) + 1.0, gCurrentActor, bone, 0);
+            effectCreateAtActorBone(&gEffectSpriteFireBurst, (((randomNonNegative() >> 15) % 100) / 30.0) + 1.0, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
             break;
         }
         startBone++;
@@ -772,7 +772,7 @@ void effectSpawnKongRing(void) {
 
 void effectSpawnBoneSparkAttached(u8 bone) {
     effectSetDepth(1);
-    effectCreateAtActorBone(&gSparkEffectSprite, 1.0f, gCurrentActor, bone, 0);
+    effectCreateAtActorBone(&gSparkEffectSprite, 1.0f, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
 }
 
 extern EffectGridAsset gEffectSpriteLightningArc;

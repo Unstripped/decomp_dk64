@@ -43,6 +43,11 @@ typedef union ProxPathOwner {
     s32 id;
 } ProxPathOwner;
 
+enum ProxPathType {
+    PROX_PATH_TYPE_SWING = 0,
+    PROX_PATH_TYPE_MAP_PATH = 1
+};
+
 typedef struct ProxPath {
     /* 0x00 */ ProxPathOwner owner;
     /* 0x04 */ u8 slotType;
@@ -235,7 +240,7 @@ void proxPathAttachNearestToPlayer(Actor *playerActor, u8 playerIndex, u8 allowB
         dz = playerActor->z - z;
         dist = sqrtf(dx * dx + dy * dy + dz * dz);
         if (dist < node->attachDist && node->enabled != 0) {
-            if (node->pathType == 1 || (allowBoss != 0 && (node->owner.actor->flags & 0x04000000))) {
+            if (node->pathType == PROX_PATH_TYPE_MAP_PATH || (allowBoss != 0 && (node->owner.actor->flags & 0x04000000))) {
                 if (got == 0 || !(u8)isPlayer) {
                     if (proxPathFindNearestSegment(playerActor, node, &d, &sub)) {
                         if (d < bestDist) {
@@ -259,10 +264,10 @@ void proxPathAttachNearestToPlayer(Actor *playerActor, u8 playerIndex, u8 allowB
         playerActor->speedXZ = 0.0f;
         isPlayer = best->pathType;
         switch (isPlayer) {
-        case 0:
+        case PROX_PATH_TYPE_SWING:
             playerStateQueueCallback(PLAYER_CALLBACK_SWING_HANG, NULL, playerIndex);
             break;
-        case 1:
+        case PROX_PATH_TYPE_MAP_PATH:
             playerStateQueueCallback(PLAYER_CALLBACK_MAP_PATH_HANG, NULL, playerIndex);
             break;
         }
@@ -324,7 +329,7 @@ s32 proxPathFindNearestSegment(Actor *actor, ProxPath *path, f32 *outDist, u8 *o
     } else {
         r2 = path->detachDist * path->detachDist;
     }
-    if (path->pathType == 1) {
+    if (path->pathType == PROX_PATH_TYPE_MAP_PATH) {
         r2 += gKongProxPathReachBonus[gCurrentCharacterIndex];
     }
     for (i = 0; i < path->segmentCount; i++) {
@@ -552,7 +557,7 @@ void proxPathFollowerStep(Actor **pActor) {
     idA = node->segments[idx].startNode;
     idB = node->segments[idx].endNode;
     switch (node->pathType) {
-    case 0:
+    case PROX_PATH_TYPE_SWING:
         proxPathGetSegmentMatrices(node->owner.actor, node->slotType, idA, idB, &mtxFrom, &mtxTo);
         mtxLerpL(mtxFrom, mtxTo, 1.0 - t, &mtx);
         rot = (actor->yaw - state->pathOwner->yaw) & 0xFFF;
@@ -585,7 +590,7 @@ void proxPathFollowerStep(Actor **pActor) {
             actor->roll = 0;
         }
         break;
-    case 1:
+    case PROX_PATH_TYPE_MAP_PATH:
         proxPathActorFollowSpline(actor, state, node, idx, t);
         actorGetNodePos(actor, 1, &actor->x, &actor->y, &actor->z);
         break;

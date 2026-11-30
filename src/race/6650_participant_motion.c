@@ -412,7 +412,7 @@ void raceHandlePostRaceFinished(RaceParticipant *racerState, RaceParticipant *ch
                     csModelStateSetFirstByte(1, 0xA);
                     flagSet(0x145, 1, 0);
                 } else {
-                    hudSpawnTextScreen(1);
+                    hudSpawnTextScreen(TEXT_SCREEN_NO_REWARD);
                     racerState->statusStep++;
                 }
                 racerState->statusStep++;

@@ -279,7 +279,7 @@ void actorScriptedCommandUpdate(void) {
     if (!(gCurrentActor->flags & 0x10)) {
         state->unk1A = 0;
         state->unk18 = 0;
-        state->particlePath = 0xFF;
+        state->particlePath = PARTICLE_PATH_NONE;
         state->particleSprite = 0x12;
         state->particleScalePct = 0x64;
         playerKongStopAudioChannels(gCurrentActor, gCurrentActor->actorType);
@@ -491,11 +491,11 @@ void actorScriptedCommandUpdate(void) {
         scaleRatio = (f32)state->scaleTimer-- / state->scaleSteps;
         actorSetUniformScale(gCurrentActor, gBehaviourWorkState->scale + (state->scaleFrom - gBehaviourWorkState->scale) * scaleRatio);
     }
-    if (state->particlePath != 0xFF) {
-        for (j = 0; j < state->particleCount && state->particlePath != 0xFF; j++) {
+    if (state->particlePath != PARTICLE_PATH_NONE) {
+        for (j = 0; j < state->particleCount && state->particlePath != PARTICLE_PATH_NONE; j++) {
             particleScale = (((randomNonNegative() >> 15) % 32767) % 51 + 0x4B) * 0.01;
             switch (state->particlePath) {
-                case 0xFE:
+                case PARTICLE_PATH_ACTOR_NODE:
                     actorGetNodePos(gCurrentActor, 4, &posX, &posY, &posZ);
                     break;
                 default:
@@ -504,11 +504,11 @@ void actorScriptedCommandUpdate(void) {
                         pathPlaybackGetPosition(state->particlePath, &posX, &posY, &posZ);
                         posY += 10.0f;
                     } else {
-                        state->particlePath = 0xFF;
+                        state->particlePath = PARTICLE_PATH_NONE;
                     }
                     break;
             }
-            if (state->particlePath == 0xFE || (state->particlePath != 0xFF && pathPlaybackIsActive(state->particlePath) != 0)) {
+            if (state->particlePath == PARTICLE_PATH_ACTOR_NODE || (state->particlePath != PARTICLE_PATH_NONE && pathPlaybackIsActive(state->particlePath) != 0)) {
                 effectSetMaxDistance(0x7D0);
                 effectSetDepth(1);
                 effectSetFrameDelay(2);
@@ -751,7 +751,7 @@ void actorNpcDiddyUpdate(void) {
                         effectSetFrameDelay(2);
                         effectSetDepth(1);
                         effectSetCallback(effectShrinkFadeMatrixUpdate);
-                        effectCreateAtActorBone(&gEffectSpriteSparklesBlue, 0.8f, gCurrentActor, 5, 0);
+                        effectCreateAtActorBone(&gEffectSpriteSparklesBlue, 0.8f, gCurrentActor, 5, EFFECT_ANCHOR_NONE);
                     }
                     break;
                 case ANIM_DIDDY_HOLSTER_GUNS:
@@ -773,7 +773,7 @@ void actorNpcDiddyUpdate(void) {
                         effectSetDepth(1);
                         effectSetSpeed(0x50);
                         effectSetCallback(effectLightPulseOscillate);
-                        effectCreateAtActorBone(&gEffectSpriteMuzzleFlash, 0.5f, gCurrentActor, nodeIndex + 9, 2);
+                        effectCreateAtActorBone(&gEffectSpriteMuzzleFlash, 0.5f, gCurrentActor, nodeIndex + 9, EFFECT_ANCHOR_ACTOR_BONE);
                     }
                     break;
             }
@@ -802,7 +802,7 @@ void actorNpcLankyUpdate(void) {
         if (gCurrentActor->sub4->model->animId == 0x1A4) {
             effectSetDepth(1);
             effectSetColor(0x96, 0xFF, 0xFF, 0xFF);
-            effectCreateAtActorBone(&gEffectSpriteDustPuffBrown, 0.7f, gCurrentActor, 5, 0);
+            effectCreateAtActorBone(&gEffectSpriteDustPuffBrown, 0.7f, gCurrentActor, 5, EFFECT_ANCHOR_NONE);
         }
         actorTrackBoneTowardTarget(gBehaviourTargetActor == gPrimaryPlayerActor ? 5 : 7);
     } else {
@@ -845,7 +845,7 @@ void actorNpcTinyUpdate(void) {
                     goto done;
             }
             if (minFrame < gCurrentActor->sub4->model->frame) {
-                effectCreateAtActorBone(&gEffectSpriteImpactFlash, 0.5f, gCurrentActor, bone, 0);
+                effectCreateAtActorBone(&gEffectSpriteImpactFlash, 0.5f, gCurrentActor, bone, EFFECT_ANCHOR_NONE);
                 gCurrentActor->subState = 0;
             }
         }
@@ -936,7 +936,7 @@ void actorNpcSleepWakePatrolUpdate(void) {
                             effectSetDepth(1);
                             effectSetDuration(0x28);
                             effectSetCallback(effectWobbleScaleUpdate);
-                            effectCreateAtActorBone(&gEffectSpriteSleepZ, 0.05f, gCurrentActor, 1, 0);
+                            effectCreateAtActorBone(&gEffectSpriteSleepZ, 0.05f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
                         }
                     }
             }
@@ -955,7 +955,7 @@ void actorNpcSleepWakePatrolUpdate(void) {
                         effectSetDuration(0x28);
                         effectSetCallback(effectScatterFallUpdate);
                         effectSetSpeed(gCurrentActor->yaw);
-                        effectCreateAtActorBone(&gEffectSpriteWaterDroplet, 0.7f, gCurrentActor, 1, 0);
+                        effectCreateAtActorBone(&gEffectSpriteWaterDroplet, 0.7f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
                         i++;
                     } while (i != 10);
                     gCurrentActor->subState++;
@@ -1402,7 +1402,7 @@ void actorScriptedUpdate(void) {
             if (!(gFrameCounter & 3)) {
                 effectSetDepth(1);
                 effectSetCallback(effectShrinkFadeMatrixUpdate);
-                effectCreateAtActorBone(&gEffectSpriteSparklesBlue, 0.6f, gCurrentActor, 2, 0);
+                effectCreateAtActorBone(&gEffectSpriteSparklesBlue, 0.6f, gCurrentActor, 2, EFFECT_ANCHOR_NONE);
             }
             break;
         case 0x4C7:
@@ -1416,9 +1416,9 @@ void actorScriptedUpdate(void) {
             if (gCurrentActor->sub4->model->speed == 0) {
                 gCurrentActor->state = ENEMY_DEAD;
             } else if (gCurrentActor->sub4->model->frame < 210.0f) {
-                effectSpawnActorBoneEffects(2);
+                effectSpawnActorBoneEffects(BONE_FX_FIRE_SKIP_LOW_BONES);
             } else if (gCurrentActor->sub4->model->frame < 235.0f) {
-                effectSpawnActorBoneEffects(3);
+                effectSpawnActorBoneEffects(BONE_FX_GREY_SPARKS_SKIP_LOW_BONES);
             }
             break;
         case 0x549:
@@ -1449,7 +1449,7 @@ void actorScriptedUpdate(void) {
             break;
         case 0x52E:
             if (gCurrentActor->sub4->model->frame < 2.0f) {
-                effectCreateAtActorBone(&gEffectSpriteImpactFlash, 1.5f, gCurrentActor, 6, 0);
+                effectCreateAtActorBone(&gEffectSpriteImpactFlash, 1.5f, gCurrentActor, 6, EFFECT_ANCHOR_NONE);
             }
             break;
         case 0x527:

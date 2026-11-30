@@ -197,7 +197,7 @@ void raceTriggerBoostParticles(void) {
 
     for (idx = 1; idx < 3; idx++) {
         effectSetDepth(1);
-        effectCreateAtActorBone(&gEffectSpriteFireBurst, 1.0f, gCurrentActor, idx, 0);
+        effectCreateAtActorBone(&gEffectSpriteFireBurst, 1.0f, gCurrentActor, idx, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -512,7 +512,7 @@ void raceOpponentCarBehaviorUpdate(void) {
                 if (flagGet(0x8B, 0) != 0) {
                     mapCheckAutoTransition();
                 } else {
-                    hudSpawnTextScreen(1);
+                    hudSpawnTextScreen(TEXT_SCREEN_NO_REWARD);
                 }
                 state->statusStep++;
             }

@@ -531,12 +531,12 @@ void gfxSubmitFrame(void) {
     }
     if (gGlobalPauseFlags & 0x100) {
         gGlobalPauseFlags &= ~0x100;
-        transitionStart(2);
+        transitionStart(TRANSITION_START_OUT);
     } else if (gGlobalPauseFlags & 0x200) {
         gMapLoadPauseFrames--;
         if (gMapLoadPauseFrames == 0) {
             gGlobalPauseFlags &= ~0x200;
-            transitionStart(3);
+            transitionStart(TRANSITION_START_IN);
         }
     } else {
         glist = screenFadeUpdate(glist, gTransitionFadeType);

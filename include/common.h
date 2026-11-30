@@ -3,6 +3,11 @@
 
 #include "ultra64.h"
 
+enum TransitionStartMode {
+    TRANSITION_START_OUT = 2,
+    TRANSITION_START_IN = 3
+};
+
 enum SndpEventType {
     SNDP_EVT_PLAY = 1,
     SNDP_EVT_STOP = 2,

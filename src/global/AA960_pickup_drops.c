@@ -185,7 +185,7 @@ void effectSpawnAttachedSprite(DropBounceState *state, void *spriteAsset, f32 sc
     effectSetDuration(-1);
     effectSetDepth(1);
     effectSetFrameDelay(2);
-    state->sprite = effectCreateAtActorBone(spriteAsset, scale * 0.35, gCurrentActor, 1, 2);
+    state->sprite = effectCreateAtActorBone(spriteAsset, scale * 0.35, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
 }
 
 void actorHealthDropUpdate(void) {
@@ -773,7 +773,7 @@ void actorPathCollectibleUpdate(void *spriteAsset) {
                 }
                 effectSetFlags(4);
                 effectSetFrameDelay(3);
-                effectCreateAtActorBone(spriteAsset, 0.8f, gCurrentActor, 1, 2);
+                effectCreateAtActorBone(spriteAsset, 0.8f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
                 gCurrentActor->collisionMode = 2;
             } else {
                 gCurrentActor->collisionMode = 1;
@@ -853,7 +853,7 @@ void effectActorSparkleTick(void) {
         effectSetDuration(-1);
         effectSetDepth(1);
         effectSetSpeed(100);
-        effectCreateAtActorBone(table.sprites[idx], 0.2f, gCurrentActor, 1, 0);
+        effectCreateAtActorBone(table.sprites[idx], 0.2f, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
         sfxAllocateChannel(0x7F, 1.0f);
         slotQueueUpdate(SLOT_INSTRUMENT_ENERGY, 0, 0);
         slotQueueAddValue(SLOT_INSTRUMENT_ENERGY, 0, slotQueueGetMaxValue(SLOT_INSTRUMENT_ENERGY, 0));
@@ -864,7 +864,7 @@ void effectActorSparkleTick(void) {
         effectSetSpeed(0x226);
         effectSetFrameDelay(2);
         effectSetColor(0xFF, 0xFF, 0xFF, hasInstrument ? 0xFF : 0x7F);
-        effectCreateAtActorBone(&gEffectSpriteHeadphones, 0.4f, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(&gEffectSpriteHeadphones, 0.4f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
     }
     if (gCurrentActor->floorY != 99999.0f) {
         billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0xE, 0xE, 1, 0x96, 0x78, 0, 1.0f);

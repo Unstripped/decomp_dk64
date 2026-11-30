@@ -79,10 +79,10 @@ Gfx *projectileRenderSpriteRing(Gfx *glist, Actor *actor) {
         f32 collisionRadius;
 
         switch (sub->ringType) {
-        case 0:
+        case SPRITE_RING_EXPANDING:
             collisionRadius = sub->radius * 10.0;
             break;
-        case 1:
+        case SPRITE_RING_ADVANCING:
             collisionRadius = sub->radius * 0.15 * 2048.0;
             break;
         }
@@ -99,13 +99,13 @@ Gfx *projectileRenderSpriteRing(Gfx *glist, Actor *actor) {
         f64 clampedProgress;
 
         switch (sub->ringType) {
-        case 0:
+        case SPRITE_RING_EXPANDING:
             offsetX = mathSinF(i * stepAngle) * sub->radius;
             offsetZ = mathCosF(i * stepAngle) * sub->radius;
             spriteScale = 1.0f;
             offsetY = 0.0f;
             break;
-        case 1:
+        case SPRITE_RING_ADVANCING:
             progress = (actor->moveYaw - actor->ringCountdown) * 0.05;
             clampedProgress = (progress > 1.0) ? 1.0 : progress;
             growth = clampedProgress * (0.03 - 0.001) + 0.001;
@@ -158,16 +158,16 @@ void projectileSpriteRingUpdate(void) {
         if (gCurrentActor->ringCountdown != 0) {
             gCurrentActor->collisionMode = 0x24;
         }
-        if (sub->ringType == 1) {
+        if (sub->ringType == SPRITE_RING_ADVANCING) {
             sfxPlayActorSound(gCurrentActor, 0x128, 1, 1, 0, 0xFF, 0.2f, 0);
             sfxPlayActorSound(gCurrentActor, 0x139, 0x3C, 1, 1, 0xFF, 1.0f, 0);
         }
     }
-    if (sub->ringType != 0) {
+    if (sub->ringType != SPRITE_RING_EXPANDING) {
         s32 kind = sub->ringType;
 
         switch (kind) {
-        case 1:
+        case SPRITE_RING_ADVANCING:
             gCurrentActor->x += sub->speed * mathSinF(gCurrentActor->yaw);
             gCurrentActor->z += sub->speed * mathCosF(gCurrentActor->yaw);
             if (gCurrentActor->ringCountdown != 0) {
@@ -195,7 +195,7 @@ void projectileSpriteRingUpdate(void) {
             count = gCurrentActor->ringCountdown;
             gCurrentActor->ringCountdown = count - 1;
             if (count) {
-                projectileSpawnSpriteRing(0, sub->spriteCount, sub->radius, sub->speed, 0, 0x10);
+                projectileSpawnSpriteRing(SPRITE_RING_EXPANDING, sub->spriteCount, sub->radius, sub->speed, 0, 0x10);
                 if (gCurrentActor->ringCountdown == 0) {
                     gCurrentActor->yawSpeed = 0x10;
                 } else {
@@ -249,15 +249,15 @@ void projectileActorUpdate(void) {
         effectSetFrameDelay(2);
         effectSetDepth(1);
         effectSetMaxDistance(2000);
-        if (sub->type == 1) {
+        if (sub->type == PROJECTILE_KIND_REVERSE_CONTROLS) {
             effectSetColor(0, 0xFF, 0, 0xC8);
         } else {
             effectSetColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        if (sub->type == 3) {
+        if (sub->type == PROJECTILE_KIND_SLOW) {
             effectSetCallback(effectPulseSpinUpdate);
         }
-        effectCreateAtActorBone(spriteTriple.sprite[sub->type - 1], ((ProjectileConfig *)gCurrentActor->spawnData)->spriteScale, gCurrentActor, 1, 2);
+        effectCreateAtActorBone(spriteTriple.sprite[sub->type - 1], ((ProjectileConfig *)gCurrentActor->spawnData)->spriteScale, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
         sub->spawnFrame = gGameFrameCounter;
         sub->unk12 = 0;
         gCurrentActor->flags |= 0x80000;
@@ -268,7 +268,7 @@ void projectileActorUpdate(void) {
     actorUpdateFloorContactAndTilt(gCurrentActor, 4.0f);
     billboardSubmit(gCurrentActor, 0x3C8, 0x40, 0x40, 0x14, 0x14, 1, 0x96, 0x78, 0, 1.0f);
     if ((gCurrentActor->contactFlags & 1) || (gCurrentActor->hasArcBounds != 0) || (gActorGlobalState.damaged != 0)) {
-        if (sub->type == 3) {
+        if (sub->type == PROJECTILE_KIND_SLOW) {
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x16, 0xFF, 0x7F, 0x14);
         }
         if (gActorGlobalState.damaged == 0) {

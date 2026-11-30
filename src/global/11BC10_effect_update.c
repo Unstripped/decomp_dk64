@@ -19,6 +19,11 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/EFDC0_player_state_enter.h"
 
+enum TimedLightPulseMode {
+    TIMED_PULSE_SPARK = 0,
+    TIMED_PULSE_FADE = 1
+};
+
 enum LightPulseMode {
     LIGHT_PULSE_WHITE = 0,
     LIGHT_PULSE_ORANGE = 1,
@@ -706,19 +711,19 @@ void effectWobbleRiseUpdate(EffectNode *effect, u8 *isDone) {
     riseSpeed = effect->wobbleRise->riseSpeed;
     effect->y += riseSpeed;
     switch (effect->speed) {
-    case 0:
+    case BUBBLE_MEDIUM:
         effect->scaleX = effect->wobbleRise->frame * 0.01 + 0.01;
         if (effect->scaleX > 0.12) {
             effect->scaleX = 0.12f;
         }
         break;
-    case 1:
+    case BUBBLE_SMALL:
         effect->scaleX = effect->wobbleRise->frame * 0.005 + 0.05;
         if (effect->scaleX > 0.07) {
             effect->scaleX = 0.07f;
         }
         break;
-    case 2:
+    case BUBBLE_LARGE:
         effect->scaleX = effect->wobbleRise->frame * 0.02 + 0.02;
         if (effect->scaleX > 0.24) {
             effect->scaleX = 0.24f;
@@ -1571,7 +1576,7 @@ void timedLightPulse(EffectNode *effect, u8 *isDone) {
     }
     phase = effect->speed;
     switch (phase) {
-        case 0:
+        case TIMED_PULSE_SPARK:
             timer = effect->frame;
             if (timer == 0xA && effect->frameTimer == 0) {
                 sfxPlayAtPositionPooled(effect->x, effect->y, effect->z, 0xE4, 0xFF, 0x7F, 0x1E, 0x46, 9.0f, 0);
@@ -1587,7 +1592,7 @@ void timedLightPulse(EffectNode *effect, u8 *isDone) {
             frac = 1.0 - ratio;
             lightAdd(effect->x, effect->y, effect->z, 0.0f, 0.0f, 0.0f, 200.0f * frac, LIGHT_POINT, 0xFF, color[1], color[2]);
             return;
-        case 1:
+        case TIMED_PULSE_FADE:
             total = effect->grid->frameCount * 2;
             elapsed = effect->frame * 2 + effect->frameTimer;
             frac = (total - elapsed) / total;

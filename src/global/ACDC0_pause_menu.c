@@ -1659,12 +1659,12 @@ void hudTextScreenUpdate(void) {
     } else if (gCurrentActor->state == 0) {
         if (gContPadCur.button & 0x8000) {
             switch (gCurrentActor->textScreenId) {
-                case 2:
+                case TEXT_SCREEN_TARGET_COURSE:
                     camStartPath(0, 0x20, 1);
                     hudFreeTextAndDespawn();
                     break;
-                case 3:
-                case 4:
+                case TEXT_SCREEN_TARGET_GAME:
+                case TEXT_SCREEN_GATED_TARGET_GAME:
                     spawnNodesSendVolumeTrigger(3, 7, 0x30, 0, 0);
                     hudFreeTextAndDespawn();
                     break;
@@ -1675,13 +1675,13 @@ void hudTextScreenUpdate(void) {
             gCurrentActor->state = 1;
         } else if (gContPadCur.button & 0x4000) {
             switch (gCurrentActor->textScreenId) {
-                case 3:
-                case 4:
+                case TEXT_SCREEN_TARGET_GAME:
+                case TEXT_SCREEN_GATED_TARGET_GAME:
                     spawnNodesSendVolumeTrigger(3, 7, 0x3C, 0, 0);
-                case 2:
+                case TEXT_SCREEN_TARGET_COURSE:
                     hudFreeTextAndDespawn();
                     break;
-                case 1:
+                case TEXT_SCREEN_NO_REWARD:
                     mapCheckAutoTransition();
                     break;
                 default:

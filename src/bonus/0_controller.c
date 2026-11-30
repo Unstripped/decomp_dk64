@@ -28,8 +28,29 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum BonusMazePhase {
+    BONUS_MAZE_INTRO_PATH = 0,
+    BONUS_MAZE_RUNNING = 1,
+    BONUS_MAZE_DONE = 2
+};
+
+enum BonusControllerState {
+    BONUS_CTRL_RUNNING = 0,
+    BONUS_CTRL_STOP_TIMER = 1,
+    BONUS_CTRL_WIN = 18,
+    BONUS_CTRL_COUNT_HIT = 39,
+    BONUS_CTRL_SHOW_COUNTER = 40,
+    BONUS_CTRL_LOSE = 55
+};
+
 extern Gfx D_1000118;
 extern Gfx D_2000180;
+
+enum BonusSetupStep {
+    BONUS_SETUP_WAIT_CUE = 0,
+    BONUS_SETUP_RULES = 1,
+    BONUS_SETUP_STARTED = 2
+};
 
 // Bonus challenge controller component (Actor+0x178): setup step and the remaining-count HUD.
 typedef struct BonusCounterState {
@@ -63,11 +84,11 @@ Gfx *bonusRenderCounterHud(Gfx *gdl, Actor *actor) {
 }
 
 void bonusInitSounds(void) {
-    spawnNodeActivateAndSetState(1, 0x40, 0);
-    spawnNodeActivateAndSetState(2, 0x40, 0);
-    spawnNodeActivateAndSetState(3, 0x40, 0);
-    spawnNodeActivateAndSetState(4, 0x40, 0);
-    spawnNodeActivateAndSetState(5, 0x40, 0);
+    spawnNodeActivateAndSetState(1, ENEMY_DEAD, 0);
+    spawnNodeActivateAndSetState(2, ENEMY_DEAD, 0);
+    spawnNodeActivateAndSetState(3, ENEMY_DEAD, 0);
+    spawnNodeActivateAndSetState(4, ENEMY_DEAD, 0);
+    spawnNodeActivateAndSetState(5, ENEMY_DEAD, 0);
 }
 
 // Maze challenge component (Actor+0x178): looping sound (0x1E6) pitch, beep timer and camera path delay.
@@ -128,7 +149,7 @@ void bonusControllerUpdate(void) {
         slotQueueSetDisplayMode(SLOT_AMMO, 0, SLOT_DISPLAY_INFINITE);
         slotQueueSetDisplayMode(SLOT_ABILITY_ENERGY, 0, SLOT_DISPLAY_INFINITE);
         slotQueueSetDisplayMode(SLOT_THROW_AMMO, 0, SLOT_DISPLAY_UNAVAILABLE);
-        gCurrentActor->state = 0;
+        gCurrentActor->state = BONUS_CTRL_RUNNING;
         hudSpawnCountdownTimer(0xDC, 0x2A, gBehaviourExtraState->timeLimit);
         switch (challengeType) {
         case 14:
@@ -143,7 +164,7 @@ tail:
             break;
         case BONUS_FORCED_KONG:
             playerSetKongByActorType(8);
-            gActivePlayerActor->state = 0xC;
+            gActivePlayerActor->state = PLAYER_STATE_IDLE;
             gActivePlayerActor->subState = 0;
             actorScriptStartByIndex(gActivePlayerActor, 9);
             gActivePlayerActor->speedXZ = 0.0f;
@@ -181,7 +202,7 @@ tail:
             counter->counterShown = targetCount;
         }
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == BONUS_CTRL_RUNNING) {
         for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
             if (gActorGlobalState.volumeTriggerQueueOp[i] == ACTOR_MSG_COMMAND) {
                 endOnTrigger = 1;
@@ -252,7 +273,7 @@ tail:
             }
         }
     }
-    if (gCurrentActor->state == 0) {
+    if (gCurrentActor->state == BONUS_CTRL_RUNNING) {
         switch (challengeType) {
         case BONUS_FORCED_KONG:
             volumeTriggerApplyActorState();
@@ -309,7 +330,7 @@ render:
         }
     }
     switch (counter->setupStep) {
-    case 0:
+    case BONUS_SETUP_WAIT_CUE:
         if (currentActorTestClearFlag() != 0) {
             currentActorClearFlag();
             if (gPreviousMap == MAP_HIDEOUT_HELM) {
@@ -319,7 +340,7 @@ render:
             counter->setupStep += 1;
         }
         break;
-    case 1:
+    case BONUS_SETUP_RULES:
         if (!(gCurrentActor->flags & 0x02000000)) {
             camResumePath();
             hudCountdownTimerStart(gCurrentActor->parentActor);
@@ -356,7 +377,7 @@ render:
         break;
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case BONUS_CTRL_RUNNING:
         if ((challengeType == 1 || challengeType == BONUS_DEFEAT_ENEMIES || challengeType == BONUS_COLLECT_COINS || challengeType == 16) && gPrimaryPlayerActor->y < 0.0f) {
             bonusEndLose(1, 1);
             return;
@@ -375,7 +396,7 @@ render:
             bonusEndLose(1, 1);
             return;
         }
-        if (challengeType == BONUS_SURVIVE_TIMER && gPrimaryPlayerActor->state == 0x31) {
+        if (challengeType == BONUS_SURVIVE_TIMER && gPrimaryPlayerActor->state == PLAYER_STATE_HURT_DAMAGE) {
             bonusEndLose(1, 0x14);
             return;
         }
@@ -388,27 +409,27 @@ render:
             return;
         }
         break;
-    case 1:
+    case BONUS_CTRL_STOP_TIMER:
         gCurrentActor->parentActor->state = COUNTDOWN_STOPPED;
         gCurrentActor->state += 1;
         break;
-    case 0x27:
+    case BONUS_CTRL_COUNT_HIT:
         gfxResourceSetTimer(counter->labelTextId, 3.1415927f);
         counter->countLeft -= 1;
         if (counter->countLeft == 0) {
             bonusEndWin(1, 0xE);
             return;
         }
-        gCurrentActor->state = 0;
+        gCurrentActor->state = BONUS_CTRL_RUNNING;
         break;
-    case 0x28:
+    case BONUS_CTRL_SHOW_COUNTER:
         counter->counterShown = 1;
-        gCurrentActor->state = 0;
+        gCurrentActor->state = BONUS_CTRL_RUNNING;
         break;
-    case 0x37:
+    case BONUS_CTRL_LOSE:
         bonusEndLose(1, 1);
         return;
-    case 0x12:
+    case BONUS_CTRL_WIN:
         bonusEndWin(1, 0xE);
         break;
     }
@@ -463,36 +484,36 @@ void bonusMazeChallengeUpdate(void) {
         maze->targetPitch = 0;
         n_alSndpPlay(gSfxBank, 0x1E6, 0, 0x40, 1.0f, 0x80, &maze->sndState);
         hudSpawnCountdownTimer(0xDC, 0x2A, gBehaviourExtraState->timeLimit);
-        spawnNodeActivateAndSetState(1, 0x40, 0x10);
-        spawnNodeActivateAndSetState(2, 0x40, 0x10);
-        spawnNodeActivateAndSetState(3, 0x40, 0x10);
-        spawnNodeActivateAndSetState(4, 0x40, 0x10);
-        gCurrentActor->state = 0;
+        spawnNodeActivateAndSetState(1, ENEMY_DEAD, 0x10);
+        spawnNodeActivateAndSetState(2, ENEMY_DEAD, 0x10);
+        spawnNodeActivateAndSetState(3, ENEMY_DEAD, 0x10);
+        spawnNodeActivateAndSetState(4, ENEMY_DEAD, 0x10);
+        gCurrentActor->state = BONUS_MAZE_INTRO_PATH;
         gCurrentActor->subState = 0;
         camRequestPathLength();
         maze->pathDelay = camStartPath(0, 0, 1);
     }
     switch (gCurrentActor->state) {
-    case 0:
+    case BONUS_MAZE_INTRO_PATH:
         if (maze->pathDelay != 0) {
             maze->pathDelay--;
         } else {
             hudCountdownTimerStart(gCurrentActor->parentActor);
-            gCurrentActor->state = 1;
+            gCurrentActor->state = BONUS_MAZE_RUNNING;
         }
         break;
-    case 1:
+    case BONUS_MAZE_RUNNING:
         if (gCurrentActor->parentActor->state == COUNTDOWN_EXPIRED) {
             textSpawnMarkerChecked(0x81, 0, 0x78, textTableGetString(0x1A, 0x15, 1), 0, 0x28, 8, 8);
             spawnNodesSetRespawnHold(0);
             sfxAllocateChannel(0x28, 1.0f);
             actorSpawnNodeEntryScaled(0x56, 588.0f, 240.0f, 582.0f, 0, 0, bonusGetSoundForMap(), 0);
-            gCurrentActor->state = 2;
+            gCurrentActor->state = BONUS_MAZE_DONE;
         }
         if (gPrimaryPlayerActor->state == 0x39) {
             mapTransitionToPreviousOrExit();
             playerAddHealthDelta(0, 0x40);
-            gCurrentActor->state = 2;
+            gCurrentActor->state = BONUS_MAZE_DONE;
         }
         break;
     }
@@ -537,7 +558,7 @@ void bonusMazeChallengeUpdate(void) {
         }
         gActivePlayerState->stateFlags &= ~0xC0000;
     }
-    switch (maze->beepTimer) {
+    switch (maze->beepTimer) { // NUMERIC: beep countdown frames: beeps at 80, 60, 40, 20 and 0 frames left
     case 0x0:
     case 0x14:
     case 0x28:

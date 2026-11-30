@@ -42,6 +42,12 @@
 #include "proto/global/CBEA0_banner_text.h"
 #include "proto/global/CEAE0_player_update.h"
 
+enum ActorHitMode {
+    ACTOR_HIT_PLAIN = 0,
+    ACTOR_HIT_SURFACE = 1,
+    ACTOR_HIT_REFLECT = 2
+};
+
 // This TU's .data (0x8074AC10-0x8074DA2C + 4-byte TU pad), in address order: the per-actor-type
 // tables, defined between 7A510's data (ends with a 4-byte TU pad at 0x8074AC0C) and 7CA80's
 // (starts 16-aligned at 0x8074DA30 after gActorTypeInitIndex's 4-byte TU pad). The tentative owner is
@@ -1212,20 +1218,20 @@ u8 actorCollisionReflectAndPush(Actor *self, Actor *other) {
     ActorSub140 *selfBounds;
     ActorSub140 *otherBounds;
 
-    hitMode = 0;
+    hitMode = ACTOR_HIT_PLAIN;
     selfBounds = self->collision;
     otherBounds = other->collision;
     if (func_806744A8(gCollisionHitBox, selfBounds->scaledX, selfBounds->scaledY, selfBounds->scaledZ, selfBounds->scaledRadius) == 0) {
         return 0;
     }
     if ((self->flags2 & 2) && (other->flags2 & 4)) {
-        hitMode = 1;
+        hitMode = ACTOR_HIT_SURFACE;
     }
     if (actorCheckFacingTarget(self) == 0) {
-        hitMode = 0;
+        hitMode = ACTOR_HIT_PLAIN;
     }
     if (other->flags2 & 8) {
-        hitMode = 2;
+        hitMode = ACTOR_HIT_REFLECT;
     }
     selfBounds->hitBoxIndex = gCollisionHitBox - otherBounds->box_start;
     actorGetMatrix(otherBounds, otherMtx, gCollisionHitBox->mtxIndex);
@@ -1273,21 +1279,21 @@ u8 actorCollisionReflectAndPush(Actor *self, Actor *other) {
     }
 
     switch (hitMode) {
-    case 2:
+    case ACTOR_HIT_REFLECT:
         if (self->collisionFlags & 1) {
             actorReflectCollisionAngle(self, gCollisionHitBox, selfBounds);
         }
-    case 0:
+    case ACTOR_HIT_PLAIN:
         actorAppendCollisionHit(self, other, &localPos[0], &localPts[0][0], gCollisionHitBox->mtxIndex, gCollisionPlaneDist, actorGetCollisionThreshold(self));
         break;
-    case 1:
+    case ACTOR_HIT_SURFACE:
         actorAppendSurfaceHit(self, other, self->yaw, (s16)(s32)self->speedXZ, &localPos[0], &localPts[0][0], gCollisionHitBox->mtxIndex, gCollisionPlaneDist, actorGetCollisionThreshold(self));
         if (actorIsTargetWithinAngle(gPlayerPadState[0].stickAngle, 400) && (f64)gPlayerPadState[0].stickMag > 30.0) {
             self->yaw = selfBounds->hitNormalYaw;
         }
         break;
     }
-    return hitMode == 1;
+    return hitMode == ACTOR_HIT_SURFACE;
 }
 
 

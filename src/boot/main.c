@@ -5,6 +5,11 @@
 #include "proto/boot/30E0_gunzip.h"
 #include "proto/boot/main.h"
 
+enum BootResetMsg {
+    BOOT_MSG_PRENMI = 669,
+    BOOT_MSG_FIRST_FRAME = 777
+};
+
 s8 sBootResetState = 0;
 u32 sAudioFreq = 0;
 u32 D_8000DCB8[3] = { 0 }; // unreferenced
@@ -80,7 +85,7 @@ void bootResetThread(void *arg) {
 
     osRecvMesg(&sResetMesgQueue, &msg, OS_MESG_BLOCK);
     switch ((s32)msg) {
-    case 0x29D:
+    case BOOT_MSG_PRENMI:
         if (sBootResetState != 0) {
             GLOBAL_INIT(&sResetMesgQueue, 2);
         } else {
@@ -88,7 +93,7 @@ void bootResetThread(void *arg) {
             for (;;) {}
         }
         break;
-    case 0x309:
+    case BOOT_MSG_FIRST_FRAME:
         osSetThreadPri(NULL, 0x12);
         GLOBAL_INIT(&sResetMesgQueue, 1);
         for (;;) {}

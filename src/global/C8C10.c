@@ -257,7 +257,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
     gCurrentActor->z = mathCosF(gCurrentActor->moveYaw) * 15.0f + gBehaviourTargetActor->z;
     gCurrentActor->y = gBehaviourTargetActor->y + *heightOffsetPtr + mathSinF(gFrameCounter * 100) * 5.0f;
     gCurrentActor->moveYaw += 0x3C;
-    switch (gCurrentActor->goalMetAndPhase & 0x7F) {
+    switch (gCurrentActor->goalMetAndPhase & 0x7F) { // NUMERIC: step counter in the low 7 bits of goalMetAndPhase (goalMetAndPhase++ per step)
         case 0:
             if (!(gCurrentActor->flags & 0x2000000)) {
                 gBehaviourWorkState->timer = 0x1E;
@@ -287,7 +287,7 @@ void actorCountGoalRewardUpdate(s32 startPathId, s32 lowCountPathId, s32 rewardP
                 if (flagGet(rewardFlag, 0) != 0 || slotQueueGetValue(SLOT_MINIGAME_COINS, 0) >= targetCount) {
                     mapCheckAutoTransition();
                 } else {
-                    hudSpawnTextScreen(1);
+                    hudSpawnTextScreen(TEXT_SCREEN_NO_REWARD);
                 }
             }
         }
@@ -512,7 +512,7 @@ void actorTargetGameHostUpdate(void) {
             } else if (camIsCutsceneActive() == 0) {
                 if (gCurrentActor->yawSpeed == 0) {
                     targetGameEndRound();
-                    hudSpawnTextScreen(3);
+                    hudSpawnTextScreen(TEXT_SCREEN_TARGET_GAME);
                     gCurrentActor->state = TARGET_HOST_AWAIT_TRIGGER;
                     gCurrentActor->subState = 0;
                 } else if (gCurrentActor->movePitch == 1) {
@@ -653,7 +653,7 @@ void actorGatedTargetGameHostUpdate(void) {
                         camResumePath();
                         targetGameHideCounter();
                         if (gCurrentActor->sub4->animId == 0x35A && gPrimaryPlayerActor->state == PLAYER_STATE_THRUST_FLIGHT) {
-                            hudSpawnTextScreen(4);
+                            hudSpawnTextScreen(TEXT_SCREEN_GATED_TARGET_GAME);
                             gCurrentActor->subState = GATED_RESULT_AWAIT_TRIGGER;
                         } else {
                             gCurrentActor->subState++;
@@ -711,6 +711,12 @@ void actorGatedTargetGameHostUpdate(void) {
         currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame);
     }
 }
+
+enum CsRestorePhase {
+    CS_RESTORE_WAIT_REFILL = 1,
+    CS_RESTORE_MESSAGE = 2,
+    CS_RESTORE_FINISH = 3
+};
 
 // customState of the cutscene actor run by cutsceneRestoreUpdate: what it restores when the scene ends.
 typedef struct CutsceneRestoreState {
@@ -806,17 +812,17 @@ void cutsceneRestoreUpdate(void) {
     }
     restore->frameCount++;
     switch (restore->phase) {
-        case 1:
+        case CS_RESTORE_WAIT_REFILL:
             if (gPrimaryPlayerActor->subState == 3) {
                 resQueueAttachActor(gCurrentActor, 0x1E, 3);
-                restore->phase = 2;
+                restore->phase = CS_RESTORE_MESSAGE;
             } else if (restore->player->state != PLAYER_STATE_FAIRY_REWARD) {
-                restore->phase = 3;
+                restore->phase = CS_RESTORE_FINISH;
             }
             break;
-        case 2:
+        case CS_RESTORE_MESSAGE:
             if (!(gCurrentActor->flags & 0x2000000)) {
-                restore->phase = 3;
+                restore->phase = CS_RESTORE_FINISH;
                 camResumePath();
             }
             break;

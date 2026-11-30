@@ -527,7 +527,7 @@ Gfx *lensFlareDrawSource(Gfx *dl, LensFlarePoint pt, u8 fade) {
     for (i = 0; i < 12; i++) {
         alphaScale = (facing < 0.75 ? 0.0 : facing - 0.75) * 4.0;
         colorScale = MAX(0.85, alphaScale);
-        switch (i) {
+        switch (i) { // NUMERIC: lens flare sprite loop index (gLensFlareSprites[12])
         case 11:
             screenX = 640.0f;
             screenY = 480.0f;

@@ -1502,11 +1502,11 @@ void actorDispatchCallbacks(Actor *actor) {
     }
     if ((bestPriority != -1) && ((skipArcCheck == 1) || (actorCheckPointInAngleArc(actor, targetX, targetZ) != 0))) {
         switch (bestType) {
-        case 0x10:
+        case ACTOR_CB_MOVE_TARGET_2D:
             actor->x = targetX;
             actor->z = targetZ;
             break;
-        case 0x20:
+        case ACTOR_CB_MOVE_TARGET_3D:
             actor->x = targetX;
             actor->y = targetY;
             actor->z = targetZ;
@@ -1536,27 +1536,27 @@ void playerHandleDamageReaction(Actor *actor, Actor *attacker, u8 heavy) {
             if (attacker != NULL && attacker->actorType == 0x116) {
                 effectSpawnBurstParticleCluster(actor);
                 switch (attacker->projectileKind) {
-                case 1:
+                case PROJECTILE_KIND_REVERSE_CONTROLS:
                     queueReaction = 0;
                     gActivePlayerState->stateFlags ^= 0x80;
                     break;
-                case 2:
+                case PROJECTILE_KIND_STATUS_EFFECT:
                     reaction = PLAYER_CALLBACK_STATUS_EFFECT;
                     break;
-                case 3:
+                case PROJECTILE_KIND_SLOW:
                     effectSetDuration(0xF0);
                     effectSetDepth(1);
                     pulseCallback = &effectPulseSpinUpdate;
                     effectSetCallback(pulseCallback);
-                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.4f, actor, 1, 2);
+                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.4f, actor, 1, EFFECT_ANCHOR_ACTOR_BONE);
                     effectSetDuration(0xF0);
                     effectSetDepth(1);
                     effectSetCallback(pulseCallback);
-                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.38f, actor, 5, 2);
+                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.38f, actor, 5, EFFECT_ANCHOR_ACTOR_BONE);
                     effectSetDuration(0xF0);
                     effectSetDepth(1);
                     effectSetCallback(pulseCallback);
-                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.3f, actor, 6, 2);
+                    effectCreateAtActorBone(&gEffectSpriteGooGreen, 0.3f, actor, 6, EFFECT_ANCHOR_ACTOR_BONE);
                     queueReaction = 0;
                     gActivePlayerState->stateFlags |= 0x08000000;
                     break;

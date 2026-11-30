@@ -338,7 +338,7 @@ EffectNode *effectCreateAtActorBone(EffectGridAsset *asset, f32 scale, Actor *ac
 }
 
 EffectNode *effectCreateAtPosition(EffectGridAsset *asset, f32 scale, f32 x, f32 y, f32 z) {
-    return effectCreate(asset, scale, x, y, z, NULL, 0, 0, 0);
+    return effectCreate(asset, scale, x, y, z, NULL, 0, 0, EFFECT_ANCHOR_NONE);
 }
 
 EffectNode *effectCreate(EffectGridAsset *asset, f32 scale, f32 posX, f32 posY, f32 posZ, Actor *owner, s32 modelSlot, s32 nodeIndex, u8 anchorType) {
@@ -529,10 +529,10 @@ void effectUpdateAll(u8 paused) {
             effect->grid->lastUsedFrame = gFrameCounter;
             effect->flags &= ~0x10;
             switch (effect->anchorType) {
-            case 1:
+            case EFFECT_ANCHOR_MODEL_NODE:
                 modelSlotGetNodePos(effect->modelSlot, 1, effect->nodeIndex, &effect->x, &effect->y, &effect->z);
                 break;
-            case 2:
+            case EFFECT_ANCHOR_ACTOR_BONE:
                 if ((effect->owner->flags & 0x200) != 0 || effect->owner->sub4 == NULL) {
                     actorGetNodePos(effect->owner, effect->nodeIndex, &effect->x, &effect->y, &effect->z);
                 } else {

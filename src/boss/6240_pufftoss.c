@@ -29,6 +29,12 @@
 #include "proto/global/CEAE0_player_update.h"
 #include "proto/global/FCCD0_slot_queue.h"
 
+enum DragonBarrelCue {
+    DRAGON_BARREL_CUE_SIZE_BARRELS = 0,
+    DRAGON_BARREL_CUE_TNT = 1,
+    DRAGON_BARREL_CUE_STOP = 2
+};
+
 enum PufftossSparkStep {
     PUFFTOSS_SPARK_START = 0,
     PUFFTOSS_SPARK_WINDUP = 1,
@@ -149,30 +155,30 @@ void bossPufftossNotifyLaser(u8 targetIndex) {
     f32 targetPos[2];
 
     switch (targetIndex) {
-    case 0:
+    case DRAGON_BARREL_CUE_SIZE_BARRELS:
         target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, DRAGON_BARREL_GEN_SIZE_BARREL, targetPos, 0);
         }
         break;
-    case 1:
+    case DRAGON_BARREL_CUE_TNT:
         target = actorFindByType(ACTOR_DRAGON_CHUNKY_SIZE_BARREL);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 3, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, DRAGON_BARREL_GEN_TNT, targetPos, 0);
         }
         break;
-    case 2:
+    case DRAGON_BARREL_CUE_STOP:
         target = actorFindByType(ACTOR_DRAGON_CHUNKY_SIZE_BARREL);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
-            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 2, targetPos, 0);
+            actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, DRAGON_BARREL_GEN_STOP, targetPos, 0);
         }
         break;
     }
@@ -184,7 +190,7 @@ void bossPufftossSpawnGlow(u8 sparkleInterval, f32 scale) {
     if (!(gFrameCounter & sparkleInterval)) {
         effectSetDepth(1);
         effectSetColor(0xFF, 0xD7, 0x58, 0xFF);
-        effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 1, 0);
+        effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 1, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -209,7 +215,7 @@ void bossSpawnSparkles(void) {
         effectSetFrameDelay(2);
         effectSetCallback(effectPuffRiseUpdate);
         effectSetDepth(1);
-        effectCreateAtActorBone(gPuffSprites[((randomNonNegative() >> 15) % 1000) % 3], 1.5f, gCurrentActor, ((randomNonNegative() >> 15) % 32767 % 22) + 2, 0);
+        effectCreateAtActorBone(gPuffSprites[((randomNonNegative() >> 15) % 1000) % 3], 1.5f, gCurrentActor, ((randomNonNegative() >> 15) % 32767 % 22) + 2, EFFECT_ANCHOR_NONE);
     }
 }
 
@@ -286,7 +292,7 @@ void bossPufftossStep(void) {
     if (gActorGlobalState.bossFightPhase == 4) {
         if (state->phase == 3) {
             actorGetOrSetNodeScale(gCurrentActor, 1, 200.0f);
-            bossPufftossNotifyLaser(0);
+            bossPufftossNotifyLaser(DRAGON_BARREL_CUE_SIZE_BARRELS);
             gCurrentActor->state = PUFFTOSS_OP_INFLATED;
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0x2D1);
@@ -329,9 +335,9 @@ void bossPufftossStep(void) {
             n_alSndpStop(state->sndHandle);
         }
         n_alSndpPlay(gSfxBank, sndId, 0x7FFF, 0x3F, 1.0f, 0, &state->sndHandle);
-    } else if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (actorTableContains(gActorGlobalState.targetActor) != 0) && (gActorGlobalState.targetActor->collisionFlags == 1)) {
+    } else if (((gActorGlobalState.bossFightPhase == 9) || (gActorGlobalState.damaged != 0)) && (actorTableContains(gActorGlobalState.targetActor) != 0) && (gActorGlobalState.targetActor->collisionFlags == ACTOR_CLASS_PLAYER)) {
         playerSetSizeMode(gPrimaryPlayerActor, PLAYER_SIZE_LARGE);
-        bossPufftossNotifyLaser(1);
+        bossPufftossNotifyLaser(DRAGON_BARREL_CUE_TNT);
         csModelStateSetFirstByte(0, 0xA);
         camSetFollowMode(gCamActor);
         camStartPath(gCurrentActor, 8, 1);
@@ -370,7 +376,7 @@ void bossPufftossStep(void) {
         if (!(gBehaviourWorkState->flags & 0x8000)) {
             if (gBehaviourWorkState->timer != 0) {
                 if (gBehaviourWorkState->timer == 100) {
-                    bossPufftossNotifyLaser(2);
+                    bossPufftossNotifyLaser(DRAGON_BARREL_CUE_STOP);
                 }
                 if (gBehaviourWorkState->timer < 21) {
                     gCurrentActor->flags |= 0x20000000;
@@ -387,7 +393,7 @@ void bossPufftossStep(void) {
             } else {
                 gCurrentActor->flags &= ~0x20000000;
                 actorGetOrSetNodeScale(gCurrentActor, 1, 64.0f);
-                bossPufftossNotifyLaser(1);
+                bossPufftossNotifyLaser(DRAGON_BARREL_CUE_TNT);
                 state->scriptPos = state->loopPos;
                 gCurrentActor->state = scriptData[state->scriptPos++];
                 gCurrentActor->subState = 0;
@@ -653,7 +659,7 @@ void bossPufftossStep(void) {
             }
             break;
         case PUFFTOSS_HIT_RISE:
-            effectSpawnActorBoneEffects(0);
+            effectSpawnActorBoneEffects(BONE_FX_FIRE);
             checkFloor = 0;
             gCurrentActor->y = ((gBehaviourWorkState->targetY + 5) - gCurrentActor->y) * 0.12 + gCurrentActor->y;
             actorTurnTowardTarget(BOSS_OP_CHASE, gBehaviourTargetActor->x, gBehaviourTargetActor->z, 0);
@@ -669,10 +675,10 @@ void bossPufftossStep(void) {
             }
             break;
         case PUFFTOSS_HIT_FLAMES:
-            effectSpawnActorBoneEffects(0);
+            effectSpawnActorBoneEffects(BONE_FX_FIRE);
             break;
         case PUFFTOSS_HIT_SMOKE:
-            effectSpawnActorBoneEffects(1);
+            effectSpawnActorBoneEffects(BONE_FX_GREY_SPARKS);
             break;
         case PUFFTOSS_HIT_END:
             actorSetTargetSpeed(gCurrentActor, gBehaviourExtraState->targetSpeed);

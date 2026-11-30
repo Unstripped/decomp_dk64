@@ -225,6 +225,13 @@ u16 sMenuCheatCodeButtons[7] = { 0x800, 0x200, 0x800, 0x400, 0x100, 0x400, 0x200
 s32 sMenuMpMatchTypes[2] = { 1, 0 };
 s32 sMenuMpGameModes[6] = { 4, 2, 1, 0, 3, 5 };
 u8 sMenuMpSplitScreenViewMasks[4] = { 2, 1, 4 };
+enum MpLimitLabel {
+    MP_LIMIT_LABEL_SURVIVAL = 0,
+    MP_LIMIT_LABEL_TIME = 1,
+    MP_LIMIT_LABEL_CROWNS = 2,
+    MP_LIMIT_LABEL_PLAIN = 3
+};
+
 s8 sMenuMpLimitLabelKinds[8] = { 0, 1, 3, 1, 1, 2 };
 s32 sMenuPrevButtons = 0;
 s32 sMenuPrevStickBits[4] = { 0 };
@@ -397,7 +404,7 @@ void menuUpdateMainScreen(Actor *actor, s32 buttons) {
             if (camIsCutsceneActive() != 0) {
                 camEndPath(gCamActor);
             }
-            spawnNodesSetActorStateByFlag(0x40, 0x3C);
+            spawnNodesSetActorStateByFlag(0x40, ENEMY_DESPAWN_RESET);
             if (sMenuWeatherOn != 0) {
                 camAction = -1;
             }
@@ -554,7 +561,7 @@ void menuInitMainScreen(Actor *actor, s32 unused) {
     gAudioOutputMode = eepromGetField(EEPROM_FIELD_AUDIO_OUTPUT_MODE, 0, 0, 0);
     menuSetAudioMode();
     state->selection = gMenuScreenSelection[MENU_SCREEN_MAIN];
-    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, (void *)(s32)&gEffectSpriteBarrelEnd, 0, 0, 1.2f, 2, MENU_FX_SPLINE_CLIPPED); // FAKE: (void *)(s32) makes the address one ucvt CSE value, spilled at 0x30(sp) (sw a1 at 0xae4) and reloaded per call; an s32 asset parameter does this implicitly but draws cfe Warning 712 at every other call (Q0704)
     menuSpawnUiElementEffect(state, (void *)(s32)&gEffectSpriteBarrelEnd, 1, 0, 1.2f, 2, MENU_FX_SPLINE_CLIPPED); // FAKE: same ucvt CSE value, reloaded by lw a1,48(sp) at 0xb18
     menuSpawnUiElementEffect(state, (void *)(s32)&gEffectSpriteBarrelEnd, 2, 0, 1.2f, 2, MENU_FX_SPLINE_CLIPPED); // FAKE: same ucvt CSE value, reloaded by lw a1,48(sp) at 0xb48
@@ -571,7 +578,7 @@ void menuInitMainScreen(Actor *actor, s32 unused) {
     }
     menuSpawnUiElementEffect(state, &gCrownSprite, 3, 0, 0.6f, 2, MENU_FX_SPLINE);
     menuSpawnUiElementEffect(state, &gEffectSpriteHeadphones, 4, 0, 0.6f, 2, MENU_FX_SPLINE);
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     gPrimaryPlayerActor->x = 700.0f;
     gPrimaryPlayerActor->y = 100.0f;
     gPrimaryPlayerActor->z = 70.0f;
@@ -600,7 +607,7 @@ void menuHandleSelectionInput(Actor *actor, s32 buttons) {
             if (buttons & 1) {
                 state->transitionPhase = 0;
                 sfxPlayOnFreeSlot(0x2C9, 0x7FFF, 63.0f, 1.0f, 0, 0);
-                switch (state->selection) {
+                switch (state->selection) { // NUMERIC: file-select cursor row: rows 0-1 are save files (stored as sMenuSelectedFile), row 2 the erase entry
                 case 2:
                     state->nextScreen = MENU_SCREEN_ERASE_SELECT;
                     break;
@@ -672,8 +679,8 @@ void menuInitAdventureFileSelect(Actor *actor, s32 unused) {
     }
     menuSpawnUiElementEffect(state, (void *)(s32)&gEffectSpriteGoldenBanana, 3, 0, 1.0f, 2, MENU_FX_RING_LARGE); // FAKE: (void *)(s32) address cast keeps the lui/addiu pair scheduled before the arg loads
     menuSpawnUiElementEffect(state, &gEffectSpriteOrange, 2, 0, 1.0f, 2, MENU_FX_RING_LARGE);
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
 }
 
 
@@ -803,8 +810,8 @@ void menuInitFileSummary(Actor *actor, s32 unused) {
     s32 k;
     s32 j;
 
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gEffectSpriteGoldenBanana, 0x76, 0x91, 0.6f, 2, MENU_FX_FOLLOW_SUMMARY_TEXT);
     sMenuSummaryTextY = 1600.0f;
     eepromLoadPlayerData(sMenuSelectedFile, 0);
@@ -898,8 +905,8 @@ void menuInitFileSelect(Actor *actor, s32 unused) {
     void *assetPtr;
 
     state->selection = 0;
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     if (menuCheckSaveFile(0) != 0) {
         sMenuNextElementBright = 0;
     }
@@ -914,7 +921,7 @@ void menuInitFileSelect(Actor *actor, s32 unused) {
     }
     menuSpawnUiElementEffect(state, assetPtr, 2, 0, 1.0f, 2, MENU_FX_RING_MEDIUM);
     menuSpawnUiElementEffect(state, &gEffectSpriteOrange, 0xA0, 0x78, 1.0f, 2, MENU_FX_GROW_FADE);
-    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
 }
 
 extern EffectGridAsset gEffectSpriteBlast;
@@ -989,10 +996,10 @@ void menuMysteryInit(Actor *actor, s32 unused) {
 
     sMenuEraseSliderAtEdge = 0;
     state->selection = 0;
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gEffectSpriteOrange, 0xA0, 0x80, 1.0f, 2, MENU_FX_ERASE_SLIDER);
-    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
 }
 
 extern s8 gMenuMpMapSel;
@@ -1124,8 +1131,8 @@ void menuInitControllerSlots(Actor *actor, s32 unused) {
     s32 j;
 
     state->selection = gMenuScreenSelection[MENU_SCREEN_MP_MATCH_TYPE];
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x78, 0.75f, 2, MENU_FX_GROW_FADE);
     for (i = 0; i < 6; i++) {
         j = 0;
@@ -1480,28 +1487,28 @@ Gfx *menuDrawCharacterSelect(Actor *actor, Gfx *dl) {
         posY += 240.0f;
         textY = (s16)(posY * 4.0f);
         switch (sMenuMpLimitLabelKinds[idx]) {
-        case 0:
+        case MP_LIMIT_LABEL_SURVIVAL:
             if (gMenuMpLimit >= 2) {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[23]);
             } else {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[22]);
             }
             break;
-        case 1:
+        case MP_LIMIT_LABEL_TIME:
             if (gMenuMpLimit >= 2) {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[25]);
             } else {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[24]);
             }
             break;
-        case 2:
+        case MP_LIMIT_LABEL_CROWNS:
             if (gMenuMpLimit >= 2) {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[27]);
             } else {
                 _sprintf(strBuf, "%d %s", gMenuMpLimit, sMenuTextTable[26]);
             }
             break;
-        case 3:
+        case MP_LIMIT_LABEL_PLAIN:
             _sprintf(strBuf, "%d", gMenuMpLimit);
             break;
         }
@@ -1572,23 +1579,23 @@ void menuInitCharacterSelect(Actor *actor, s32 unused) {
         sub->parent = actor;
         sub->animSet = 0;
     }
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x7D, 0.75f, 2, MENU_FX_GROW_FADE);
-    menuSpawnUiElementEffect(state, &gCUpButtonSprite, 0xA0, 0x10, 0.5f, 2, 0);
-    menuSpawnUiElementEffect(state, &gStartButtonSprite, 0xA0, 0xDC, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gCUpButtonSprite, 0xA0, 0x10, 0.5f, 2, MENU_FX_INPUT_PROMPT);
+    menuSpawnUiElementEffect(state, &gStartButtonSprite, 0xA0, 0xDC, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gEffectSpriteQuestionMark, 1, 1, 0.8f, 2, MENU_FX_KONG_SLOT);
     menuSpawnUiElementEffect(state, &gEffectSpriteQuestionMark, 2, 2, 0.8f, 2, MENU_FX_KONG_SLOT);
     menuSpawnUiElementEffect(state, &gEffectSpriteQuestionMark, 3, 3, 0.8f, 2, MENU_FX_KONG_SLOT);
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0xB);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0xB);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWER);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWER);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x16D, 0.75f, 2, MENU_FX_GROW_FADE);
-    menuSpawnUiElementEffect(state, &gCDownButtonSprite, 0xA0, 0xDC, 0.5f, 2, 0xB);
+    menuSpawnUiElementEffect(state, &gCDownButtonSprite, 0xA0, 0xDC, 0.5f, 2, MENU_FX_INPUT_PROMPT_LOWER);
     menuSpawnUiElementEffect(state, &gCUpButtonSprite, 0xA0, 0x10, 0.5f, 2, 0x13);
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0xD);
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0xD);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWEST);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWEST);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x23F, 0.75f, 2, MENU_FX_GROW_FADE);
-    menuSpawnUiElementEffect(state, &gCDownButtonSprite, 0xA0, 0xDC, 0.5f, 2, 0xD);
+    menuSpawnUiElementEffect(state, &gCDownButtonSprite, 0xA0, 0xDC, 0.5f, 2, MENU_FX_INPUT_PROMPT_LOWEST);
 }
 
 
@@ -1679,7 +1686,7 @@ void menuInitMultiplayerResults(Actor *actor, s32 unused) {
         sub->parent = actor;
         sub->animSet = (i == gMpWinnerIndex) + 1;
     }
-    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
 }
 
 
@@ -1915,7 +1922,7 @@ void menuInitSoundOptions(Actor *actor, s32 unused) {
     MenuScreenState *state = actor->customState;
 
     state->selection = MENU_SOUND_OUTPUT_MODE;
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x7D, 0.75f, 2, MENU_FX_GROW_FADE);
     menuSpawnUiElementEffect(state, &gZButtonSprite, 0xA0, 0xC8, 1.0f, 2, MENU_FX_Z_PROMPT);
 }
@@ -2057,7 +2064,7 @@ void menuInitGameOptions(Actor *actor, s32 unused) {
     MenuScreenState *state = actor->customState;
 
     state->selection = MENU_GAME_WIDESCREEN;
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x7D, 0.75f, 2, MENU_FX_GROW_FADE);
     menuSpawnUiElementEffect(state, &gZButtonSprite, 0xA0, 0xC8, 1.0f, 2, MENU_FX_Z_PROMPT);
 }
@@ -2248,7 +2255,7 @@ void menuInitCheats(Actor *actor, s32 unused) {
         state->selection = MENU_CHEAT_MAP_CHARACTER;
         break;
     }
-    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x78, 0.75f, 2, MENU_FX_GROW_FADE);
     menuSpawnUiElementEffect(state, &gFairySprite, 0x78, 0x50, 1.25f, 2, MENU_FX_BOB_MIRRORED);
     menuSpawnUiElementEffect(state, &gZButtonSprite, 0x11D, 0xD2, 0.75f, 2, MENU_FX_ROW_TOGGLE_PROMPT);
@@ -2458,8 +2465,8 @@ void menuHandleHighScoreNameEntryInput(Actor *actor, s32 buttons) {
                 sMenuHighScoreEditChar += 1;
                 if (sMenuHighScoreEditChar == 3) {
                     sMenuHighScoreEditRow = -1;
-                    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-                    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+                    menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+                    menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
                     menuSaveHighScores();
                 }
             } else if ((buttons & 2) && sMenuHighScoreEditChar > 0) {
@@ -2535,8 +2542,8 @@ void menuInitHighScores(Actor *actor, s32 unused) {
     MenuScreenState *state = actor->customState;
 
     if (sMenuHighScoreEditRow == -1) {
-        menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, 0);
-        menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, 0);
+        menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
+        menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT);
     }
 }
 
@@ -2713,8 +2720,8 @@ typedef struct MenuKioskState { // customState of the menu kiosk actors (gPrimar
     u16 phaseFrames;
 } MenuKioskState;
 
-extern void *D_80033F34;
-extern s8 D_80033F30;
+extern void *sMenuUnusedBlock;
+extern s8 sMenuUnusedFlag;
 
 void menuInit(void) {
     MenuScreenState *state = gCurrentActor->customState;
@@ -2750,7 +2757,7 @@ void menuInit(void) {
             gPrimaryPlayerActor->state = PLAYER_STATE_MENU_KIOSK;
             gPrimaryPlayerActor->subState = MENU_KIOSK_RISE;
             actorScriptStart(gPrimaryPlayerActor, 0x347);
-            gPrimaryPlayerActor->subState = 6;
+            gPrimaryPlayerActor->subState = MENU_KIOSK_ENTERED;
             camSetHoldMode(gCamActor);
             sMenuMainEnterProgress = 1.0f;
             kioskState->phaseFrames = 0x50;
@@ -2790,8 +2797,8 @@ void menuInit(void) {
         state->unk10 = 0;
         state->fade = 1.0f;
         state->scroll = 0.0f;
-        D_80033F34 = heapAlloc(0x80);
-        D_80033F30 = 0;
+        sMenuUnusedBlock = heapAlloc(0x80);
+        sMenuUnusedFlag = 0;
         menuUpdateStateDispatch(gCurrentActor, MENU_OP_INIT, 0, 0);
         gMenuReturnContext = MENU_RETURN_NONE;
         controllerSetActiveMask(0xFF);
@@ -3034,11 +3041,11 @@ void menuSpawnUiElementEffect(MenuScreenState *state, void *assetPtr, s32 posX, 
     switch (fxType) {
     case MENU_FX_BOB_MIRRORED:
         fx->scaleX = -fx->scaleX; // mirrored, then slides in like the cases below
-    case 0:
+    case MENU_FX_INPUT_PROMPT:
     case 1:
-    case 11:
+    case MENU_FX_INPUT_PROMPT_LOWER:
     case MENU_FX_Z_PROMPT:
-    case 13:
+    case MENU_FX_INPUT_PROMPT_LOWEST:
     case MENU_FX_ROW_LAUNCH_PROMPT:
     case MENU_FX_ROW_TOGGLE_PROMPT:
     case 19:
@@ -3201,17 +3208,17 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
                 elemActor->x = target->spawnX;
             }
             break;
-        case 0:
+        case MENU_FX_INPUT_PROMPT:
         case 1:
         case MENU_FX_FOLLOW_SUMMARY_TEXT:
-        case 11:
+        case MENU_FX_INPUT_PROMPT_LOWER:
         case MENU_FX_Z_PROMPT:
-        case 13:
+        case MENU_FX_INPUT_PROMPT_LOWEST:
         case MENU_FX_BOB_MIRRORED:
         case MENU_FX_ROW_LAUNCH_PROMPT:
         case MENU_FX_ROW_TOGGLE_PROMPT:
         case 19:
-            if (type != 0 && type != 11 && type != 19 && type != 13 && type != MENU_FX_BOB_MIRRORED) {
+            if (type != MENU_FX_INPUT_PROMPT && type != MENU_FX_INPUT_PROMPT_LOWER && type != 19 && type != MENU_FX_INPUT_PROMPT_LOWEST && type != MENU_FX_BOB_MIRRORED) {
                 progress *= 0.5f;
                 progress += state->scroll;
                 progress = 2.0f * progress - 1.0f;
@@ -3231,14 +3238,14 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
             if (type == MENU_FX_Z_PROMPT) {
                 elemActor->y += sMenuZPromptOffsetY;
             }
-            if (type == 0) {
+            if (type == MENU_FX_INPUT_PROMPT) {
                 if (offsetY < -0x3BC) {
                     elemActor->scaleY = 0.0f;
                 } else {
                     elemActor->scaleY = elemActor->scaleX;
                 }
             }
-            if (type == 11 || type == 19) {
+            if (type == MENU_FX_INPUT_PROMPT_LOWER || type == 19) {
                 elemActor->y += 960;
                 if (offsetY >= -3 || offsetY < -0x77C) {
                     elemActor->scaleY = 0.0f;
@@ -3246,7 +3253,7 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
                     elemActor->scaleY = elemActor->scaleX;
                 }
             }
-            if (type == 13) {
+            if (type == MENU_FX_INPUT_PROMPT_LOWEST) {
                 elemActor->y += 1920.0f;
                 if (offsetY >= -0x3C3) {
                     elemActor->scaleY = 0.0f;
@@ -3507,9 +3514,9 @@ void menuUpdateKioskActor(void) {
         sMenuMainEnterProgress = sMenuMainEnterSpeed;
         sMenuMainInputLockFrames = 0;
         kioskState->phaseFrames = 0;
-        gCurrentActor->subState = 6;
+        gCurrentActor->subState = MENU_KIOSK_ENTERED;
         break;
-    case 6:
+    case MENU_KIOSK_ENTERED:
     case 7:
     case 8:
         kioskState->phaseFrames += 1;

@@ -146,7 +146,7 @@ void arcadeDrawString(Gfx **glistp, u8 *str) {
     gDPSetPrimColor(g++, 0, 0, gArcadeTextColorR, gArcadeTextColorG, gArcadeTextColorB, gArcadeTextColorA);
     gDPSetCombine(g++, 0x119623, 0xFF2FFFFF);
     gSPSetOtherMode(g++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
-    *glistp = textDrawString(g, 2, gArcadeTextX, gArcadeTextY, str);
+    *glistp = textDrawString(g, TEXT_FONT_ARCADE, gArcadeTextX, gArcadeTextY, str);
 }
 
 extern u32 gArcadeRandSeed;

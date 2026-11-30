@@ -354,7 +354,7 @@ s32 actorBuildNodeAlignedMatrix(u8 nodeLookupIdx, u8 yOffset, f32 x, f32 y, f32 
 
 
 void behaviourArmadilloInitRollState(void) {
-    gCurrentActor->collisionFlags = 2;
+    gCurrentActor->collisionFlags = ACTOR_CLASS_ENEMY;
     gCurrentActor->state = ENEMY_CHASE;
     gCurrentActor->subState = 0;
     gCurrentActor->health = 1;
@@ -383,7 +383,7 @@ s32 behaviourAttachToZoneOccupant(u8 yOffset, s16 animId) {
     tgt = gBehaviourZone->occupant;
     if (tgt != NULL && tgt->state == ENEMY_CHASE && gBehaviourZone->attachedCount < 10) {
         if (gCurrentActor->state != ENEMY_ATTACHED && gCurrentActor->state != ENEMY_LEAP_IN) {
-            gCurrentActor->collisionFlags = 0x80;
+            gCurrentActor->collisionFlags = ACTOR_CLASS_BOSS;
             gCurrentActor->state = ENEMY_ATTACHED;
             gCurrentActor->subState = 0;
             actorScriptStart(gCurrentActor, 0);

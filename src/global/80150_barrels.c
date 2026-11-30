@@ -311,7 +311,7 @@ void launchBarrelUpdate(void) {
             actorQueueDelayedCallback(gCurrentActor, gCurrentActor, ACTOR_CB_COLLISION_MODE, 2, 0, 0, 0xA);
             effectSetFrameDelay(2);
             effectSetDepth(1);
-            effectCreateAtActorBone(&gEffectSpriteBlast, 2.0f, gCurrentActor, 1, 2);
+            effectCreateAtActorBone(&gEffectSpriteBlast, 2.0f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
             sfxPlayAtPositionPooled(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0x17, 0xFF, 0x7F, 0x19, 0x1E, 0.3f, 0);
             gCurrentActor->state++;
             sub->timer = 4;
@@ -474,13 +474,13 @@ void tagBarrelInitDrawDistanceAndState(void) {
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         switch (gActorGlobalState.volumeTriggerQueueOp[i]) {
-        case 1:
+        case DRAGON_BARREL_GEN_SIZE_BARREL:
             state->spawnType = ACTOR_DRAGON_CHUNKY_SIZE_BARREL;
             break;
-        case 2:
+        case DRAGON_BARREL_GEN_STOP:
             state->spawnType = 0;
             break;
-        case 3:
+        case DRAGON_BARREL_GEN_TNT:
             state->spawnType = ACTOR_TNT_BARREL;
             break;
         }
@@ -745,7 +745,7 @@ void throwableBarrelUpdate(void) {
             effectSetDepth(1);
             effectSetDuration(-1);
             effectSetMaxDistance(gCurrentActor->drawDistance * 0.75);
-            effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 1, 2);
+            effectCreateAtActorBone(&gEffectSpriteFuseSpark, 0.14f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
             actorClearNodeFlag(gCurrentActor, 3);
         }
         gCurrentActor->floorY = 99999.0f;
@@ -1871,7 +1871,7 @@ void movingLaunchBarrelUpdate(void) {
             actorAppendPlayerLaunch(gCurrentActor, sub->rider, gCurrentActor->yaw, 0.0f, (gGlobalCutsceneFlags & 2) ? 0x1F4 : 0x2BC);
             actorQueueDelayedCallback(gCurrentActor, gCurrentActor, ACTOR_CB_COLLISION_MODE, 2, 0, 0, 0xA);
             effectSetFrameDelay(2);
-            effectCreateAtActorBone(&gEffectSpriteBlast, 1.6f, gCurrentActor, 1, 2);
+            effectCreateAtActorBone(&gEffectSpriteBlast, 1.6f, gCurrentActor, 1, EFFECT_ANCHOR_ACTOR_BONE);
             gCurrentActor->flags &= ~0x400;
             gCurrentActor->state = MOVING_LAUNCH_BARREL_COOLDOWN;
             gCurrentActor->subState = 0x1E;

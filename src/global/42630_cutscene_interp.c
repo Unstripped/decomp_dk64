@@ -1416,7 +1416,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
     case CS_CMD_EFFECT_AT_MODEL_NODE:
         asset = effectGridFindByTargetId(cmd->a);
         effectSetDepth(1);
-        effectCreateAtModelNode(asset, cmd->b / 100.0, csId, cmd->c, 0);
+        effectCreateAtModelNode(asset, cmd->b / 100.0, csId, cmd->c, EFFECT_ANCHOR_NONE);
         break;
     case CS_CMD_ANIM_SPEED_ADD:
         h = (s16)(modelAnimEntryGetUnkC(csId, cmd->a) + cmd->b);

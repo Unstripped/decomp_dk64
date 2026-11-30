@@ -600,12 +600,12 @@ void bossArmydilloSpawnExhaustSmoke(void) {
     effectSetCallback(effectFollowParentUpdate);
     effectSetMaxDistance(1000);
     effectSetSpeed((s32)gCurrentActor);
-    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 3, 0);
+    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 3, EFFECT_ANCHOR_NONE);
     effectSetDepth(1);
     effectSetCallback(effectFollowParentUpdate);
     effectSetMaxDistance(1000);
     effectSetSpeed((s32)gCurrentActor);
-    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 4, 0);
+    effectCreateAtActorBone(&gEffectSpriteFireBurst, scale, gCurrentActor, 4, EFFECT_ANCHOR_NONE);
 }
 
 // Armadillo boss actor: Actor plus its two component pointers (0x178 script state, 0x17C piece animation state).
@@ -714,7 +714,7 @@ void bossArmydilloStep(void) {
         break;
     case ARMYDILLO_OP_FINISH:
         if (currentActorTestClearFlag() != 0) {
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             bossSpawnParticleRing(0x1A, gBehaviourZone->entries[4].x, gBehaviourZone->entries[4].y, gBehaviourZone->entries[4].z, 0x800, 6);
         }
         break;
@@ -770,7 +770,7 @@ void bossArmydilloStep(void) {
             break;
         case ARMYDILLO_DEFEAT_FINISH:
             sfxStopSlotSound(gCurrentActor, 1);
-            gCurrentActor->state = 0x40;
+            gCurrentActor->state = ENEMY_DEAD;
             bossSpawnParticleRing(0x124, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, mathAngleBetweenPoints2D(gBehaviourZone->entries[13].x, gBehaviourZone->entries[13].z, gCurrentActor->x, gCurrentActor->z), 5);
             break;
         }

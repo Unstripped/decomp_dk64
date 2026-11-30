@@ -1887,12 +1887,12 @@ void playerFireWeapon(u8 isFirstPerson, u8 force) {
                         effectSetDepth(1);
                         effectSetSpeed(0x50);
                         effectSetCallback(effectLightPulseOscillate);
-                        effectCreateAtActorBone(&gEffectSpriteMuzzleFlash, 0.5f, gActivePlayerActor, gActivePlayerState->gunHand + 9, 2);
+                        effectCreateAtActorBone(&gEffectSpriteMuzzleFlash, 0.5f, gActivePlayerActor, gActivePlayerState->gunHand + 9, EFFECT_ANCHOR_ACTOR_BONE);
                         if (gCurrentActor->actorType == ACTOR_PLAYER_CHUNKY || gCurrentActor->actorType == ACTOR_PLAYER_KRUSHA) {
                             effectSetDepth(1);
                             effectSetSpeed(0x50);
                             effectSetCallback(effectLightPulseOscillate);
-                            effectCreateAtActorBone(&gEffectSpriteBlast, 0.5f, gActivePlayerActor, 9, 2);
+                            effectCreateAtActorBone(&gEffectSpriteBlast, 0.5f, gActivePlayerActor, 9, EFFECT_ANCHOR_ACTOR_BONE);
                         }
                     }
                     projectileGetTargetCoords(gActivePlayerActor, gActivePlayerState->gunHand + 9);

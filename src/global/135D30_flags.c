@@ -142,11 +142,11 @@ u8 flagGet(s16 flag, u8 bank) {
         return 0;
     }
     switch (bank) {
-    case 0:
-    case 1:
+    case FLAG_BANK_FILE:
+    case FLAG_BANK_GLOBAL:
         base = eepromGetSectionBuffer(bank);
         break;
-    case 2:
+    case FLAG_BANK_TEMP:
         base = gFlagBank2;
         break;
     }
@@ -181,11 +181,11 @@ void flagSet(s16 flag, u8 val, u8 bank) {
         return;
     }
     switch (bank) {
-    case 0:
-    case 1:
+    case FLAG_BANK_FILE:
+    case FLAG_BANK_GLOBAL:
         base = eepromGetSectionBuffer(bank);
         break;
-    case 2:
+    case FLAG_BANK_TEMP:
         base = gFlagBank2;
         break;
     }
@@ -195,7 +195,7 @@ void flagSet(s16 flag, u8 val, u8 bank) {
     } else {
         base[idx] &= ~(1 << (s16)(flag - idx * 8));
     }
-    if (val != 0 && bank == 0) {
+    if (val != 0 && bank == FLAG_BANK_FILE) {
         flagUpdateRangeCompletion(flag);
     }
 }

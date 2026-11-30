@@ -916,7 +916,7 @@ u8 *eepromGetSectionBuffer(u8 section) {
 
     result = NULL;
     switch (section) {
-    case 0:
+    case FLAG_BANK_FILE:
         if ((menuIsTransitionType3Or4() != 0) || (gPlayerCount >= 2)) {
             flagsClearAllBank2();
             bzero(sEepromScratchSlotBuffer, EEPROM_SLOT_BITS / 8);
@@ -925,7 +925,7 @@ u8 *eepromGetSectionBuffer(u8 section) {
             result = sEepromSlotBuffer + ((EEPROM_SLOT_BITS / 8) * eepromGetSectorForSlot(gEepromCurrentSlot));
         }
         break;
-    case 1:
+    case FLAG_BANK_GLOBAL:
         result = sEepromSlotBuffer + (EEPROM_GLOBAL_BIT_OFFSET / 8);
         break;
     }

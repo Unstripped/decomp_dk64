@@ -537,7 +537,7 @@ void critterUpdateObjType2(CritterObj *obj) {
         yawDelta = mathAngleSignedDistance(obj->yaw, obj->prevYaw);
         if (randVal <= 0) {
             effectSetDepth(1);
-            effectSetSpeed(1);
+            effectSetSpeed(BUBBLE_SMALL);
             effectSetDuration(-1);
             effectSetCallback(effectWobbleRiseUpdate);
             effectCreateAtPosition(&gEffectSpriteBubble, 0.0f, obj->x, obj->y, obj->z);

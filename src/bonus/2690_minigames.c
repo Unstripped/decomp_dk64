@@ -28,6 +28,12 @@
 #include "proto/global/EFDC0_player_state_enter.h"
 #include "proto/global/F56F0_player_weapon.h"
 
+enum BonusFireStatus {
+    BONUS_FIRE_NONE = 0,
+    BONUS_FIRE_PRESSED = 1,
+    BONUS_FIRE_OUT_OF_AMMO = 2
+};
+
 enum SearchlightSeekTargetState {
     SEEK_TARGET_ROAM = 0,
     SEEK_TARGET_SHOT = 1
@@ -380,7 +386,7 @@ u8 bonusAimAndFire(f32 aimX, f32 aimY, f32 aimZ) {
     u8 pad3;
     u8 fireStatus;
 
-    fireStatus = 0;
+    fireStatus = BONUS_FIRE_NONE;
     bonusExt->showCrosshair = 1;
     camProjectToScreen(aimX, aimY, aimZ, &screenX, &screenY, 0, 4.0f, 0);
     bonusExt->crosshairX = screenX;
@@ -390,7 +396,7 @@ u8 bonusAimAndFire(f32 aimX, f32 aimY, f32 aimZ) {
     gCurrentActor->roll = mathAngleEaseToward(gCurrentActor->roll, mathAtan2(gCurrentActor->y - aimY, distance) * 2048.0 / 3.1415927f + 150.0, 5.0f);
     if ((gPlayerPadState[0].pressedButtons & 0xE000) != 0) {
         if (gCurrentActor->state == 0) {
-            fireStatus = 1;
+            fireStatus = BONUS_FIRE_PRESSED;
             if (bonusExt->aimSlot != 0) {
                 if (bonusExt->ammoCount != 0 && bonusExt->ammoIconSlide[0] == 0) {
                     bonusFireProjectile(aimX, aimY, aimZ);
@@ -403,7 +409,7 @@ u8 bonusAimAndFire(f32 aimX, f32 aimY, f32 aimZ) {
                     }
                 } else if (bonusExt->ammoCount == 0) {
                     if (gCurrentActor->subState == AIM_RELOAD_PROMPT) {
-                        fireStatus = 2;
+                        fireStatus = BONUS_FIRE_OUT_OF_AMMO;
                         gCurrentActor->subState = AIM_RELOAD_PROMPTED;
                     }
                 }
@@ -485,7 +491,7 @@ void bonusTargetGameUpdate(void) {
             bonusExt->aimSlot = ang;
         }
         p = *gMinecartTrackPoints + bonusExt->aimSlot;
-        if (bonusAimAndFire(p->x, p->y, p->z) == 2) {
+        if (bonusAimAndFire(p->x, p->y, p->z) == BONUS_FIRE_OUT_OF_AMMO) {
             bonusExt->reloadTextAlpha = 0xFF;
             sfxPlayOnFreeSlot(0x3BC, 0x7FFF, 63.0f, 1.0f, 0, 0);
         }
@@ -621,7 +627,7 @@ void bonusTurtleTroubleGameUpdate(void) {
             z -= 8.0f;
         }
         switch (bonusAimAndFire(p->x, y, z)) {
-        case 1:
+        case BONUS_FIRE_PRESSED:
             if (bonusExt->aimSlot) {
                 Actor *snakeActor = game->snakes[bonusExt->aimSlot - 1];
                 TurtleTroubleSnake *snake = snakeActor->customState;
@@ -630,7 +636,7 @@ void bonusTurtleTroubleGameUpdate(void) {
                 }
             }
             break;
-        case 2:
+        case BONUS_FIRE_OUT_OF_AMMO:
             bonusExt->reloadTextAlpha = 0xFF;
             sfxPlayOnFreeSlot(0x3BC, 0x7FFF, 63.0f, 1.0f, 0, 0);
             break;
@@ -1092,9 +1098,9 @@ void bonusLightFlashGameUpdate(void) {
             z -= 8.0f;
         }
         switch (bonusAimAndFire(p->x, y, z)) {
-        case 1:
+        case BONUS_FIRE_PRESSED:
             break;
-        case 2:
+        case BONUS_FIRE_OUT_OF_AMMO:
             bonusExt->reloadTextAlpha = 0xFF;
             sfxPlayOnFreeSlot(0x3BC, 0x7FFF, 63.0f, 1.0f, 0, 0);
             break;
@@ -1448,9 +1454,9 @@ void bonusPerilPathPanicGameUpdate(void) {
             z -= 8.0f;
         }
         switch (bonusAimAndFire(p->x, y, z)) {
-        case 1:
+        case BONUS_FIRE_PRESSED:
             break;
-        case 2:
+        case BONUS_FIRE_OUT_OF_AMMO:
             bonusExt->reloadTextAlpha = 0xFF;
             sfxPlayOnFreeSlot(0x3BC, 0x7FFF, 63.0f, 1.0f, 0, 0);
             break;

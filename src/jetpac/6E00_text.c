@@ -50,5 +50,5 @@ void jetpacDrawString(Gfx **pGlist, char *str, s32 x, s32 y, s32 highlight) {
         gDPSetPrimColor(g++, 0, 0, jetpacTextColorR, jetpacTextColorG, jetpacTextColorB, jetpacTextColorA);
         gDPSetEnvColor(g++, jetpacTextHighlightR, jetpacTextHighlightG, jetpacTextHighlightB, jetpacTextHighlightA);
     }
-    *pGlist = textDrawString(g, 4, x, y, str);
+    *pGlist = textDrawString(g, TEXT_FONT_JETPAC, x, y, str);
 }
