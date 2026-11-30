@@ -169,7 +169,7 @@ Gfx *menuRenderOptionDescription(Gfx *dl, void *actor) {
     y = 0; do {  // LAYOUT: one source line removes a scheduling barrier before the loop.
         xo = (gScreenWidth - 204.0f) * 0.5f;
         for (x = 0; x != 0xCC; x += 0x66) {
-            gDPLoadTextureTile_4b(dl++, tex, G_IM_FMT_I, 204, 0, x, y, x + 0x66, y + 0x29, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+            gDPLoadTextureTile_4b(dl++, tex, G_IM_FMT_I, 204, 0, x, y, x + 0x66, y + 0x29, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gSPTextureRectangle(dl++, xo << 2, yo << 2, (xo + 0x66) << 2, (yo + 0x29) << 2, 0, x << 5, y << 5, 0x400, 0x400);
             xo += 0x66;
         }

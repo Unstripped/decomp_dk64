@@ -81,25 +81,25 @@ Gfx *envTextureDrawWater(Gfx *g) {
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200404);
+    gSPSetGeometryMode(g++, G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
     gDPSetTextureLOD(g++, G_TL_TILE);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 3, 1, 1);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 3, 1, G_ON);
     gDPSetRenderMode(g++, G_RM_PASS, G_RM_RA_OPA_SURF2);
     gDPSetCombineLERP(g++, TEXEL0, 0, TEXEL1, 0, TEXEL0, 0, TEXEL1, 0, 1, 0, COMBINED, PRIMITIVE, 0, 0, 0, SHADE);
     gDPSetEnvColor(g++, 0, 0x40, 0x7F, 0xFF);
     gDPSetPrimColor(g++, 0, 0, 0x50, 0x50, 0xB4, 0x46);
     gDPSetTileSize(g++, 1, (s32)gEnvWaterFastScroll, 0, 0x7C, 0x7C);
-    gDPSetTile(g++, 4, 1, 0, 0, 7, 0, 1, 5, 0, 1, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_I, G_IM_SIZ_8b, 0, 0, G_TX_LOADTILE, 0, G_TX_MIRROR, 5, G_TX_NOLOD, G_TX_MIRROR, 5, G_TX_NOLOD);
     gDPLoadSync(g++);
-    gDPLoadBlock(g++, 7, 0, 0, 0x3FF, 0x200);
+    gDPLoadBlock(g++, G_TX_LOADTILE, 0, 0, 0x3FF, 0x200);
     gDPTileSync(g++);
-    gDPSetTile(g++, 4, 1, 4, 0, 1, 0, 0, 5, 0, 0, 5, 15);
+    gDPSetTile(g++, G_IM_FMT_I, G_IM_SIZ_8b, 4, 0, 1, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, 15);
     gDPSetTileSize(g++, 2, (s32)gEnvWaterSlowScroll, 0, 0x7C, 0x7C);
-    gDPSetTile(g++, 3, 1, 0, 0x100, 7, 0, 1, 5, 0, 1, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 0, 0x100, G_TX_LOADTILE, 0, G_TX_MIRROR, 5, G_TX_NOLOD, G_TX_MIRROR, 5, G_TX_NOLOD);
     gDPLoadSync(g++);
-    gDPLoadBlock(g++, 7, 0, 0, 0x3FF, 0x200);
+    gDPLoadBlock(g++, G_TX_LOADTILE, 0, 0, 0x3FF, 0x200);
     gDPTileSync(g++);
-    gDPSetTile(g++, 3, 1, 4, 0x100, 2, 0, 0, 5, 0, 0, 5, 15);
+    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 4, 0x100, 2, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, 15);
     return g;
 }
 
@@ -134,15 +134,15 @@ Gfx *envTextureDrawMipChain(Gfx *g) {
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200405);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
     gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gEnvMipChainTexture);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, tmem, 7, 0, 0, 0, 0, 0, 0, 0);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, tmem, G_TX_LOADTILE, 0, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
     gDPLoadSync(g++);
-    gDPLoadBlock(g++, 7, 0, 0, 0x7FF, 0);
+    gDPLoadBlock(g++, G_TX_LOADTILE, 0, 0, 0x7FF, 0);
     tmem = 0;
     for (i = 0; i < 4; i++) {
         line = (w + 3) / 4;
-        gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, line, tmem, i, 0, 0, maskBits, i, 0, maskBits, i);
+        gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, line, tmem, i, 0, G_TX_WRAP, maskBits, i, G_TX_WRAP, maskBits, i);
         gDPSetTileSize(g++, i, 2, (s32)gEnvMipChainScroll, ((w - 1) << 2) + 2, ((h - 1) << 2) + 2);
         tmem += line * h;
         w >>= 1; h >>= 1; // LAYOUT: both shifts on one line keep as1's sra order (split: the two sra swap)
@@ -150,13 +150,13 @@ Gfx *envTextureDrawMipChain(Gfx *g) {
     }
     gDPSetTextureLOD(g++, G_TL_LOD);
     if (fogGetEnabled()) {
-        gSPSetGeometryMode(g++, 0x10000);
+        gSPSetGeometryMode(g++, G_FOG);
         gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_OPA_SURF2);
     } else {
         gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_OPA_SURF2);
     }
     gDPSetCombineMode(g++, G_CC_TRILERP, G_CC_MODULATEIA2);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 3, 0, 1);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 3, G_TX_RENDERTILE, G_ON);
     return g;
 }
 
@@ -183,11 +183,11 @@ Gfx *envTextureDrawDualScroll(Gfx *g) {
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200005);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
     gDPSetTextureLOD(g++, G_TL_TILE);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, 1);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, G_ON);
     if (fogGetEnabled()) {
-        gSPSetGeometryMode(g++, 0x10000);
+        gSPSetGeometryMode(g++, G_FOG);
         gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_XLU_SURF2);
     } else {
         gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
@@ -215,18 +215,18 @@ Gfx *envTextureDrawDualScroll(Gfx *g) {
     }
     gDPSetTileSize(g++, 1, 0, (s32)gEnvDualFastScroll, 0x7C, 0x7C);
     gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gEnvDualFastTexture);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, 7, 0, 0, 5, 0, 0, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     gDPLoadSync(g++);
-    gDPLoadBlock(g++, 7, 0, 0, 0x3FF, 0x200);
+    gDPLoadBlock(g++, G_TX_LOADTILE, 0, 0, 0x3FF, 0x200);
     gDPTileSync(g++);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, 0, 5, 0, 0, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     gDPSetTileSize(g++, 2, 0, (s32)gEnvDualSlowScroll, 0x7C, 0x7C);
     gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gEnvDualSlowTexture);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0x100, 7, 0, 0, 5, 0, 0, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0x100, G_TX_LOADTILE, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     gDPLoadSync(g++);
-    gDPLoadBlock(g++, 7, 0, 0, 0x3FF, 0x200);
+    gDPLoadBlock(g++, G_TX_LOADTILE, 0, 0, 0x3FF, 0x200);
     gDPTileSync(g++);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0x100, 2, 0, 0, 5, 0, 0, 5, 0);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0x100, 2, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     return g;
 }
 
@@ -251,11 +251,11 @@ Gfx *envTextureDrawLayered(Gfx *g) {
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200005);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
     gDPSetTextureLOD(g++, G_TL_TILE);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, 1);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, G_ON);
     if (fogGetEnabled()) {
-        gSPSetGeometryMode(g++, 0x10000);
+        gSPSetGeometryMode(g++, G_FOG);
         gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_XLU_SURF2);
         gDPSetCombineLERP(g++, 0, 0, 0, 0, TEXEL0, 0, TEXEL1, 0, TEXEL1, 0, TEXEL0, 0, COMBINED, 0, PRIMITIVE, 0);
         gDPSetPrimColor(g++, 0, 0, 255, 255, 255, gEnvLayeredFogAlpha);
@@ -265,9 +265,9 @@ Gfx *envTextureDrawLayered(Gfx *g) {
     }
     gDPLoadTextureBlock(g++, (u32)gEnvLayeredTexture - 0x80000000, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 64, 0, G_TX_WRAP, G_TX_WRAP, 6, 6, G_TX_NOLOD, G_TX_NOLOD);
     gDPSetTileSize(g++, 1, 0, (s32)gEnvLayeredFastScroll, 0xFC, 0xFC);
-    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 8, 0, 1, 0, 0, 6, 1, 0, 6, 1);
+    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 8, 0, 1, 0, G_TX_WRAP, 6, 1, G_TX_WRAP, 6, 1);
     gDPSetTileSize(g++, 2, 0, (s32)gEnvLayeredSlowScroll, 0xFC, 0xFC);
-    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 8, 0, 2, 0, 0, 6, 1, 0, 6, 1);
+    gDPSetTile(g++, G_IM_FMT_IA, G_IM_SIZ_8b, 8, 0, 2, 0, G_TX_WRAP, 6, 1, G_TX_WRAP, 6, 1);
     return g;
 }
 
@@ -300,8 +300,8 @@ Gfx *envTextureDrawFlipbook(Gfx *g) {
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200405);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
     gDPSetCombineMode(g++, G_CC_DECALRGBA, G_CC_DECALRGBA);
     gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 255);
@@ -328,12 +328,12 @@ Gfx *envTextureDrawScrollOnly(Gfx *g) {
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200405);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
     gDPSetCombineMode(g++, G_CC_MODULATEIA, G_CC_MODULATEIA2);
     gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 255);
-    gDPSetTileSize(g++, 0, 0, (s32)gEnvScrollOnlyOffset, 0xFC, 0xFC);
+    gDPSetTileSize(g++, G_TX_RENDERTILE, 0, (s32)gEnvScrollOnlyOffset, 0xFC, 0xFC);
     return g;
 }
 
@@ -358,8 +358,8 @@ Gfx *envTextureDrawSingleScroll(Gfx *g) {
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200405);
-    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
+    gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
     gDPSetCombineMode(g++, G_CC_MODULATEIA, G_CC_MODULATEIA_PRIM2);
     switch (gCurrentMap) {
@@ -377,8 +377,8 @@ Gfx *envTextureDrawSingleScroll(Gfx *g) {
     }
     gDPSetPrimColor(g++, 0, 0, 255, 255, 255, alpha);
     gDPLoadTextureBlock(g++, (u32)gEnvSingleTexture - 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
-    gDPSetTileSize(g++, 0, 0, (s32)gEnvSingleScroll, 0x7C, 0x7C);
-    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, 0, 5, 0, 0, 5, 0);
+    gDPSetTileSize(g++, G_TX_RENDERTILE, 0, (s32)gEnvSingleScroll, 0x7C, 0x7C);
+    gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     return g;
 }
 

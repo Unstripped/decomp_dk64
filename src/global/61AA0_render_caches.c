@@ -315,7 +315,7 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
     gDPPipeSync(gdl++);
     gDPSetRenderMode(gdl++, G_RM_AA_ZB_XLU_DECAL, G_RM_AA_ZB_XLU_DECAL2);
     gSPClearGeometryMode(gdl++, -1);
-    gSPSetGeometryMode(gdl++, 0x200405);
+    gSPSetGeometryMode(gdl++, G_ZBUFFER | G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
     gDPSetCycleType(gdl++, G_CYC_1CYCLE);
     gSPTexture(gdl++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPSetCombineMode(gdl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
@@ -346,10 +346,10 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
                         0,
                         G_TX_CLAMP,
                         G_TX_CLAMP,
-                        0,
-                        0,
-                        0,
-                        0
+                        G_TX_NOMASK,
+                        G_TX_NOMASK,
+                        G_TX_NOLOD,
+                        G_TX_NOLOD
                     );
                     break;
                 case G_IM_SIZ_8b:
@@ -363,10 +363,10 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
                         0,
                         G_TX_CLAMP,
                         G_TX_CLAMP,
-                        0,
-                        0,
-                        0,
-                        0
+                        G_TX_NOMASK,
+                        G_TX_NOMASK,
+                        G_TX_NOLOD,
+                        G_TX_NOLOD
                     );
                     break;
                 }

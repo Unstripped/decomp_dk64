@@ -527,7 +527,7 @@ Gfx *gfxBuildScrollingBackground(Gfx *dl) {
         do {
             gDPPipeSync(dl++);
             tex = gBgScrollTileTextures[k];
-            gDPLoadTextureBlock(dl++, (u32)tex + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 64, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, G_TX_NOLOD, G_TX_NOLOD);
+            gDPLoadTextureBlock(dl++, (u32)tex + 0x80000000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 64, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             x = (i << 2) - sBgScrollX;
             for (n = 0; n < 4; n++) {
                 y2 = y;

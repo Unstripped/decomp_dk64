@@ -142,7 +142,7 @@ void arcadeDrawString(Gfx **glistp, u8 *str) {
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_1CYCLE);
     gSPClearGeometryMode(g++, -1);
-    gSPSetGeometryMode(g++, 0x200004);
+    gSPSetGeometryMode(g++, G_SHADE | G_SHADING_SMOOTH);
     gDPSetPrimColor(g++, 0, 0, gArcadeTextColorR, gArcadeTextColorG, gArcadeTextColorB, gArcadeTextColorA);
     gDPSetCombineMode(g++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetRenderMode(g++, G_RM_XLU_SURF, G_RM_XLU_SURF2);

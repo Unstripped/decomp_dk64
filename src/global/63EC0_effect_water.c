@@ -887,7 +887,7 @@ void effectInitTextureTableCI4(u8 tableIndex) {
 Gfx *effectBuildGdlTexture64x64CI4(Gfx *dlist, WaterSurface *node, u8 tableIndex) {
     EffectTableEntry *entry = &gWaterTypeTable[tableIndex];
     gDPPipeSync(dlist++);
-    gDPLoadTextureBlock_4b(dlist++, entry->texture, G_IM_FMT_CI, 64, 64, 0, G_TX_WRAP, G_TX_WRAP, 6, 6, 0, 0);
+    gDPLoadTextureBlock_4b(dlist++, entry->texture, G_IM_FMT_CI, 64, 64, 0, G_TX_WRAP, G_TX_WRAP, 6, 6, G_TX_NOLOD, G_TX_NOLOD);
     gDPSetCombineMode(dlist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
     gDPSetCycleType(dlist++, G_CYC_1CYCLE);
     gSPClearGeometryMode(dlist++, ~0);
@@ -920,10 +920,10 @@ void effectInitTextureTable0(u8 tableIndex) {
 Gfx *effectBuildMipmapGdl(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
     gDPSetTextureImage(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gWaterTypeTable[tableIndex].texture);
-    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
     gDPLoadSync(glist++);
     gDPLoadBlock(glist++, G_TX_LOADTILE, 0, 0, 0x54F, 0);
-    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, 0, G_TX_WRAP, 5, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     gDPSetTileSize(glist++, G_TX_RENDERTILE, 2, 2, 0x7E, 0x7E);
     gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x100, 1, 0, G_TX_WRAP, 4, 1, G_TX_WRAP, 4, 1);
     gDPSetTileSize(glist++, 1, 2, 2, 0x3E, 0x3E);
@@ -962,10 +962,10 @@ void effectInitTextureTable2(u8 tableIndex) {
 Gfx *effectBuildMipmapGdlDup(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
     gDPSetTextureImage(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gWaterTypeTable[tableIndex].texture);
-    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
     gDPLoadSync(glist++);
     gDPLoadBlock(glist++, G_TX_LOADTILE, 0, 0, 0x54F, 0);
-    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, 0, G_TX_WRAP, 5, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
     gDPSetTileSize(glist++, G_TX_RENDERTILE, 2, 2, 0x7E, 0x7E);
     gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x100, 1, 0, G_TX_WRAP, 4, 1, G_TX_WRAP, 4, 1);
     gDPSetTileSize(glist++, 1, 2, 2, 0x3E, 0x3E);
@@ -992,7 +992,7 @@ void effectInitTextureTable3(u8 tableIndex) {
 
 Gfx *effectBuildSingleTextureGdl(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
-    gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
+    gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
     gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
     gDPSetCycleType(glist++, G_CYC_1CYCLE);
     gSPClearGeometryMode(glist++, ~0);
@@ -1011,7 +1011,7 @@ void effectInitTextureTable4(u8 tableIndex) {
 
 Gfx *effectBuildSingleTextureGdlDup(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
-    gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
+    gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
     gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
     gDPSetCycleType(glist++, G_CYC_1CYCLE);
     gSPClearGeometryMode(glist++, ~0);
