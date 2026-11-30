@@ -336,7 +336,7 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
             if (curTex != prevTex) {
                 prevTex = curTex;
                 switch (gBillboardQueue[i].texFormat) {
-                case 0:
+                case G_IM_SIZ_4b:
                     gDPLoadTextureBlock_4b(
                         gdl++,
                         curTex + 0x80000000,
@@ -352,7 +352,7 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
                         0
                     );
                     break;
-                case 1:
+                case G_IM_SIZ_8b:
                     gDPLoadTextureBlock(
                         gdl++,
                         (u8 *)gBillboardCache[gBillboardQueue[i].cacheIndex].texture + 0x80000000,

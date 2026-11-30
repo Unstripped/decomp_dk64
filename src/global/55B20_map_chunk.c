@@ -1182,7 +1182,7 @@ u8 *mapChunkLoadAssetRefs(u8 *cmd, u8 *end, s16 limit) {
         do {
             kind = *(u32 *)cmd >> 0x18;
             switch (kind) {
-            case 0xFD:
+            case G_SETTIMG:
                 if (((u32)(*(s32 *)(cmd + 4) * 0x10) >> 0x1C) == 0) {
                     addr = *(s32 *)(cmd + 4);
                     *(void **)(cmd + 4) = assetLoad(0x19, addr, 0, 0);
@@ -1209,7 +1209,7 @@ void mapChunkReleaseAssets(u8 *cmd, u8 *end) {
         do {
             op = *(u32 *)cmd >> 0x18;
             switch (op) {
-            case 0xFD:
+            case G_SETTIMG:
                 addr = *(u32 *)(cmd + 4);
                 if ((addr >= 0x80000000U) && (addr < 0xA0000000U)) {
                     assetRefBstLookupByHash(addr, &node, &orig);
