@@ -65,6 +65,9 @@ Start state (`uv run tools/quality.py status --file <file>` at the base):
 - File-scope edits (types, views, renamed fields, shared helpers) stale the review of every
   function that reaches them: record a fresh `review` for EVERY such function, or leave the edit
   out (header-request.md).
+- A body edit in a function that holds a FAKE or untagged hack site stales that site's agent rungs: re-measure each such
+  site on your edited body in the same copy (`diagnose` line with `new=`) before reporting (2026-11-30b: A2F10 0c76ca
+  reopened by a packet respelling around it; 114270 2a0256 re-measured first, nothing reopened).
 - A turn ends only when all three phases are done for EVERY function in scope. The budget stop
   applies only to 100+ function files and only once the request budget is really spent (then
   report a valid LEDGER for the functions done and name the phases left).
