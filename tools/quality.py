@@ -3436,7 +3436,8 @@ def cmd_carry(a):
     makes them stale."""
     if a.file_renames and (a.header_carve or a.func or a.files):
         sys.exit("quality: carry --file-renames: not with --header-carve, --func or files")
-    by_site, by_func = index_events(load_events())
+    events = load_events()  # once: the whole ledger takes seconds to read
+    by_site, by_func = index_events(events)
     out, skipped, lines = (carry_file_renames if a.file_renames else carry_carves if a.header_carve
                            else carry_renames)(a, by_site, by_func)
     for s in skipped:
@@ -3447,7 +3448,7 @@ def cmd_carry(a):
         print(f"would carry {len(out)} events from {a.rev}")
         return
     if out:
-        append_events(unit_events(a.unit, load_events()) + out)
+        append_events(unit_events(a.unit, events) + out)
     print(f"carried {len(out)} events from {a.rev} to {rel(LEDGER)}")
 
 
