@@ -111,6 +111,13 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
 - Polish note (2026-11-24b EmuGlobalsU5): the callers of the 6AD90 water probe that sets D_807F9468 / D_807F946C discard its
   `outHasWater` / `outWaterY` outputs, so those parameter names look wrong; no replacement name proposed (needs a reader of the
   function's real outputs). Not dispatched: a param rename is a body change.
+- Polish lever (2026-11-30, director ruling b on the LAYOUT re-check, merge 47523736): a hand-written display-list packet (`g = dl++;
+  g->words.w0 = <opcode word>; g->words.w1 = ...;`) respelled as its gbi macro passes fdiff (7BD0 raceDrawHudText gSPMatrix with
+  `pad2` deleted, 117190 menuDrawDemoOverlay gSPViewport with `Gfx *g` deleted: the macro's block-scoped temp takes the frame word).
+  Untested remaining packets: 7BD0:300-302 (w0 0xDA380005 = gSPMatrix(..., hudScale[i], G_MTX_NOPUSH | G_MTX_MUL |
+  G_MTX_PROJECTION)), 3E10:541 (0xDA380003, gSPMatrix LOAD/MODELVIEW), 3E10:976 (0xFA000000 w1 -1, gDPSetPrimColor), 8CA50:83
+  (0xDB06 segment word); libaudio acmd packets in 141EF0/1445A0/144A90/144E00/145950/145D70 (abi.h a* macros; IDO 7.1 -g files).
+  Ruling a: a w1-before-w0 store order is not a fix (0_match:375/382 and 7BD0:287 keep their LAYOUT). One polish bundle.
 - jetpac types note (ReviewTypes22 2026-11-25c; the rest of that item landed in b6e98c7e, PolishJetpac27): JetpacItem (0x08-0x37)
   and JetpacLedge (0x00-0x2F) share the JetpacHead layout; embedding JetpacHead needs evidence first (a function that treats
   items/ledges and actors alike).
