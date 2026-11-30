@@ -86,6 +86,9 @@ layout (`// LAYOUT:`) or original behaviour (`// ORIG:`). Workers apply it befor
   pair (the second reads the first) splitting the line changes only the relative order of the two statements' own instructions
   (36880 modelPendingQueueInsert cd1810 `slots = gModelSlots; obj = slots[idx].csState;`: the split swaps only `sw t8,0x34(sp)` and
   `addu t9,t8,t7` at 0x99a0/0x99a4; R2 2026-11-24b).
+- `// LAYOUT:` marks only statements joined on one line: a statement on its own line, a for-header with only its own init/test/update,
+  or a statement order without joined statements is ordinary C (director 2026-11-30, 47523736). A hand-written gbi packet is its macro
+  when that matches (Q1697); storing w1 before w0 to split the line is a codegen respelling: the joined line keeps LAYOUT (0_match:375).
 - an address-compare loop exit (`&a[i] < &a[N]`) is `// ORIG:` when the target performs an ordered `sltu` (+ `bnez`/`bnezl`) against
   a hoisted end address that no index spelling emits (a literal bound unrolls or is LFTR'd to `bne`/`bnel`; Q1629): the opcode is
   the evidence, not register numbering (42630 csModelIdTableReset cc0f6b `sltu` 0x18; C0EE0 enemyGridStateStep 706cd2 `sltu` 0x4dc,
