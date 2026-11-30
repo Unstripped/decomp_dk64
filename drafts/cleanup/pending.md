@@ -114,6 +114,10 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   2026-11-30b, Q0592: a dead initialiser is a tagged steer). Reopen only with new asm evidence.
 - E4090 playerInputUpdateMoveTargetClamped c1ad5d ORIG retag DECLINED (director 2026-11-30b): an ORIG needs the target to perform
   the operation at a cited offset; ladder 627052's measurement says it does not. Stays FAKE. Reopen only with new asm evidence.
+- 13980 schedStartTask 5f0245 stays FAKE (director ruling H1 2026-11-30b, HackSched33, ledger 36da1b60): the target loads
+  audioListHead once (0xcf8); schedTaskDone's untagged gfx pop is another case (no local holds the head, two loads 0xc1c/0xc24).
+  The SchedStruct tail `TaskNode **` retype is DECLINED: byte-identical .text, 0 debt for 8 non-sweep rungs + 4 reviews.
+  Reopen only with new asm evidence.
 
 ## Hack items
 - 2026-11-24b: the close knowledge commit 0a899c80 reopened faultDrawRegs, csModelIdTableReset, hudPauseMenuUpdate and
