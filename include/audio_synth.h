@@ -19,6 +19,31 @@ enum SynFxParam {
 // Rare's libaudio synthesizer core (n_syn): parameter updates, physical voices, low-pass
 // filters, buses and the synth itself, as built by n_alSynNew (13E160.c).
 
+// libultra's filter message ids (libultra/audio/synthInternals.h, same values): SynCoreParam.type
+// of a queued update and the paramID of n_alEnvmixerParam, alResampleParam and _decodeChunk.
+// Repeated here: synthInternals.h cannot be included with this header, its `struct PVoice_s` being
+// libultra's PVoice while ALVoice.pvoice (PR/libaudio.h) points at N_PVoice in this n_ library.
+enum {
+    AL_FILTER_FREE_VOICE = 0,
+    AL_FILTER_SET_SOURCE = 1,
+    AL_FILTER_ADD_SOURCE = 2,
+    AL_FILTER_ADD_UPDATE = 3,
+    AL_FILTER_RESET = 4,
+    AL_FILTER_SET_WAVETABLE = 5,
+    AL_FILTER_SET_DRAM = 6,
+    AL_FILTER_SET_PITCH = 7,
+    AL_FILTER_SET_UNITY_PITCH = 8,
+    AL_FILTER_START = 9,
+    AL_FILTER_SET_STATE = 10,
+    AL_FILTER_SET_VOLUME = 11,
+    AL_FILTER_SET_PAN = 12,
+    AL_FILTER_START_VOICE_ALT = 13,
+    AL_FILTER_START_VOICE = 14,
+    AL_FILTER_STOP_VOICE = 15,
+    AL_FILTER_SET_FXAMT = 16
+};
+
+// Rare's update ids past AL_FILTER_SET_FXAMT, applied by alResampleParam (145950.c).
 enum SynVoiceParam {
     SYN_PARAM_SET_RSP_FX_LEVEL = 17,
     SYN_PARAM_SET_LOWPASS_GAIN = 18,
