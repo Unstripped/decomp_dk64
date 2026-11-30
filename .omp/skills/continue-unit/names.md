@@ -83,14 +83,20 @@ One line per accepted proposal, appended by the lead, deleted by the window that
    first gate's parent over the union of their files (2026-11-29: 149 files, not 231); a killed carry keeps
    its finished chunks, rerun the same command (finished files add nothing). Carry reads the working tree and
    its headers: never carry a file a window or gate is editing, and commit nothing while a gate runs
-   (`COMMIT_FAILED: HEAD moved`).
+   (`COMMIT_FAILED: HEAD moved`). Never switch carry tools inside a span: cherry-pick a `tools/quality.py` change
+   before the span's first carry or after its header-carve and sweeps (2026-11-29b: the speedup waited out window 3's span).
 4. Macro uses: a field spelled as a macro argument at the call site (`MIN(p->unkD, x)`) or a global in
    a `#define` body is renamed only after reading that line: `--macro-arg` with the exact column,
    `--in-macros` per global. A field used inside a macro's own body stays unnamed (rename the macro).
 5. Check carry's skip lines: `not a pure rename` on functions whose bodies only changed by renames
    means a carry gap (fix `tools/quality.py`, e.g. renamed callees), not a re-review; a union carve's
    moved sites are real re-reviews (one ledger-only worker). Carry pairs literal <-> same-value enum/macro
-   respellings and in-place enum renames, in bodies (2c6f1651) and in reached declarations (db1a6b64). After the carries,
+   respellings and in-place enum renames, in bodies (2c6f1651) and in reached declarations (db1a6b64); since afd1cab6
+   also a file-local or header enum that only gained constants, macro alias chains (`PFS_ERR_CONTRFAIL` ->
+   `CONT_OVERRUN_ERROR` -> 4) and a constant respelled as another of the same value (`AL_MIDI_Stop` ->
+   `CSP_CTRL_FADE_SET`). A character literal (`0x20` -> `' '`) is not paired: apply such respellings in the tree, dry-run
+   `carry --rev HEAD --func F`, and drop them when it skips F (2026-11-29b: 7 gap functions re-carried; the 3E10 initials
+   stayed hex). After the carries,
    `quality.py rank`: a window that edits a FAKE line stales its automatic rungs; `sweep --record --unit U --func F` every
    `next=plain|remove` function (2026-11-29: 14 functions, open sites 4 → 29 → 0 with the ed9f4337 site-key fix).
 6. `rename.py` renames no comment: a bundle merged before a queued func/global rename keeps the old name out of the
@@ -104,6 +110,8 @@ One line per accepted proposal, appended by the lead, deleted by the window that
 
 - Workers keep a generator script per batch and regenerate at every new base: each window moves `@` columns
   and line numbers (window 4's enum blocks moved 9DD70 by 25 lines), and the lead runs a retired worker's script.
+  A generator reads the landed constant set ∪ its extension and tolerates positions a [type] gate already respelled
+  (2026-11-29b: four generators asserted after their own extension gates and had to be patched by the lead).
 - One enum name per window: merge duplicate reuse lines from several batches into one (same target and constant
   set; union of subjects, scope and `@` positions). Before the window, the merged dry run's edit count must equal
   the sum of the per-batch dry runs.

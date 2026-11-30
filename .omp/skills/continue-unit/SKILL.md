@@ -64,8 +64,8 @@ own report is enough between full runs):
 - one src file in one slot at a time (types batches list theirs in `files.txt`); names workers check
   out nothing and never block another slot.
 Refill a slot the moment its worker reports and its merge lands. No rounds: nothing waits for the
-slowest worker. Names yield falls once every file has had a reader: the leftovers are held items
-(no evidence), macro uses (hand edits, inspected) and rulings; stop names slots there.
+slowest worker. Names yield falls once every file has had a reader (leftovers: held items, macro uses, rulings):
+stop names slots there; a last round split by `debt.py names` rank took only magic cases 594 → 546 (2026-11-29b).
 - hack: first every open `uv run tools/fakehunt.py hits` line (one apply item per function: the worker
   diffs the hit against src, merges through `merge_record`, records `diagnose fixed note="fakehunt
   <recipe|remove|plain> hit <path>"`; a ZERO-PERMUTE dir goes to a worker that rewrites the permuter
