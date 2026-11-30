@@ -31,19 +31,6 @@ enum BonusReelGameStep {
     REEL_STEP_RUN = 1
 };
 
-enum BonusReelGameState {
-    REEL_GAME_INSTRUCTIONS = 0,
-    REEL_GAME_TIME_UP = 1,
-    REEL_GAME_AWAIT_START = 2,
-    REEL_GAME_NEW_ROUND = 3,
-    REEL_GAME_START_SPIN = 4,
-    REEL_GAME_AWAIT_STOP = 5,
-    REEL_GAME_REEL_STOPPING = 6,
-    REEL_GAME_CHECK_SYMBOLS = 7,
-    REEL_GAME_WON = 8,
-    REEL_GAME_LOST = 9
-};
-
 
 extern Gfx D_1000118;
 extern Mtx D_2000080;

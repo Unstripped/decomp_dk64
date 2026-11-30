@@ -4633,11 +4633,11 @@ void playerInputHandleAButtonReelGame(void) {
     mid = gActivePlayerState->actor;
     if (gPlayerPadState[gCurrentPlayerIndex].pressedButtons & 0x8000) {
         switch (mid->state) {
-            case 2:
-                mid->state = 4;
+            case REEL_GAME_AWAIT_START:
+                mid->state = REEL_GAME_START_SPIN;
                 mid->subState = 0;
                 break;
-            case 5:
+            case REEL_GAME_AWAIT_STOP:
                 mid->subState++;
                 break;
         }

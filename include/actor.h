@@ -1141,6 +1141,21 @@ enum CarryObjectPhase {
     CARRY_OBJECT_HIDDEN = 99
 };
 
+// Actor.state of the bonus reel game's controller (bonus/12A0 bonusReelGameUpdate); the A button
+// (playerInputHandleAButtonReelGame, E4090) starts the spin and stops the reels.
+enum BonusReelGameState {
+    REEL_GAME_INSTRUCTIONS = 0,
+    REEL_GAME_TIME_UP = 1,
+    REEL_GAME_AWAIT_START = 2,
+    REEL_GAME_NEW_ROUND = 3,
+    REEL_GAME_START_SPIN = 4,
+    REEL_GAME_AWAIT_STOP = 5,
+    REEL_GAME_REEL_STOPPING = 6,
+    REEL_GAME_CHECK_SYMBOLS = 7,
+    REEL_GAME_WON = 8,
+    REEL_GAME_LOST = 9
+};
+
 enum TextScreenKind {
     TEXT_SCREEN_GAME_OVER = 0,
     TEXT_SCREEN_NO_REWARD = 1,
