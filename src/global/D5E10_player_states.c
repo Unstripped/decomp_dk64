@@ -96,7 +96,8 @@ enum SwimExitStep {
 
 enum SwimAnimalUnderwaterChargeStep {
     SWIM_ANIMAL_UNDERWATER_CHARGE_STEP_BURST = 1,
-    SWIM_ANIMAL_UNDERWATER_CHARGE_STEP_GLIDE = 2
+    SWIM_ANIMAL_UNDERWATER_CHARGE_STEP_GLIDE = 2,
+    SWIM_ANIMAL_UNDERWATER_CHARGE_STEP_FINISH = 3
 };
 
 enum SwimAnimalSurfaceStep {
@@ -115,6 +116,7 @@ enum SurfaceSwimStep {
 };
 
 enum SprintJumpStep {
+    SPRINT_JUMP_STEP_TAKEOFF = 1,
     SPRINT_JUMP_STEP_AIRBORNE = 2,
     SPRINT_JUMP_STEP_LANDING = 3
 };
