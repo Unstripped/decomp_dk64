@@ -48,6 +48,7 @@ enum CamPathCommand {
     CAM_PATH_CMD_PLACE_AT_ZONE_ENTRY = 19,
     CAM_PATH_CMD_PLAY_SFX = 20,
     CAM_PATH_CMD_SET_MODEL_STATE = 21,
+    CAM_PATH_CMD_RESUME_PLAYER_FROM_ACTOR = 22,
     CAM_PATH_CMD_ALLOC_SFX_CHANNEL = 23,
     CAM_PATH_CMD_SET_RESOURCE_VALUE_ATTACH = 24,
     CAM_PATH_CMD_STOP_SFX_HANDLE = 25,
@@ -56,6 +57,7 @@ enum CamPathCommand {
     CAM_PATH_CMD_FACE_CAMERA_YAW = 28,
     CAM_PATH_CMD_CAM_PAUSE_PATH = 29,
     CAM_PATH_CMD_SPAWN_RESOURCE_ACTOR = 30,
+    CAM_PATH_CMD_PARK_PLAYER_AS_ACTOR = 32,
     CAM_PATH_CMD_CAM_SET_FLAGS = 33,
     CAM_PATH_CMD_MAP_TRANSITION_OR_REFILL = 34,
     CAM_PATH_CMD_SET_SCREEN_FADE = 35,
@@ -452,7 +454,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
         case CAM_PATH_CMD_SIGNAL_ACTOR:
             spawnNodeSignalActor(a);
             return;
-        case 0x16:
+        case CAM_PATH_CMD_RESUME_PLAYER_FROM_ACTOR:
             actor = spawnNodeActivate(a, 0);
             if (actor != NULL) {
                 if (gGlobalCutsceneFlags & 2) {
@@ -466,7 +468,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
                 actor->state = 0x40;
             }
             break;
-        case 0x20:
+        case CAM_PATH_CMD_PARK_PLAYER_AS_ACTOR:
             actor = spawnNodeActivate(a, 0);
             if (actor != NULL) {
                 actorCopyPoseAndScale(actor, gPrimaryPlayerActor, gPrimaryPlayerActor->sub4->scaleY);
