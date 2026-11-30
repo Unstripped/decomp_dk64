@@ -232,7 +232,7 @@ void __n_handleEvent(GeSndEvt *event) {
                 GE_CLAMP_FX(fx);
                 fx |= state->fxMix & 0x80;
                 n_alSynStartVoiceParams(&state->voice, sound->wavetable, state->pitch * state->pitchRatio, vol, pan, fx, 0, 0.0f, 0, delta);
-                state->state = 1;
+                state->state = AL_PLAYING;
                 gSndpVoiceCount++;
                 if (!(state->flags & 2)) {
                     if (delta == 0) {
@@ -260,7 +260,7 @@ void __n_handleEvent(GeSndEvt *event) {
             case SNDP_EVT_STOP_SUSTAINED:
                 if (event->type != SNDP_EVT_STOP_SUSTAINED || (state->flags & 2)) {
                     switch (state->state) {
-                        case 1:
+                        case AL_PLAYING:
                             __n_removeEvents(&gSndp->evtq, state, SNDP_EVT_DECAY);
                             delta = sound->envelope->releaseTime / state->pitchRatio / state->pitch;
                             n_alSynSetVol(&state->voice, 0, delta);
@@ -268,7 +268,7 @@ void __n_handleEvent(GeSndEvt *event) {
                                 evt2.type = SNDP_EVT_END;
                                 evt2.state = state;
                                 alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt2, delta);
-                                state->state = 2;
+                                state->state = AL_STOPPING;
                             } else {
                                 __n_sndpDestroyState(state);
                             }
@@ -287,7 +287,7 @@ void __n_handleEvent(GeSndEvt *event) {
                 break;
             case SNDP_EVT_PAN:
                 state->pan = event->arg8.i;
-                if (state->state == 1) {
+                if (state->state == AL_PLAYING) {
                     panTmp = state->pan + sound->samplePan - 0x40;
                     GE_CLAMP_PAN(pan, panTmp);
                     n_alSynSetPan(&state->voice, pan);
@@ -295,7 +295,7 @@ void __n_handleEvent(GeSndEvt *event) {
                 break;
             case SNDP_EVT_PITCH:
                 state->pitch = event->arg8.f;
-                if (state->state == 1) {
+                if (state->state == AL_PLAYING) {
                     n_alSynSetPitch(&state->voice, state->pitch * state->pitchRatio);
                     if (state->flags & 0x20) {
                         __n_sndpPostPitch(state);
@@ -304,7 +304,7 @@ void __n_handleEvent(GeSndEvt *event) {
                 break;
             case SNDP_EVT_FX_MIX:
                 state->fxMix = event->arg8.i;
-                if (state->state == 1) {
+                if (state->state == AL_PLAYING) {
                     fx = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
                     GE_CLAMP_FX(fx);
                     fx |= state->fxMix & 0x80;
@@ -313,14 +313,14 @@ void __n_handleEvent(GeSndEvt *event) {
                 break;
             case SNDP_EVT_VOL:
                 state->vol = event->arg8.i;
-                if (state->state == 1) {
+                if (state->state == AL_PLAYING) {
                     GE_CALC_VOL(vol, state, keyMap, sound)
                     n_alSynSetVol(&state->voice, vol,
                                   (state->endTime - gSndp->curTime < 0x3E8) ? 0x3E8 : state->endTime - gSndp->curTime);
                 }
                 break;
             case SNDP_EVT_GROUP_VOL:
-                if (state->state == 1) {
+                if (state->state == AL_PLAYING) {
                     delta = sound->envelope->releaseTime / state->pitchRatio / state->pitch;
                     GE_CALC_VOL(vol, state, keyMap, sound)
                     n_alSynSetVol(&state->voice, vol, delta);
@@ -494,7 +494,7 @@ void __n_freeState(GfSndState *state) {
     if (state->flags & 4) {
         gSndpVoiceCount--;
     }
-    state->state = 0;
+    state->state = AL_STOPPED;
     if (state->handle) {
         if (*state->handle == state) {
             *state->handle = NULL;

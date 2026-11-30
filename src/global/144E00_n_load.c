@@ -136,7 +136,7 @@ void _decodeChunk(N_PVoice *filter, s32 paramID, ALWaveTable *wave) {
         temp->dc_memin = (s32)temp->dc_table->base;
         temp->dc_sample = 0;
         switch (temp->dc_table->type) {
-        case 0:
+        case AL_ADPCM_WAVE:
             temp->dc_table->len = (temp->dc_table->len / 9) * 9;
             temp->dc_bookSize = 2 * temp->dc_table->waveInfo.adpcmWave.book->order * temp->dc_table->waveInfo.adpcmWave.book->npredictors * 8;
             if (temp->dc_table->waveInfo.adpcmWave.loop != NULL) {
@@ -148,7 +148,7 @@ void _decodeChunk(N_PVoice *filter, s32 paramID, ALWaveTable *wave) {
                 temp->dc_loop.start = temp->dc_loop.end = temp->dc_loop.count = 0;
             }
             break;
-        case 1:
+        case AL_RAW16_WAVE:
             if (temp->dc_table->waveInfo.rawWave.loop != NULL) {
                 temp->dc_loop.start = temp->dc_table->waveInfo.rawWave.loop->start;
                 temp->dc_loop.end = temp->dc_table->waveInfo.rawWave.loop->end;
@@ -167,11 +167,11 @@ void _decodeChunk(N_PVoice *filter, s32 paramID, ALWaveTable *wave) {
         temp->dc_sample = 0;
         if (temp->dc_table != NULL) {
             temp->dc_memin = (s32)temp->dc_table->base;
-            if (temp->dc_table->type == 0) {
+            if (temp->dc_table->type == AL_ADPCM_WAVE) {
                 if (temp->dc_table->waveInfo.adpcmWave.loop != NULL) {
                     temp->dc_loop.count = temp->dc_table->waveInfo.adpcmWave.loop->count;
                 }
-            } else if (temp->dc_table->type == 1) {
+            } else if (temp->dc_table->type == AL_RAW16_WAVE) {
                 if (temp->dc_table->waveInfo.rawWave.loop != NULL) {
                     temp->dc_loop.count = temp->dc_table->waveInfo.rawWave.loop->count;
                 }
