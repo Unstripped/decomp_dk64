@@ -2105,11 +2105,21 @@ def value_respelled(old_scope, old_name, new_scope, new_name, m=None):
 
 
 def file_tokens(tu, path):
-    """Non-comment tokens of PATH's own text, in order."""
-    want = os.path.realpath(os.path.join(ROOT, path))
-    return [t for t in tu.get_tokens(extent=tu.cursor.extent)
-            if t.kind != TokenKind.COMMENT and t.location.file is not None
-            and os.path.realpath(os.path.join(ROOT, t.location.file.name)) == want]
+    """Non-comment tokens of PATH's own text, in order. `realpath` runs once per distinct file a token
+    comes from (per token it cost seconds per file on Windows)."""
+    want, own, out = os.path.realpath(os.path.join(ROOT, path)), {}, []
+    for t in tu.get_tokens(extent=tu.cursor.extent):
+        if t.kind == TokenKind.COMMENT:
+            continue
+        f = t.location.file
+        if f is None:
+            continue
+        name = f.name
+        if name not in own:
+            own[name] = os.path.realpath(os.path.join(ROOT, name)) == want
+        if own[name]:
+            out.append(t)
+    return out
 
 
 def rename_map(old_toks, new_toks, addr_old, addr_new, types=None):
@@ -2950,16 +2960,18 @@ def carry_renames(a, by_site, by_func):
         # recorded at REV are found; the equivalence checks below parse both texts against the current
         # headers (header changes are --header-carve's; REV's scope only for declarations moved out of
         # a header since)
-        old, new = analyze(path, seg, text=old_text, hdrs=hdrs, rev=a.rev, keep=True), analyze(path, seg)
+        # HEAD's analysis keeps its parse (HEAD's text, the current headers): the equivalence checks'
+        # HEAD side, so HEAD is parsed once
+        old, new = analyze(path, seg, text=old_text, hdrs=hdrs, rev=a.rev, keep=True), analyze(path, seg, keep=True)
         if len(old["functions"]) != len(new["functions"]):
             skipped.append(f"{path}: function count changed")
             continue
         full = os.path.join(ROOT, path)
-        otu, ntu = clint.parse(path, unsaved=[(full, old_text)]), clint.parse(path, unsaved=[(full, new_text)])
+        otu = clint.parse(path, unsaved=[(full, old_text)])  # REV's text with the current headers (not `old`'s parse)
         otoks = [(t.location.line, t) for t in file_tokens(otu, path)]
-        ntoks = [(t.location.line, t) for t in file_tokens(ntu, path)]
-        oscope, nscope = Scope(otu), Scope(ntu)
-        onames, nnames = idents_by_line(t for _, t in otoks), idents_by_line(t for _, t in ntoks)
+        ntoks = [(t.location.line, t) for t in new["toks"]]
+        oscope, nscope = Scope(otu), new["scope"]
+        onames, nnames = idents_by_line(t for _, t in otoks), new["by_line"]
         types = None  # `renamed_types` of REV's parse and HEAD's, once a function needs them
         for fo, fn in zip(old["functions"], new["functions"]):
             if a.func and fo["name"] not in a.func and fn["name"] not in a.func:

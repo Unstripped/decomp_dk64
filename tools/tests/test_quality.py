@@ -157,6 +157,21 @@ def _toks(tmp_path, name, text):
     return q.file_tokens(q.clint.parse(str(p)), str(p))
 
 
+def test_file_tokens_resolves_each_file_once(tmp_path, monkeypatch):
+    c = tmp_path / "x.c"
+    c.write_text("typedef int s32;\ns32 g;\ns32 f(s32 x) {\n    return x + g; /* c */\n}\n")
+    tu = q.clint.parse(str(c))
+    want = os.path.realpath(str(c))
+    # the per-token filter file_tokens replaced: same tokens, in order
+    expect = [t.spelling for t in tu.get_tokens(extent=tu.cursor.extent)
+              if t.kind != q.TokenKind.COMMENT and t.location.file is not None
+              and os.path.realpath(os.path.join(q.ROOT, t.location.file.name)) == want]
+    calls, real = [], os.path.realpath
+    monkeypatch.setattr(os.path, "realpath", lambda p, *a, **k: calls.append(p) or real(p, *a, **k))
+    assert [t.spelling for t in q.file_tokens(tu, str(c))] == expect
+    assert len(expect) > 10 and len(calls) == 2  # PATH, then x.c once (not once per token)
+
+
 def _equiv(tmp_path, old, new, addr_new=lambda n: None):
     return q.rename_equivalent(_toks(tmp_path, "old.c", old), _toks(tmp_path, "new.c", new),
                                lambda n: q.sym_addr("global", n, None) if n.startswith("D_") else None, addr_new)
