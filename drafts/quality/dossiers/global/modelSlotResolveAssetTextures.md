@@ -39,8 +39,12 @@ global:80636D38:dead-if:bb36c3 dead-if (FIXED 2026-11-21, Lever36880, Q1589): `i
 - variants scan on the natural obj-store body (--max 1000, 44 variants): best 15 (truth/swap/declswap/width of head/cmds/tail unchanged 15; head/tail s32 16; res u16 23).
 - obj as a declaration initialiser (`ModelAssetHeader *obj = slot->asset;` in its slot, or declared first): 15.
 - reasoning: the reads of slot->asset ahead of the first kill (the lastUsedFrame `sw` itself) are only the obj definition and the store address, so the v0 CSE temp + `move s1,v0` pattern needs two source reads; the target cannot show which read the programmer wrote second. Ruling question for the lead: is `move s1,v0` (an executed copy that only a CSE of two reads produces) evidence enough for `// ORIG:`? Not applied (load-count ruling).
+2026-11-30 cleanup TexRetry31 anthropic/claude-opus-5-5 (base b116d9d1, f52946 only, no body change):
+- TexImageCmdSpan as a Gfx[] view (Polish28 C rebuilt on the base, fdiff 0): base 0 and store-through-obj 15 on view and plain copy alike; uopt -l5/-l6 traces identical except timing lines. No lever; view not delivered.
+- as1probe keep + scan --rounds 3 -j 2 on the store-through-obj body (15, n=119): 0 lowering edits of 1268 (the lw s1,36(a0) vs lw v0 + move s1,v0 residue is uopt colouring).
+- Knowledge filed after 2026-11-21 checked: Q1663/Q1668 (CSE web needs two reads), Q1675 (needs an init-only pointer local), Q1691 (frame words; obj is register-only): no single-read route.
 ## Untried ideas
-- f52946: none known. Every single-read spelling (store through obj, initialiser, any bb0 order, flags copy Q1564) leaves obj the defining web in s1; a second read is the tagged spelling.
+- f52946: none known (as1probe multi-round and the 2026-11-21..30 knowledge added nothing). Every single-read spelling (store through obj, initialiser, any bb0 order, flags copy Q1564) leaves obj the defining web in s1; a second read is the tagged spelling.
 ## Evidence
 - 0x7c `lbu t2,28(s1)`, 0x80 `li at,1`, 0x88 `bne t2,at,0x178`: the one modelKind compare; the kind-1 arm ends `b 0x1b0` (0x170) into the epilogue, the Clear call (jal 0x1a8) falls through to it.
 - 0x1C `lw s0,32(a0)` (seg) then 0x2C `sw s0,60(sp)` (textures home); else arm reloads 60(sp) at 0x178, 0x198 (jal delay), 0x1ac (jal delay).

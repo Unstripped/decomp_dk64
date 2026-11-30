@@ -1,8 +1,8 @@
-# modelSlotFreeAssetTextures (global, src/global/36880.c)
+# modelSlotFreeAssetTextures (global, src/global/36880_model_slot.c)
 ## Sites
 global:80636210:dead-if:208f26 dead-if `if (base) {}` (copy-propagated to a ucg1 of asset): with the triple guard it lifts asset (uopt bit 5) above i (bit 13) so asset takes s1 and i s2; alone neither guard does it (i s1, asset s2).
 global:80636210:dead-if:d53555 dead-if `if (base && base && base) {}`: same mechanism, three more ucg1 uses of asset inside the second free.
-`base = asset;` (copy-only, tagged 2026-11-15) other: redundant alias of the parameter; base (bit 10) is the s3 candidate that carries quadCount (lbu 32(s3)); without it (guards on asset) full=16.
+global:80636210:other:c1a4fd other (`base = asset;`, tagged 2026-11-15): redundant alias of the parameter; base (bit 10) is the s3 candidate that carries quadCount (lbu 32(s3)); without it (guards on asset) full=16.
 ## Attempts
 2026-11-15 HackmodelSlotReplaceSegment6Commands anthropic/claude-opus-5-5:high: void **p walk (p[9]/p[13]) -> for loop over asset->textures[i]/asset->palettes[i] with guards kept -> fdiff 0 (applied; cast retired). Same with base->textures[i] -> 8.
 2026-11-15 same: single guard grid (positions loop top, before palettes load, inside each free, after loop/after loop body; 1-4 uses; on asset or base) on both the do-while and for forms -> best 3 (i s1 / phantom s2); f2 merged 4-use guard 5, 5-use 7.
@@ -12,8 +12,13 @@ global:80636210:dead-if:d53555 dead-if `if (base && base && base) {}`: same mech
 - uopt -l5 priorities (adjsave): base body asset (bit 5) 8.8 > i (bit 13) 6.2 (asset s1, i s2, base s3); alias + triple guard asset 6.8 < i 7.75; alias + single guard 3.5 < 7.75; alias alone asset 2.0 / i 10.33. Not a tie: asset (the parameter, bit 5) already has the lower candidate number, so renumbering cannot reorder it; it loses on adjsave by 0.95+ without both guards.
 - Q1590 extra def/use: `base = asset` re-defined at the loop top each iteration with single guard 8, triple guard 8, alone 19; with the palettes arm as `if (q == NULL) continue;` + triple guard 5, + single guard 11; `(base = asset)->quadCount` as the loop bound with any guard combination 16-19; continue-form palettes arm on the current body 25.
 - reconstruct (natural): direct field reads without q 19, early return 19, nested type/texAnims ifs 19, continue-form palettes arm 27, per-element pointer locals (&asset->textures[i], &asset->palettes[i]) 27. Without base the quadCount reload goes through the asset register itself (no s3 copy) and the phantom s1 is missing; the guard-free alias body (14) differs only by the missing phantom (Q1005).
+2026-11-30 cleanup TexRetry31 anthropic/claude-opus-5-5 (base b116d9d1, no body change):
+- TexImageCmdSpan as a Gfx[] view (Polish28 C, rebuilt on the base: typedef deleted, TexAnimCmdSet `Gfx *texCmd/texCmd2`, dlFindTextureCommands `Gfx **` stand-in, `unsigned int *dst`; fdiff 0, cfe 0): variants try on view and plain copy identical (base 0, -208f26 3, -d53555 3, both guards 14, alias->asset 16, hack-free 19); uopt -l5/-l6 traces identical except timing lines. No lever; view not delivered.
+- as1probe keep + scan --rounds 3 -j 2 (first as1 run on these sites): single-removal bodies (3, n=47 = target) 0 lowering edits of 565/551; guard-free alias body (14, n=45) 0 of 513; alias-free body (16) and hack-free body (19) lower only by deleting target instructions (s3/s2 save/restore, pre-test lbu quadCount, move s0) or by a prologue label/bnext: best 13/15 at n=43-45.
+- Q1593 one-case `switch (type) { case 2: ... }` for the type test: 0/3/3/14/19 on base/-208f26/-d53555/guard-free/hack-free (no change). Q1691 pads (`s32 pad` first/last, `pad[2]`) on the guard-free alias body: 14, hack-free 19 (frame 0x28 and saves unchanged: no stored local).
 ## Untried ideas
-A natural source of an emitted-nothing live range for asset (compiled-out debug macro such as an assert on asset): unverifiable from the asm.
+A natural source of an emitted-nothing live range for asset (compiled-out debug macro such as an assert on asset): unverifiable from the asm. Knowledge filed 2026-11-21..30 (Q1605-Q1697) holds no code-free counted use (Q1599: only Q1049 first defs count without code); as1probe cannot move the uopt colouring.
 ## Evidence
+- uopt -l6 (base body): type bit 0 -> a1, asset bit 5 -> s1, base bit 10 -> s3, i bit 13 -> s2, q bit 20 -> a0, uixa &asset->textures[i] bit 23 -> s0; the guards are uneq asset,0 bit 45 and ucg1 asset bits 46-49.
 - guard-free alias body (full=14): identical instruction stream except register numbers: s0 pointer, s1 i, s2 base, 3 saves (no phantom).
 0x46a8 sw s1,24(sp) / 0x4730 lw s1,24(sp): s1 saved and restored but never read or written in the body (phantom live range of asset). 0x46c8 move s3,a0 (base), 0x46cc move s2,zero (i), 0x46d4 move s0,a0 (strength-reduced &asset->textures[i]); 0x4710 lbu t9,32(s3) quadCount reload; 0x4714 addiu s2,s2,1.
