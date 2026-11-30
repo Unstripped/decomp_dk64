@@ -38,15 +38,14 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   (`((u8 *)p)[0xB]` in heapInitGeneralPool, heapInitBlockPool, heapReleasePool, heapFree, heapFreeDeferred,
   heapRegister/UnregisterSurvivor; `ptr[-5]` in heapLockBlock/heapUnlockBlock). An anonymous union adds cfe W838 + W649 per
   declaration; a named one rewrites all 28 `->next` in 15050.c. Only as a file-wide polish/types pass.
-- AL_FILTER_* spellings (NamesAudio30 2026-11-29b, `.scratch/NamesAudio30/spell.txt` 25 BLOCKED lines, evidence.md section 4):
-  SynCoreParam.type cases and the envmixer/resampler paramID cases are libultra's AL_FILTER_* values
-  (include/libultra/audio/synthInternals.h:32-54), but no src TU can include synthInternals.h: after audio_synth.h it fails
-  with `redefinition of 'PVoice_s'` (synthInternals.h:315). Types decision: rename audio_synth.h's tag or expose the enum.
 - BonusReelGameState (NamesState30 2026-11-29b) is file-local in src/bonus/12A0_reel_game.c; naming E4090_player_input.c:4636/
   4637/4640 (REEL_GAME_AWAIT_START 2 -> REEL_GAME_START_SPIN 4, REEL_GAME_AWAIT_STOP 5) needs the enum in a header.
-- Landed 2026-11-30 (continue unit, TypesOwner31 batch_31 C, 0e660823): libultra spellings G_IM_SIZ_4b/8b (61AA0
-  billboardRenderQueued) and G_SETTIMG (55B20 mapChunkLoadAssetRefs/mapChunkReleaseAssets). Names lead, not applied:
-  BillboardData.texFormat and billboardSubmit's `texFormat` (61AA0:179/281) hold a G_IM_SIZ_* texel size (format always IA).
+- Landed 2026-11-30 (continue unit, TypesOwner31 batch_31): C (0e660823) libultra spellings G_IM_SIZ_4b/8b (61AA0
+  billboardRenderQueued) and G_SETTIMG (55B20 mapChunkLoadAssetRefs/mapChunkReleaseAssets); A (49858a2c header, 0a7a3e54 src)
+  libultra's AL_FILTER_* filter message ids repeated in include/audio_synth.h (synthInternals.h stays un-includable: its
+  `struct PVoice_s` is N_PVoice's tag here), 46 respellings in 10 n_ synth files (SynCoreParam.type, envmixer/resampler/
+  _decodeChunk paramIDs). Names lead, not applied: BillboardData.texFormat and billboardSubmit's `texFormat` (61AA0:179/281)
+  hold a G_IM_SIZ_* texel size (format always IA).
 
 ## Closed or held by ruling (reopen only with the new evidence named)
 - 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
