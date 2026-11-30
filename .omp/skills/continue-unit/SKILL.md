@@ -74,7 +74,8 @@ stop names slots there; a last round split by `debt.py names` rank took only mag
   start (8-9 min, 42-100 functions) and `--stages as1,permute` between units; never during merges (its as1probe scans hold shared
   dk locks that stall each merge's `make expected`: lost unit 2026-11-25, 27 min). A pure respelling lever goes into
   `tools/variants.py` as a recipe, not into a dispatch. Check a lever's precondition on the target asm before dispatch (unit 2:
-  2 fixes of 10 transfers, Q1594/5/7/8/9, Q1602; 2026-11-30: a held Gfx view that no FAKE body reads moved nothing). Since
+  2 fixes of 10 transfers, Q1594/5/7/8/9, Q1602; 2026-11-30: a held Gfx view no FAKE body reads moved nothing; 2026-11-30b: a
+  retype that only drops casts on stored addresses gives identical .text, Q1705: compile it once before dispatch). Since
   2026-11-26 every reuse site is censused or screened and all 25 gotos are verified Q0591 shared tails: hack yield needs new
   knowledge or a new lever, not more `rank` retries (2026-11-30: first as1probe multi-round scans on 4 next=retry functions, 9 sites: 0).
   `// LAYOUT:` lines are not sites, so no rung re-tests them: re-check every tag (plain layout, gbi macro; one fast scout, fdiff
@@ -83,19 +84,18 @@ stop names slots there; a last round split by `debt.py names` rank took only mag
   proof, then one worker per file): 2026-11-25c's frame-word placement and three-part reuse census (rulings.md)
   removed ~20 FAKE across 11 files; each census lives in the function's dossier, and every worker also checks
   its functions for untagged reuses so a ruling never leaves hidden steers beside the sites it untags.
-- knowledge filing reopens the named functions' OTHER sites (rungs from earlier units go stale). File
-  the queue while the workers that produced it are idle, run `quality.py status | grep OPEN`, and send
-  each reopened site to the worker that already holds its function's traces (`write agent://<id>`):
-  ledger-only follow-up with `new="re-checked against Q...: ..."` (unit 2: 7 functions, minutes each).
-  Do it mid-unit, not only at the close: findings filed at the close stale functions no slot can
-  re-measure any more (2026-11-24b: 4 functions, +45 debt as next-unit leftovers).
-- polish: uninit reads are almost all original control flow (36880: 34/34 kept, 36 plain-C fixes
-  all fdiff 1); no slots for them without a function-specific reason. While hack is EXHAUSTED, pending.md's
-  polish follow-ups (cast drops, file-local macros, view/type retypes) are the cheap remaining work: one item
-  bundle each, brief re-checked against the tree first (2026-11-27: 4 bundle merges, 2 items had already landed).
-  Each bundle brief carries a measure-first stop rule: before any retype the worker simulates reach and staleness
-  (`quality.py` Scope.closure + carry's carve logic) and stops when the stale cost buys no debt (2026-11-28: TexImageCmdSpan
-  held, 4 FAKE rungs + 41 reviews for 0); an anonymous union wrapping an existing field carries (types-stream.md).
+- knowledge filing reopens the named functions' OTHER sites and other units' `review` rungs (`--function` names; 2026-11-30b:
+  3 reviews -> next=review). File the queue while the workers that produced it are alive and idle, run `quality.py status |
+  grep -E "OPEN|stale"`, and send each reopened item to the worker holding its traces (`write agent://<id>`): ledger-only
+  follow-up with `new="re-checked against Q...: ..."` (unit 2: 7 functions, minutes each). Do it mid-unit, not only at the
+  close: findings filed at the close stale functions no slot can re-measure any more (2026-11-24b: 4 functions, +45 debt).
+- polish: uninit reads are almost all original control flow (36880: 34/34 kept); no slots without a function-specific reason.
+  While hack is EXHAUSTED, pending.md's polish follow-ups (cast drops, file-local macros, view/type retypes) are the cheap
+  remaining work: one item bundle each, brief re-checked against the tree first (2026-11-27: 2 of 4 items had landed), with a
+  measure-first stop rule (simulate reach and staleness, `quality.py` Scope.closure + carry's carve logic; 2026-11-28:
+  TexImageCmdSpan held, 4 FAKE rungs + 41 reviews for 0). gbi/abi macro and named-constant respellings move no debt
+  metric (2026-11-30b: 8 merges, ~90 function reviews, 5170 -> 5170): a slot only when a LAYOUT or FAKE line is among targets.
+  A copy editing a body around a FAKE site re-measures that site's `diagnose` before the merge (else it reopens: A2F10 0c76ca).
 - emulator names on the Windows host: drive the game only with in-container scripts (`docker exec` gdb / warp_gdb.py), not the
   host wrappers (skill://emulator gotchas 10-13; 2026-11-28 EmuNames28 confirmed D_807530D0 at runtime).
 
