@@ -28,9 +28,6 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
 - effectSetSpeed(s32) receives an actor pointer (race/1770.c:330 `(s32)gCurrentActor`) and an index (boss/0): owner type review.
   HELD 2026-11-25 (batch_21 B): 156 call sites, 137 numeric (79 literals, 58 expressions incl. float sums the s32 prototype
   converts), 19 pointers; a pointer type raises W712 on the ints. 0x35C is a union {speed, target, data, pair}; keep s32.
-- 36880 TexImageCmdSpan as a Gfx[] view: measured 2026-11-28 (Polish28, .scratch/Polish28/C/report.md): Gfx view fdiff 0, casts
-  10->10, 0 warnings with `unsigned int *dst`, but stales 4 FAKE rungs (modelSlotFreeAssetTextures, modelSlotResolveAssetTextures) +
-  41 reviews for 0 debt: held, schedule only with fresh work on those two functions.
 - 478F0 reads `D_807505AE[5]` (now `sPauseKongTables.unlockFlag[5]`) when sHubItemsCycle is 20, past the 5-entry table: original
   behaviour (TypesOwner14); keep, note only.
 - HeapBlock allocated-block tag (HOLD, director; .scratch/CleanheapRegisterSurvivor/header-request.md): byte 0x0B is the low byte
@@ -50,6 +47,10 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
 - 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
   (include/model.h:120 is the only definition, `void *renderObj` model.h:129). renderObj holds a kind-1 or kind-2 render object
   (36880.c:438), so the casts to its views are the sanctioned form for a polymorphic member (AGENTS.md shared globals): closed, no change.
+- 36880 TexImageCmdSpan as a Gfx[] view CLOSED (2026-11-30): Polish28's measurement (fdiff 0, casts 10->10, 0 warnings with
+  `unsigned int *dst`) plus TexRetry31 (ledger 9b2f6073): identical removal scores and uopt -l5/-l6 traces with and without the view
+  for modelSlotFreeAssetTextures and modelSlotResolveAssetTextures, so no codegen lever; a types-only change costing 41 reviews for
+  0 debt. Reopen only with a function whose code the view changes.
 - Callee-declaration ORIGs confirmed with no shared route (Polish26Protos 2026-11-26, probes .scratch/Polish26Protos/owner/): boss/0
   actorMoveWithinZone (owner (u8, f32, f32, s32, f32) fails 12E800 itself + B1F60/BA790/BDEE0), F0D0/2C910 csModelStateSetFirstByte
   ((s16,u8) vs (s32,s16): owners (s16,s32)/(s32,s32)/(s32,s16) each fail 42630, F0D0 or 2C910), 42630 effectSetDepth (s8 owner fails
