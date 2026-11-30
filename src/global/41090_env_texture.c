@@ -79,13 +79,13 @@ void envTextureInitWater(void) {
 
 Gfx *envTextureDrawWater(Gfx *g) {
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200404);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0);
+    gDPSetTextureLOD(g++, G_TL_TILE);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 3, 1, 1);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C192008);
-    gDPSetCombine(g++, 0x1114C0, 0xFFFFFEFC);
+    gDPSetRenderMode(g++, G_RM_PASS, G_RM_RA_OPA_SURF2);
+    gDPSetCombineLERP(g++, TEXEL0, 0, TEXEL1, 0, TEXEL0, 0, TEXEL1, 0, 1, 0, COMBINED, PRIMITIVE, 0, 0, 0, SHADE);
     gDPSetEnvColor(g++, 0, 0x40, 0x7F, 0xFF);
     gDPSetPrimColor(g++, 0, 0, 0x50, 0x50, 0xB4, 0x46);
     gDPSetTileSize(g++, 1, (s32)gEnvWaterFastScroll, 0, 0x7C, 0x7C);
@@ -132,7 +132,7 @@ Gfx *envTextureDrawMipChain(Gfx *g) {
     h = 0x20;
     maskBits = 5;
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200405);
     gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gEnvMipChainTexture);
@@ -148,14 +148,14 @@ Gfx *envTextureDrawMipChain(Gfx *g) {
         w >>= 1; h >>= 1; // LAYOUT: both shifts on one line keep as1's sra order (split: the two sra swap)
         maskBits--;
     }
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0x10000);
+    gDPSetTextureLOD(g++, G_TL_LOD);
     if (fogGetEnabled()) {
         gSPSetGeometryMode(g++, 0x10000);
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0xC8112230);
+        gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_OPA_SURF2);
     } else {
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C192230);
+        gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_OPA_SURF2);
     }
-    gDPSetCombine(g++, 0x26A004, 0x1F1093FF);
+    gDPSetCombineMode(g++, G_CC_TRILERP, G_CC_MODULATEIA2);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 3, 0, 1);
     return g;
 }
@@ -181,18 +181,18 @@ void envTextureInitAsset3B7(void) {
 
 Gfx *envTextureDrawDualScroll(Gfx *g) {
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200005);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0);
+    gDPSetTextureLOD(g++, G_TL_TILE);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, 1);
     if (fogGetEnabled()) {
         gSPSetGeometryMode(g++, 0x10000);
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0xC8104A50);
+        gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_XLU_SURF2);
     } else {
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
+        gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
     }
-    gDPSetCombine(g++, 0xFFFE41, 0xFFFFFFD3);
+    gDPSetCombineLERP(g++, 0, 0, 0, 0, 0, 0, 0, 0, TEXEL1, 0, TEXEL0, 0, 0, TEXEL1, 0, PRIMITIVE);
     switch (gCurrentMap) {
         case MAP_FUNKYS_STORE:
             gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 0xB4);
@@ -249,19 +249,19 @@ void envTextureInitAsset3B9(void) {
 
 Gfx *envTextureDrawLayered(Gfx *g) {
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200005);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0);
+    gDPSetTextureLOD(g++, G_TL_TILE);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 1, 1, 1);
     if (fogGetEnabled()) {
         gSPSetGeometryMode(g++, 0x10000);
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0xC8104A50);
-        gDPSetCombine(g++, 0xFF9441, 0xFF0FFFFF);
+        gDPSetRenderMode(g++, G_RM_FOG_SHADE_A, G_RM_ZB_XLU_SURF2);
+        gDPSetCombineLERP(g++, 0, 0, 0, 0, TEXEL0, 0, TEXEL1, 0, TEXEL1, 0, TEXEL0, 0, COMBINED, 0, PRIMITIVE, 0);
         gDPSetPrimColor(g++, 0, 0, 255, 255, 255, gEnvLayeredFogAlpha);
     } else {
-        gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
-        gDPSetCombine(g++, 0xFF9441, 0xFF13FFFF);
+        gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
+        gDPSetCombineLERP(g++, 0, 0, 0, 0, TEXEL0, 0, TEXEL1, 0, TEXEL1, 0, TEXEL0, 0, COMBINED, 0, SHADE, 0);
     }
     gDPLoadTextureBlock(g++, (u32)gEnvLayeredTexture - 0x80000000, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 64, 0, G_TX_WRAP, G_TX_WRAP, 6, 6, G_TX_NOLOD, G_TX_NOLOD);
     gDPSetTileSize(g++, 1, 0, (s32)gEnvLayeredFastScroll, 0xFC, 0xFC);
@@ -297,13 +297,13 @@ Gfx *envTextureDrawFlipbook(Gfx *g) {
     void *tex;
 
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0x10000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
+    gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200405);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
-    gDPSetCombine(g++, 0xFFFFFF, 0xFFFCF279);
+    gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
+    gDPSetCombineMode(g++, G_CC_DECALRGBA, G_CC_DECALRGBA);
     gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 255);
     tex = gEnvFlipbookFrames[gEnvFlipbookFrame].data;
     gDPLoadTextureBlock(g++, (u32)tex - 0x80000000, G_IM_FMT_IA, G_IM_SIZ_8b, 64, 32, 0, G_TX_WRAP, G_TX_WRAP, 6, 5, G_TX_NOLOD, G_TX_NOLOD);
@@ -325,13 +325,13 @@ void envTextureInitAsset3BC(void) {
 
 Gfx *envTextureDrawScrollOnly(Gfx *g) {
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0x10000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
+    gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200405);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
-    gDPSetCombine(g++, 0x121804, 0xFF13FFFF);
+    gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
+    gDPSetCombineMode(g++, G_CC_MODULATEIA, G_CC_MODULATEIA2);
     gDPSetPrimColor(g++, 0, 0, 255, 255, 255, 255);
     gDPSetTileSize(g++, 0, 0, (s32)gEnvScrollOnlyOffset, 0xFC, 0xFC);
     return g;
@@ -355,13 +355,13 @@ Gfx *envTextureDrawSingleScroll(Gfx *g) {
     s32 alpha;
 
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0x100000);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 16, 1, 0x10000);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
+    gDPSetTextureLOD(g++, G_TL_LOD);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200405);
     gSPTexture(g++, 0xFFFF, 0xFFFF, 0, 0, 1);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
-    gDPSetCombine(g++, 0x121803, 0xFF0FFFFF);
+    gDPSetRenderMode(g++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
+    gDPSetCombineMode(g++, G_CC_MODULATEIA, G_CC_MODULATEIA_PRIM2);
     switch (gCurrentMap) {
         case MAP_DK_ISLES:
         case 0xBB:

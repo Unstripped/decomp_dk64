@@ -154,8 +154,8 @@ Gfx *menuRenderOptionDescription(Gfx *dl, void *actor) {
     fontHeight = textGetFontHeight(1);
     gDPPipeSync(dl++);
     gSPDisplayList(dl++, D_1000118);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x0F0A4000);
-    gDPSetCombine(dl++, 0x119623, 0xFF2FFFFF);
+    gDPSetRenderMode(dl++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
+    gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gSPMatrix(dl++, &D_20000C0, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     alpha = menuOptionDescFade * 15;
     if (alpha > 0xFF) {
@@ -181,8 +181,8 @@ Gfx *menuRenderOptionDescription(Gfx *dl, void *actor) {
     xo = (gScreenWidth - textGetStringWidth(TEXT_FONT_LABEL, headerStr)) * 0.5f;
     yo = (gScreenHeight - 82.0f) * 0.5f - fontHeight;
     gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
-    gDPSetCombine(dl++, 0xFF97FF, 0xFF2CFE7F);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineLERP(dl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
     dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, xo * 4, yo * 4, headerStr, 0);
     xo = gScreenWidth * 0.5f;
     yo = gHiResScale * 0xC8;

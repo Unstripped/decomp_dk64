@@ -46,7 +46,7 @@ Gfx D_80754D00[] = {
     gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH),
     gsDPPipeSync(),
     gsDPSetCycleType(G_CYC_1CYCLE),
-    gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240),
+    gsDPSetRenderMode(G_RM_XLU_SURF, G_RM_XLU_SURF2),
     gsDPSetCombineMode(G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM),
     gsDPSetTexturePersp(G_TP_PERSP),
     gsDPSetTextureFilter(G_TF_BILERP),
@@ -205,7 +205,7 @@ Gfx *gfxDrawBackgroundQuad(Gfx *gdl, f32 rotX, f32 angle, Mtx *mtx, u8 skyTypeA,
     color3 = ((BG_BLEND(9, red) & 0xFF) << 24) | ((BG_BLEND(10, green) & 0xFF) << 16) | (BG_BLEND(11, blue) & 0xFF) << 8 | 0xFF;
 
     gDPPipeSync(gdl++);
-    gSPSetOtherMode(gdl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x552048);
+    gDPSetRenderMode(gdl++, G_RM_AA_OPA_SURF, G_RM_AA_OPA_SURF2);
     gDPSetCombineMode(gdl++, G_CC_SHADE, G_CC_SHADE);
     gDPSetCycleType(gdl++, G_CYC_1CYCLE);
     gSPClearGeometryMode(gdl++, 0xFFFFFF);
@@ -322,7 +322,7 @@ Gfx *gfxDrawSkySprite(Gfx *dl, s16 azimuthAngle, s16 elevationAngle, u8 mode) {
     camProjectToScreen(x, y, z, &screenX, &screenY, 0, 4.0f, 0);
     if ((screenX > -320.0f) && (screenX < 1600.0f) && (screenY > -240.0f) && (screenY < 1200.0f)) {
         dl = playerViewGfxSetup(dl, 0);
-        gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+        gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gSPMatrix(dl++, &D_2000100, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
         dl = renderRotatedSprite(dl, 0x35, 3, 1, 0x40, 0x40, (s32)screenX, (s32)screenY, 4.0f, 4.0f, 0, 0.0f);
     }
@@ -452,7 +452,7 @@ Gfx *gfxDrawRotatedTiledBackground(Gfx *glist, f32 rotX, f32 rotY, s32 assetId, 
     gSPMatrix(glist++, &gBgRotatedMtx[gGfxBufferIndex], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPMatrix(glist++, &gBgOrthoMtx, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     gDPPipeSync(glist++);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x404240);
+    gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_NOOP2);
     gDPSetCombineMode(glist++, G_CC_MODULATEI_PRIM, G_CC_MODULATEI_PRIM);
     gDPSetCycleType(glist++, G_CYC_1CYCLE);
     gfxGetBackgroundTint(playerActor->y, &r, &g, &b);
@@ -501,7 +501,7 @@ Gfx *gfxBuildScrollingBackground(Gfx *dl) {
     gSPClearGeometryMode(dl++, 0xFFFFFF);
     gSPSetGeometryMode(dl++, G_SHADE | G_SHADING_SMOOTH);
     gDPSetCycleType(dl++, G_CYC_1CYCLE);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gDPSetCombineMode(dl++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gDPSetTexturePersp(dl++, G_TP_NONE);
     gDPSetTextureFilter(dl++, G_TF_POINT);

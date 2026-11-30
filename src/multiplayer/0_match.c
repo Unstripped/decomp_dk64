@@ -253,8 +253,8 @@ Gfx *mpDrawScoreGlyphs(Gfx *glistp, MpControllerState *controllerState, f32 spac
 
     gDPPipeSync(glistp++);
     gSPDisplayList(glistp++, &D_1000118);
-    gSPSetOtherMode(glistp++, G_SETOTHERMODE_L, 3, 29, 0x404240);
-    gDPSetCombine(glistp++, 0xFFFFFF, 0xFFFCF279);
+    gDPSetRenderMode(glistp++, G_RM_XLU_SURF, G_RM_NOOP2);
+    gDPSetCombineMode(glistp++, G_CC_DECALRGBA, G_CC_DECALRGBA);
     gSPMatrix(glistp++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gDPSetTextureFilter(glistp++, G_TF_POINT);
     gDPSetTexturePersp(glistp++, G_TP_NONE);

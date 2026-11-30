@@ -86,8 +86,8 @@ void arcadeBuildDisplayList(FrameMatrices *frameBuf, Gfx **glistp) {
     gSPDisplayList(glist++, &D_1000040);
     gDPPipeSync(glist++);
     glist = gfxSetFrameBufferColorImage(glist);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_H, 6, 2, 0);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_H, 4, 2, 0);
+    gDPSetColorDither(glist++, G_CD_MAGICSQ);
+    gDPSetAlphaDither(glist++, G_AD_PATTERN);
     gDPSetFillColor(glist++, 0x00050005);
     gDPFillRectangle(glist++, 0, 0, 319, 239);
     arcadeDispatchState(&glist);
@@ -140,12 +140,12 @@ void arcadeDrawString(Gfx **glistp, u8 *str) {
     Gfx *g = *glistp;
 
     gDPPipeSync(g++);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_H, 20, 2, 0);
+    gDPSetCycleType(g++, G_CYC_1CYCLE);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, 0x200004);
     gDPSetPrimColor(g++, 0, 0, gArcadeTextColorR, gArcadeTextColorG, gArcadeTextColorB, gArcadeTextColorA);
-    gDPSetCombine(g++, 0x119623, 0xFF2FFFFF);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
+    gDPSetCombineMode(g++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetRenderMode(g++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     *glistp = textDrawString(g, TEXT_FONT_ARCADE, gArcadeTextX, gArcadeTextY, str);
 }
 
@@ -655,8 +655,8 @@ void arcadeDrawBackground(Gfx **glistp) {
     gDPSetTextureLOD(glist++, G_TL_TILE);
     gDPSetTextureLUT(glist++, G_TT_NONE);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
-    gDPSetCombine(glist++, 0x11FE23, 0xFFFFF3F9);
+    gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gDPSetScissor(glist++, G_SC_NON_INTERLACE, 48, 36, 272, 232);
 
     switch (gArcadeScreenMode) {

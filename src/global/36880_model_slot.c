@@ -2564,7 +2564,6 @@ Gfx *renderModelAnimatedSlot(ModelType1RenderView *obj, Gfx *gfx, f32 camX, f32 
     return gfx;
 }
 
-#define WRITE_GFX_PAIR(a, b) { Gfx *_g = (Gfx *)(gfx++); _g->words.w0 = (a); _g->words.w1 = (b); }
 
 extern u8 gRenderSetupKind;
 extern void *gRenderLoadedTexture;
@@ -2669,7 +2668,7 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
     guMtxF2L(modelMtx, mtx);
     gDPPipeSync(gfx++);
     gSPClearGeometryMode(gfx++, ~0);
-    WRITE_GFX_PAIR(0xDA380000, osVirtualToPhysical(mtx));
+    gSPMatrix(gfx++, osVirtualToPhysical(mtx), G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
     if (dist < (limit * 3) / 4) {
         opaque = 1;
         alpha = 0xFF;
@@ -2696,25 +2695,25 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
         gDPPipeSync(gfx++);
         if (obj->flags & 2) {
             if (opaque != 0) {
-                gSPSetOtherMode(gfx++, G_SETOTHERMODE_L, 3, 29, 0x0C193078);
+                gDPSetRenderMode(gfx++, G_RM_PASS, G_RM_AA_ZB_TEX_EDGE2);
             } else {
-                gSPSetOtherMode(gfx++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
+                gDPSetRenderMode(gfx++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
             }
         } else if (obj->flags & 1) {
-            gSPSetOtherMode(gfx++, G_SETOTHERMODE_L, 3, 29, 0x0C184A50);
+            gDPSetRenderMode(gfx++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
         } else {
-            gSPSetOtherMode(gfx++, G_SETOTHERMODE_L, 3, 29, 0x0C184240);
+            gDPSetRenderMode(gfx++, G_RM_PASS, G_RM_XLU_SURF2);
         }
-        gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, 20, 2, 0x100000);
+        gDPSetCycleType(gfx++, G_CYC_2CYCLE);
         if ((obj->flags & 1) || (obj->flags & 2)) {
-            WRITE_GFX_PAIR(0xD9FFFFFF, 0x210005);
+            gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_FOG | G_SHADING_SMOOTH);
         } else {
-            WRITE_GFX_PAIR(0xD9FFFFFF, 0x210004);
+            gSPSetGeometryMode(gfx++, G_SHADE | G_FOG | G_SHADING_SMOOTH);
         }
         gDPSetPrimColor(gfx++, 0, primLod, red, green, blue, alpha);
         switch (dualTex) {
         case 0:
-            WRITE_GFX_PAIR(0xFC1197FF, 0xFFFFFE38);
+            gDPSetCombineMode(gfx++, G_CC_MODULATEIA_PRIM, G_CC_PASS2);
             gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
             if (gRenderSetupKind != 2 || texA != (s32)gRenderLoadedTexture) {
                 switch (obj->texSize) {
@@ -2751,9 +2750,9 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
             gRenderLoadedTexture = (void *)texA;
             break;
         case 1:
-            WRITE_GFX_PAIR(0xFC272C03, 0x1F1C93F8);
+            gDPSetCombineLERP(gfx++, TEXEL1, TEXEL0, PRIM_LOD_FRAC, TEXEL0, TEXEL1, TEXEL0, PRIM_LOD_FRAC, TEXEL0, COMBINED, 0, PRIMITIVE, 0, COMBINED, 0, 0, COMBINED);
             gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-            gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, 16, 1, 0);
+            gDPSetTextureLOD(gfx++, G_TL_TILE);
             gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, texA);
             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, 0, 0, 0, 0, 0, 0);
             gDPLoadSync(gfx++);
@@ -2777,12 +2776,12 @@ Gfx *renderModelQuadGfx(RenderQuadModelObj *obj, Gfx *gfx, f32 camX, f32 camY, f
     }
     gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
     gDPPipeSync(gfx++);
-    gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, 20, 2, 0);
-    gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, 16, 1, 0x10000);
+    gDPSetCycleType(gfx++, G_CYC_1CYCLE);
+    gDPSetTextureLOD(gfx++, G_TL_LOD);
     if (usedTlut != 0) {
-        gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, 14, 2, 0);
+        gDPSetTextureLUT(gfx++, G_TT_NONE);
     }
-    gSPSetOtherMode(gfx++, G_SETOTHERMODE_L, 2, 1, 0);
+    gDPSetDepthSource(gfx++, G_ZS_PIXEL);
     return gfx;
 }
 

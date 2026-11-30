@@ -67,10 +67,10 @@ Gfx *projectileRenderSpriteRing(Gfx *glist, Actor *actor) {
     gSPMatrix(glist++, &D_2000000, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPMatrix(glist++, &D_2000200, G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
     gSPTexture(glist++, 0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON);
-    gDPSetCombine(glist++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetTextureFilter(glist++, G_TF_BILERP);
-    gSPGeometryMode(glist++, 0, G_ZBUFFER);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504A50);
+    gSPSetGeometryMode(glist++, G_ZBUFFER);
+    gDPSetRenderMode(glist++, G_RM_ZB_XLU_SURF, G_RM_ZB_XLU_SURF2);
     gDPSetPrimColor(glist++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
 
     actorFreeModelNodeList(actor);

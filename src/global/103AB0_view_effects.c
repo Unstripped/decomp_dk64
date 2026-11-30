@@ -79,7 +79,7 @@ Gfx *playerViewGfxSetup(Gfx *dl, u8 playerIndex) {
     gDPSetScissor(dl++, G_SC_NON_INTERLACE, gPlayerSlots[playerIndex].rect[0], gPlayerSlots[playerIndex].rect[1], gPlayerSlots[playerIndex].rect[2], gPlayerSlots[playerIndex].rect[3]);
     gSPDisplayList(dl++, &D_1000118);
     gDPSetCombineMode(dl++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gSPMatrix(dl++, &D_2000080, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     return dl;
 }
@@ -87,7 +87,7 @@ Gfx *playerViewGfxSetup(Gfx *dl, u8 playerIndex) {
 
 Gfx *playerViewDrawCenterMask(Gfx *dl, Actor *player) {
     dl = playerViewGfxSetup(dl, ((PlayerState *)player->customState)->playerIndex);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, 0xFF);
     return renderRotatedSprite(dl, 0x3C, 3, 1, 0x40, 0x40, 0xA0, 0x78, 5.0f, 5.0f, 0, 0.001f);
 }
@@ -114,7 +114,7 @@ Gfx *playerViewDrawCrosshair(Gfx *gfx, Actor *actor) {
 Gfx *playerViewDrawCornerMasks(Gfx *dl) {
     gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, 0xFF);
     gDPSetCombineMode(dl++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gSPMatrix(dl++, &D_2000080, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     dl = renderRotatedSprite(dl, 0x3A, 3, 1, 0x40, 0x40, 0x3E, 0x3E, 2.0f, 2.0f, 0, 0.0f);
     dl = renderRotatedSprite(dl, 0x3A, 3, 1, 0x40, 0x40, gScreenWidth - 0x3E, 0x3E, 2.0f, 2.0f, 0x5A, 0.0f);
@@ -136,7 +136,7 @@ Gfx *playerViewDrawCameraViewfinder(Gfx *dl, Actor *actor) {
     dl = renderRotatedSprite(dl, 0x39, 3, 1, 0x40, 0x40, 0xF0, 0xA0, 0.5f, 0.5f, 0xB4, 0.0f);
     dl = renderRotatedSprite(dl, 0x39, 3, 1, 0x40, 0x40, 0x50, 0xA0, 0.5f, 0.5f, 0x10E, 0.0f);
     dl = renderRotatedSprite(dl, 0x3B, 3, 1, 0x30, 0x30, 0xA0, 0x78, 1.0f, 1.0f, 0, 0.0f);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     if (!(state->stateFlags & 0x8000)) {
         if (state->photoSubjectStatus == 2) {
             gDPSetPrimColor(dl++, 0, 0, 0xFF, 0, 0, 0xFF);
@@ -193,7 +193,7 @@ Gfx *playerViewDrawScopeCrosshair(Gfx *dl, Actor *actor) {
     } else {
         gDPSetPrimColor(dl++, 0, 0, 0xC8, 0, 0, 0xFF);
     }
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     return renderRotatedSprite(dl, 0x38, 3, 1, 0x40, 0x40, 0xA0, 0x78, 0.5f, 0.5f, 0x2D, 0.0f);
 }
 
@@ -203,7 +203,7 @@ Gfx *playerViewDrawCameraShutter(Gfx *gfx, Actor *actor) {
 
     depth = actor->subState * 1.4;
     dl = playerViewGfxSetup(gfx, ((PlayerState *)actor->customState)->playerIndex);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, 0xFF);
     return renderRotatedSprite(dl, 0x3C, 3, 1, 0x40, 0x40, 0xA0, 0x78, 5.0f, 5.0f, 0, depth);
 }
@@ -369,7 +369,7 @@ Gfx *lensFlareBuildDisplayList(Gfx *dl) {
         gDPSetTextureFilter(dl++, G_TF_BILERP);
         gSPTexture(dl++, 0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON);
         gDPSetCombineLERP(dl++, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0);
-        gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+        gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
         gDPSetColorDither(dl++, G_CD_DISABLE);
         gDPSetAlphaDither(dl++, G_AD_DISABLE);
         for (i = 0; i < gLensFlareSourceCount; i++) {
@@ -620,7 +620,7 @@ Gfx *underwaterTintBuildDisplayList(Gfx *dl) {
                 gDPPipeSync(dl++);
                 dl = gfxSetViewportDisplayList(dl);
                 gDPSetScissor(dl++, G_SC_NON_INTERLACE, gGfxScreenLeft, gGfxScreenTop, gGfxScreenRight, gGfxScreenBottom);
-                gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+                gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
                 gDPSetCombineMode(dl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
                 depthDiff = gPlayerSlots[i].camWaterY - gPlayerSlots[i].eyeY;
                 switch (gCurrentMap) {
@@ -813,7 +813,7 @@ Gfx *gfxFillScreenColor(Gfx *dl, u8 r, u8 g, u8 b, u8 a) {
         gSPSetGeometryMode(dl++, G_SHADE | G_SHADING_SMOOTH);
         gSPTexture(dl++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
         gDPPipeSync(dl++);
-        gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+        gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
         gDPSetPrimColor(dl++, 0, 0, r, g, b, a);
         gDPSetCycleType(dl++, G_CYC_1CYCLE);
         gDPSetCombineMode(dl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
@@ -832,7 +832,7 @@ Gfx *gfxBuildScanlineNoise(Gfx *dl, s32 unused) {
     s16 y2;
 
     gDPPipeSync(dl++);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gSPTexture(dl++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
     gDPSetPrimColor(dl++, 0, 0, 0xC8, 0xC8, 0xC8, 0x80);
     gDPSetCycleType(dl++, G_CYC_1CYCLE);
@@ -906,7 +906,7 @@ Gfx *screenFadeDrawGradient(Gfx *dl, u8 alpha) {
     gDPPipeSync(dl++);
     gDPSetCycleType(dl++, G_CYC_1CYCLE);
     gDPSetTexturePersp(dl++, G_TP_NONE);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gDPSetCombineMode(dl++, G_CC_SHADE, G_CC_SHADE);
     gScreenFadeGradientVtx[gGfxBufferIndex][0].v.cn[3] = (alpha * 2 >= 0x100) ? 0xFF : alpha * 2;
     gScreenFadeGradientVtx[gGfxBufferIndex][1].v.cn[3] = alpha;
@@ -939,7 +939,7 @@ Gfx *screenFadeDrawSpinTexture(Gfx *dl, u8 alpha) {
         mtx = heapAlloc(0x40);
         heapFreeDeferred(mtx);
         gSPDisplayList(dl++, &D_1000118);
-        gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+        gDPSetRenderMode(dl++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
         gDPSetCombineLERP(dl++, TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIMITIVE, 0);
         gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, 0xFF);
         gSPTexture(dl++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);

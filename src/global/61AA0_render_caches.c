@@ -10,20 +10,20 @@
 
 // This TU's .data (0x80748310-0x80748430): segment-6 render-mode lists, one {set, end} pair per mode.
 Gfx sSeg6RenderModesOverride[6][2] = {
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x552078), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC192078), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC193078), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC192038), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC1849D8), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x552048), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_AA_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_AA_ZB_TEX_EDGE2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_RA_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_AA_ZB_XLU_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_AA_OPA_SURF, G_RM_AA_OPA_SURF2), gsSPEndDisplayList() },
 };
 Gfx sSeg6RenderModes[6][2] = {
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x552230), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC192230), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC193078), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC192230), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0xC184A50), gsSPEndDisplayList() },
-    { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x552048), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_ZB_OPA_SURF, G_RM_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_AA_ZB_TEX_EDGE2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_ZB_OPA_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_PASS, G_RM_ZB_XLU_SURF2), gsSPEndDisplayList() },
+    { gsDPSetRenderMode(G_RM_AA_OPA_SURF, G_RM_AA_OPA_SURF2), gsSPEndDisplayList() },
 };
 Gfx sSeg6RenderModesFog[6][2] = {
     { gsSPSetOtherMode(G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x5504270), gsSPEndDisplayList() },
@@ -313,22 +313,22 @@ Gfx *billboardRenderQueued(Gfx *gdl, s16 layer) {
     }
 
     gDPPipeSync(gdl++);
-    gSPSetOtherMode(gdl++, G_SETOTHERMODE_L, 3, 29, 0x504DD8);
+    gDPSetRenderMode(gdl++, G_RM_AA_ZB_XLU_DECAL, G_RM_AA_ZB_XLU_DECAL2);
     gSPClearGeometryMode(gdl++, -1);
     gSPSetGeometryMode(gdl++, 0x200405);
-    gSPSetOtherMode(gdl++, G_SETOTHERMODE_H, 20, 2, 0);
+    gDPSetCycleType(gdl++, G_CYC_1CYCLE);
     gSPTexture(gdl++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-    gDPSetCombine(gdl++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(gdl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
     for (i = 0; i < gBillboardQueueCount; i++) {
         if (layer == gBillboardQueue[i].layer) {
             gDPPipeSync(gdl++);
             if (blendMode != 0 && (gBillboardQueue[i].renderFlags & 1)) {
-                gSPSetOtherMode(gdl++, G_SETOTHERMODE_L, 3, 29, 0x504240);
+                gDPSetRenderMode(gdl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
                 blendMode = 0;
             }
             if (blendMode == 0 && !(gBillboardQueue[i].renderFlags & 1)) {
-                gSPSetOtherMode(gdl++, G_SETOTHERMODE_L, 3, 29, 0x504DD8);
+                gDPSetRenderMode(gdl++, G_RM_AA_ZB_XLU_DECAL, G_RM_AA_ZB_XLU_DECAL2);
                 blendMode = 1;
             }
             gDPSetPrimColor(gdl++, 0, 0, 0, 0, 0, gBillboardQueue[i].alpha);
