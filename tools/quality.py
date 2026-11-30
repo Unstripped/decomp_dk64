@@ -64,7 +64,9 @@ method ladder that exhausts them, and the per-function `review` coverage.
                                          declarations changed only by record carves keeping size, offsets,
                                          alignment and field types (clint layout_diff; REV parsed with REV's
                                          headers); any other reached change (prototype, macro, typedef,
-                                         enum, layout) is listed as skipped.
+                                         enum, layout) is listed as skipped. Only files holding
+                                         automatic results (their events' `file`, or the function's
+                                         name when that file is gone) are parsed.
                                          --file-renames (no --func/files): instead carry every result
                                          (automatic ones too) of the src files REV..HEAD renamed with
                                          `rename.py files` (src/<seg>/<old>.c -> <offset>_<name>.c, paired
@@ -3499,12 +3501,28 @@ def carry_carves(a, by_site, by_func):
     and site keys are unchanged and whose reached include/ declarations changed only by layout-
     keeping record carves, typedef/record renames or enums gaining constants (`carve_changes`,
     `renamed_types`, `enum_superset`). The other methods depend on fp_local alone and stay fresh by
-    themselves. A function is listed as skipped only when it had something to carry."""
+    themselves. A function is listed as skipped only when it had something to carry. Only files holding
+    automatic events (their `file`, or the function's name when that file is gone) are parsed, so
+    file-level skips print only for them."""
     hdrs = rev_headers(a.rev)
     added = {p for p, t in hdrs.items() if t is None}
+    # only a function with automatic events fresh at REV is carried or listed: parse only the files those
+    # events were recorded or carried in and, for events whose file is gone (`rename.py files` keeps the
+    # text, so they stay fresh under the old path), any file naming their function. A function moved
+    # text-identically into another existing file is missed (its automatic rungs go stale)
+    auto = [e for evs in by_func.values() for e in evs if e["method"] in AUTO] + [
+        e for k, evs in by_site.items() if isinstance(k, str) for e in evs if e["method"] in AUTO]  # not (seg, vram)
+    exists = {}
+    for e in auto:
+        if e["file"] not in exists:
+            exists[e["file"]] = os.path.exists(os.path.join(ROOT, e["file"]))
+    gone = sorted({e["name"] for e in auto if not exists[e["file"]]})
+    named = re.compile(r"\b(?:" + "|".join(map(re.escape, gone)) + r")\b") if gone else None
     jobs = []
     for path in [rel(p) for p in a.files] or clint.src_files():
         text = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
+        if not exists.get(path) and not (named and named.search(text)):
+            continue
         if hdrs and set(included(text, os.path.dirname(path))) & set(hdrs):
             jobs.append((path, seg_of(path), a.rev, hdrs, added))
     if len(jobs) <= 2 or a.jobs == 1:

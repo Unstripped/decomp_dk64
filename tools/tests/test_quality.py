@@ -1036,10 +1036,12 @@ def test_carry_takes_newest_event_by_time(tmp_path, monkeypatch):
 CARVE_H = "void g(int);\ntypedef struct S {\n    int a;\n    char pad4[4];\n    int b;\n} S;\n"
 
 
-def _carve_repo(tmp_path, monkeypatch, new_header, ret="p->b", edit=None, old_header=CARVE_H):
+def _carve_repo(tmp_path, monkeypatch, new_header, ret="p->b", edit=None, old_header=CARVE_H, rename=None):
     """Repo whose f (returning RET) reaches S (and g) through include/s.h, with automatic and agent
     results for f recorded under OLD_HEADER; then the header becomes NEW_HEADER (f's body untouched,
-    unless EDIT rewrites the .c text in the same commit). Returns (repo, rev before the header edit)."""
+    unless EDIT rewrites the .c text in the same commit). RENAME (not with EDIT): x.c is `git mv`'d
+    there (text unchanged) in a commit after the results are recorded; that commit is the returned
+    rev. Returns (repo, rev before the header edit)."""
     repo = tmp_path.resolve() / "repo"
     (repo / "src" / "global").mkdir(parents=True)
     (repo / "include").mkdir()
@@ -1067,6 +1069,10 @@ def _carve_repo(tmp_path, monkeypatch, new_header, ret="p->b", edit=None, old_he
                      q.event("u1", "a", f, None, "views", "nohit", note="no views left"),
                      q.event("u1", "a", f, None, "review", "nohit", note=REVIEW),
                      q.event("u1", "a", fns["h"], None, "views", "nohit")])
+    if rename:
+        _git(repo, "mv", "src/global/x.c", rename)
+        _git(repo, "commit", "-qm", "r")
+        rev_a = _git(repo, "rev-parse", "HEAD")
     (repo / "include" / "s.h").write_text(new_header)
     if edit:
         x = repo / "src" / "global" / "x.c"
@@ -1109,6 +1115,33 @@ def test_carry_header_carve_keeping_layout(tmp_path, monkeypatch, capsys):
     n = len(q.load_events())
     q.main(["carry", "--rev", rev_a, "--unit", "u3", "--header-carve"])  # nothing left to carry
     assert len(q.load_events()) == n
+
+
+KEEP = CARVE_H.replace("    char pad4[4];\n", "    short unk4;\n    char pad6[2];\n")
+
+
+def test_carry_header_carve_follows_events_of_a_renamed_file(tmp_path, monkeypatch, capsys):
+    _, rev = _carve_repo(tmp_path, monkeypatch, KEEP, rename="src/global/x_new.c")
+    capsys.readouterr()
+    q.main(["carry", "--rev", rev, "--unit", "u2", "--header-carve", "--dry-run"])
+    out = capsys.readouterr().out
+    # the events name src/global/x.c, gone since: x_new.c is found by the function's name
+    assert "would carry src/global/x_new.c: f: remove, views (header carve: S)" in out
+    assert "would carry 2 events" in out
+
+
+def test_carry_header_carve_parses_only_files_with_automatic_events(tmp_path, monkeypatch, capsys):
+    repo, rev = _carve_repo(tmp_path, monkeypatch, KEEP)
+    (repo / "src" / "global" / "y.c").write_text('#include "s.h"\nint k(S *p) {\n    return p->b;\n}\n')
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "c")
+    seen, job = [], q._carve_job
+    monkeypatch.setattr(q, "_carve_job", lambda j: seen.append(j[0]) or job(j))
+    capsys.readouterr()
+    q.main(["carry", "--rev", rev, "--unit", "u2", "--header-carve", "--dry-run"])
+    out = capsys.readouterr().out
+    assert seen == ["src/global/x.c"]  # y.c includes the changed header but holds no events
+    assert "would carry src/global/x.c: f: remove, views (header carve: S)" in out
 
 
 @pytest.mark.parametrize("old,new,reason", [
