@@ -103,6 +103,17 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   collisionGetWaterSurface collisionGetFloorHeight`. Rejected: Actor.unk155 -> subState/stateTimer, D_807FF0F2 ->
   gAudioHeadphonesEnabled (inferred), Actor.unk15F -> hudMode (C8C10: 0x80 flag + 0x7F phase counter), D_80035B38 ->
   gBossSavedPlayerUnk144 (address-shaped; boss/DAA0 saves gPrimaryPlayerActor->unk144 there).
+- 80150 transformBarrelUpdate 0f5fc9 `Actor *` alias for the allowed-arm flags RMW DECLINED (director 2026-11-30b): a single-use
+  re-read of gCurrentActor through another pointer (871b3e family), FAKE stays. Reopen only with new asm evidence.
+- A8400 textBoxRowUpdateGlyphs 66d3ed (N1) is FAKE (director 2026-11-30b): re-reading glyph->fade while a local holds it is a
+  purposeless re-read; the target's single merged lbu (0x157c) shows no second source read, so not ORIG. Reopen only with new
+  asm evidence.
+- 7130 sfxUpdateLevelAmbient NEAREST_EMITTER entry spelling DECLINED (director 2026-11-30b): one tagged macro around the steer
+  spelling only shrinks the count; b41e92 and 82ceb0 stay FAKE. Reopen only with new asm evidence.
+- F56F0 playerWeaponCalculateTrajectory4/7/22 (3ee789, b7ba3b, 2fa922) `u16 angle = 0;` zero-initialiser KEEP the tags (director
+  2026-11-30b, Q0592: a dead initialiser is a tagged steer). Reopen only with new asm evidence.
+- E4090 playerInputUpdateMoveTargetClamped c1ad5d ORIG retag DECLINED (director 2026-11-30b): an ORIG needs the target to perform
+  the operation at a cited offset; ladder 627052's measurement says it does not. Stays FAKE. Reopen only with new asm evidence.
 
 ## Hack items
 - 2026-11-24b: the close knowledge commit 0a899c80 reopened faultDrawRegs, csModelIdTableReset, hudPauseMenuUpdate and
