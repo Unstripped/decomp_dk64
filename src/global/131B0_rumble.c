@@ -27,7 +27,7 @@ void rumbleInfoClear(RumbleInfo *info) {
 void rumbleMotorStart(u8 port) {
     RumbleInfo *info;
 
-    if (__osMotorAccess(&gRumblePfs[port], 1) == 4) {
+    if (__osMotorAccess(&gRumblePfs[port], 1) == PFS_ERR_CONTRFAIL) {
         info = &gRumbleInfo[port];
         rumbleInfoClear(info);
         info->pakState = 3;
@@ -43,13 +43,13 @@ void rumbleMotorInit(u8 port) {
     case 0:
         gRumbleInfo[port].pakState = 1;
         break;
-    case 1:
+    case PFS_ERR_NOPACK:
         gRumbleInfo[port].pakState = 0;
         break;
-    case 11:
+    case PFS_ERR_DEVICE:
         gRumbleInfo[port].pakState = 2;
         break;
-    case 4:
+    case PFS_ERR_CONTRFAIL:
         gRumbleInfo[port].pakState = 3;
         break;
     }

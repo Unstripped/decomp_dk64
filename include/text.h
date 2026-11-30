@@ -5,7 +5,9 @@
 
 enum TextFontId {
     TEXT_FONT_LABEL = 1,
+    TEXT_FONT_ARCADE = 2,
     TEXT_FONT_DIGITS = 3,
+    TEXT_FONT_JETPAC = 4,
     TEXT_FONT_DIALOGUE = 6
 };
 

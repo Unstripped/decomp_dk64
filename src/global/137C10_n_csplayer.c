@@ -48,7 +48,7 @@ void n_alCSPlayerNew(N_CSPlayer *seqp, ALSeqpConfig *c) {
     seqp->eventQueue = NULL;
     seqp->voiceCount = 0;
     seqp->maxVoices = c->maxVoices;
-    seqp->nextEvent.type = 9;
+    seqp->nextEvent.type = AL_SEQP_API_EVT;
     seqp->maxChannels = c->maxChannels;
     seqp->chanState = alHeapDBAlloc(NULL, 0, hp, c->maxChannels, 0x34);
     __n_initChanState(seqp);
@@ -248,22 +248,22 @@ void __n_CSPHandleNextSeqEvent(N_CSPlayer *seqp) {
     }
     n_alCSeqNextEvent(seqp->target, &evt, 1);
     switch (evt.type) {
-        case 1:
+        case AL_SEQ_MIDI_EVT:
             __n_CSPHandleMIDIMsg(seqp, &evt);
             __n_CSPPostNextSeqEvent(seqp);
             break;
-        case 3:
+        case AL_TEMPO_EVT:
             __n_CSPHandleMetaMsg(seqp, &evt);
             __n_CSPPostNextSeqEvent(seqp);
             break;
-        case 4:
+        case AL_SEQ_END_EVT:
             seqp->state = 2;
-            evt.type = 0x10;
+            evt.type = AL_SEQP_STOP_EVT;
             alEvtqPostEvent(&seqp->evtq, &evt, 0x7FFFFFFF);
             break;
-        case 18:
-        case 19:
-        case 20:
+        case AL_TRACK_END:
+        case AL_CSP_LOOPSTART:
+        case AL_CSP_LOOPEND:
             __n_CSPPostNextSeqEvent(seqp);
             break;
         default:
@@ -342,17 +342,17 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
     s32 bendCents;
 
     midi = (ALMIDIEvent *)&event->msg;
-    status = midi->status & 0xF0;
-    chan = midi->status & 0xF;
+    status = midi->status & AL_MIDI_StatusMask;
+    chan = midi->status & AL_MIDI_ChannelMask;
     byte1 = key = midi->byte1;
     byte2 = vel = midi->byte2;
     switch (status) {
-        case 0x90:
+        case AL_MIDI_NoteOn:
             if (vel != 0) {
                 if (seqp->state != 1 || !(seqp->chanMask & (1 << chan))) {
                     if (midi->duration != 0) {
-                        evt.type = 0x15;
-                        evt.msg.midi.status = chan | 0x80;
+                        evt.type = AL_CSP_NOTEOFF_EVT;
+                        evt.msg.midi.status = chan | AL_MIDI_NoteOff;
                         evt.msg.midi.byte1 = key;
                         evt.msg.midi.byte2 = 0;
                         delta = seqp->uspt * midi->duration;
@@ -410,7 +410,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                             delta = ((GdOscInit)seqp->initOsc)(&oscState, &oscVal, inst->tremType, inst->tremRate, inst->tremDepth, inst->tremDelay, chanSt->unk31);
                         }
                         if (delta != 0) {
-                            evt.type = 0x16;
+                            evt.type = AL_TREM_OSC_EVT;
                             evt.msg.osc.vs = (void *)voiceState;
                             evt.msg.osc.oscState = oscState;
                             alEvtqPostEvent(&seqp->evtq, &evt, delta);
@@ -432,7 +432,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                             delta = ((GdOscInit)seqp->initOsc)(&oscState, &oscVal, inst->vibType, inst->vibRate, inst->vibDepth, inst->vibDelay, chanSt->unk31);
                         }
                         if (delta != 0) {
-                            evt.type = 0x17;
+                            evt.type = AL_VIB_OSC_EVT;
                             evt.msg.osc.vs = (void *)voiceState;
                             evt.msg.osc.oscState = oscState;
                             evt.msg.osc.chan = chan;
@@ -458,7 +458,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         delta = sound->envelope->attackTime;
                     }
                     n_alSynStartVoiceParams(voice, sound->wavetable, pitch, vol, pan, fxmix, unityPitch, voiceTune, chanSt->rspFxLevel, delta);
-                    evt.type = 6;
+                    evt.type = AL_SEQP_ENV_EVT;
                     evt.msg.vol.voice = voice;
                     if (chanSt->useInstCopy != 0) {
                         evt.msg.vol.vol = chanSt->decayVolume;
@@ -469,8 +469,8 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                     }
                     alEvtqPostEvent(&seqp->evtq, &evt, delta);
                     if (midi->duration != 0) {
-                        evt.type = 0x15;
-                        evt.msg.midi.status = chan | 0x80;
+                        evt.type = AL_CSP_NOTEOFF_EVT;
+                        evt.msg.midi.status = chan | AL_MIDI_NoteOff;
                         evt.msg.midi.byte1 = key;
                         evt.msg.midi.byte2 = 0;
                         delta = seqp->uspt * midi->duration;
@@ -483,7 +483,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                 }
                 break;
             }
-        case 0x80:
+        case AL_MIDI_NoteOff:
             voiceState = __n_lookupVoice(seqp, key, chan);
             if (voiceState == NULL) {
                 return;
@@ -503,7 +503,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                 osSendMesg(seqp->eventQueue, (OSMesg)((key << 16) | 8 | (chanSt->noteNotify >> 2)), 0);
             }
             break;
-        case 0xA0:
+        case AL_MIDI_PolyKeyPressure:
             voiceState = __n_lookupVoice(seqp, key, chan);
             if (voiceState == NULL) {
                 return;
@@ -511,7 +511,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
             voiceState->velocity = byte2;
             n_alSynSetVol(&voiceState->voice, __n_vsVol(voiceState, seqp), __n_vsDelta(voiceState, seqp->curTime));
             break;
-        case 0xD0:
+        case AL_MIDI_ChannelPressure:
             for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                 if (vs->channel == chan) {
                     vs->velocity = byte1;
@@ -519,9 +519,9 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                 }
             }
             break;
-        case 0xB0:
+        case AL_MIDI_ControlChange:
             switch (byte1) {
-                case 0xA:
+                case AL_MIDI_PAN_CTRL:
                     seqp->chanState[chan].pan = byte2;
                     for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                         if (vs->channel == chan) {
@@ -609,7 +609,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         osSendMesg(seqp->eventQueue, (OSMesg)(((byte2 & 7) | 0x10) | ((seqp->node.samplesLeft << 5) & ~0xFF)), 0);
                     }
                     break;
-                case 0x7:
+                case AL_MIDI_VOLUME_CTRL:
                     seqp->chanState[chan].vol = byte2;
                     for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                         if (vs->channel == chan && vs->envPhase != 3) {
@@ -618,10 +618,10 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         }
                     }
                     break;
-                case 0x10:
+                case AL_MIDI_PRIORITY_CTRL:
                     seqp->chanState[chan].priority = byte2;
                     break;
-                case 0x40:
+                case AL_MIDI_SUSTAIN_CTRL:
                     seqp->chanState[chan].sustain = byte2;
                     for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                         if (vs->channel == chan && vs->phase != 3) {
@@ -642,7 +642,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         }
                     }
                     break;
-                case 0x5B:
+                case AL_MIDI_FX1_CTRL:
                     seqp->chanState[chan].fxmix = (seqp->chanState[chan].fxmix & 0x80) | byte2;
                     byte2 = seqp->chanState[chan].fxmix >> 7;
                 case CSP_CTRL_SURROUND:
@@ -667,7 +667,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                     break;
             }
             break;
-        case 0xC0:
+        case AL_MIDI_ProgramChange:
             oscTypeOrIndex = (seqp->chanState[chan].bankSelect << 7) + key;
             if (oscTypeOrIndex < seqp->bank->instCount) {
                 targetInst = seqp->bank->instArray[oscTypeOrIndex];
@@ -675,7 +675,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
             } else { // ORIG: target branches over the empty else at 0x2558 (__n_CSPHandleMIDIMsg+0x16DC, b 0x2560)
             }
             break;
-        case 0xE0:
+        case AL_MIDI_PitchBendChange:
             bendVal = ((byte2 << 7) + byte1) - 0x2000;
             bendCents = (seqp->chanState[chan].bendRange * bendVal) / 8192;
             bendRatio = alCents2Ratio(bendCents);
@@ -705,8 +705,8 @@ void __n_CSPHandleMetaMsg(N_CSPlayer *seqp, ALEvent *event) {
     ALEventListItem *nextItem;
     ALEventListItem *lastItem = NULL;
 
-    if (event->msg.tempo.status == 0xFF) {
-        if (event->msg.tempo.type == 0x51) {
+    if (event->msg.tempo.status == AL_MIDI_Meta) {
+        if (event->msg.tempo.type == AL_MIDI_META_TEMPO) {
             oldUspt = seqp->uspt;
             tempo = (tevt->byte1 << 16) | (tevt->byte2 << 8) | tevt->byte3;
             __n_setUsptFromTempo(seqp, (f32)tempo);
@@ -714,7 +714,7 @@ void __n_CSPHandleMetaMsg(N_CSPlayer *seqp, ALEvent *event) {
             while (item != NULL) {
                 deltaTime += item->delta;
                 nextItem = (ALEventListItem *)item->node.next;
-                if (item->evt.type == 0x15) {
+                if (item->evt.type == AL_CSP_NOTEOFF_EVT) {
                     alUnlink((ALLink *)item);
                     if (lastItem != NULL) {
                         alLink((ALLink *)item, (ALLink *)lastItem);
@@ -785,7 +785,7 @@ void __n_CSPPostNextSeqEvent(N_CSPlayer *seqp) {
     if (!__n_alCSeqGetNextDelta(seqp->target, &deltaTicks)) {
         return;
     }
-    evt.type = 0;
+    evt.type = AL_SEQ_REF_EVT;
     alEvtqPostEvent(&seqp->evtq, &evt, seqp->uspt * deltaTicks);
 }
 

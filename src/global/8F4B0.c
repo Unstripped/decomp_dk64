@@ -208,6 +208,7 @@ enum WeatherMode {
     WEATHER_RAIN = 2,
     WEATHER_STORM = 3,
     WEATHER_BANANAS = 4,
+    WEATHER_FLUFF = 5,
     WEATHER_FADE_OUT = 255
 };
 

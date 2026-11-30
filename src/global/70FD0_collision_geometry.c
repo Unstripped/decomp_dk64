@@ -23,9 +23,14 @@
 #include "proto/global/FE40_asset_dma.h"
 
 enum CamBoundaryCondition {
+    CAM_BOUND_CAMERA = 0,
+    CAM_BOUND_NOT_CAMERA = 1,
+    CAM_BOUND_NOT_TINY_RESIZED = 2,
+    CAM_BOUND_TINY_RESIZED = 3,
     CAM_BOUND_RAMBI = 4,
     CAM_BOUND_ALWAYS = 5,
     CAM_BOUND_DIDDY_HOLDING = 6,
+    CAM_BOUND_CHUNKY_RESIZED = 7,
     CAM_BOUND_ENGUARDE = 8
 };
 

@@ -42,6 +42,8 @@ enum ChildEffectMotion {
 
 enum PlayerMoveTier {
     MOVE_TIER_STOPPED = 0,
+    MOVE_TIER_STOPPED_STILL = 1,
+    MOVE_TIER_STOPPED_SHOP = 2,
     MOVE_TIER_LOW = 3,
     MOVE_TIER_HIGH = 4,
     MOVE_TIER_MAX = 5,

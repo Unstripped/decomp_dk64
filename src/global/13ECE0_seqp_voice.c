@@ -71,7 +71,7 @@ void __n_seqpReleaseVoice(N_CSPlayer *seqp, ALVoice *voice, s32 delta) {
             next = (ALEventListItem *)item->node.next;
             current = item;
             nextItem = next;
-            if (current->evt.type == 6) {
+            if (current->evt.type == AL_SEQP_ENV_EVT) {
                 if (current->evt.msg.osc.vs == (ALVoiceState *)voice) {
                     if (nextItem != NULL) {
                         nextItem->delta += current->delta;
@@ -89,7 +89,7 @@ void __n_seqpReleaseVoice(N_CSPlayer *seqp, ALVoice *voice, s32 delta) {
     vs->envEndTime = seqp->curTime + delta;
     n_alSynSetPriority(voice, 0);
     n_alSynSetVol(voice, 0, delta);
-    evt.type = 5;
+    evt.type = AL_NOTE_END_EVT;
     evt.msg.osc.vs = (ALVoiceState *)voice;
     delta += 0x7D00;
     alEvtqPostEvent(&seqp->evtq, &evt, delta);
@@ -109,7 +109,7 @@ u8 __n_voiceNeedsNoteKill(N_CSPlayer *seqp, ALVoice *voice, s32 delta) {
         next = (ALEventListItem *)item->node.next;
         current = item;
         elapsed += current->delta;
-        if (current->evt.type == 5) {
+        if (current->evt.type == AL_NOTE_END_EVT) {
             if (current->evt.msg.osc.vs == (ALVoiceState *)voice) {
                 if (elapsed > delta) {
                     if (next != NULL) {

@@ -60,5 +60,5 @@ void setCSPChannelPortamento(ALCSPlayer *seqp, s32 chan, u8 value) {
 }
 
 void setCSPChannelStopControl(ALCSPlayer *seqp, s32 chan, u8 value) {
-    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, AL_MIDI_Stop, value);
+    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, CSP_CTRL_FADE_SET, value);
 }

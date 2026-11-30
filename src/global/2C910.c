@@ -472,7 +472,7 @@ void camPathCommandDispatch(s32 cmd, s32 params01, s32 params23) {
             actor = spawnNodeActivate(a, 0);
             if (actor != NULL) {
                 actorCopyPoseAndScale(actor, gPrimaryPlayerActor, gPrimaryPlayerActor->sub4->scaleY);
-                gPrimaryPlayerActor->state = 0x77;
+                gPrimaryPlayerActor->state = PLAYER_STATE_PARKED;
                 gPrimaryPlayerActor->subState = 0;
             }
             break;
