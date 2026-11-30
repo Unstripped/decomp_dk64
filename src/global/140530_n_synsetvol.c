@@ -14,10 +14,10 @@ void n_alSynSetVol(ALVoice *voice, s16 volume, s32 delta) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 0xB;
+        param->type = AL_FILTER_SET_VOLUME;
         param->data.i = volume;
         param->moredata.i = _n_timeToSamples(delta);
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }

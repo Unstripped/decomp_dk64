@@ -16,10 +16,10 @@ void n_alSynSetFXMix(ALVoice *voice, u8 val) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 0x10;
+        param->type = AL_FILTER_SET_FXAMT;
         param->data.i = val;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 

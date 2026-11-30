@@ -26,10 +26,10 @@ void n_alSynSetPitch(ALVoice *voice, f32 pitch) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 7;
+        param->type = AL_FILTER_SET_PITCH;
         param->data.f = pitch;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 
@@ -45,7 +45,7 @@ void n_alSynSetLowpassCutoff(ALVoice *voice, f32 pan) {
         param->type = SYN_PARAM_SET_LOWPASS_CUTOFF;
         param->data.f = pan;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 
@@ -61,7 +61,7 @@ void n_alSynSetLowpassGain(ALVoice *voice, u8 fxmix) {
         param->type = SYN_PARAM_SET_LOWPASS_GAIN;
         param->data.i = fxmix;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 

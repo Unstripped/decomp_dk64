@@ -27,10 +27,10 @@ s32 n_alSynAllocVoice(ALVoice *voice, ALVoiceConfig *config) {
             param = __n_allocParam();
             if (param != NULL) {
                 param->delta = n_syn->paramSamples;
-                param->type = 11;
+                param->type = AL_FILTER_SET_VOLUME;
                 param->data.i = 0;
                 param->moredata.i = 0x170;
-                n_alEnvmixerParam(voice->pvoice, 3, param);
+                n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
             } else {
 #ifdef _DEBUG
                 __osError(ERR_ALSYN_NO_UPDATE, 0);
@@ -39,9 +39,9 @@ s32 n_alSynAllocVoice(ALVoice *voice, ALVoiceConfig *config) {
             param = __n_allocParam();
             if (param != NULL) {
                 param->delta = n_syn->paramSamples + pvoice->delta;
-                param->type = 15;
+                param->type = AL_FILTER_STOP_VOICE;
                 param->next = NULL;
-                n_alEnvmixerParam(voice->pvoice, 3, param);
+                n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
             } else {
 #ifdef _DEBUG
                 __osError(ERR_ALSYN_NO_UPDATE, 0);

@@ -15,7 +15,7 @@ void n_alSynStartVoiceParams(ALVoice *voice, ALWaveTable *wave, f32 pitch, s16 v
         }
         param->delta = n_syn->paramSamples + ((N_PVoice *)voice->pvoice)->delta;
         param->next = NULL;
-        param->type = 13;
+        param->type = AL_FILTER_START_VOICE_ALT;
         param->unity = voice->unityPitch;
         param->pan = pan;
         param->volume = volume;
@@ -26,6 +26,6 @@ void n_alSynStartVoiceParams(ALVoice *voice, ALWaveTable *wave, f32 pitch, s16 v
         param->fxVolume = fxVolume;
         param->samples = _n_timeToSamples(samples);
         param->wave = wave;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }

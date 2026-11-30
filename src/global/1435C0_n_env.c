@@ -64,12 +64,12 @@ Acmd *n_alEnvmixerPull(void *filter, s32 time, Acmd *cmdList) {
             break;
         }
         switch (f->em_ctrlList->type) {
-        case 13:
+        case AL_FILTER_START_VOICE_ALT:
             paramNode = (SynStartParam *)f->em_ctrlList;
             if (paramNode->unity != 0) {
                 f->rs_upitch = 1;
             }
-            _decodeChunk(f, 5, paramNode->wave);
+            _decodeChunk(f, AL_FILTER_SET_WAVETABLE, paramNode->wave);
             f->em_motion = 1;
             f->em_first = 1;
             f->em_delta = 0;
@@ -100,9 +100,9 @@ Acmd *n_alEnvmixerPull(void *filter, s32 time, Acmd *cmdList) {
             f->lowpass.first = 1;
             f->rspFxLevel = paramNode->fxDelay;
             break;
-        case 11:
-        case 12:
-        case 16:
+        case AL_FILTER_SET_VOLUME:
+        case AL_FILTER_SET_PAN:
+        case AL_FILTER_SET_FXAMT:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
             if (f->em_delta >= f->em_segEnd) {
                 f->em_ltgt = (gEqualPowerCurve[f->em_pan] * f->em_volume) >> 15;
@@ -120,7 +120,7 @@ Acmd *n_alEnvmixerPull(void *filter, s32 time, Acmd *cmdList) {
             if (f->em_cvolR == 0) {
                 f->em_cvolR = 1;
             }
-            if (f->em_ctrlList->type == 0xC) {
+            if (f->em_ctrlList->type == AL_FILTER_SET_PAN) {
                 if (gAudioNarrowPanEnabled != 0) {
                     f->em_pan = (f->em_ctrlList->data.s.s1 >> 1) + 0x20;
                 } else if (gAudioMonoEnabled != 0) {
@@ -129,14 +129,14 @@ Acmd *n_alEnvmixerPull(void *filter, s32 time, Acmd *cmdList) {
                     f->em_pan = f->em_ctrlList->data.i;
                 }
             }
-            if (f->em_ctrlList->type == 0xB) {
+            if (f->em_ctrlList->type == AL_FILTER_SET_VOLUME) {
                 f->em_delta = 0;
                 volume = f->em_ctrlList->data.i;
                 volume = (volume + volume) / 2;
                 f->em_volume = volume;
                 f->em_segEnd = ((f->em_ctrlList->moredata.i + 0xB7) / 184) * 0xB8;
             }
-            if (f->em_ctrlList->type == 0x10) {
+            if (f->em_ctrlList->type == AL_FILTER_SET_FXAMT) {
                 if (((((f->em_dryamt ^ f->em_wetamt) & 1) ^ ((f->em_ctrlList->data.i + 1) >> 7)) != 0) && (gAudioSurroundEnabled != 0)) {
                     if (f->em_pan >= 0x41) {
                         f->em_dryamt ^= 1;
@@ -149,34 +149,34 @@ Acmd *n_alEnvmixerPull(void *filter, s32 time, Acmd *cmdList) {
             }
             f->em_first = 1;
             break;
-        case 14:
+        case AL_FILTER_START_VOICE:
             segNode = f->em_ctrlList;
             if (segNode->unity != 0) {
                 f->rs_upitch = 1;
             }
-            _decodeChunk(f, 5, segNode->data.ptr);
+            _decodeChunk(f, AL_FILTER_SET_WAVETABLE, segNode->data.ptr);
             f->em_motion = 1;
             break;
-        case 15:
+        case AL_FILTER_STOP_VOICE:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
-            n_alEnvmixerParam(f, 4, 0);
+            n_alEnvmixerParam(f, AL_FILTER_RESET, 0);
             break;
-        case 0:
+        case AL_FILTER_FREE_VOICE:
             freeNode = f->em_ctrlList;
             ((N_PVoice *)freeNode->data.ptr)->delta = 0;
             _n_freePVoice(freeNode->data.ptr);
             break;
-        case 7:
+        case AL_FILTER_SET_PITCH:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
             f->rs_ratio = f->em_ctrlList->data.f;
             break;
-        case 8:
+        case AL_FILTER_SET_UNITY_PITCH:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
             f->rs_upitch = 1;
             break;
-        case 5:
+        case AL_FILTER_SET_WAVETABLE:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
-            _decodeChunk(f, 5, f->em_ctrlList->data.ptr);
+            _decodeChunk(f, AL_FILTER_SET_WAVETABLE, f->em_ctrlList->data.ptr);
             break;
         default:
             cmd = _pullSubFrame(f, &outOffset, &samplePtr, subSamples, cmd);
@@ -204,7 +204,7 @@ s32 n_alEnvmixerParam(void *filter, s32 paramID, void *paramVal) {
 
     env = filter;
     switch (paramID) {
-    case 3:
+    case AL_FILTER_ADD_UPDATE:
         if (env->em_ctrlTail != NULL) {
             env->em_ctrlTail->next = paramVal;
         } else {
@@ -212,7 +212,7 @@ s32 n_alEnvmixerParam(void *filter, s32 paramID, void *paramVal) {
         }
         env->em_ctrlTail = paramVal;
         break;
-    case 4:
+    case AL_FILTER_RESET:
         env->em_first = 1;
         env->em_motion = 0;
         env->em_volume = 1;
@@ -220,9 +220,9 @@ s32 n_alEnvmixerParam(void *filter, s32 paramID, void *paramVal) {
         env->rs_delta = 0.0f;
         env->rs_first = 1;
         env->rs_upitch = 0;
-        alResampleParam(env, 4, paramVal);
+        alResampleParam(env, AL_FILTER_RESET, paramVal);
         break;
-    case 9:
+    case AL_FILTER_START:
         env->em_motion = 1;
         break;
     default:

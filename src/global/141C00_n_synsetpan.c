@@ -14,10 +14,10 @@ void n_alSynSetPan(ALVoice *voice, u8 priority) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 12;
+        param->type = AL_FILTER_SET_PAN;
         param->data.i = priority;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 
@@ -33,7 +33,7 @@ void n_alSynAllocVoicePriorityB(ALVoice *voice, u8 priority) {
         param->type = SYN_PARAM_SET_RSP_FX_LEVEL;
         param->data.i = priority;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 

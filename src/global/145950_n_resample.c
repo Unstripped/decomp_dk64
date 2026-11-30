@@ -55,9 +55,9 @@ s32 alResampleParam(N_PVoice *filter, s32 paramID, void *param) {
     void **arg = (void **)&param;
 
     switch (paramID) {
-        case 4:
+        case AL_FILTER_RESET:
             filter->lowpass.fgain = 0;
-            _decodeChunk(filter, 4, param);
+            _decodeChunk(filter, AL_FILTER_RESET, param);
             break;
         case SYN_PARAM_SET_LOWPASS_GAIN:
             filter->lowpass.fgain = (s32)param;

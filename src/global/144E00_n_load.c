@@ -131,7 +131,7 @@ void _decodeChunk(N_PVoice *filter, s32 paramID, ALWaveTable *wave) {
 
     temp = filter;
     switch (paramID) {
-    case 5:
+    case AL_FILTER_SET_WAVETABLE:
         temp->dc_table = wave;
         temp->dc_memin = (s32)temp->dc_table->base;
         temp->dc_sample = 0;
@@ -161,7 +161,7 @@ void _decodeChunk(N_PVoice *filter, s32 paramID, ALWaveTable *wave) {
             break;
         }
         break;
-    case 4:
+    case AL_FILTER_RESET:
         temp->dc_lastsam = 0;
         temp->dc_first = 1;
         temp->dc_sample = 0;

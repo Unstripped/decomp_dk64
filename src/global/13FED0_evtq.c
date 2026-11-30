@@ -145,9 +145,9 @@ void n_alSynStopVoice(ALVoice *voice) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 0xF;
+        param->type = AL_FILTER_STOP_VOICE;
         param->next = NULL;
-        n_alEnvmixerParam(voice->pvoice, 3, param);
+        n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
     }
 }
 
@@ -162,9 +162,9 @@ void n_alSynFreeVoice(ALVoice *voice) {
                 return;
             }
             param->delta = n_syn->paramSamples + voice->pvoice->delta;
-            param->type = 0;
+            param->type = AL_FILTER_FREE_VOICE;
             param->data.ptr = voice->pvoice;
-            n_alEnvmixerParam(voice->pvoice, 3, param);
+            n_alEnvmixerParam(voice->pvoice, AL_FILTER_ADD_UPDATE, param);
         } else {
             _n_freePVoice(voice->pvoice);
         }
