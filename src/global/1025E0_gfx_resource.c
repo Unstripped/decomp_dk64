@@ -323,7 +323,7 @@ Gfx *textDrawAnimated(Gfx *glist, s16 resourceId, s32 animMode, f32 baseX, f32 b
         }
     }
     gDPPipeSync(glist++);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
+    gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     switch (animMode) {
         case TEXT_ANIM_WORLD:
         case TEXT_ANIM_WORLD_DEPTH:

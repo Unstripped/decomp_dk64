@@ -546,9 +546,9 @@ Gfx *playerViewsRender(Gfx *gfx, void *frame) {
     mapFrameBegin(frame);
     gDPPipeSync(gfx++);
     if (gRenderOnePrimitive != 0) {
-        gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, G_MDSFT_PIPELINE, 1, G_PM_1PRIMITIVE);
+        gDPPipelineMode(gfx++, G_PM_1PRIMITIVE);
     } else {
-        gSPSetOtherMode(gfx++, G_SETOTHERMODE_H, G_MDSFT_PIPELINE, 1, G_PM_NPRIMITIVE);
+        gDPPipelineMode(gfx++, G_PM_NPRIMITIVE);
     }
     for (i = 0; i < gViewportCount; i++) {
         if (gPlayerSlots[i].active != 0) {
@@ -563,7 +563,7 @@ Gfx *playerViewsRender(Gfx *gfx, void *frame) {
             alpha = gPlayerSlots[i].actor->alpha;
             vp = cameraFindViewportEntry(i);
             gSPDisplayList(gfx++, &D_1000118);
-            gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, 0, G_OFF);
+            gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
             gDPPipeSync(gfx++);
             gDPSetPrimColor(gfx++, 0, 0, 0, 0, 0, 0xFF - alpha);
             gDPSetCombineMode(gfx++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);

@@ -187,9 +187,9 @@ Gfx *textBoxRender(Gfx *gdl, Actor *actor) {
     gSPDisplayList(dl++, &D_1000118);
     gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gDPPipeSync(dl++);
-    gSPSetOtherMode(dl++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gDPSetCycleType(dl++, G_CYC_1CYCLE);
-    gDPSetCombine(dl++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gSPClearGeometryMode(dl++, 0xFFFFFFFF);
     gSPSetGeometryMode(dl++, G_SHADE | G_SHADING_SMOOTH);
     frame = state->animFrame / 2;

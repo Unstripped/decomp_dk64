@@ -301,7 +301,7 @@ Gfx *menuDrawOptionsOverlay(Gfx *glist, MenuRenderActor *actor) {
     u8 textBuf[0x28];
 
     gSPDisplayList(glist++, D_1000118);
-    gDPSetCombine(glist++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     if (menu->step >= MENU_STATE_OPTIONS_FIRST_ENTRY) {
         s32 i;
         gSPMatrix(glist++, D_2000180, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
@@ -629,7 +629,7 @@ Gfx *menuDrawProgressGrid(Gfx *g, MenuRenderActor *actor) {
     gDPSetCycleType(g++, G_CYC_2CYCLE);
     gDPSetRenderMode(g++, G_RM_NOOP, G_RM_OPA_SURF2);
     gDPSetPrimColor(g++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-    gDPSetCombine(g++, 0x121803, 0xFF0FFFFF);
+    gDPSetCombineMode(g++, G_CC_MODULATEIA, G_CC_MODULATEIA_PRIM2);
     gSPMatrix(g++, D_20000C0, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     guTranslateF(mf, 8.0f, *pSlideY, 0.0f);
     guMtxF2L(mf, &menuGridMtx[gGfxBufferIndex]);
@@ -650,7 +650,7 @@ Gfx *menuDrawProgressGrid(Gfx *g, MenuRenderActor *actor) {
                 gDPSetPrimColor(g++, 0, 0, 0, 0, 0, 0);
             }
             gDPLoadTextureTile_4b(g++, tex, G_IM_FMT_I, 240, 150, x, y, x + 30, y + 30, 0,
-                                  G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                                  G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gSPVertex(g++, osVirtualToPhysical(v), 8, 0);
             gSP2Triangles(g++, 0, 1, 2, 0, 1, 3, 2, 0);
             gSP2Triangles(g++, 2, 3, 4, 0, 3, 5, 4, 0);
@@ -661,7 +661,7 @@ Gfx *menuDrawProgressGrid(Gfx *g, MenuRenderActor *actor) {
     }
     gDPPipeSync(g++);
     gDPSetCycleType(g++, G_CYC_1CYCLE);
-    gDPSetCombine(g++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(g++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetPrimColor(g++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
     gDPSetTextureFilter(g++, G_TF_BILERP);
     tex = texCacheFindOrLoad(0xA2);

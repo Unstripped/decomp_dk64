@@ -421,7 +421,7 @@ Gfx *effectSpriteRenderPool(Gfx *glist, Actor *actor) {
     gSPTexture(glist++, 0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON);
     gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     gDPSetTextureFilter(glist++, G_TF_BILERP);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504340);
+    gDPSetRenderMode(glist++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     if (gEffectSpriteTextureSetups[gEffectSpritePoolType].count == 1) {
         glist = effectSpritePoolLoadTexture(glist, 0);
     }

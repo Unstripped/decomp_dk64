@@ -825,13 +825,13 @@ Gfx *effectGridBuildDisplayList(EffectNode *effect, Gfx *inGlist, s16 chunk) {
     gDPSetColorDither(glist++, G_CD_DISABLE);
     if (effect->depth != 0) {
         gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
-        gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504B50);
+        gDPSetRenderMode(glist++, G_RM_ZB_CLD_SURF, G_RM_ZB_CLD_SURF2);
     } else {
         gSPSetGeometryMode(glist++, G_SHADE | G_SHADING_SMOOTH);
-        gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+        gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     }
     gSPTexture(glist++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-    gDPSetCombine(glist++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
     if (effect->grid->unlit == 0 && mapChunkIsInUse(chunk)) {
         lightSampleColorAtPosition(effect->x, effect->y, effect->z, 0, &red, &green, &blue, chunk);
@@ -855,16 +855,16 @@ Gfx *effectGridBuildDisplayList(EffectNode *effect, Gfx *inGlist, s16 chunk) {
             gDPPipeSync(glist++);
             switch (effect->grid->size) {
                 case G_IM_SIZ_4b:
-                    gDPLoadTextureBlock_4b(glist++, effect->frames[i], effect->grid->format, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                    gDPLoadTextureBlock_4b(glist++, effect->frames[i], effect->grid->format, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
                 case G_IM_SIZ_8b:
-                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_8b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_8b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
                 case G_IM_SIZ_16b:
-                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_16b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_16b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
                 case G_IM_SIZ_32b:
-                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_32b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
+                    gDPLoadTextureBlock(glist++, effect->frames[i], effect->grid->format, G_IM_SIZ_32b, effect->grid->cellW, effect->grid->cellH, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                     break;
             }
             gRenderLoadedTexture = effect->frames[i];

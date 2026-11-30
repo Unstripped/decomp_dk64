@@ -43,7 +43,7 @@ Gfx *healthHudDraw(Gfx *glist, PlayerInventory *inv, KongInventory *kong, Player
     }
     gSPDisplayList(glist++, &D_1000118);
     gDPSetCombineMode(glist++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
-    gSPSetOtherMode(glist++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x504240);
+    gDPSetRenderMode(glist++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gSPMatrix(glist++, &D_20000C0, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     baseY = fade * 200.0;
     for (i = 0; i < inv->melons; i++) {

@@ -52,8 +52,8 @@ void jetpacInitRdp(Gfx **glistp) {
     gDPSetScissor(g++, G_SC_NON_INTERLACE, 32, 24, 288, 216);
     gSPClearGeometryMode(g++, -1);
     gSPSetGeometryMode(g++, G_SHADE | G_SHADING_SMOOTH);
-    gSPSetOtherMode(g++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 29, 0x00504240);
-    gDPSetCombine(g++, 0x11FE23, 0xFFFFF3F9);
+    gDPSetRenderMode(g++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(g++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gDPSetTextureFilter(g++, G_TF_POINT);
     gDPSetTexturePersp(g++, G_TP_NONE);
     gDPSetTextureConvert(g++, G_TC_FILT);

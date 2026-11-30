@@ -1358,7 +1358,7 @@ Gfx *textMarkerRenderString(Gfx *gfx, Actor *actor) {
     flags = 3;
     font = actor->z;
     gSPDisplayList(gfx++, &D_1000118);
-    gDPSetCombine(gfx++, 0x119623, 0xFF2FFFFF);
+    gDPSetCombineMode(gfx++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
     switch (actor->subState) {
         case TEXT_MARKER_FADE_OUT:
@@ -1426,7 +1426,7 @@ Gfx *textMarkerRender(Gfx *gfx, Actor *actor) {
     gSPDisplayList(gfx++, &D_1000118);
     gDPPipeSync(gfx++);
     gDPSetPrimColor(gfx++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-    gDPSetCombine(gfx++, 0x11FE23, 0xFFFFF3F9);
+    gDPSetCombineMode(gfx++, G_CC_MODULATEIDECALA_PRIM, G_CC_MODULATEIDECALA_PRIM);
     gSPMatrix(gfx++, &D_2000180, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     if (actor->yawSpeed++ < 100) {
         gfx = textDrawAnimated(gfx, marker->resourceId, TEXT_ANIM_WAVE, 160.0f, actor->y, 0.0f, 1.0f);
