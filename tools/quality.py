@@ -682,11 +682,13 @@ def load_events():
     return [json.loads(line) for p in paths for line in open(p) if line.strip()]
 
 
-def index_events(events):
-    """(site key -> events, (seg, VRAM8) -> function-level events), each in ledger order. BY_SITE also maps
+def index_events(events, by_site=None, by_func=None):
+    """(site key -> events, (seg, VRAM8) -> function-level events), each in ledger order (added to BY_SITE and
+    BY_FUNC when given). BY_SITE also maps
     (seg, VRAM8) to the function's site events under every key its sites had (a site whose line changed is
     re-keyed, and carry copies its events to the new key): where `origin_unit` finds what they copy."""
-    by_site, by_func = collections.defaultdict(list), collections.defaultdict(list)
+    if by_site is None:
+        by_site, by_func = collections.defaultdict(list), collections.defaultdict(list)
     for e in events:
         if e.get("type") == "quality":
             if e["site"]:
@@ -695,6 +697,29 @@ def index_events(events):
             else:
                 by_func[(e["seg"], e["vram"])].append(e)
     return by_site, by_func
+
+
+def load_units():
+    """The ledger's unit records (units.jsonl), the only events `unit_events` reads."""
+    p = os.path.join(LEDGER, "units.jsonl")
+    return [json.loads(line) for line in open(p) if line.strip()] if os.path.exists(p) else []
+
+
+class Shards:
+    """`index_events` of the ledger read one shard at a time: `need(seg, vram)` indexes the shard holding
+    that function's events (`_shard`: all of them share it) the first time a function in it is asked for,
+    so a reader of a few functions skips most of the ledger."""
+
+    def __init__(self):
+        self.by_site, self.by_func, self.read = collections.defaultdict(list), collections.defaultdict(list), set()
+
+    def need(self, seg, vram):
+        p = _shard({"seg": seg, "vram": f"{vram:08X}"})
+        if p not in self.read:
+            self.read.add(p)
+            if os.path.exists(p):
+                with open(p) as f:
+                    index_events((json.loads(line) for line in f if line.strip()), self.by_site, self.by_func)
 
 
 def append_events(events):
@@ -2981,7 +3006,7 @@ def _carry_prepare(a, files, hdrs):
             for i, nw in zip(keep, nwarns) if files[i] not in nbad], bad
 
 
-def carry_renames(a, by_site, by_func, emit):
+def carry_renames(a, emit):
     """Re-stamp the newest fresh-at-REV events of every function
     that changed from REV to HEAD only by renames of declared names (`rename_equivalent` over its
     body and the file's top level), or by renames in its body or none (REV's parsed with REV's
@@ -3005,7 +3030,8 @@ def carry_renames(a, by_site, by_func, emit):
     Files go in chunks of A.chunk: per chunk REV's and HEAD's cfe warnings compile in one `cwarn.collect`
     each (`_carry_prepare`; the next chunk's compile runs while this one is analysed), the files'
     analyses (`_carry_job`) run in a spawn pool of A.jobs workers (in-process for one worker or at most
-    two files) and replay in file order through `restamp`, and EMIT(chunk number, chunk count, its
+    two files) and replay in file order through `restamp`, which reads the ledger one shard at a time
+    (`Shards`: only the shards of the functions it re-stamps), and EMIT(chunk number, chunk count, its
     analysed files, events, skipped, carried lines) takes each chunk's results as it finishes.
     Returns {path: cfe compile error} of the files left out."""
     files = [rel(p) for p in a.files or [
@@ -3016,7 +3042,7 @@ def carry_renames(a, by_site, by_func, emit):
     hdrs = rev_headers(a.rev)
     chunks = [files[i:i + a.chunk] for i in range(0, len(files), a.chunk)]
     workers = min(a.jobs, len(files)) if len(files) > 2 else 1
-    failed = {}
+    failed, ledger_shards = {}, Shards()
     with (multiprocessing.get_context("spawn").Pool(workers) if workers > 1 else contextlib.nullcontext()) as pool:
         nxt = _carry_prepare(a, chunks[0], hdrs) if chunks else None
         for i in range(len(chunks)):
@@ -3034,9 +3060,10 @@ def carry_renames(a, by_site, by_func, emit):
                         continue
                     _, fo, fn, pairs, how, hdr_moved = act
                     nfp = (fn["fp_local"], fn["fp_hdr"], fn.get("fp_hdr2"))
+                    ledger_shards.need(seg_of(path), fn["vram"])
                     restamp(a, seg_of(path), path, fo, fn, pairs, how,
                             lambda e: hdr_fresh(e, nfp) or (hdr_moved and e.get("fp_hdr2") is not None),
-                            by_site, by_func, out, lines)
+                            ledger_shards.by_site, ledger_shards.by_func, out, lines)
             emit(i + 1, len(chunks), [j[0] for j in jobs], out, skipped, lines)
     return failed
 
@@ -3529,8 +3556,11 @@ def cmd_carry(a):
         sys.exit("quality: carry --file-renames: not with --header-carve, --func or files")
     if a.chunk < 1 or a.jobs < 1:
         sys.exit("quality: carry: --chunk and --jobs need a positive number")
-    events = load_events()  # once: the whole ledger takes seconds to read
-    by_site, by_func = index_events(events)
+    if a.file_renames or a.header_carve:
+        events = load_events()  # once: the whole ledger takes seconds to read
+        by_site, by_func = index_events(events)
+    else:
+        events = load_units()  # carry_renames reads only the shards of the functions it re-stamps
     unit, total = unit_events(a.unit, events), 0
 
     def emit(i, n, files, out, skipped, lines):
@@ -3553,7 +3583,7 @@ def cmd_carry(a):
     if a.file_renames or a.header_carve:
         emit(None, None, None, *(carry_file_renames if a.file_renames else carry_carves)(a, by_site, by_func))
     else:
-        failed = carry_renames(a, by_site, by_func, emit)
+        failed = carry_renames(a, emit)
     print(f"would carry {total} events from {a.rev}" if a.dry_run else
           f"carried {total} events from {a.rev} to {rel(LEDGER)}", flush=True)
     if failed:

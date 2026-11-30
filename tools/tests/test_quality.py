@@ -1547,6 +1547,19 @@ def test_carry_keeps_finished_chunks_when_a_later_chunk_dies(tmp_path, monkeypat
     assert len([e for e in q.load_events() if e.get("type") == "unit" and e["unit"] == "u2"]) == 1
 
 
+def test_carry_reads_only_the_shards_of_the_functions_it_restamps(tmp_path, monkeypatch, capsys):
+    rev_a = _two_file_repo(tmp_path, monkeypatch)
+    # h's shard (global/8061.jsonl) unreadable: carrying x.c (f, global/8060.jsonl) never opens it
+    h_shard = tmp_path / "quality" / "global" / "8061.jsonl"
+    good = h_shard.read_text()
+    h_shard.write_text("not json\n")
+    q.main(["carry", "--rev", rev_a, "--unit", "u2", "src/global/x.c"])
+    h_shard.write_text(good)
+    assert _carried() == ["f"]
+    q.main(["carry", "--rev", rev_a, "--unit", "u2", "src/global/x.c", "src/global/y.c"])
+    assert _carried() == ["f", "h"]  # and nothing again for f
+
+
 def test_carry_header_carve_rejects_shifted_offset(tmp_path, monkeypatch, capsys):
     _, rev_a = _carve_repo(tmp_path, monkeypatch, CARVE_H.replace(
         "    char pad4[4];\n", "    short unk4;\n    char pad6[4];\n"))
