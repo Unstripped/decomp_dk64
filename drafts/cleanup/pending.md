@@ -44,8 +44,9 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   with `redefinition of 'PVoice_s'` (synthInternals.h:315). Types decision: rename audio_synth.h's tag or expose the enum.
 - BonusReelGameState (NamesState30 2026-11-29b) is file-local in src/bonus/12A0_reel_game.c; naming E4090_player_input.c:4636/
   4637/4640 (REEL_GAME_AWAIT_START 2 -> REEL_GAME_START_SPIN 4, REEL_GAME_AWAIT_STOP 5) needs the enum in a header.
-- libultra spellings (NamesState30 batch 2, hand edit): BillboardData.texFormat 0/1 = G_IM_SIZ_4b / G_IM_SIZ_8b of the IA load
-  (61AA0:338-360); the map-chunk asset loop's 0xFD (mapChunkLoadAssetRefs.kind / mapChunkReleaseAssets.op) = G_SETTIMG.
+- Landed 2026-11-30 (continue unit, TypesOwner31 batch_31 C, 0e660823): libultra spellings G_IM_SIZ_4b/8b (61AA0
+  billboardRenderQueued) and G_SETTIMG (55B20 mapChunkLoadAssetRefs/mapChunkReleaseAssets). Names lead, not applied:
+  BillboardData.texFormat and billboardSubmit's `texFormat` (61AA0:179/281) hold a G_IM_SIZ_* texel size (format always IA).
 
 ## Closed or held by ruling (reopen only with the new evidence named)
 - 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
