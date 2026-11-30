@@ -157,6 +157,19 @@ def _toks(tmp_path, name, text):
     return q.file_tokens(q.clint.parse(str(p)), str(p))
 
 
+def test_type_and_macro_lookups_read_each_token_cursor_once(tmp_path, monkeypatch):
+    import clang.cindex as ci
+    head = "typedef int A;\ntypedef int B;\n#define M 1\n#define N 1\n"
+    old = _toks(tmp_path, "old.c", head + "A f(void) { return M; }\n")
+    new = _toks(tmp_path, "new.c", head + "B f(void) { return N; }\n")
+    reads, real = [], ci.Token.cursor
+    monkeypatch.setattr(ci.Token, "cursor", property(lambda t: reads.append(t.spelling) or real.fget(t)))
+    for _ in range(3):  # carry asks again for every function of the file
+        assert q.type_respellings(old, new) == ["A -> B"]
+        assert q.macro_renames(old, new) == ["M -> N"]
+    assert sorted(reads) == ["A", "B", "M", "N"]  # the only respelled tokens, each annotated once
+
+
 def test_file_tokens_resolves_each_file_once(tmp_path, monkeypatch):
     c = tmp_path / "x.c"
     c.write_text("typedef int s32;\ns32 g;\ns32 f(s32 x) {\n    return x + g; /* c */\n}\n")

@@ -1823,9 +1823,19 @@ def field_record(tok):
     return p.type.get_canonical().spelling if p is not None else None
 
 
+def token_cursor(tok):
+    """TOK's cursor, read once per token: `Token.cursor` annotates the token anew (clang_annotateTokens,
+    about 0.5 ms) on every read, and carry checks a file's top-level tokens again for each function."""
+    try:
+        return tok.quality_cursor
+    except AttributeError:
+        tok.quality_cursor = c = tok.cursor
+        return c
+
+
 def type_ref(tok):
     """`type_spelling` of the type a type-name token (a typedef or record tag reference) names, else None."""
-    c = tok.cursor
+    c = token_cursor(tok)
     return type_spelling(c.type) if c is not None and c.kind == CursorKind.TYPE_REF else None
 
 
@@ -1853,7 +1863,7 @@ def respell(v, m):
 
 def macro_def(tok):
     """The MACRO_DEFINITION cursor a macro-name token expands, else None."""
-    c = tok.cursor
+    c = token_cursor(tok)
     ref = c.referenced if c is not None and c.kind == CursorKind.MACRO_INSTANTIATION else None
     return ref if ref is not None and ref.kind == CursorKind.MACRO_DEFINITION else None
 
