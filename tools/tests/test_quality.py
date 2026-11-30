@@ -1756,6 +1756,86 @@ def test_carry_literal_to_macro(tmp_path, monkeypatch, capsys, old_value, new_va
         assert "would carry 0 events" in out
 
 
+@pytest.mark.parametrize("old_hdr,new_hdr,carried", [
+    # e4f0bf54: `== 4` -> `== PFS_ERR_CONTRFAIL` (`#define PFS_ERR_CONTRFAIL CONT_OVERRUN_ERROR`, `... 0x4`)
+    ("#define OVERRUN 0x4\n#define CONTRFAIL OVERRUN\n",) * 2 + (True,),
+    ("#define OVERRUN 0x5\n#define CONTRFAIL OVERRUN\n",) * 2 + (False,),  # another value
+    ("#define OVERRUN 0x5\n#define CONTRFAIL OVERRUN\n", "#define OVERRUN 0x4\n#define CONTRFAIL OVERRUN\n",
+     False),  # a link's definition changed since REV
+    ("#define OVERRUN CONTRFAIL\n#define CONTRFAIL OVERRUN\n",) * 2 + (False,),  # a cycle
+])
+def test_carry_literal_to_macro_alias_chain(tmp_path, monkeypatch, capsys, old_hdr, new_hdr, carried):
+    base = "typedef int s32;\n"
+    rev_a = _enum_repo(tmp_path, monkeypatch, (base + old_hdr, '#include "s.h"\n' + ENUM_FN % "4"),
+                       (base + new_hdr, '#include "s.h"\n' + ENUM_FN % "CONTRFAIL"))
+    out = _enum_carry(rev_a, capsys)
+    if carried:
+        assert ("would carry src/global/x.c: f: review, views (literals respelled as macros of unchanged "
+                "definitions (CONTRFAIL = 4))" in out), out
+        assert "would carry 2 events" in out and "skipped" not in out
+    else:
+        assert "skipped src/global/x.c: f: not a pure rename" in out, out
+        assert "would carry 0 events" in out
+
+
+VALUE_HDR = "typedef int s32;\n#define MIDI_STOP_M 0xFC\nenum MidiOp {\n    MIDI_STOP = 0xFC\n};\n" \
+            "enum CspCtrl {\n    CSP_FADE_SET = %d\n};\n#define CSP_FADE_M %d\n"
+
+
+@pytest.mark.parametrize("old,new,value,carried", [
+    ("MIDI_STOP", "CSP_FADE_SET", 252, True),  # e4f0bf54: AL_MIDI_Stop -> CSP_CTRL_FADE_SET, two enums
+    ("MIDI_STOP_M", "CSP_FADE_SET", 252, True),  # macro -> enum constant
+    ("MIDI_STOP", "CSP_FADE_M", 252, True),  # enum constant -> macro
+    ("MIDI_STOP", "CSP_FADE_SET", 251, False),  # another value
+    ("MIDI_STOP_M", "CSP_FADE_M", 251, False),
+])
+def test_carry_constant_respelled_same_value(tmp_path, monkeypatch, capsys, old, new, value, carried):
+    hdr = VALUE_HDR % (value, value)
+    rev_a = _enum_repo(tmp_path, monkeypatch, (hdr, '#include "s.h"\n' + ENUM_FN % old),
+                       (hdr, '#include "s.h"\n' + ENUM_FN % new))
+    out = _enum_carry(rev_a, capsys)
+    if carried:
+        assert (f"would carry src/global/x.c: f: review, views (values respelled, same value ({old} -> {new} = 252))"
+                in out), out
+        assert "would carry 2 events" in out and "skipped" not in out
+    else:
+        assert "skipped src/global/x.c: f: not a pure rename" in out, out
+        assert "would carry 0 events" in out
+
+
+LOCAL_ENUM = "enum MapKind {\n    MAP_SPLIT = 0,\n    MAP_LEAF = 2,\n    MAP_HUB = 4\n};\n"
+LOCAL_ENUM_FN = "int f(int k) {\n    switch (k) {\n    case MAP_LEAF:\n        return 1;\n    case %s:\n" \
+                "        return 2;\n    }\n    return 0;\n}\n"
+
+
+@pytest.mark.parametrize("new,case,reason", [
+    # 4b359ee6 / e4f0bf54: a file-local enum gained constants (CamPathCommand 22/32, CamBoundaryCondition 0-3/7),
+    # its old constants keeping their values; the body unchanged, or a literal respelled as an added constant
+    (LOCAL_ENUM.replace("    MAP_LEAF", "    MAP_ROOT = 1,\n    MAP_LEAF").replace("= 4\n", "= 4,\n    MAP_END = 7\n"),
+     "MAP_HUB", "enum MapKind superset, 2 constants added"),
+    (LOCAL_ENUM.replace("    MAP_LEAF", "    MAP_ROOT = 1,\n    MAP_LEAF"), "MAP_ROOT",
+     "enum MapKind superset, 1 constant added; literals respelled as enum constants (MAP_ROOT = 1)"),
+    # one revalued (beside one added), or one removed
+    (LOCAL_ENUM.replace("MAP_SPLIT = 0", "MAP_SPLIT = 1").replace("    MAP_HUB", "    MAP_ROOT = 3,\n    MAP_HUB"),
+     "MAP_HUB", None),
+    (LOCAL_ENUM.replace("    MAP_SPLIT = 0,\n", ""), "MAP_HUB", None),
+])
+def test_carry_file_local_enum_superset(tmp_path, monkeypatch, capsys, new, case, reason):
+    base = "typedef int s32;\n"
+    old_case = "1" if case == "MAP_ROOT" else case
+    rev_a = _enum_repo(tmp_path, monkeypatch,
+                       (base, '#include "s.h"\n' + LOCAL_ENUM + LOCAL_ENUM_FN % old_case + ENUM_G),
+                       (base, '#include "s.h"\n' + new + LOCAL_ENUM_FN % case + ENUM_G))
+    out = _enum_carry(rev_a, capsys)
+    assert "would carry src/global/x.c: g: review, views (unrelated file-scope changes only)" in out, out
+    if reason is None:
+        assert "skipped src/global/x.c: f: not a pure rename" in out, out
+        assert "would carry 2 events" in out
+        return
+    assert f"would carry src/global/x.c: f: review, views ({reason})" in out, out
+    assert "would carry 4 events" in out and "skipped" not in out
+
+
 GLOBAL_FN = "s32 gInit = %s;\n\nint f(int k) {\n    return k + gInit;\n}\n"
 
 
