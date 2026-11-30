@@ -29,23 +29,11 @@ Acmd *n_alResamplePull(N_PVoice *filter, s16 *outp, s32 outCount, Acmd *p) {
         if (filter->lowpass.first != 0) {
             rebuildLowPassCoefficients(&filter->lowpass, 22050.0f);
         }
-        {
-            Acmd *cmd;
-
-            cmd = result++;
-            cmd->words.w0 = 0x0B000020;
-            cmd->words.w1 = osVirtualToPhysical(filter->lowpass.coeff);
-        }
+        aLoadADPCM(result++, 0x20, osVirtualToPhysical(filter->lowpass.coeff));
         if (filter->lowpass.first == 2) {
             filter->lowpass.first = 0;
         }
-        {
-            Acmd *cmd;
-
-            cmd = result++;
-            cmd->words.w0 = 0x0E000000 | ((filter->lowpass.first & 0xFF) << 16) | (*outp & 0xFFFF);
-            cmd->words.w1 = (osVirtualToPhysical(filter->lowpassState) & 0xFFFFFF) & 0xFFFFFF;
-        }
+        aPoleFilter(result++, filter->lowpass.first, *outp, (osVirtualToPhysical(filter->lowpassState) & 0xFFFFFF) & 0xFFFFFF); // ORIG: target masks twice at 0x2c4/0x2c8 (and t7,v0,at; and t8,t7,at)
         filter->lowpass.first = 0;
     }
     return result;

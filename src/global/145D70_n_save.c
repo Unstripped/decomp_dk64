@@ -10,12 +10,8 @@ Acmd *n_alSavePull(N_PVoice *filter, s16 *outp, Acmd *p) {
     f32 temp;
 
     if (filter->rs_upitch != 0) {
-        Acmd *cmd;
-
         result = n_alAdpcmPull(filter, &samples, 0xB8, p);
-        cmd = result++;
-        cmd->words.w0 = 0x0A000000 | (samples & 0xFFFFFF);
-        cmd->words.w1 = ((*outp & 0xFFFF) << 16) | 0x170;
+        aDMEMMove(result++, samples, *outp, 0x170);
     } else {
         Acmd *cmd;
 

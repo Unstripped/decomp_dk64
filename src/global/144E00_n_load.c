@@ -18,9 +18,6 @@ Acmd *n_alAdpcmPull(N_PVoice *filter, s16 *outp, s32 count, Acmd *cmdList) {
     s32 wasLoaded;
     s32 isLooping;
     N_PVoice *f;
-    Acmd *initCmd;
-    Acmd *dmaCmd;
-    Acmd *clearCmd;
 
     cmd = cmdList;
     wasLoaded = 0;
@@ -30,9 +27,7 @@ Acmd *n_alAdpcmPull(N_PVoice *filter, s16 *outp, s32 count, Acmd *cmdList) {
         return cmd;
     }
     state = 0;
-    initCmd = cmd++;
-    initCmd->words.w0 = (f->dc_bookSize & 0xFFFFFF) | 0x0B000000;
-    initCmd->words.w1 = (u32)f->dc_table->waveInfo.adpcmWave.book->book & 0x1FFFFFFF;
+    aLoadADPCM(cmd++, f->dc_bookSize, (u32)f->dc_table->waveInfo.adpcmWave.book->book & 0x1FFFFFFF);
     isLooping = (f->dc_sample + count > f->dc_loop.end) && f->dc_loop.count;
     if (isLooping != 0) {
         chunkCount = f->dc_loop.end - f->dc_sample;
@@ -77,9 +72,7 @@ Acmd *n_alAdpcmPull(N_PVoice *filter, s16 *outp, s32 count, Acmd *cmdList) {
                 frameBlocks = (neededSamples + 0xF) >> 4;
                 byteCount = frameBlocks * 9;
                 cmd = alLoadParam(cmd, f, neededSamples, byteCount, dmaOut, state, f->dc_first | 2);
-                dmaCmd = cmd++;
-                dmaCmd->words.w0 = (((f->dc_lastsam * 2) + dmaOut) & 0xFFFFFF) | 0x0A000000;
-                dmaCmd->words.w1 = ((outAddr & 0xFFFF) << 0x10) | ((chunkCount * 2) & 0xFFFF);
+                aDMEMMove(cmd++, (f->dc_lastsam * 2) + dmaOut, outAddr, chunkCount * 2);
             } while (count > chunkCount);
         }
         f->dc_lastsam = (f->dc_lastsam + count) & 0xF;
@@ -119,9 +112,7 @@ Acmd *n_alAdpcmPull(N_PVoice *filter, s16 *outp, s32 count, Acmd *cmdList) {
         } else {
             clearOffset = 0;
         }
-        clearCmd = cmd++;
-        clearCmd->words.w0 = ((*outp + clearOffset) & 0xFFFFFF) | 0x02000000;
-        clearCmd->words.w1 = clearBytes * 2;
+        aClearBuffer(cmd++, *outp + clearOffset, clearBytes * 2);
     }
     return cmd;
 }
@@ -200,11 +191,7 @@ Acmd *alLoadParam(Acmd *ptr, N_PVoice *filter, s32 samples, s32 count, s16 out, 
         offset = 0;
     }
     if (flags & 2) {
-        Acmd *cmd;
-
-        cmd = ptr++;
-        cmd->words.w0 = 0x0F000000;
-        cmd->words.w1 = (u32)filter->dc_lstate & 0x1FFFFFFF;
+        aSetLoop(ptr++, (u32)filter->dc_lstate & 0x1FFFFFFF);
     }
     {
         Acmd *cmd;

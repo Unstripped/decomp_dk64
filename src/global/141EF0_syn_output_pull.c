@@ -305,17 +305,11 @@ Acmd *_n_saveBuffer(SynFx *fx, s32 bufIdx, s16 *dest, s32 dmem, Acmd *cmdList) {
 Acmd *_n_filterBuffer(SynLPFilter *buf, s32 bufIdx, s32 gain, Acmd *cmdList) {
     Acmd *ptr;
     s16 gainHi;
-    Acmd *loadCmd;
-    Acmd *filterCmd;
 
     ptr = cmdList;
     gainHi = (s16)(gain >> 8);
-    loadCmd = ptr++;
-    loadCmd->words.w0 = 0x0B000020;
-    loadCmd->words.w1 = osVirtualToPhysical(buf->lp.coeff);
-    filterCmd = ptr++;
-    filterCmd->words.w0 = 0x0E000000 | ((buf->lp.first & 0xFF) << 16) | (buf->lp.fgain & 0xFFFF);
-    filterCmd->words.w1 = (osVirtualToPhysical(buf->fstate[bufIdx]) & 0xFFFFFF) | ((gainHi & 0xFF) << 24);
+    aLoadADPCM(ptr++, 0x20, osVirtualToPhysical(buf->lp.coeff));
+    aPoleFilter(ptr++, buf->lp.first, buf->lp.fgain, (osVirtualToPhysical(buf->fstate[bufIdx]) & 0xFFFFFF) | ((gainHi & 0xFF) << 24));
     buf->lp.first = 0;
     return ptr;
 }

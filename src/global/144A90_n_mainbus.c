@@ -10,50 +10,22 @@ Acmd *n_alMainBusPull(s32 sampleCount, Acmd *ptr) {
     s32 i;
     s32 unused;
     result = ptr;
-    {
-        Acmd *cmd;
-
-        cmd = result++;
-        cmd->words.w0 = 0x020004E0;
-        cmd->words.w1 = 0x2E0;
-    }
+    aClearBuffer(result++, 0x4E0, 0x2E0);
     for (i = 0; i < n_syn->maxAuxBusses; i++) {
         result = n_syn->mainBus->handler(sampleCount, result, i);
         if (gAuxBusStereo[i] != 0) {
             if (gAuxBusInvertCoefs[i] != 0) {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0C008000;
-                cmd->words.w1 = 0x07C004E0;
+                aMix(result++, 0, 0x8000, 0x7C0, 0x4E0);
             } else {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0C007FFF;
-                cmd->words.w1 = 0x07C00650;
+                aMix(result++, 0, 0x7FFF, 0x7C0, 0x650);
             }
         } else {
             if (gAuxBusInvertCoefs[i] != 0) {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0C008000;
-                cmd->words.w1 = 0x07C00650;
+                aMix(result++, 0, 0x8000, 0x7C0, 0x650);
             } else {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0C007FFF;
-                cmd->words.w1 = 0x07C00650;
+                aMix(result++, 0, 0x7FFF, 0x7C0, 0x650);
             }
-            {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0C007FFF;
-                cmd->words.w1 = 0x07C004E0;
-            }
+            aMix(result++, 0, 0x7FFF, 0x7C0, 0x4E0);
         }
         if (n_syn->auxBus[i].filter->lp.fgain > 0) {
             SynLPFilter *fx;
@@ -62,13 +34,7 @@ Acmd *n_alMainBusPull(s32 sampleCount, Acmd *ptr) {
             if (fx->lp.first != 0) {
                 rebuildLowPassCoefficients(&fx->lp, (f32)n_syn->outputRate);
             }
-            {
-                Acmd *cmd;
-
-                cmd = result++;
-                cmd->words.w0 = 0x0B000020;
-                cmd->words.w1 = osVirtualToPhysical(fx->lp.coeff);
-            }
+            aLoadADPCM(result++, 0x20, osVirtualToPhysical(fx->lp.coeff));
             {
                 Acmd *cmd;
 

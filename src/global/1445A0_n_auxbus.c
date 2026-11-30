@@ -18,13 +18,7 @@ Acmd *n_alAuxBusPull(s32 time, Acmd *cmdList, s32 busIndex, s32 *outCount) {
     pvoices = bus->sources;
     count = 0;
     max = 1;
-    {
-        Acmd *cmd;
-
-        cmd = ptr++;
-        cmd->words.w0 = 0x020007C0;
-        cmd->words.w1 = 0x2E0;
-    }
+    aClearBuffer(ptr++, 0x7C0, 0x2E0);
     *outCount = 0;
     for (i = 0; i < bus->sourceCount; i++) {
         if ((pvoices[i]->vvoice != NULL) && (pvoices[i]->vvoice->fxBus == busIndex) && (pvoices[i]->vvoice->pvoice != NULL) && (pvoices[i]->vvoice->pvoice->rspFxLevel >= 0x40)) {
