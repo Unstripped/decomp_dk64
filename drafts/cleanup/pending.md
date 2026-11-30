@@ -178,7 +178,3 @@ global/function proposals (gArcadeEntities, gArcadeScreenMode, gMainLoopWatchdog
   88e6f8a1 (scope FUNC must be defined), db1a6b64 (carry: reached declarations respelled to the same value), 9d011e9c
   (header-carve: an enum that only gained constants is unchanged), ed9f4337 (site freshness across every key a site had; carry
   maps a function renamed since REV through REV's symbol file).
-- Open (2026-11-29, ToolsSiteCarry29): audit the ledger's 71 stray carried review/reconstruct events filed on sites across 8
-  functions renamed between 2026-11-15 and 2026-11-29 (before ed9f4337 a renamed function's REV VRAM was None, so `restamp`
-  copied function events onto sites and skipped site events): those functions may have lost site events; re-carry at each
-  rename's REV with ed9f4337 and drop nothing (the ledger is append-only).
