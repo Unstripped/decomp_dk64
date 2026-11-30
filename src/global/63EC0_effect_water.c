@@ -832,35 +832,35 @@ void effectInitTextureTableRGBA32(u8 tableIndex) {
 Gfx *effectBuildGdlTexture32x32RGBA(Gfx *dlist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(dlist++);
     gDPLoadTextureBlock(dlist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_32b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 14, 14);
-    WRITE_GFX(dlist++, 0xFC20FE04, 0xFF13F3FF);
-    WRITE_GFX(dlist++, 0xE3000A01, 0x00100000);
-    WRITE_GFX(dlist++, 0xD9000000, 0);
-    WRITE_GFX(dlist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(dlist++, 0xE3000F00, 0);
-    WRITE_GFX(dlist++, 0xD7000902, 0xFFFFFFFF);
-    WRITE_GFX(dlist++, 0xE200001C, 0x0C184A50);
-    WRITE_GFX(dlist++, 0xF2000000 | ((s32)node->sub->tileScrollS & 0xFFF), 0x0107C07C);
-    WRITE_GFX(dlist++, 0xF5181000, 0x0101785E);
+    gDPSetCombineLERP(dlist++, TEXEL1, 0, TEXEL0, 0, 0, 0, 0, TEXEL0, COMBINED, 0, SHADE, 0, COMBINED, 0, SHADE, 0);
+    gDPSetCycleType(dlist++, G_CYC_2CYCLE);
+    gSPClearGeometryMode(dlist++, ~0);
+    gSPSetGeometryMode(dlist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(dlist++, G_TL_TILE);
+    gSPTexture(dlist++, 0xFFFF, 0xFFFF, 1, 1, G_ON);
+    gDPSetRenderMode(dlist++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
+    gDPSetTileSize(dlist++, 1, 0, (s32)node->sub->tileScrollS, 0x7C, 0x7C);
+    gDPSetTile(dlist++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, 1, 0, G_TX_WRAP, 5, 14, G_TX_WRAP, 5, 14);
     WRITE_GFX(dlist++, (((s32)node->sub->tileScrollT & 0xFFF) | 0xF2000000) | (((s32)node->sub->tileScrollT & 0xFFF) << 12), 0x0207C07C);
-    WRITE_GFX(dlist++, 0xF5181000, 0x0201745D);
+    gDPSetTile(dlist++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, 2, 0, G_TX_WRAP, 5, 13, G_TX_WRAP, 5, 13);
     return dlist;
 }
 
 Gfx *effectBuildGdlTexture32x32RGBAWithPrim(Gfx *dlist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(dlist++);
     gDPLoadTextureBlock(dlist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_32b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 14, 14);
-    WRITE_GFX(dlist++, 0xFC20FE04, 0xFF0FF3FF);
+    gDPSetCombineLERP(dlist++, TEXEL1, 0, TEXEL0, 0, 0, 0, 0, TEXEL0, COMBINED, 0, SHADE, 0, COMBINED, 0, PRIMITIVE, 0);
     gDPSetPrimColor(dlist++, 0, 0, 0, 0, 0, node->sub->alphaBase);
-    WRITE_GFX(dlist++, 0xE3000A01, 0x00100000);
-    WRITE_GFX(dlist++, 0xD9000000, 0);
-    WRITE_GFX(dlist++, 0xD9FFFFFF, 0x00210005);
-    WRITE_GFX(dlist++, 0xE3000F00, 0);
-    WRITE_GFX(dlist++, 0xD7000902, 0xFFFFFFFF);
-    WRITE_GFX(dlist++, 0xE200001C, 0xC8104A50);
-    WRITE_GFX(dlist++, 0xF2000000 | ((s32)node->sub->tileScrollS & 0xFFF), 0x0107C07C);
-    WRITE_GFX(dlist++, 0xF5181000, 0x0101785E);
+    gDPSetCycleType(dlist++, G_CYC_2CYCLE);
+    gSPClearGeometryMode(dlist++, ~0);
+    gSPSetGeometryMode(dlist++, G_ZBUFFER | G_SHADE | G_FOG | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(dlist++, G_TL_TILE);
+    gSPTexture(dlist++, 0xFFFF, 0xFFFF, 1, 1, G_ON);
+    gDPSetRenderMode(dlist++, G_RM_FOG_SHADE_A, G_RM_ZB_XLU_SURF2);
+    gDPSetTileSize(dlist++, 1, 0, (s32)node->sub->tileScrollS, 0x7C, 0x7C);
+    gDPSetTile(dlist++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, 1, 0, G_TX_WRAP, 5, 14, G_TX_WRAP, 5, 14);
     WRITE_GFX(dlist++, (((s32)node->sub->tileScrollT & 0xFFF) | 0xF2000000) | (((s32)node->sub->tileScrollT & 0xFFF) << 12), 0x0207C07C);
-    WRITE_GFX(dlist++, 0xF5181000, 0x0201745D);
+    gDPSetTile(dlist++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, 2, 0, G_TX_WRAP, 5, 13, G_TX_WRAP, 5, 13);
     return dlist;
 }
 
@@ -888,15 +888,15 @@ Gfx *effectBuildGdlTexture64x64CI4(Gfx *dlist, WaterSurface *node, u8 tableIndex
     EffectTableEntry *entry = &gWaterTypeTable[tableIndex];
     gDPPipeSync(dlist++);
     gDPLoadTextureBlock_4b(dlist++, entry->texture, G_IM_FMT_CI, 64, 64, 0, G_TX_WRAP, G_TX_WRAP, 6, 6, 0, 0);
-    WRITE_GFX(dlist++, 0xFC121824, 0xFF33FFFF);
-    WRITE_GFX(dlist++, 0xE3000A01, 0);
-    WRITE_GFX(dlist++, 0xD9000000, 0);
-    WRITE_GFX(dlist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(dlist++, 0xE3000F00, 0x00010000);
-    WRITE_GFX(dlist++, 0xD7000002, 0xFFFFFFFF);
-    WRITE_GFX(dlist++, 0xE200001C, 0x00552230);
-    WRITE_GFX(dlist++, 0xF2000000 | ((s32)node->sub->tileScrollS & 0xFFF), 0x000FC0FC);
-    WRITE_GFX(dlist++, 0xF5181000, 0x0101785E);
+    gDPSetCombineMode(dlist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
+    gDPSetCycleType(dlist++, G_CYC_1CYCLE);
+    gSPClearGeometryMode(dlist++, ~0);
+    gSPSetGeometryMode(dlist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(dlist++, G_TL_LOD);
+    gSPTexture(dlist++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(dlist++, G_RM_ZB_OPA_SURF, G_RM_ZB_OPA_SURF2);
+    gDPSetTileSize(dlist++, G_TX_RENDERTILE, 0, (s32)node->sub->tileScrollS, 0xFC, 0xFC);
+    gDPSetTile(dlist++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, 1, 0, G_TX_WRAP, 5, 14, G_TX_WRAP, 5, 14);
     gDPLoadTLUT_pal16(dlist++, 0, entry->texture2);
     gDPSetTextureLUT(dlist++, G_TT_RGBA16);
     return dlist;
@@ -918,26 +918,26 @@ void effectInitTextureTable0(u8 tableIndex) {
 }
 
 Gfx *effectBuildMipmapGdl(Gfx *glist, WaterSurface *node, u8 tableIndex) {
-    WRITE_GFX(glist++, 0xE7000000, 0);
-    WRITE_GFX(glist++, 0xFD100000, gWaterTypeTable[tableIndex].texture);
-    WRITE_GFX(glist++, 0xF5100000, 0x07000000);
-    WRITE_GFX(glist++, 0xE6000000, 0);
-    WRITE_GFX(glist++, 0xF3000000, 0x0754F000);
-    WRITE_GFX(glist++, 0xF5101000, 0x00014050);
-    WRITE_GFX(glist++, 0xF2002002, 0x0007E07E);
-    WRITE_GFX(glist++, 0xF5100900, 0x01010441);
-    WRITE_GFX(glist++, 0xF2002002, 0x0103E03E);
-    WRITE_GFX(glist++, 0xF5100540, 0x0200C832);
-    WRITE_GFX(glist++, 0xF2002002, 0x0201E01E);
-    WRITE_GFX(glist++, 0xF5100350, 0x03008C23);
-    WRITE_GFX(glist++, 0xF2002002, 0x0300E00E);
-    WRITE_GFX(glist++, 0xFC26A004, 0x1F1093FF);
-    WRITE_GFX(glist++, 0xE3000A01, 0x00100000);
-    WRITE_GFX(glist++, 0xD9000000, 0);
-    WRITE_GFX(glist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(glist++, 0xE3000F00, 0x00010000);
-    WRITE_GFX(glist++, 0xD7001802, 0xFFFFFFFF);
-    WRITE_GFX(glist++, 0xE200001C, 0x0C192230);
+    gDPPipeSync(glist++);
+    gDPSetTextureImage(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gWaterTypeTable[tableIndex].texture);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+    gDPLoadSync(glist++);
+    gDPLoadBlock(glist++, G_TX_LOADTILE, 0, 0, 0x54F, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, 0, G_TX_WRAP, 5, 0);
+    gDPSetTileSize(glist++, G_TX_RENDERTILE, 2, 2, 0x7E, 0x7E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x100, 1, 0, G_TX_WRAP, 4, 1, G_TX_WRAP, 4, 1);
+    gDPSetTileSize(glist++, 1, 2, 2, 0x3E, 0x3E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 2, 0x140, 2, 0, G_TX_WRAP, 3, 2, G_TX_WRAP, 3, 2);
+    gDPSetTileSize(glist++, 2, 2, 2, 0x1E, 0x1E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, 0x150, 3, 0, G_TX_WRAP, 2, 3, G_TX_WRAP, 2, 3);
+    gDPSetTileSize(glist++, 3, 2, 2, 0xE, 0xE);
+    gDPSetCombineMode(glist++, G_CC_TRILERP, G_CC_MODULATEIA2);
+    gDPSetCycleType(glist++, G_CYC_2CYCLE);
+    gSPClearGeometryMode(glist++, ~0);
+    gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(glist++, G_TL_LOD);
+    gSPTexture(glist++, 0xFFFF, 0xFFFF, 3, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(glist++, G_RM_PASS, G_RM_ZB_OPA_SURF2);
     return glist;
 }
 
@@ -960,26 +960,26 @@ void effectInitTextureTable2(u8 tableIndex) {
 }
 
 Gfx *effectBuildMipmapGdlDup(Gfx *glist, WaterSurface *node, u8 tableIndex) {
-    WRITE_GFX(glist++, 0xE7000000, 0);
-    WRITE_GFX(glist++, 0xFD100000, gWaterTypeTable[tableIndex].texture);
-    WRITE_GFX(glist++, 0xF5100000, 0x07000000);
-    WRITE_GFX(glist++, 0xE6000000, 0);
-    WRITE_GFX(glist++, 0xF3000000, 0x0754F000);
-    WRITE_GFX(glist++, 0xF5101000, 0x00014050);
-    WRITE_GFX(glist++, 0xF2002002, 0x0007E07E);
-    WRITE_GFX(glist++, 0xF5100900, 0x01010441);
-    WRITE_GFX(glist++, 0xF2002002, 0x0103E03E);
-    WRITE_GFX(glist++, 0xF5100540, 0x0200C832);
-    WRITE_GFX(glist++, 0xF2002002, 0x0201E01E);
-    WRITE_GFX(glist++, 0xF5100350, 0x03008C23);
-    WRITE_GFX(glist++, 0xF2002002, 0x0300E00E);
-    WRITE_GFX(glist++, 0xFC26A004, 0x1F1093FF);
-    WRITE_GFX(glist++, 0xE3000A01, 0x00100000);
-    WRITE_GFX(glist++, 0xD9000000, 0);
-    WRITE_GFX(glist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(glist++, 0xE3000F00, 0x00010000);
-    WRITE_GFX(glist++, 0xD7001802, 0xFFFFFFFF);
-    WRITE_GFX(glist++, 0xE200001C, 0x0C192230);
+    gDPPipeSync(glist++);
+    gDPSetTextureImage(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gWaterTypeTable[tableIndex].texture);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+    gDPLoadSync(glist++);
+    gDPLoadBlock(glist++, G_TX_LOADTILE, 0, 0, 0x54F, 0);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, 0, G_TX_WRAP, 5, 0);
+    gDPSetTileSize(glist++, G_TX_RENDERTILE, 2, 2, 0x7E, 0x7E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x100, 1, 0, G_TX_WRAP, 4, 1, G_TX_WRAP, 4, 1);
+    gDPSetTileSize(glist++, 1, 2, 2, 0x3E, 0x3E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 2, 0x140, 2, 0, G_TX_WRAP, 3, 2, G_TX_WRAP, 3, 2);
+    gDPSetTileSize(glist++, 2, 2, 2, 0x1E, 0x1E);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, 0x150, 3, 0, G_TX_WRAP, 2, 3, G_TX_WRAP, 2, 3);
+    gDPSetTileSize(glist++, 3, 2, 2, 0xE, 0xE);
+    gDPSetCombineMode(glist++, G_CC_TRILERP, G_CC_MODULATEIA2);
+    gDPSetCycleType(glist++, G_CYC_2CYCLE);
+    gSPClearGeometryMode(glist++, ~0);
+    gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(glist++, G_TL_LOD);
+    gSPTexture(glist++, 0xFFFF, 0xFFFF, 3, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(glist++, G_RM_PASS, G_RM_ZB_OPA_SURF2);
     return glist;
 }
 
@@ -993,15 +993,15 @@ void effectInitTextureTable3(u8 tableIndex) {
 Gfx *effectBuildSingleTextureGdl(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
     gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
-    WRITE_GFX(glist++, 0xFC121824, 0xFF33FFFF);
-    WRITE_GFX(glist++, 0xE3000A01, 0);
-    WRITE_GFX(glist++, 0xD9000000, 0);
-    WRITE_GFX(glist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(glist++, 0xE3000F00, 0x00010000);
-    WRITE_GFX(glist++, 0xD7000002, 0xFFFFFFFF);
-    WRITE_GFX(glist++, 0xE200001C, 0x00552230);
-    WRITE_GFX(glist++, 0xF2000000 | ((s32)node->sub->tileScrollS & 0xFFF), 0x0007C07C);
-    WRITE_GFX(glist++, 0xF5101000, 0x0101785E);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
+    gDPSetCycleType(glist++, G_CYC_1CYCLE);
+    gSPClearGeometryMode(glist++, ~0);
+    gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(glist++, G_TL_LOD);
+    gSPTexture(glist++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(glist++, G_RM_ZB_OPA_SURF, G_RM_ZB_OPA_SURF2);
+    gDPSetTileSize(glist++, G_TX_RENDERTILE, 0, (s32)node->sub->tileScrollS, 0x7C, 0x7C);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, G_TX_WRAP, 5, 14, G_TX_WRAP, 5, 14);
     return glist;
 }
 
@@ -1012,15 +1012,15 @@ void effectInitTextureTable4(u8 tableIndex) {
 Gfx *effectBuildSingleTextureGdlDup(Gfx *glist, WaterSurface *node, u8 tableIndex) {
     gDPPipeSync(glist++);
     gDPLoadTextureBlock(glist++, gWaterTypeTable[tableIndex].texture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
-    WRITE_GFX(glist++, 0xFC121824, 0xFF33FFFF);
-    WRITE_GFX(glist++, 0xE3000A01, 0);
-    WRITE_GFX(glist++, 0xD9000000, 0);
-    WRITE_GFX(glist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(glist++, 0xE3000F00, 0x00010000);
-    WRITE_GFX(glist++, 0xD7000002, 0xFFFFFFFF);
-    WRITE_GFX(glist++, 0xE200001C, 0x00552230);
-    WRITE_GFX(glist++, 0xF2000000 | ((s32)node->sub->tileScrollS & 0xFFF), 0x0007C07C);
-    WRITE_GFX(glist++, 0xF5101000, 0x0101785E);
+    gDPSetCombineMode(glist++, G_CC_MODULATEIA, G_CC_MODULATEIA);
+    gDPSetCycleType(glist++, G_CYC_1CYCLE);
+    gSPClearGeometryMode(glist++, ~0);
+    gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(glist++, G_TL_LOD);
+    gSPTexture(glist++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(glist++, G_RM_ZB_OPA_SURF, G_RM_ZB_OPA_SURF2);
+    gDPSetTileSize(glist++, G_TX_RENDERTILE, 0, (s32)node->sub->tileScrollS, 0x7C, 0x7C);
+    gDPSetTile(glist++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, 1, 0, G_TX_WRAP, 5, 14, G_TX_WRAP, 5, 14);
     return glist;
 }
 
@@ -1036,13 +1036,13 @@ Gfx *effectBuildMultiBlockTextureGdl(Gfx *glist, WaterSurface *node, u8 tableInd
     gDPLoadMultiBlock(glist++, gWaterTypeTable[tableIndex].texture2, 256, 1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, sMultiBlockTexShift, sMultiBlockTexShift);
 
     gDPSetPrimColor(glist++, 0, node->primAlpha, 255, 255, 255, 100);
-    WRITE_GFX(glist++, 0xFC272C03, 0x1FFC93FB);
-    WRITE_GFX(glist++, 0xE3000A01, 0x00100000);
-    WRITE_GFX(glist++, 0xD9000000, 0);
-    WRITE_GFX(glist++, 0xD9FFFFFF, 0x00200005);
-    WRITE_GFX(glist++, 0xE3000F00, 0);
-    WRITE_GFX(glist++, 0xD7000802, 0xFFFFFFFF);
-    WRITE_GFX(glist++, 0xE200001C, 0x0C184A50);
+    gDPSetCombineMode(glist++, G_CC_TEMPLERP, G_CC_MODULATEI_PRIM2);
+    gDPSetCycleType(glist++, G_CYC_2CYCLE);
+    gSPClearGeometryMode(glist++, ~0);
+    gSPSetGeometryMode(glist++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    gDPSetTextureLOD(glist++, G_TL_TILE);
+    gSPTexture(glist++, 0xFFFF, 0xFFFF, 1, G_TX_RENDERTILE, G_ON);
+    gDPSetRenderMode(glist++, G_RM_PASS, G_RM_ZB_XLU_SURF2);
 
     return glist;
 }

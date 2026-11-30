@@ -19,8 +19,6 @@
 #include "proto/global/68960_fog_distance.h"
 #include "proto/global/6AD90_collision.h"
 
-#define WRITE_GFX(pkt, _w0, _w1) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = (_w0); _g->words.w1 = (u32)(_w1); }
-
 // This TU's .data (0x807482F0-0x807482F8 + 8-byte TU pad); D_807482F0 is unreferenced.
 s32 D_807482F0 = 2500;
 s32 gMapChunkFrustumCaptureIndex = 5;

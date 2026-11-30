@@ -72,12 +72,6 @@ extern Mtx D_20000C0;
 extern u32 gFrameDelta;
 extern u8 gBossRoundNumber;
 
-#define WRITE_GFX(pkt, _w0, _w1)                                               \
-    {                                                                          \
-        Gfx *_g = (Gfx *)(pkt);                                                \
-        _g->words.w0 = (_w0);                                                  \
-        _g->words.w1 = (_w1);                                                  \
-    }
 
 
 void actorTriggerRampWithSfx(void) {
@@ -525,11 +519,11 @@ Gfx *actorBannerTextRender(Gfx *dl, Actor *actor) {
     }
     scale = size * 0.3;
     centered = 0;
-    WRITE_GFX(dl++, 0xDE000000, (u32)&D_1000118);
-    WRITE_GFX(dl++, 0xFC119623, 0xFF2FFFFF);
-    WRITE_GFX(dl++, 0xE200001C, 0x00504240);
-    WRITE_GFX(dl++, 0xE7000000, 0);
-    WRITE_GFX(dl++, 0xFA000000, (actor->yaw & 0xFF) | 0xFFFFFF00);
+    gSPDisplayList(dl++, &D_1000118);
+    gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPPipeSync(dl++);
+    gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, actor->yaw);
     dl = playerViewSetPrimaryViewport(dl);
     mtxBuf = heapAlloc(0x40);
     heapFreeDeferred(mtxBuf);
@@ -573,7 +567,7 @@ Gfx *actorBannerTextRender(Gfx *dl, Actor *actor) {
     guTranslateF(translate, actor->x + 2.0 * width, actor->y * 4.0f, 0.0f);
     guMtxCatF(mtx, translate, mtx);
     guMtxF2L(mtx, mtxBuf);
-    WRITE_GFX(dl++, 0xDA380003, (u32)mtxBuf);
+    gSPMatrix(dl++, mtxBuf, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     return textDrawStringVtx(dl, font, width * -2, 0, text, 0);
 }
 void actorUpdateBannerFade(void) {
