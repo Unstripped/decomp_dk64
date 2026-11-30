@@ -38,6 +38,14 @@ names and tooling fixes. Delete an item once it lands (git and `drafts/cleanup/s
   (`((u8 *)p)[0xB]` in heapInitGeneralPool, heapInitBlockPool, heapReleasePool, heapFree, heapFreeDeferred,
   heapRegister/UnregisterSurvivor; `ptr[-5]` in heapLockBlock/heapUnlockBlock). An anonymous union adds cfe W838 + W649 per
   declaration; a named one rewrites all 28 `->next` in 15050.c. Only as a file-wide polish/types pass.
+- AL_FILTER_* spellings (NamesAudio30 2026-11-29b, `.scratch/NamesAudio30/spell.txt` 25 BLOCKED lines, evidence.md section 4):
+  SynCoreParam.type cases and the envmixer/resampler paramID cases are libultra's AL_FILTER_* values
+  (include/libultra/audio/synthInternals.h:32-54), but no src TU can include synthInternals.h: after audio_synth.h it fails
+  with `redefinition of 'PVoice_s'` (synthInternals.h:315). Types decision: rename audio_synth.h's tag or expose the enum.
+- BonusReelGameState (NamesState30 2026-11-29b) is file-local in src/bonus/12A0_reel_game.c; naming E4090_player_input.c:4636/
+  4637/4640 (REEL_GAME_AWAIT_START 2 -> REEL_GAME_START_SPIN 4, REEL_GAME_AWAIT_STOP 5) needs the enum in a header.
+- libultra spellings (NamesState30 batch 2, hand edit): BillboardData.texFormat 0/1 = G_IM_SIZ_4b / G_IM_SIZ_8b of the IA load
+  (61AA0:338-360); the map-chunk asset loop's 0xFD (mapChunkLoadAssetRefs.kind / mapChunkReleaseAssets.op) = G_SETTIMG.
 
 ## Closed or held by ruling (reopen only with the new evidence named)
 - 36880 views on `ModelSlot.renderObj` (was unk20; Lead6 2026-11-28): the file-local ModelSlot typedefs that blocked it are gone
@@ -157,6 +165,9 @@ global/function proposals (gArcadeEntities, gArcadeScreenMode, gMainLoopWatchdog
   (`actorHitTargetNode1`..`5`: the target's collision node number); a parameter whose RSP command is a no-op is named for what
   the code does with it plus a comment on the dead effect (`rspFxLevel`); externals-only identifications (Rare's `n_aspMain`)
   are not used: repo-derived names instead (`gAudioUcodeText`/`gAudioUcodeData`). All applied in names window 13 (5e1dd1e6).
+- Names decision (NamesAnim30 batch 3, 2026-11-29b): modelSlotGetType 0xA8-0xAC (E4090:2786-2810) are the DK/Diddy/Tiny/Chunky/
+  Lanky instrument pads; their domain is the map-object model type, whose landed enum CollectableModelType (prefix COLLECTABLE_,
+  modelTypeIsCounted 36880:183) does not fit pads: rename that enum/prefix or keep the pads literal.
 
 ## Tooling fixes (open)
 - None open from 2026-11-20: 73393b44 (noop-arith literal), bd5da4f3 (alias respelling), 49c6d3c4 (tag added in place), d84d0487
