@@ -972,7 +972,7 @@ Gfx *menuMysteryDrawFileSlotLabel(Actor *actor, Gfx *dl) {
     s16 y;
     u8 strBuf[200];
 
-    g = dl++; g->words.w0 = 0xFA000000; g->words.w1 = -1;
+    g = dl++; g->words.w0 = 0xFA000000; g->words.w1 = -1; // LAYOUT: same-line packet stores (target stores w1 first, 0x2298/0x229c)
     menuComputeElementPosition(state, 160.0f, 25.0f, &textX, &textY, 5, 0, 0.45f);
     posX = (s16)(textX * 4.0f);
     y = (s16)(textY * 4.0f);
