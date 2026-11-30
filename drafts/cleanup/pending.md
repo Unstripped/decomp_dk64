@@ -168,6 +168,12 @@ global/function proposals (gArcadeEntities, gArcadeScreenMode, gMainLoopWatchdog
 - Names decision (NamesAnim30 batch 3, 2026-11-29b): modelSlotGetType 0xA8-0xAC (E4090:2786-2810) are the DK/Diddy/Tiny/Chunky/
   Lanky instrument pads; their domain is the map-object model type, whose landed enum CollectableModelType (prefix COLLECTABLE_,
   modelTypeIsCounted 36880:183) does not fit pads: rename that enum/prefix or keep the pads literal.
+- Director/user decision (NamesAnim30 batch 4, 2026-11-29b): ACTOR_DOGADON (0x126) looks like the K. Rool fight actor of the Tiny phase:
+  it loads the K. Rool model 0x68 (MODEL_ASSET_KROOL) like 0x119/0x124/0x125/0x127 (gSpawnEntryTable rows 1295B0:1729-1732, between
+  the Lanky and Chunky phases), and its update bossDogadonStep (B100:117) sends the shrunk player into MAP_KROOL_FIGHT_TINY_SHRUNK
+  (B100:163). A rename would cascade to bossDogadonStep, DOGADON_OP_* and gDogadonPhaseScripts. Name origin: bossDogadonStep came
+  from 1a8a6bc6 (2026-11-01, "name 31 functions"), ACTOR_DOGADON from it in 85a8ba70; 8D3E0's actor-list debug table (128 named
+  rows, ids up to 278) has no row for 0x126 (294), so no debug string backs either name. Not applied.
 
 ## Tooling fixes (open)
 - None open from 2026-11-20: 73393b44 (noop-arith literal), bd5da4f3 (alias respelling), 49c6d3c4 (tag added in place), d84d0487
