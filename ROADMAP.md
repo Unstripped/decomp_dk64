@@ -191,8 +191,9 @@ Every function matches; this campaign makes the matched C read like ordinary C w
 - [x] **Continue unit 2026-11-28 (Windows host, director mode, debt 4,740 → 4,738)** — polish/types item bundles from pending.md, each measured first: fault framebuffer types (`faultFontInit(u16 *)`, `gFaultFramebuffer` and every `gFramebuffers` extern but 15050 `u16 *`, 8cdfe3b2), 8F4B0 one `WeatherActorState` for the actor 0xC weather/light controller (ad22b1e0), 55B20 `MapZone` verts/tris as `MapVertex *`/`MapTriangle *` (23 casts, 1c953b1f), `Actor.beepFrames` as an anonymous union member at 0x6E (d723fd49; header-carve carried 432 events); 36880 TexImageCmdSpan measured and held (stale cost, 0 debt). Names windows 1-2: `gKongEnemyAttackHitInvulnFrames` (runtime, map 0x9B), `sMenuCheatFairiesRequired`, `weatherSetLightLevel`, `weatherStop` (14b58dec, 1b0da95a). Lever scout of the 15 least recently tried hack functions against Q1475-Q1694: no lever; schedHandleRetrace ruling R1-28 (single call-result test = removal, both FAKE kept). Knowledge Q1695-Q1696; emulator gdb call timeout (6bb792b7). `report --baseline 7fa45639`: every text row unchanged, `D_` references 42 → 40.
 - [x] **Continue unit 2026-11-29 (Windows host, director mode, debt 9,907 → 5,778)** — the enum value-domain stream: 5 names windows (e6ec7f20, 85a8ba70, a64f1cbb, f94bbfe7, 1e3577bb: 398 enum lines, 59 `// NUMERIC:` tags, 68 function renames incl. 64 player-state handlers, 2 global renames) and 3 hand gates (4a2f4d0f `CAM_MODE_GUN_CROUCH`; b9b56c11 texel sizes as libultra `G_IM_SIZ_*`; fa50c402 MapId +61 incl. minigame variant maps `MAP_<TITLE>_<n>` by gMapTitleMaps run, ActorType +22) took magic case labels 5,149 → 1,040. Tooling: rename.py enum anchor order (d099ba30), scope FUNC check (88e6f8a1), freed-diagnostic fix (b79b1a22); carry keeps value respellings in bodies (2c6f1651), reached declarations (db1a6b64), header carves (9d011e9c) and FAKE sites (ed9f4337). Carries ran once per file across consecutive windows; open sites 4 → 0.
 - [x] **Continue unit 2026-11-29b (Windows host, director mode, debt 5,778 → 5,282)** — the names stream again: 3 names windows (9ce68903, 41727f48, 97fea4d8: 84 enum lines, 38 `// NUMERIC:` tags, the menu globals `sMenuUnusedBlock`/`sMenuUnusedFlag`) and 4 hand gates (4b359ee6, 053e25b2, e4f0bf54, d39d12b8: ModelAssetId +12, MapId +8, ActorType +13, CamPathCommand, CutsceneEventOp, TextFontId, ActorCallbackType and file-local step/UI enum extensions; libaudio/PFS constant respellings `AL_MIDI_*`, `AL_*_EVT`, `AL_PLAYING`, `AL_ADPCM_WAVE`, `PFS_ERR_*`) took magic case labels 1,040 → 546 and `D_` references 40 → 38. Tooling: carry pairs enum supersets, macro alias chains and same-value constant respellings (afd1cab6); chunked carry with batched compiles, a process pool and a token cursor cache (a0b3ee15..6bd23b98, 71255f5c). Held items: names-queue.md "Held"; ACTOR_DOGADON is a decision item in pending.md.
+- [x] **Continue unit 2026-11-30 (Windows host, director mode, debt 5,282 → 5,170)** — types and LAYOUT items: TypesOwner31 batch_31 C libultra `G_IM_SIZ_4b/8b` and `G_SETTIMG` spellings in 61AA0/55B20 (0e660823), A libultra's `AL_FILTER_*` filter message ids repeated in `audio_synth.h` (synthInternals.h cannot be included beside it: `struct PVoice_s` is N_PVoice's tag here) with 46 respellings in 10 n_ synth files (49858a2c, 0a7a3e54), B `enum BonusReelGameState` moved to `actor.h` and E4090's reel-game A-button states named (98675df2): magic case labels 546 → 524. LayoutScout31 re-checked all 84 `// LAYOUT:` lines with plain layout and gbi macros: 9 dropped (47523736: 936B0 split, `gSPMatrix`/`gSPViewport` for hand-written packets, 6 comment-only tags; rulings.md "ORIG and LAYOUT", Q1697), LAYOUT 84 → 75. Hack retries (SwingRetry31, TexRetry31: first as1probe multi-round scans, the held 36880 TexImageCmdSpan Gfx view) removed nothing; the view closed as types-only. fakehunt recipes pass: 0 hits.
 
-Start (`2b2532bc`) vs now (`uv run tools/quality.py report --baseline 2b2532bc --markdown`, continue unit 2026-11-29b close):
+Start (`2b2532bc`) vs now (`uv run tools/quality.py report --baseline 2b2532bc --markdown`, continue unit 2026-11-30 close):
 
 | metric | total | start |
 |---|--:|--:|
@@ -201,7 +202,7 @@ Start (`2b2532bc`) vs now (`uv run tools/quality.py report --baseline 2b2532bc -
 | FAKE proto-steer | 1 | 134 |
 | FAKE other kinds | 99 | 186 |
 | ORIG (cited target offset) | 113 | 0 |
-| LAYOUT | 84 | 47 |
+| LAYOUT | 75 | 47 |
 | goto | 25 | 39 |
 | proto-type (`// PROTO:`) | 0 | 0 |
 | protos mismatch | 6 | 1,202 |
@@ -212,7 +213,7 @@ Start (`2b2532bc`) vs now (`uv run tools/quality.py report --baseline 2b2532bc -
 | m2c names | 0 | 5,040 |
 | `unk` field references | 71 | - |
 | `D_` references | 38 | - |
-| magic cases (integer `case` labels without `// NUMERIC:`; start column = unit 2026-11-29 start, 5f2a8593) | 546 | 5,149 |
+| magic cases (integer `case` labels without `// NUMERIC:`; start column = unit 2026-11-29 start, 5f2a8593) | 524 | 5,149 |
 
 - **Done when:** `quality.py report` shows `reviewed 4270/4270` and `rank` lists no OPEN function.
 
