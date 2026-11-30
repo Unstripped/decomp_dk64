@@ -74,15 +74,11 @@ void animListInit(Actor *actor, AnimInitData *initData) {
 
 Gfx *animSetSegments(Gfx *glist, Actor *actor) {
     AnimNode *node;
-    Gfx *cmd;
 
     for (node = actor->animList; node != NULL; node = node->next) {
-        cmd = glist;
         if (node->bindSegment != 0) {
             void *addr = node->items[node->frame];
-            cmd->words.w0 = 0xDB060000 | ((node->segment * 4) & 0xFFFF);
-            glist++;
-            cmd->words.w1 = osVirtualToPhysical(addr);
+            gSPSegment(glist++, node->segment, osVirtualToPhysical(addr));
         }
     }
     return glist;

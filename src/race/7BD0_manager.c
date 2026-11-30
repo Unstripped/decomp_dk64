@@ -131,7 +131,6 @@ Gfx *raceRenderMinimapIcon(Gfx *dl, Actor *actor, f32 posX, f32 posZ, u8 red, u8
         1.0f, 1.0f, 0, 0.0f);
 }
 
-#define WRITE_GFX(pkt, _w0, _w1) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = (_w0); _g->words.w1 = (_w1); }
 extern Gfx D_1000118;
 extern Mtx D_20000C0;
 extern Mtx D_2000180;
@@ -165,11 +164,11 @@ Gfx *raceRenderCountdownText(Gfx *dl, Actor *actor) {
                 alpha = (u8)(u32)((f32)alpha * fadeFactor);
                 textStr = textTableGetString(0x26, 9, 1);
             }
-            WRITE_GFX(dl++, 0xDE000000, (u32)&D_1000118);
-            WRITE_GFX(dl++, 0xE7000000, 0);
-            WRITE_GFX(dl++, 0xE200001C, 0x00504240);
-            WRITE_GFX(dl++, 0xFA000000, alpha & 0xFF);
-            WRITE_GFX(dl++, 0xFCFF97FF, 0xFF2CFE7F);
+            gSPDisplayList(dl++, &D_1000118);
+            gDPPipeSync(dl++);
+            gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+            gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, alpha);
+            gDPSetCombineLERP(dl++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
             textX -= textGetStringWidth(TEXT_FONT_LABEL, textStr) >> 1;
             dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(textX * 4), 0x3C, textStr, 1);
         }
@@ -189,7 +188,7 @@ Gfx *raceRenderSpeedBoostHud(Gfx *dl, RaceParticipant *tracker) {
     hudPos = tracker->viewport;
     screenX = (s32)((f64)(hudPos->left + 8) + 4.0);
     screenY = hudPos->bottom - 0x22;
-    WRITE_GFX(dl++, 0xFA000000, 0xFFC800B4);
+    gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xC8, 0x00, 0xB4);
     doubleX = (f32)screenX + (f32)screenX;
     scaledY = (s16)(s32)(((f32)screenY + (f32)screenY) * 4.0f);
     for (i = 0; i < tracker->projectileAmmo; i++) {
@@ -199,7 +198,7 @@ Gfx *raceRenderSpeedBoostHud(Gfx *dl, RaceParticipant *tracker) {
             scaledY, 4.0f, 4.0f, 0, 0.0f);
     }
     if (tracker->projectileAmmo != 0) {
-        WRITE_GFX(dl++, 0xDA380003, (u32)&D_2000180);
+        gSPMatrix(dl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     }
     return dl;
 }
@@ -223,41 +222,41 @@ Gfx *raceRenderCoinHud(Gfx *dl, RaceParticipant *tracker) {
     posY = (f32)(hudPos->bottom - 0x10);
     posY -= 2 * halfFontHeight;
     labelStr = textTableGetString(0x26, 0xA, 1);
-    WRITE_GFX(dl++, 0xFA000000, 0xFFFFFFFF);
+    gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
     dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(s32)(2.0f * (posX * 4.0f)), (s16)(s32)(2.0f * (posY * 4.0f)), labelStr, 4);
-    WRITE_GFX(dl++, 0xDA380007, (u32)&D_20000C0);
-    WRITE_GFX(dl++, 0xDA380005, (u32)tracker->hudScale[gGfxBufferIndex]);
+    gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+    gSPMatrix(dl++, tracker->hudScale[gGfxBufferIndex], G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
     posX += 0.5f * (f32)textGetStringWidth(TEXT_FONT_LABEL, labelStr);
     posX = (f32)((f64)posX + 8.0);
     doublePosX = posX + posX;
     posY = (f32)((f64)posY + (0.4 * (f64)halfFontHeight));
-    WRITE_GFX(dl++, 0xFA000000, 0xFFFF00FF);
+    gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0x00, 0xFF);
     scaledSpriteY = (s16)(s32)((posY + posY) * 4.0f);
     for (i = 0; i < 5; i++) {
         xOffset = i * 0x18;
         dl = renderRotatedSprite(dl, 0x4B, 3, 1, 0x40, 0x40, (s32)((doublePosX + xOffset) * 4.0f), scaledSpriteY, 1.5f, 1.5f, 0, 0.0f);
     }
-    WRITE_GFX(dl++, 0xFA000000, 0xFF0000FF);
+    gDPSetPrimColor(dl++, 0, 0, 0xFF, 0x00, 0x00, 0xFF);
     for (i = 0; i < 5 - tracker->gateMissesLeft; i++) {
         xOffset = i * 0x18;
         dl = renderRotatedSprite(dl, 0x45, 3, 1, 0x40, 0x40, (s32)((doublePosX + xOffset) * 4.0f), scaledSpriteY, 1.5f, 1.5f, 0, 0.0f);
     }
-    WRITE_GFX(dl++, 0xDA380003, (u32)&D_2000180);
+    gSPMatrix(dl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     return dl;
 }
 
 
 Gfx *raceInitHudDisplayList(Gfx *dl, RaceParticipant *tracker) {
-    WRITE_GFX(dl++, 0xE7000000, 0);
-    WRITE_GFX(dl++, 0xE200001C, 0x00504240);
-    WRITE_GFX(dl++, 0xE3000A01, 0);
-    WRITE_GFX(dl++, 0xFC119623, 0xFF2FFFFF);
+    gDPPipeSync(dl++);
+    gDPSetRenderMode(dl++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCycleType(dl++, G_CYC_1CYCLE);
+    gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
     dl = gfxInit2DDisplayList(dl);
-    WRITE_GFX(dl++, 0xDE000000, (u32)&D_1000118);
-    WRITE_GFX(dl++, 0xDA380007, (u32)&D_20000C0);
+    gSPDisplayList(dl++, &D_1000118);
+    gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     guScale((Mtx *)tracker->hudScale[gGfxBufferIndex], 0.5f, 0.5f, 1.0f);
-    WRITE_GFX(dl++, 0xDA380005, (u32)tracker->hudScale[gGfxBufferIndex]);
-    WRITE_GFX(dl++, 0xDA380003, (u32)&D_2000180);
+    gSPMatrix(dl++, tracker->hudScale[gGfxBufferIndex], G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+    gSPMatrix(dl++, &D_2000180, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     return dl;
 }
 
@@ -266,27 +265,25 @@ s32 sRacePlaceTextIds[5] = { 4, 5, 6, 7, 8 };
 Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
     RaceParticipant *managerData;
     ViewportLayout *hudPos;
-    s32 pad;
+    s32 placeIdx;
     u8 *textBuf;
     u8 lap;
     s32 textX;
     s32 textY;
-    s32 placeIdx;
-    u32 fontHeight;
-    u8 *lapStr;
-    u8 *ofStr;
-    s32 len;
-    Gfx *g0;
 
     hudPos = tracker->viewport;
     lap = tracker->lap;
     managerData = tracker->actor->customState;
     textX = hudPos->left + 8;
     textY = hudPos->bottom - 0x10;
-    g0 = dl++;
-    g0->words.w0 = 0xE7000000; g0->words.w1 = 0; // LAYOUT: same-line stores keep the w1 store first
+    gDPPipeSync(dl++);
     gDPSetPrimColor(dl++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
     if (managerData->hudFlags & 4) {
+        u8 *lapStr;
+        u8 *ofStr;
+        s32 len;
+        u32 fontHeight;
+
         lap = (lap < managerData->lapCount) ? lap : managerData->lapCount;
         lap = (lap >= 2) ? lap : 1;
         lapStr = textTableGetString(0x26, 0xB, 1);
@@ -298,9 +295,7 @@ Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
         _sprintf(textBuf, "%s %d %s %d", lapStr, lap, ofStr, managerData->lapCount);
         dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textBuf, 4);
         gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
-        g0 = dl++;
-        g0->words.w0 = 0xDA380005;
-        g0->words.w1 = (u32)tracker->hudScale[gGfxBufferIndex];
+        gSPMatrix(dl++, tracker->hudScale[gGfxBufferIndex], G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
         fontHeight = textGetFontHeight(1);
         textY -= 0.5f * fontHeight;
     }

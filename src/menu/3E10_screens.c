@@ -517,7 +517,7 @@ extern u8 **sMenuTextTable;
 
 
 Gfx *menuDrawMainScreenTitle(Actor *actor, Gfx *dl) {
-    Gfx *g;
+    MenuScreenState *state = actor->customState;
     s32 strIdx;
     s32 padCC;
     s32 padC8;
@@ -527,7 +527,6 @@ Gfx *menuDrawMainScreenTitle(Actor *actor, Gfx *dl) {
     f32 mScale[4][4];
     f32 mTrans[4][4];
     Mtx *mtx;
-    MenuScreenState *state = actor->customState;
 
     gGlobalPauseFlags |= 0x10;
     gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
@@ -538,7 +537,7 @@ Gfx *menuDrawMainScreenTitle(Actor *actor, Gfx *dl) {
     guTranslateF(mTrans, posX * 4.0, posY * 4.0, 0.0f);
     guMtxCatF(mScale, mTrans, mScale);
     guMtxF2L(mScale, mtx);
-    g = dl++; g->words.w0 = 0xDA380003; g->words.w1 = (u32)mtx;
+    gSPMatrix(dl++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     return textDrawStringVtx(dl, TEXT_FONT_LABEL, 0, 0, sMenuTextTable[strIdx], 0x80);
 }
 
