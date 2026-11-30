@@ -172,6 +172,38 @@ def test_file_tokens_resolves_each_file_once(tmp_path, monkeypatch):
     assert len(expect) > 10 and len(calls) == 2  # PATH, then x.c once (not once per token)
 
 
+def test_scope_shares_declaration_text_only_for_the_same_file_text(tmp_path, monkeypatch):
+    repo = tmp_path.resolve() / "repo"
+    (repo / "include").mkdir(parents=True)
+    (repo / "src" / "global").mkdir(parents=True)
+    for mod in (q, q.clint, q.ledger):
+        monkeypatch.setattr(mod, "ROOT", str(repo))
+    monkeypatch.setattr(q, "_DECLS", {})
+    hdr, c = repo / "include" / "s.h", "src/global/x.c"
+    hdr.write_text("typedef int A;\n#define M(x) x##1\n")
+    (repo / c).write_text('#include "s.h"\nA f(void) {\n    return M(0);\n}\n')
+    calls, real = [], q.decl_tokens
+    monkeypatch.setattr(q, "decl_tokens", lambda cur: calls.append(cur) or real(cur))
+
+    def scope(header=None, cached=True):
+        unsaved = [(str(repo / c), (repo / c).read_text())] + ([(str(hdr), header)] if header else [])
+        return q.Scope(q.clint.parse(c, unsaved=unsaved), unsaved if cached else None)
+
+    def state(s):
+        return {n: s.direct(n) for n in sorted(s.idx)}, s.pasting
+
+    want = state(scope(cached=False))
+    assert want[0]["A"][0] == [("include/s.h", "typedef int A")] and want[1] == {"M"}
+    assert state(scope()) == want
+    n = len(calls)
+    assert state(scope()) == want and len(calls) == n  # a second Scope of the same texts reads no tokens
+    # REV's text of the header at the same offsets: its own entries, never the disk text's
+    rev = "typedef int B;\n#define M(x) x##2\n"
+    want_rev = state(scope(rev, cached=False))
+    assert want_rev[0]["B"][0] == [("include/s.h", "typedef int B")] and "A" not in want_rev[0]
+    assert state(scope(rev)) == want_rev and state(scope()) == want
+
+
 def _equiv(tmp_path, old, new, addr_new=lambda n: None):
     return q.rename_equivalent(_toks(tmp_path, "old.c", old), _toks(tmp_path, "new.c", new),
                                lambda n: q.sym_addr("global", n, None) if n.startswith("D_") else None, addr_new)

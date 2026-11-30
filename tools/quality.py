@@ -587,7 +587,7 @@ def analyze(path, seg, text=None, uninit=False, src=None, hdrs=None, keep=False,
     top = "\n".join(l for i, l in enumerate(lines) if i not in inside)
     hdr = fp_hdr(text, os.path.dirname(path), hdrs)
     toks = file_tokens(tu, path)
-    scope, by_line = Scope(tu), idents_by_line(toks)
+    scope, by_line = Scope(tu, [(full, text), *over]), idents_by_line(toks)
     raw, park, paired = collections.defaultdict(list), parked_lines(lines), set()
     for i, l in enumerate(lines):
         hack_tag = "// FAKE" in l or "// PROTO:" in l or ("// ORIG" in l and not clint.ORIG_OK.search(l))
@@ -2590,11 +2590,52 @@ def decl_tokens(c):
     return [t for t in c.get_tokens() if t.kind != TokenKind.COMMENT and (stop is None or t.extent.start.offset < stop)]
 
 
-class Scope:
-    """Name reachability over one TU's top-level declarations (`top_index`), memoized per name."""
+_DECLS = {}  # `Scope.decl` of every Scope of the process: (file, its text's sha1, extent, kind) -> result
 
-    def __init__(self, tu):
+
+def _text_sha(b):
+    return hashlib.sha1(b).hexdigest()
+
+
+class Scope:
+    """Name reachability over one TU's top-level declarations (`top_index`), memoized per name. TEXTS:
+    the TU's unsaved files [(path, text)] (`clint.parse`): with them, each declaration's tokens are read
+    once per process for every Scope seeing the same file text (`decl`), not once per Scope."""
+
+    def __init__(self, tu, texts=None):
         self.idx, self.memo, self.pasting, self.paste_memo = top_index(tu), {}, set(), {}
+        self.texts = None if texts is None else {
+            self.real(p): _text_sha(t.encode("utf-8", "replace")) for p, t in texts}
+        self.files = {}  # a cursor's file name -> (real path, sha1 of the text the TU parsed)
+
+    @staticmethod
+    def real(name):
+        return os.path.normcase(os.path.realpath(os.path.join(ROOT, name)))
+
+    def decl(self, c):
+        """(repo path, token text, identifiers, uses `##`) of top-level cursor C (`decl_tokens`). They are
+        fixed by C's file text, extent and kind: keyed by those, shared by the process's Scopes (a file
+        not among TEXTS is hashed as it is on disk now, once per Scope)."""
+        key = None
+        if self.texts is not None:
+            name = c.location.file.name
+            if name not in self.files:
+                p = self.real(name)
+                if p not in self.texts:
+                    with open(p, "rb") as f:
+                        self.texts[p] = _text_sha(f.read())
+                self.files[name] = (p, self.texts[p])
+            e = c.extent
+            key = (*self.files[name], e.start.offset, e.end.offset, c.kind.value)
+            if key in _DECLS:
+                return _DECLS[key]
+        dt = decl_tokens(c)
+        out = (rel(os.path.join(ROOT, c.location.file.name)), " ".join(t.spelling for t in dt),
+               frozenset(t.spelling for t in dt if t.kind == TokenKind.IDENTIFIER),
+               c.kind == CursorKind.MACRO_DEFINITION and any(t.spelling == "##" for t in dt))
+        if key is not None:
+            _DECLS[key] = out
+        return out
 
     def direct(self, name):
         """(sorted (file, text) of NAME's top-level declarations, identifiers their tokens name).
@@ -2603,10 +2644,10 @@ class Scope:
         if name not in self.memo:
             vals, names = set(), set()
             for c in self.idx[name]:
-                dt = decl_tokens(c)
-                vals.add((rel(os.path.join(ROOT, c.location.file.name)), " ".join(t.spelling for t in dt)))
-                names.update(t.spelling for t in dt if t.kind == TokenKind.IDENTIFIER)
-                if c.kind == CursorKind.MACRO_DEFINITION and any(t.spelling == "##" for t in dt):
+                path, text, ids, pasting = self.decl(c)
+                vals.add((path, text))
+                names.update(ids)
+                if pasting:
                     self.pasting.add(name)
             self.memo[name] = (sorted(vals), names)
         return self.memo[name]
@@ -3090,7 +3131,7 @@ def _carry_job(job):
     otu = clint.parse(path, unsaved=[(full, old_text)])  # REV's text with the current headers (not `old`'s parse)
     otoks = [(t.location.line, t) for t in file_tokens(otu, path)]
     ntoks = [(t.location.line, t) for t in new["toks"]]
-    oscope, nscope = Scope(otu), new["scope"]
+    oscope, nscope = Scope(otu, [(full, old_text)]), new["scope"]
     onames, nnames = idents_by_line(t for _, t in otoks), new["by_line"]
     types, acts = None, []  # `renamed_types` of REV's parse and HEAD's, once a function needs them
     for fo, fn in zip(old["functions"], new["functions"]):
