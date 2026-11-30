@@ -2602,7 +2602,7 @@ void playerInputHandleZButtonInteract(void) {
                     case ACTOR_URN_TYPE_2:
                     case ACTOR_URN_TYPE_3:
                     case ACTOR_URN_TYPE_4:
-                    case 0x55:
+                    case ACTOR_FLOUR_BARREL:
                     case ACTOR_WORMS_APPLE:
                         actorScriptStart(gCurrentActor, 0x1CD);
                         break;
@@ -2616,7 +2616,7 @@ void playerInputHandleZButtonInteract(void) {
 }
 
 void playerInputHandleZButtonState4B(void) {
-    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
+    if ((gActivePlayerState->heldActor->actorType != ACTOR_FLOUR_BARREL) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
         gCurrentActor->state = PLAYER_STATE_HOLD_THROW;
         gCurrentActor->subState = 0;
         switch (gActivePlayerState->heldActor->actorType) {
@@ -2635,7 +2635,7 @@ void playerInputHandleZButtonState4B(void) {
 }
 
 void playerInputThrowHeldActor(void) {
-    if ((gActivePlayerState->heldActor->actorType != 0x55) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
+    if ((gActivePlayerState->heldActor->actorType != ACTOR_FLOUR_BARREL) && (gActivePlayerState->heldActor->actorType != ACTOR_WORMS_APPLE)) {
         gCurrentActor->speedY = 200.0f;
         gCurrentActor->state = PLAYER_STATE_HOLD_JUMP_THROW;
         gCurrentActor->subState = 0;

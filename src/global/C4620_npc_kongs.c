@@ -166,14 +166,14 @@ void actorKongChainUpdate(void) {
 
 void actorScriptedAnimSideEffects(u16 animId) {
     switch (animId) {
-        case 0xEA:
+        case ANIM_DIDDY_THROW:
         case 0x23E:
         case 0x23F:
         case 0x240:
         case 0x4C7:
             gCurrentActor->subState = 1;
             break;
-        case 0x112:
+        case ANIM_DIDDY_DRAW_GUNS:
             playerKongDrawGun(gCurrentActor);
             /* fallthrough */
         case 0x113:
@@ -188,7 +188,7 @@ void actorScriptedAnimSideEffects(u16 animId) {
         case 0x130:
             playerMountBarrel(gCurrentActor, 0);
             break;
-        case 0x114:
+        case ANIM_DIDDY_HOLSTER_GUNS:
             playerKongHolsterGun(gCurrentActor);
             playerKongSpawnTransformationSmoke(gCurrentActor);
             break;
@@ -285,17 +285,17 @@ void actorScriptedCommandUpdate(void) {
         playerKongStopAudioChannels(gCurrentActor, gCurrentActor->actorType);
         actorSetTargetSpeed(gCurrentActor, 0);
         gCurrentActor->flags &= ~0x20000;
-        if (gCurrentMap == 0x4C) {
+        if (gCurrentMap == MAP_DK_RAP) {
             gCurrentActor->flags &= ~0x1000000;
             gCurrentActor->flags |= 0x400;
         }
         gCurrentActor->accelY = gDefaultActorGravity;
     }
-    if (gGameMode != GAME_MODE_CAM_PATH && gCurrentMap != 0x4C && gCurrentActor->actorType != ACTOR_SCRIPTED) {
+    if (gGameMode != GAME_MODE_CAM_PATH && gCurrentMap != MAP_DK_RAP && gCurrentActor->actorType != ACTOR_SCRIPTED) {
         gCurrentActor->flags &= ~0x10000000;
         return;
     }
-    if (gCurrentMap == 0x4C) {
+    if (gCurrentMap == MAP_DK_RAP) {
         lightUpdateFromActorLighting(&gCurrentActor->tintR, &gCurrentActor->tintG, &gCurrentActor->tintB);
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
@@ -711,7 +711,7 @@ void actorNpcDonkeyUpdate(void) {
     behaviourFrameBegin();
     if (!(gCurrentActor->flags & 0x10)) {
         actorNpcKongInit();
-        if (gCurrentMap == 0x4C) {
+        if (gCurrentMap == MAP_DK_RAP) {
             gCurrentActor->sub4->scaleX *= 0.8;
             gCurrentActor->sub4->scaleY *= 0.8;
             gCurrentActor->sub4->scaleZ *= 0.8;
@@ -754,19 +754,19 @@ void actorNpcDiddyUpdate(void) {
                         effectCreateAtActorBone(&gEffectSpriteSparklesBlue, 0.8f, gCurrentActor, 5, 0);
                     }
                     break;
-                case 0x114:
+                case ANIM_DIDDY_HOLSTER_GUNS:
                     if (0.0f == inner->speed) {
                         playerKongClearFlagsByActorType(gCurrentActor);
                     }
                     break;
-                case 0xEA:
+                case ANIM_DIDDY_THROW:
                     if (gCurrentActor->subState != 0 && animFrame >= 10) {
                         gCurrentActor->subState = 0;
                         projectileGetTargetCoords(gCurrentActor, 7);
                         projectileSpawnNodeEntry(0x29, 0xCA, 0.4f, gCurrentActor->yaw, 250.0f, 0.0f, gCurrentActor);
                     }
                     break;
-                case 0x112:
+                case ANIM_DIDDY_DRAW_GUNS:
                     if (animFrame >= 0x44 && animFrame < 0x64 && (gFrameCounter % 3) == 0) {
                         rnd = randomNonNegative() >> 15;
                         nodeIndex = (rnd % 0x7FFF) % 2;
@@ -865,7 +865,7 @@ void actorNpcChunkyUpdate(void) {
         gCurrentActor->accelY = -200.0f;
         actorNpcKongInit();
         actorAllocBoneRotations(2, 1);
-        if (gCurrentMap == 0x4C) {
+        if (gCurrentMap == MAP_DK_RAP) {
             controllerAnimLoadStateAsset(gCurrentActor, 0xE);
         }
         playerKongStopAudioChannels(gCurrentActor, gCurrentActor->actorType);
@@ -1207,7 +1207,7 @@ void actorScriptedUpdate(void) {
         gCurrentActor->collisionMode = 1;
         switch (state->animAssetId) {
             case 0x21:
-                if (gCurrentMap == 0x98 || gCurrentMap == 0x1C) {
+                if (gCurrentMap == 0x98 || gCurrentMap == MAP_LEVEL_INTROS) {
                     gCurrentActor->flags |= 0x400;
                     gBehaviourAnimState->flags |= 0x100;
                 }
@@ -1239,8 +1239,8 @@ void actorScriptedUpdate(void) {
             case 0x88:
                 gCurrentActor->flags |= 0x1000;
                 /* fallthrough */
-            case 0x38:
-            case 0x3A:
+            case MODEL_ASSET_ARMYDILLO:
+            case MODEL_ASSET_PROJECTILE_ENEMY:
             case 0x3C:
             case 0x58:
                 gBehaviourAnimState->flags |= 0x100;
@@ -1260,13 +1260,13 @@ void actorScriptedUpdate(void) {
                 gBehaviourAnimState->flags |= 0x100;
                 gCurrentActor->flags |= 0x400;
                 break;
-            case 0x12:
+            case MODEL_ASSET_FUNKY:
                 gCurrentActor->floorNodeId = 1;
                 if (!(gGlobalCutsceneFlags & 2)) {
                     gCurrentActor->segmentFlags = 1;
                 }
                 break;
-            case 0x80:
+            case MODEL_ASSET_CHAIN_ROPE:
                 gCurrentActor->flags |= 0x800000;
                 gBehaviourAnimState->flags |= 0x100;
                 gCurrentActor->flags |= 0x400;
@@ -1293,15 +1293,15 @@ void actorScriptedUpdate(void) {
                 gCurrentActor->flags |= 0x400;
                 gCurrentActor->segmentFlags = -1;
                 break;
-            case 0x11:
+            case MODEL_ASSET_CRANKY:
                 gBehaviourAnimState->flags |= 0x1000;
-                if (gCurrentMap == 0x4C) {
+                if (gCurrentMap == MAP_DK_RAP) {
                     gCurrentActor->segmentFlags = 0;
                 } else {
                     gCurrentActor->segmentFlags = 2;
                 }
                 /* fallthrough */
-            case 0x13:
+            case MODEL_ASSET_CANDY:
             case 0xDC:
             case 0xDD:
             case 0xDE:

@@ -43,20 +43,20 @@ void resetCSPChannelStates(N_CSPlayer *seqp) {
 }
 
 void alCSPChannelResetControl(ALCSPlayer *seqp, s32 chan) {
-    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, 0xFF, 0);
+    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, CSP_CTRL_FADE_TO, 0);
 }
 
 void enableCSPChannel(N_CSPlayer *seqp, s32 chan) {
     seqp->chanMask |= 1 << chan;
-    alCSPSendMidi(&seqp->al, 0, chan | AL_MIDI_ControlChange, 0xFF, 0xFF);
+    alCSPSendMidi(&seqp->al, 0, chan | AL_MIDI_ControlChange, CSP_CTRL_FADE_TO, 0xFF);
 }
 
 void alCSPChannelSetControl(ALCSPlayer *seqp, s32 chan, u8 value) {
-    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, 0xFF, value);
+    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, CSP_CTRL_FADE_TO, value);
 }
 
 void setCSPChannelPortamento(ALCSPlayer *seqp, s32 chan, u8 value) {
-    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, 0x41, value);
+    alCSPSendMidi(seqp, 0, chan | AL_MIDI_ControlChange, CSP_CTRL_SURROUND, value);
 }
 
 void setCSPChannelStopControl(ALCSPlayer *seqp, s32 chan, u8 value) {

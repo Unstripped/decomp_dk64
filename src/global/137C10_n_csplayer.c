@@ -530,10 +530,10 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         }
                     }
                     break;
-                case 0xFD:
+                case CSP_CTRL_FADE_RATE:
                     seqp->chanState[chan].fadeRate = byte2;
                     break;
-                case 0xFF:
+                case CSP_CTRL_FADE_TO:
                     if (seqp->chanState[chan].fadeRate == 0) {
                         seqp->chanState[chan].fadeRate = 0x90;
                     }
@@ -547,8 +547,8 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                     } else {
                         break;
                     }
-                    midi->byte1 = 0xFE;
-                case 0xFE:
+                    midi->byte1 = CSP_CTRL_FADE_STEP;
+                case CSP_CTRL_FADE_STEP:
                     currentVal = seqp->chanState[chan].fadeVol;
                     targetVal = seqp->chanState[chan].fadeTarget;
                     vel = seqp->chanState[chan].fadeRate;
@@ -578,7 +578,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                     }
                     __n_CSPUpdateChanVol(seqp, chan);
                     break;
-                case 0xFC:
+                case CSP_CTRL_FADE_SET:
                     seqp->chanState[chan].fadeVol = byte2;
                     seqp->chanState[chan].fadeTarget = byte2;
                     if (byte2 == 0) {
@@ -588,15 +588,15 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                     }
                     __n_CSPUpdateChanVol(seqp, chan);
                     break;
-                case 0x21:
+                case CSP_CTRL_LOWPASS_GAIN:
                     seqp->chanState[chan].lowpassGain = byte2;
                     __n_CSPUpdateChanFxPan(seqp, chan);
                     break;
-                case 0x22:
+                case CSP_CTRL_LOWPASS_KEY_OFFSET:
                     seqp->chanState[chan].lowpassKeyOffset = byte2;
                     __n_CSPUpdateChanFxPan(seqp, chan);
                     break;
-                case 0x23:
+                case CSP_CTRL_RSP_FX_LEVEL:
                     seqp->chanState[chan].rspFxLevel = byte2;
                     for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                         if (vs->channel == chan) {
@@ -604,7 +604,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         }
                     }
                     break;
-                case 0x1E:
+                case CSP_CTRL_SEND_EVENT:
                     if (seqp->eventQueue != NULL) {
                         osSendMesg(seqp->eventQueue, (OSMesg)(((byte2 & 7) | 0x10) | ((seqp->node.samplesLeft << 5) & ~0xFF)), 0);
                     }
@@ -645,7 +645,7 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                 case 0x5B:
                     seqp->chanState[chan].fxmix = (seqp->chanState[chan].fxmix & 0x80) | byte2;
                     byte2 = seqp->chanState[chan].fxmix >> 7;
-                case 0x41:
+                case CSP_CTRL_SURROUND:
                     seqp->chanState[chan].fxmix = (seqp->chanState[chan].fxmix & 0x7F) | (byte2 << 7);
                     for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
                         if (vs->channel == chan) {
@@ -653,14 +653,14 @@ void __n_CSPHandleMIDIMsg(N_CSPlayer *seqp, ALEvent *event) {
                         }
                     }
                     break;
-                case 0x5C:
+                case CSP_CTRL_FX_BUS:
                     if (byte2 < n_syn->maxAuxBusses && byte2 >= 0) {
                         seqp->chanState[chan].fxBus = byte2;
                     }
                     break;
                 case 0x1A:
                     break;
-                case 0x20:
+                case CSP_CTRL_BANK_SELECT:
                     seqp->chanState[chan].bankSelect = byte2;
                     break;
                 default:

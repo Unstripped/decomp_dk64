@@ -253,24 +253,24 @@ void arcadeDispatchState(Gfx **glistp) {
 
     if (gArcadeInitPending[0] != 0) {
         gArcadeInitPending[0] = 0;
-        gArcadeStage = 1;
+        gArcadeStage = ARCADE_STAGE_BARRELS;
         arcadeInitTitleScreen();
         arcadeLoadHighScores();
     }
     switch (gArcadeScreenMode) {
-    case 0:
+    case ARCADE_SCREEN_TITLE:
         arcadeTitleLoop(&glist);
         break;
-    case 1:
+    case ARCADE_SCREEN_INTRO:
         arcadeStageIntroLoop(&glist);
         break;
-    case 5:
+    case ARCADE_SCREEN_PLAY:
         arcadeGameplayLoop(&glist);
         break;
-    case 4:
+    case ARCADE_SCREEN_PAUSE:
         arcadePauseMenuLoop(&glist);
         break;
-    case 3:
+    case ARCADE_SCREEN_NAME_ENTRY:
         arcadeAttractLoop(&glist);
         break;
     default:
@@ -316,8 +316,8 @@ void arcadeCheckGameOver(void) {
     for (i = 0; i < 3; i++) {
         gArcadeEntryInitials[i] = 0x20;
     }
-    gArcadeScreenMode = 3;
-    gArcadeStage = 0;
+    gArcadeScreenMode = ARCADE_SCREEN_NAME_ENTRY;
+    gArcadeStage = ARCADE_STAGE_NONE;
     gArcadeScreenTimer = 0;
     for (i = 0; i < 0x50; i++) {
         gArcadeCursorRepeatTimer = 0;
@@ -367,9 +367,9 @@ void arcadeInitTitleScreen(void) {
     ArcadeEntity *e;
     s32 idx;
 
-    gArcadeScreenMode = 0;
+    gArcadeScreenMode = ARCADE_SCREEN_TITLE;
     gArcadeAdventureMode = flagGet(0x63, 2);
-    gArcadeStage = 0;
+    gArcadeStage = ARCADE_STAGE_NONE;
     gArcadeScreenTimer = 0x200;
     gArcadeFrozen = 1;
     for (e = gArcadeEntities; e < &gArcadeEntities[80]; e++) {
@@ -415,8 +415,8 @@ void arcadeTitleLoop(Gfx **glistp) {
             gArcadeLevel = gArcadeRound / 4 + 1;
         }
         gArcadeLifeIconCount = gArcadeSpareLives + 1;
-        gArcadeStage = 1;
-        gArcadeScreenMode = 1;
+        gArcadeStage = ARCADE_STAGE_BARRELS;
+        gArcadeScreenMode = ARCADE_SCREEN_INTRO;
         gArcadeScreenTimer = 0;
         gArcadeFrozen = 1;
         gArcadePaulineVisible = 0;
@@ -451,11 +451,11 @@ void arcadeStageIntroLoop(Gfx **glistp) {
 
 extern s32 gArcadeMusicId;
 void arcadeSetStageMusic(void) {
-    if (gArcadeStage == 1) {
+    if (gArcadeStage == ARCADE_STAGE_BARRELS) {
         gArcadeMusicId = 0x4D;
-    } else if (gArcadeStage == 2) {
+    } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         gArcadeMusicId = 0x4F;
-    } else if (gArcadeStage == 4) {
+    } else if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
         gArcadeMusicId = 0x4E;
     } else {
         gArcadeMusicId = -1;
@@ -492,15 +492,15 @@ void arcadeGameplayLoop(Gfx **glistp) {
     arcadeDispatchEntities();
     arcadeRenderEntities(&glist);
     if (gArcadeFrozen == 0) {
-        if (gArcadeStage == 2) {
+        if (gArcadeStage == ARCADE_STAGE_RIVETS) {
             arcadeSpawnStage2Enemies();
         }
-        if (gArcadeStage == 4) {
+        if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
             arcadeSpawnStage4Enemies();
         }
         if (gPadPressedButtons[0] & 0x1000) {
             arcadeOpenPauseMenu();
-            gArcadeScreenMode = 4;
+            gArcadeScreenMode = ARCADE_SCREEN_PAUSE;
         }
     }
     *glistp = glist;
@@ -561,13 +561,13 @@ void arcadePauseMenuLoop(Gfx **glistp) {
     gArcadePrevStickY = gInputContPads->stick_y;
     if (gPadPressedButtons[0] & 0x1000) {
         arcadeClearPanelTiles();
-        gArcadeScreenMode = 5;
+        gArcadeScreenMode = ARCADE_SCREEN_PLAY;
     }
     if (gPadPressedButtons[0] & 0xC000) {
         switch (gArcadePauseSelection) {
         case 0:
             arcadeClearPanelTiles();
-            gArcadeScreenMode = 5;
+            gArcadeScreenMode = ARCADE_SCREEN_PLAY;
             break;
         case 1:
             if (gArcadeHighScoresDeleted == 0) {
@@ -610,7 +610,7 @@ void arcadeFinishStageIntro(void) {
         gArcadeLevel = level;
     }
     n_alSndpPlay(gSfxBank, 0x47, 0x7FFF, 0x3F, 1.0f, 0, 0);
-    gArcadeScreenMode = 2;
+    gArcadeScreenMode = ARCADE_SCREEN_HOW_HIGH;
     gArcadeFrozen = 1;
 }
 
@@ -620,7 +620,7 @@ void arcadeDemoLoop(Gfx **glistp) {
     arcadeRenderEntities(&glist);
     if (gArcadeScreenTimer++ >= 0xA1) {
         arcadeInitStage();
-        gArcadeScreenMode = 5;
+        gArcadeScreenMode = ARCADE_SCREEN_PLAY;
     }
     *glistp = glist;
 }
@@ -654,22 +654,22 @@ void arcadeDrawBackground(Gfx **glistp) {
     gDPSetScissor(glist++, G_SC_NON_INTERLACE, 48, 36, 272, 232);
 
     switch (gArcadeScreenMode) {
-    case 0:
+    case ARCADE_SCREEN_TITLE:
         if (gArcadeScreenTimer & 0x200) {
             arcadeDrawTitleText(&glist);
         }
         break;
-    case 1:
-    case 4:
-    case 5:
+    case ARCADE_SCREEN_INTRO:
+    case ARCADE_SCREEN_PAUSE:
+    case ARCADE_SCREEN_PLAY:
         switch (gArcadeStage) {
-        case 1:
+        case ARCADE_STAGE_BARRELS:
             arcadeDrawStage1Background(&glist);
             break;
-        case 2:
+        case ARCADE_STAGE_RIVETS:
             arcadeDrawStage2Background(&glist);
             break;
-        case 3:
+        case ARCADE_STAGE_LIFTS:
             arcadeDrawStage3Background(&glist);
             break;
         default:
@@ -688,8 +688,8 @@ void arcadeDrawLadder(Gfx **glistp, s32 x, s32 y, s32 height) {
     gArcadeTexWidth = 8;
     gArcadeTexHeight = 4;
     gArcadeTexScaleT = 0x400;
-    if (gArcadeStage == 2) gArcadeTexImage = gArcadeLadderStage2Sprite; // LAYOUT: then-arm store on the if line (as1 .loc; on its own line: fdiff 1)
-    else if (gArcadeStage == 4) gArcadeTexImage = gArcadeLadderStage4Sprite; // LAYOUT: then-arm store on the else-if line (as1 .loc; on its own line: fdiff 1)
+    if (gArcadeStage == ARCADE_STAGE_RIVETS) gArcadeTexImage = gArcadeLadderStage2Sprite; // LAYOUT: then-arm store on the if line (as1 .loc; on its own line: fdiff 1)
+    else if (gArcadeStage == ARCADE_STAGE_CONVEYORS) gArcadeTexImage = gArcadeLadderStage4Sprite; // LAYOUT: then-arm store on the else-if line (as1 .loc; on its own line: fdiff 1)
     else gArcadeTexImage = gArcadeLadderSprite;
     dlInitTextureDescriptor(&gArcadeLadderTextures[gGfxBufferIndex], gArcadeTexImage, 0, gArcadeTexWidth, gArcadeTexWidth, gArcadeTexHeight, 0, 2, 0, 0);
     dlInitTextureDescriptor(&gArcadeLadder1RowTextures[gGfxBufferIndex], gArcadeTexImage, 0, gArcadeTexWidth, gArcadeTexWidth, 1, 0, 2, 0, 0);
@@ -728,7 +728,7 @@ void arcadeDrawStage1Ladders(Gfx **glistp) {
     arcadeDrawLadder(&glist, 0x70, 0x1C, 0x2E);
     arcadeDrawLadder(&glist, 0x80, 0x1C, 0x2E);
     arcadeDrawLadder(&glist, 0xB0, 0x38, 0x12);
-    if (gArcadeScreenMode == 1) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_INTRO) {
         if (gArcadeScreenTimer < 0x190) {
             height = 0x82 - (gArcadeScreenTimer - 0x3C) / 20 * 8;
             if (height >= 0x83) {
@@ -1114,7 +1114,7 @@ void arcadeDrawStage3Background(Gfx **glistp) {
         arcadeDrawGirderSpan(&glist, pt->startX, pt->endX, pt->y);
     }
     for (i = 0; i < 6; i++) {
-        if (gArcadeFrozen == 0 && gArcadeScreenMode == 5) {
+        if (gArcadeFrozen == 0 && gArcadeScreenMode == ARCADE_SCREEN_PLAY) {
             gArcadeLifts[i].y += gArcadeLifts[i].vy;
             if (gArcadeLifts[i].y < 99.0f) {
                 gArcadeLifts[i].y += 144.0f;
@@ -1501,13 +1501,13 @@ void arcadeInitStage(void) {
         gArcadeEntities[i].type = ARCADE_ENTITY_FREE;
     }
     switch (gArcadeStage) {
-    case 1:
+    case ARCADE_STAGE_BARRELS:
         arcadeSpawnStage1Entities();
         break;
-    case 2:
+    case ARCADE_STAGE_RIVETS:
         arcadeSpawnStage2Entities();
         break;
-    case 3:
+    case ARCADE_STAGE_LIFTS:
         arcadeSpawnStage3Entities();
         break;
     default:
@@ -1783,11 +1783,11 @@ s32 arcadeGetStage4FloorY(s32 posX, s32 posY) {
 }
 
 s32 arcadeGetFloorY(s32 posX, s32 posY) {
-    if (gArcadeStage == 1) {
+    if (gArcadeStage == ARCADE_STAGE_BARRELS) {
         return arcadeGetStage1FloorY(posX, posY);
-    } else if (gArcadeStage == 2) {
+    } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         return arcadeGetStage2FloorY(posX, posY);
-    } else if (gArcadeStage == 3) {
+    } else if (gArcadeStage == ARCADE_STAGE_LIFTS) {
         return arcadeGetStage3FloorY(posX, posY);
     } else {
         return arcadeGetStage4FloorY(posX, posY);
@@ -2000,11 +2000,11 @@ s32 arcadeCheckStage4Ladders(s32 posX, s32 posY) {
 }
 
 s32 arcadeCheckStageLadders(s32 posX, s32 posY) {
-    if (gArcadeStage == 1) {
+    if (gArcadeStage == ARCADE_STAGE_BARRELS) {
         return arcadeCheckStage1Ladders(posX, posY);
-    } else if (gArcadeStage == 2) {
+    } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         return arcadeCheckStage2Ladders(posX, posY);
-    } else if (gArcadeStage == 3) {
+    } else if (gArcadeStage == ARCADE_STAGE_LIFTS) {
         return arcadeCheckStage3Ladders(posX, posY);
     } else {
         return arcadeCheckStage4Ladders(posX, posY);
@@ -2097,7 +2097,7 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
         if (gArcadeGameOver && gArcadeGameOver) {} // FAKE: empty guard steers regalloc
         if (gArcadeHammerTimer != 0) {
             if (gArcadeHammerTimer & 8) {
-                switch (frame & 3) {
+                switch (frame & 3) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 3 selects one of 4 cycle sprites
                 case 0:
                 case 2:
                     gArcadeEntities[entIndex].sprite = gArcadePlayerHammerUpSprite;
@@ -2110,7 +2110,7 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
                     break;
                 }
             } else {
-                switch (frame & 3) {
+                switch (frame & 3) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 3 selects one of 4 cycle sprites
                 case 0:
                 case 2:
                     gArcadeEntities[entIndex].sprite = gArcadePlayerHammerDownSprite;
@@ -2124,7 +2124,7 @@ void arcadeUpdatePlayerAnimation(s32 entIndex) {
                 }
             }
         } else {
-            switch (frame & 3) {
+            switch (frame & 3) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 3 selects one of 4 cycle sprites
             case 0:
             case 2:
                 gArcadeEntities[entIndex].sprite = gArcadePlayerStandSprite;
@@ -2256,7 +2256,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
         } else {
             gArcadeEntities[entIndex].vx = 0.0f;
         }
-        if (gArcadeEntities[entIndex].state != ARCADE_PLAYER_DEAD && gArcadeStage == 3 &&
+        if (gArcadeEntities[entIndex].state != ARCADE_PLAYER_DEAD && gArcadeStage == ARCADE_STAGE_LIFTS &&
             ((76.0f < gArcadeEntities[entIndex].x && gArcadeEntities[entIndex].x < 100.0f) || (140.0f < gArcadeEntities[entIndex].x && gArcadeEntities[entIndex].x < 164.0f)) &&
             ((gArcadeEntities[entIndex].y < 116.0f && 90.0f < gArcadeEntities[entIndex].y) || 239.0f < gArcadeEntities[entIndex].y)) {
             arcadeKillPlayer();
@@ -2439,7 +2439,7 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
                 soundPitch.f = 0.7071120143f;
             }
             n_alSndpPlay(gSfxBank, 0x40, 0x7FFF, 0x3F, 1.0f, 0, &gLoopSfxHandles[1]);
-            n_alSndpPostEvent(gLoopSfxHandles[1], 0x10, soundPitch.bits);
+            n_alSndpPostEvent(gLoopSfxHandles[1], SNDP_EVT_PITCH, soundPitch.bits);
         }
         floorY = arcadeGetFloorY((s32)gArcadeEntities[entIndex].x, (s32)gArcadeEntities[entIndex].y);
         gArcadeEntities[entIndex].param = gArcadeFloorRow;
@@ -2450,15 +2450,15 @@ void arcadeUpdatePlayerEntity(s32 entIndex) {
         if (gArcadeFloorRow == 0 && floorY == gArcadeEntities[entIndex].y) {
             n_alSndpPlay(gSfxBank, 0x4C, 0x7FFF, 0x3F, 1.0f, 0, 0);
             arcadeStopSound(0);
-            if (gArcadeStage == 1) {
+            if (gArcadeStage == ARCADE_STAGE_BARRELS) {
                 i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE1);
-            } else if (gArcadeStage == 3) {
+            } else if (gArcadeStage == ARCADE_STAGE_LIFTS) {
                 i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE3);
-            } else if (gArcadeStage == 4) {
+            } else if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 i = arcadeFindEntityByType(ARCADE_ENTITY_KONG_STAGE4);
             }
             gArcadeEntities[i].state = ARCADE_KONG_CLIMB_AWAY;
-            if (gArcadeStage != 4) {
+            if (gArcadeStage != ARCADE_STAGE_CONVEYORS) {
                 gArcadeEntities[i].type = ARCADE_ENTITY_KONG_STAGE1;
             }
             gArcadeEntities[i].animTimer = 0.0f;
@@ -2479,7 +2479,7 @@ void arcadeUpdateBarrelSprite(s32 entIndex) {
 
     if (barrel->state == ARCADE_BARREL_LADDER || barrel->state == ARCADE_BARREL_BOUNCE || barrel->state == ARCADE_BARREL_HELD) {
         if (barrel->param2 != 0) {
-            switch (frame & 1) {
+            switch (frame & 1) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 1 alternates 2 sprites
             case 0:
                 barrel->sprite = gArcadeBarrelBlueSideDarkBandSprite;
                 return;
@@ -2488,7 +2488,7 @@ void arcadeUpdateBarrelSprite(s32 entIndex) {
                 return;
             }
         } else {
-            switch (frame & 1) {
+            switch (frame & 1) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 1 alternates 2 sprites
             case 0:
                 barrel->sprite = gArcadeBarrelSideDarkBandSprite;
                 return;
@@ -2499,7 +2499,7 @@ void arcadeUpdateBarrelSprite(s32 entIndex) {
         }
     } else {
         if (barrel->param2 != 0) {
-            switch (frame & 3) {
+            switch (frame & 3) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 3 selects one of 4 cycle sprites
             case 0:
                 barrel->sprite = gArcadeBarrelBlueRollTopRightSprite;
                 return;
@@ -2514,7 +2514,7 @@ void arcadeUpdateBarrelSprite(s32 entIndex) {
                 return;
             }
         } else {
-            switch (frame & 3) {
+            switch (frame & 3) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 3 selects one of 4 cycle sprites
             case 0:
                 barrel->sprite = gArcadeBarrelRollTopRightSprite;
                 return;
@@ -2692,7 +2692,7 @@ void arcadeUpdateFireballEntity(s32 entIndex) {
     if (gArcadeEntities[entIndex].animTimer >= 5.0f) {
         gArcadeEntities[entIndex].animTimer -= 5.0f;
     }
-    if (gArcadeStage == 2) {
+    if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         if (gArcadeHammerTimer != 0) {
             if ((gArcadeScreenTimer / 4) & 1) {
                 gArcadeEntities[entIndex].sprite = gArcadeFireballStage2BlueSprite;
@@ -2804,7 +2804,7 @@ void arcadeUpdateSpringEntity(s32 entIndex) {
         gArcadeEntities[entIndex].x += gArcadeEntities[entIndex].vx;
         gArcadeEntities[entIndex].animTimer += 0.1;
         frame = (s32)gArcadeEntities[entIndex].animTimer;
-        switch (frame & 1) {
+        switch (frame & 1) { // NUMERIC: animation frame phase: frame = (s32)animTimer, & 1 alternates 2 sprites
         case 0:
             gArcadeEntities[entIndex].sprite = gArcadeSpringExtendedSprite;
             break;
@@ -2863,7 +2863,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
                 break;
             }
             n = arcadeMinFloat(gArcadeLevel, 5.0f);
-            if (gArcadeStage == 4) {
+            if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 if (0x64 - n * 0x14 == gArcadeEntities[entIndex].animTimer++) {
                     if (arcadeCountEntitiesByType(ARCADE_ENTITY_FIREBALL) < n) {
                         gArcadeEntities[entIndex].state = ARCADE_OIL_FIRE_FLARE;
@@ -2880,7 +2880,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
                 gArcadeEntities[n] = gArcadeFireballTemplate;
                 gArcadeEntities[n].state = ARCADE_FIREBALL_FALL;
                 gArcadeEntities[n].vy = -1.0f;
-                if (gArcadeStage == 1) {
+                if (gArcadeStage == ARCADE_STAGE_BARRELS) {
                     gArcadeEntities[n].vx = 0.4f;
                 } else {
                     if (gArcadeEntities[gArcadePlayerIndex].x < 160.0f) {
@@ -2909,7 +2909,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
 void arcadeUpdatePaulineLower(s32 entIndex) {
     ArcadeEntity *entry = &gArcadeEntities[entIndex];
 
-    if (gArcadeStage == 2) {
+    if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         entry->facing = gArcadeEntities[gArcadePlayerIndex].x < 160.0f;
         entry->x = 152.0f;
         if (gArcadeGirderState == 2) {
@@ -2927,7 +2927,7 @@ void arcadeUpdatePaulineLower(s32 entIndex) {
 void arcadeUpdatePaulineUpper(s32 entIndex) {
     ArcadeEntity *entry = &gArcadeEntities[entIndex];
 
-    if (gArcadeStage == 2) {
+    if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         entry->facing = gArcadeEntities[gArcadePlayerIndex].x < 160.0f;
         entry->x = 152.0f;
         if (gArcadeGirderState == 2) {
@@ -2943,7 +2943,7 @@ void arcadeUpdatePaulineUpper(s32 entIndex) {
         entry->sprite = gArcadePaulineUpperSprite;
     }
     if (gArcadeFrozen == 0) {
-        if ((entry->param++ & 0xC8) || (gArcadeScreenMode == 1)) {
+        if ((entry->param++ & 0xC8) || (gArcadeScreenMode == ARCADE_SCREEN_INTRO)) {
             entry->sprite = gArcadePaulineUpperSprite;
         } else {
             entry->sprite = gArcadePaulineUpperFrontSprite;
@@ -2971,7 +2971,7 @@ void arcadeUpdateHeartEntity(s32 entIndex) {
 }
 
 void arcadeUpdateHelpSpeechBubble(s32 entIndex) {
-    if (gArcadeStage == 2) {
+    if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         gArcadeEntities[entIndex].x = (gArcadeEntities[gArcadePlayerIndex].x >= 160.0f) * 0x28 + 0x80;
         if (gArcadeGirderState == 2) {
             gArcadeEntities[entIndex].facing = 0;
@@ -2994,7 +2994,7 @@ void arcadeUpdateHelpSpeechBubble(s32 entIndex) {
     }
     if (gArcadeFrozen == 0) {
         if (!(gArcadeEntities[entIndex].param++ & 0xC0)) {
-            if (gArcadeStage == 2 || gArcadeStage == 4) {
+            if (gArcadeStage == ARCADE_STAGE_RIVETS || gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 gArcadeEntities[entIndex].sprite = gArcadeHelpBlueSprite;
                 return;
             }
@@ -3211,7 +3211,7 @@ void arcadeUpdateDonkeyKongStage1(s32 entIndex) {
                         gArcadeEntities[entIndex].sprite = gArcadeKongCarryClimbReachSprite;
                     }
                 }
-                if (gArcadeStage != 4) {
+                if (gArcadeStage != ARCADE_STAGE_CONVEYORS) {
                     gArcadeEntities[entIndex].x = 100.0f;
                 }
                 gArcadeEntities[entIndex].y -= 0.4;
@@ -3833,7 +3833,7 @@ void arcadeDrawNameRegistration(Gfx **glistp) {
     u8 buf[0x50];
 
     g = *glistp;
-    if (gArcadeScreenMode == 3) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_NAME_ENTRY) {
         arcadeSetTextColor(0, 0xFF, 0xFF, 0xFF);
         arcadeSetTextPosition(0x78, 0x3B);
         _sprintf(buf, "NAME %.3s", gArcadeEntryInitials);
@@ -3876,7 +3876,7 @@ void arcadeDrawNameRegistration(Gfx **glistp) {
             arcadeSetTextColor(0xFF, 0xFF, 0, 0xFF);
         }
         arcadeSetTextPosition(0x38, 0x8B + i * 0x10);
-        if (i == gArcadeEntities[0].param && (gArcadeScreenTimer & 0x20) && gArcadeScreenMode == 3) {
+        if (i == gArcadeEntities[0].param && (gArcadeScreenTimer & 0x20) && gArcadeScreenMode == ARCADE_SCREEN_NAME_ENTRY) {
             _sprintf(buf, "%.3s", gArcadeRankLabels[i]);
         } else {
             _sprintf(buf, "%.3s  %06d  %.3s", gArcadeRankLabels[i], gArcadeHighScores[i], gArcadeHighScoreInitials[i]);
@@ -3893,7 +3893,7 @@ void arcadeDrawNameRegistration(Gfx **glistp) {
 void arcadeSetStageTextColor(s8 stageIndex) {
     if (stageIndex == gArcadePauseSelection) {
         arcadeSetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
-    } else if (gArcadeStage == 2) {
+    } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
         arcadeSetTextColor(0xFF, 0xA0, 0x10, 0xFF);
     } else {
         arcadeSetTextColor(0, 0xFF, 0xFF, 0xFF);
@@ -3922,7 +3922,7 @@ void arcadeDrawHud(Gfx **glistp) {
         dlAppendTextureRectangle(&g, i * 0x20 + 0x360, 0x4C);
     }
     arcadeSetTextColor(0xFF, 0, 0, 0xFF);
-    if ((gArcadeFrameCounter & 0x10) || gArcadeScreenMode == 0) {
+    if ((gArcadeFrameCounter & 0x10) || gArcadeScreenMode == ARCADE_SCREEN_TITLE) {
         arcadeSetTextPosition(0x48, 0x13);
         _sprintf(buf, "1UP");
         arcadeDrawString(&g, buf);
@@ -3938,11 +3938,11 @@ void arcadeDrawHud(Gfx **glistp) {
     arcadeSetTextPosition(0x38, 0x1B);
     _sprintf(buf, "%06d    %06d", gArcadeScore, gArcadeTopScore);
     arcadeDrawString(&g, buf);
-    if (gArcadeScreenMode == 5 || gArcadeScreenMode == 4) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_PLAY || gArcadeScreenMode == ARCADE_SCREEN_PAUSE) {
         if (gArcadeGameOver != 0) {
-            if (gArcadeStage == 2) {
+            if (gArcadeStage == ARCADE_STAGE_RIVETS) {
                 arcadeSetTextColor(0xFF, 0xA0, 0x10, 0xFF);
-            } else if (gArcadeStage == 4) {
+            } else if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 arcadeSetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
             } else {
                 arcadeSetTextColor(0, 0xFF, 0xFF, 0xFF);
@@ -3951,10 +3951,10 @@ void arcadeDrawHud(Gfx **glistp) {
             _sprintf(buf, "GAME OVER");
             arcadeDrawString(&g, buf);
         }
-        if (gArcadeScreenMode == 4) {
-            if (gArcadePauseSelection == 0 || gArcadeStage == 4) {
+        if (gArcadeScreenMode == ARCADE_SCREEN_PAUSE) {
+            if (gArcadePauseSelection == 0 || gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 arcadeSetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
-            } else if (gArcadeStage == 2) {
+            } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
                 arcadeSetTextColor(0xFF, 0xA0, 0x10, 0xFF);
             } else {
                 arcadeSetTextColor(0, 0xFF, 0xFF, 0xFF);
@@ -3972,13 +3972,13 @@ void arcadeDrawHud(Gfx **glistp) {
             _sprintf(buf, "EXIT DK ARCADE");
             arcadeDrawString(&g, buf);
         }
-        if (gArcadeStage == 2) {
+        if (gArcadeStage == ARCADE_STAGE_RIVETS) {
             if (gArcadeBonusTimer < 0xA) {
                 arcadeSetTextColor(0, 0, 0xFF, 0xFF);
             } else {
                 arcadeSetTextColor(0xFF, 0xA0, 0x10, 0xFF);
             }
-        } else if (gArcadeStage == 4) {
+        } else if (gArcadeStage == ARCADE_STAGE_CONVEYORS) {
             if (gArcadeBonusTimer < 0xA) {
                 arcadeSetTextColor(0xF0, 0x30, 0, 0xFF);
             } else {
@@ -4000,7 +4000,7 @@ void arcadeDrawHud(Gfx **glistp) {
         _sprintf(buf, "%02d00", i);
         arcadeDrawString(&g, buf);
     }
-    if (gArcadeScreenMode == 2) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_HOW_HIGH) {
         u8 n;
 
         n = (gArcadeRound & 3) + 1;
@@ -4027,10 +4027,10 @@ void arcadeDrawHud(Gfx **glistp) {
             arcadeDrawString(&g, buf);
         }
     }
-    if (gArcadeScreenMode == 3) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_NAME_ENTRY) {
         arcadeDrawNameRegistration(&g);
     }
-    if (gArcadeScreenMode == 0) {
+    if (gArcadeScreenMode == ARCADE_SCREEN_TITLE) {
         if (!(gArcadeScreenTimer & 0x200)) {
             arcadeSetTextColor(0, 0xFF, 0xFF, 0xFF);
             arcadeSetTextPosition(0x70, 0x33);

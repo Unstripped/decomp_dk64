@@ -846,7 +846,7 @@ u16 camStartPath(Actor *actor, s16 pathIndex, u8 flags) {
         ret = camPathGetLength(pathIndex);
     }
     gCamPathLengthRequested = 0;
-    if (pathIndex == 0 && gCurrentMap == 0x99) {
+    if (pathIndex == 0 && gCurrentMap == MAP_INTRO_STORY) {
         setRandomSeed(0x8E32B6F7);
         gCamCueStartTime = osGetTime();
         gCamCueIndex = 0;
@@ -2932,7 +2932,7 @@ void camComputeEyeFocus(Actor *camActor, f32 *eyeX, f32 *eyeY, f32 *eyeZ, f32 *f
                     break;
                 case CAM_MODE_ZONE:
                     camComputeFocusPosOffset(cam, focusX, focusY, focusZ, gCamMapFocusOffset);
-                    if (gCurrentMap == 0xD6) {
+                    if (gCurrentMap == MAP_KROOL_FIGHT_TINY_SHRUNK) {
                         *focusY += 50.0f;
                     }
                     if (cam->clampYawFrom != 0 || cam->clampYawTo != 0) {

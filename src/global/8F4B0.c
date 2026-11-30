@@ -155,36 +155,36 @@ s32 cutsceneTriggerCheck(s16 cutsceneId) {
             extraParam = 0;
             switch (cutsceneId) {
             case MAP_JUNGLE_JAPES:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0xF;
                 break;
             case MAP_ANGRY_AZTEC:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x10;
                 break;
             case MAP_FRANTIC_FACTORY:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x11;
                 break;
             case MAP_GLOOMY_GALLEON:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x12;
                 break;
             case MAP_FUNGI_FOREST:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x13;
                 break;
             case MAP_CRYSTAL_CAVES:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x14;
                 break;
             case MAP_CREEPY_CASTLE:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x15;
                 extraParam = 0x15;
                 break;
             case MAP_HIDEOUT_HELM:
-                spawnType = 0x1C;
+                spawnType = MAP_LEVEL_INTROS;
                 entryCutscene = 0x16;
                 break;
             }

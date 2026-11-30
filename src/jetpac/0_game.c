@@ -364,7 +364,7 @@ void jetpacPlaySound(s32 soundId) {
 
 void jetpacSetSoundPitch(s32 soundId, f32 pitch) {
     if (gLoopSfxHandles[soundId] != 0) {
-        n_alSndpPostEvent(gLoopSfxHandles[soundId], 0x10, *(s32 *)&pitch); // ORIG: target spills pitch to its home (sw a1,0x1c(sp) at 0xf40) and passes its bits (lw a2,0x1c(sp) at 0xf50)
+        n_alSndpPostEvent(gLoopSfxHandles[soundId], SNDP_EVT_PITCH, *(s32 *)&pitch); // ORIG: target spills pitch to its home (sw a1,0x1c(sp) at 0xf40) and passes its bits (lw a2,0x1c(sp) at 0xf50)
     }
 }
 

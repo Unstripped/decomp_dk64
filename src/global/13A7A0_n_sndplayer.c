@@ -100,7 +100,7 @@ void n_alSndpNew(GeSndpConfig *c) {
     gSndp->node.handler = __n_sndpVoiceHandler;
     gSndp->node.clientData = gSndp;
     n_alSynAddSndPlayer(&gSndp->node);
-    evt.type = 0x20;
+    evt.type = SNDP_EVT_FRAME_TICK;
     alEvtqPostEvent(&gSndp->evtq, &evt, gSndp->frameTime);
     gSndp->nextDelta = alEvtqNextEvent(&gSndp->evtq, &gSndp->nextEvent);
 }
@@ -111,8 +111,8 @@ ALMicroTime __n_sndpVoiceHandler(void *node) {
 
     do {
         switch (sndp->nextEvent.type) {
-            case 0x20:
-                evt.type = 0x20;
+            case SNDP_EVT_FRAME_TICK:
+                evt.type = SNDP_EVT_FRAME_TICK;
                 alEvtqPostEvent(&sndp->evtq, &evt, sndp->frameTime);
                 break;
             default:
@@ -178,7 +178,7 @@ void __n_handleEvent(GeSndEvt *event) {
         keyMap = sound->keyMap;
         nextState = state->next;
         switch (event->type) {
-            case 1:
+            case SNDP_EVT_PLAY:
                 if (state->state != 5 && state->state != 4) {
                     return;
                 }
@@ -202,7 +202,7 @@ void __n_handleEvent(GeSndEvt *event) {
                         do {
                             if (!(iter->flags & 0x12) && (iter->flags & 4) && iter->state != 3) {
                                 full = 0;
-                                evt3.type = 0x80;
+                                evt3.type = SNDP_EVT_END;
                                 evt3.state = iter;
                                 iter->state = 3;
                                 alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt3, 0x3E8);
@@ -241,31 +241,31 @@ void __n_handleEvent(GeSndEvt *event) {
                         delta = sound->envelope->decayTime / state->pitchRatio / state->pitch;
                         state->endTime = gSndp->curTime + delta;
                         n_alSynSetVol(&state->voice, vol, delta);
-                        evt2.type = 2;
+                        evt2.type = SNDP_EVT_STOP;
                         evt2.state = state;
                         alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt2, delta);
                         if (state->flags & 0x20) {
                             __n_sndpPostPitch(state);
                         }
                     } else {
-                        evt2.type = 0x40;
+                        evt2.type = SNDP_EVT_DECAY;
                         evt2.state = state;
                         delta = sound->envelope->attackTime / state->pitch / state->pitchRatio;
                         alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt2, delta);
                     }
                 }
                 break;
-            case 2:
-            case 0x400:
-            case 0x1000:
-                if (event->type != 0x1000 || (state->flags & 2)) {
+            case SNDP_EVT_STOP:
+            case SNDP_EVT_STOP_REQUEST:
+            case SNDP_EVT_STOP_SUSTAINED:
+                if (event->type != SNDP_EVT_STOP_SUSTAINED || (state->flags & 2)) {
                     switch (state->state) {
                         case 1:
-                            __n_removeEvents(&gSndp->evtq, state, 0x40);
+                            __n_removeEvents(&gSndp->evtq, state, SNDP_EVT_DECAY);
                             delta = sound->envelope->releaseTime / state->pitchRatio / state->pitch;
                             n_alSynSetVol(&state->voice, 0, delta);
                             if (delta != 0) {
-                                evt2.type = 0x80;
+                                evt2.type = SNDP_EVT_END;
                                 evt2.state = state;
                                 alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt2, delta);
                                 state->state = 2;
@@ -280,12 +280,12 @@ void __n_handleEvent(GeSndEvt *event) {
                         default:
                             break;
                     }
-                    if (event->type == 2) {
-                        event->type = 0x1000;
+                    if (event->type == SNDP_EVT_STOP) {
+                        event->type = SNDP_EVT_STOP_SUSTAINED;
                     }
                 }
                 break;
-            case 4:
+            case SNDP_EVT_PAN:
                 state->pan = event->arg8.i;
                 if (state->state == 1) {
                     panTmp = state->pan + sound->samplePan - 0x40;
@@ -293,7 +293,7 @@ void __n_handleEvent(GeSndEvt *event) {
                     n_alSynSetPan(&state->voice, pan);
                 }
                 break;
-            case 0x10:
+            case SNDP_EVT_PITCH:
                 state->pitch = event->arg8.f;
                 if (state->state == 1) {
                     n_alSynSetPitch(&state->voice, state->pitch * state->pitchRatio);
@@ -302,7 +302,7 @@ void __n_handleEvent(GeSndEvt *event) {
                     }
                 }
                 break;
-            case 0x100:
+            case SNDP_EVT_FX_MIX:
                 state->fxMix = event->arg8.i;
                 if (state->state == 1) {
                     fx = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
@@ -311,7 +311,7 @@ void __n_handleEvent(GeSndEvt *event) {
                     n_alSynSetFXMix(&state->voice, fx);
                 }
                 break;
-            case 8:
+            case SNDP_EVT_VOL:
                 state->vol = event->arg8.i;
                 if (state->state == 1) {
                     GE_CALC_VOL(vol, state, keyMap, sound)
@@ -319,21 +319,21 @@ void __n_handleEvent(GeSndEvt *event) {
                                   (state->endTime - gSndp->curTime < 0x3E8) ? 0x3E8 : state->endTime - gSndp->curTime);
                 }
                 break;
-            case 0x800:
+            case SNDP_EVT_GROUP_VOL:
                 if (state->state == 1) {
                     delta = sound->envelope->releaseTime / state->pitchRatio / state->pitch;
                     GE_CALC_VOL(vol, state, keyMap, sound)
                     n_alSynSetVol(&state->voice, vol, delta);
                 }
                 break;
-            case 0x40:
+            case SNDP_EVT_DECAY:
                 if (!(state->flags & 2)) {
                     state->envVol = sound->envelope->decayVolume;
                     GE_CALC_VOL(vol, state, keyMap, sound)
                     delta = sound->envelope->decayTime / state->pitchRatio / state->pitch;
                     state->endTime = gSndp->curTime + delta;
                     n_alSynSetVol(&state->voice, vol, delta);
-                    evt2.type = 2;
+                    evt2.type = SNDP_EVT_STOP;
                     evt2.state = state;
                     alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt2, delta);
                     if (state->flags & 0x20) {
@@ -341,10 +341,10 @@ void __n_handleEvent(GeSndEvt *event) {
                     }
                 }
                 break;
-            case 0x80:
+            case SNDP_EVT_END:
                 __n_sndpDestroyState(state);
                 break;
-            case 0x200:
+            case SNDP_EVT_PLAY_CHAINED:
                 if (state->flags & 0x10) {
                     GfSndState *chained;
 
@@ -375,7 +375,7 @@ void __n_sndpPostPitch(GfSndState *state) {
     f32 pitch;
 
     pitch = alCents2Ratio(state->sound->keyMap->detune) * state->pitch;
-    ev.type = 0x10;
+    ev.type = SNDP_EVT_PITCH;
     ev.state = state;
     ev.arg8.i = *(s32 *)&pitch; // ORIG: addiu t2,sp,0x1c (&pitch) at 0x15c8, lw t3,0(t2) at 0x15cc, sw t3,0x28(sp) at 0x15d0
     alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&ev, 33333);
@@ -539,7 +539,7 @@ GfSndState *n_alSndpPlay(void *bank, s16 sndId, u16 vol, u8 pan, f32 pitch, u8 f
             state = __n_allocState(bank, sound);
             if (state) {
                 gSndp->target = state;
-                ev1.type = 1;
+                ev1.type = SNDP_EVT_PLAY;
                 ev1.state = state;
                 val = pan + state->pan - 0x40;
                 if (val >= 0x80) {
@@ -572,7 +572,7 @@ GfSndState *n_alSndpPlay(void *bank, s16 sndId, u16 vol, u8 pan, f32 pitch, u8 f
             ret->handle = handle;
             if (lastId) {
                 ret->flags |= 0x10;
-                ev2.type = 0x200;
+                ev2.type = SNDP_EVT_PLAY_CHAINED;
                 ev2.state = ret;
                 ev2.arg8.i = lastId;
                 ev2.arg12 = bank;
@@ -589,7 +589,7 @@ GfSndState *n_alSndpPlay(void *bank, s16 sndId, u16 vol, u8 pan, f32 pitch, u8 f
 void n_alSndpStop(GfSndState *state) {
     GeSndEvt ev;
 
-    ev.type = 0x400;
+    ev.type = SNDP_EVT_STOP_REQUEST;
     ev.state = state;
     if (state) {
         ev.state->flags &= ~0x10; // ORIG: the target reloads ev.state from 28(sp) for the flag update (lw at 0x1EAC)
@@ -605,7 +605,7 @@ void __n_sndpStopByFlags(u8 mask) {
     intMask = osGetIntMask(1);
     state = gSndpUsedHead;
     while (state) {
-        ev.type = 0x400;
+        ev.type = SNDP_EVT_STOP_REQUEST;
         ev.state = state;
         if ((state->flags & mask) == mask) {
             ev.state->flags &= ~0x10; // ORIG: the target reloads ev.state from 32(sp) for the flag update (lw at 0x1F48)
@@ -651,7 +651,7 @@ void n_alSndpSetGroupVol(u8 idx, u16 val) {
     gSndpGroupVol[idx] = val;
     for (i = 0; state; i++, state = state->next) {
         if ((state->sound->keyMap->keyMin & 0x1F) == idx) {
-            ev.type = 0x800;
+            ev.type = SNDP_EVT_GROUP_VOL;
             ev.state = state;
             alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&ev, 0);
         }

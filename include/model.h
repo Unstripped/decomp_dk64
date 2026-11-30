@@ -77,6 +77,19 @@ typedef struct ModelAnimNodeHeader {
     /* 0x3A */ u8 pad3A[2];
 } ModelAnimNodeHeader; // size = 0x3C
 
+enum ModelAnimScaledKey {
+    ANIM_SCALED_NONE = 0,
+    ANIM_SCALED_POS_X = 1,
+    ANIM_SCALED_POS_Y = 2,
+    ANIM_SCALED_POS_Z = 3,
+    ANIM_SCALED_ROT_X = 4,
+    ANIM_SCALED_ROT_Y = 5,
+    ANIM_SCALED_ROT_Z = 6,
+    ANIM_SCALED_SCALE_X = 7,
+    ANIM_SCALED_SCALE_Y = 8,
+    ANIM_SCALED_SCALE_Z = 9
+};
+
 // One animation channel of a model slot (ModelData.entries, 54150).
 typedef struct ModelAnimEntry {
     /* 0x00 */ ModelAnimNodeHeader *node;

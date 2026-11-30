@@ -987,13 +987,13 @@ void sfxUpdateLevelAmbient(void) {
                     gAmbientGroupSentPan[group] = 255.0f;
                 }
                 if (gLoopSfxHandles[group] != 0) {
-                    n_alSndpPostEvent(gLoopSfxHandles[group], 8, volume);
+                    n_alSndpPostEvent(gLoopSfxHandles[group], SNDP_EVT_VOL, volume);
                 }
                 if (gSfxFrontLevel < gSfxRearLevel) {
                     fxFlags = 0x80;
                 }
                 if (gLoopSfxHandles[group] != 0) {
-                    n_alSndpPostEvent(gLoopSfxHandles[group], 0x100, fxFlags);
+                    n_alSndpPostEvent(gLoopSfxHandles[group], SNDP_EVT_FX_MIX, fxFlags);
                 }
             } else if (gLoopSfxHandles[group] != 0) {
                 n_alSndpStop(gLoopSfxHandles[group]);
@@ -1037,11 +1037,11 @@ void sfxUpdateLevelAmbient(void) {
                         }
                     }
                 }
-                n_alSndpPostEvent(gLoopSfxHandles[group], 4, angle);
+                n_alSndpPostEvent(gLoopSfxHandles[group], SNDP_EVT_PAN, angle);
                 gAmbientGroupSentPan[group] = angle;
             }
             if (pitch != gAmbientGroupSentPitch[group]) {
-                n_alSndpPostEvent(gLoopSfxHandles[group], 0x10, *(s32 *)&pitch);  // ORIG: the target passes the raw bits of pitch from its home slot (swc1 $f2,0xcc(sp) at 0x218c, lw a2,0xcc(sp) at 0x2244); an f32 parameter would pass them by mfc1 with no home store (Q0026)
+                n_alSndpPostEvent(gLoopSfxHandles[group], SNDP_EVT_PITCH, *(s32 *)&pitch);  // ORIG: the target passes the raw bits of pitch from its home slot (swc1 $f2,0xcc(sp) at 0x218c, lw a2,0xcc(sp) at 0x2244); an f32 parameter would pass them by mfc1 with no home store (Q0026)
                 gAmbientGroupSentPitch[group] = pitch;
             }
         }
@@ -1055,7 +1055,7 @@ void sfxUpdateLevelAmbient(void) {
             n_alSndpPlay(gSfxBank, 0x125, 0, 0x3F, 1.0f, 0, &sRainSfxHandle);
         }
         if (sRainSfxHandle != 0) {
-            n_alSndpPostEvent(sRainSfxHandle, 8, (gAmbientAudioLevels[0] * 10767.0) / 255.0);
+            n_alSndpPostEvent(sRainSfxHandle, SNDP_EVT_VOL, (gAmbientAudioLevels[0] * 10767.0) / 255.0);
             pitch = 1.0 - ((gAmbientAudioLevels[2] * 0.5) / 255);
             if (gAmbientIndoors & (gAmbientNearestDist < 1000.0f)) {
                 entry = emitters;
@@ -1073,9 +1073,9 @@ void sfxUpdateLevelAmbient(void) {
             } else {
                 gAmbientNearestPan = 64.0f;
             }
-            n_alSndpPostEvent(sRainSfxHandle, 0x10, *(s32 *)&pitch);  // ORIG: the target passes the raw bits of pitch from its home slot (swc1 $f2,0xcc(sp) at 0x23d0, lw a2,0xcc(sp) at 0x24fc)
-            n_alSndpPostEvent(sRainSfxHandle, 0x100, gAmbientNearestFx);
-            n_alSndpPostEvent(sRainSfxHandle, 4, gAmbientNearestPan);
+            n_alSndpPostEvent(sRainSfxHandle, SNDP_EVT_PITCH, *(s32 *)&pitch);  // ORIG: the target passes the raw bits of pitch from its home slot (swc1 $f2,0xcc(sp) at 0x23d0, lw a2,0xcc(sp) at 0x24fc)
+            n_alSndpPostEvent(sRainSfxHandle, SNDP_EVT_FX_MIX, gAmbientNearestFx);
+            n_alSndpPostEvent(sRainSfxHandle, SNDP_EVT_PAN, gAmbientNearestPan);
         }
     } else if (sRainSfxHandle != 0) {
         n_alSndpStop(sRainSfxHandle);
@@ -1931,7 +1931,7 @@ void sfxUpdateSourceGroups(void) {
                     if (sFramePitch < 0.17) {
                         sFramePitch = 0.17f;
                     }
-                    n_alSndpPostEvent(sSoundSlotHandles[i], 0x100, fxFlags);
+                    n_alSndpPostEvent(sSoundSlotHandles[i], SNDP_EVT_FX_MIX, fxFlags);
                     if (volume != gSfxVoiceSentVolume[i]) {
                         if (gSfxVoiceSentVolume[i] != -1) {
                             if (gSfxVoiceSentVolume[i] < volume) {
@@ -1943,7 +1943,7 @@ void sfxUpdateSourceGroups(void) {
                             }
                         }
                         gSfxVoiceSentVolume[i] = volume;
-                        n_alSndpPostEvent(sSoundSlotHandles[i], 8, volume);
+                        n_alSndpPostEvent(sSoundSlotHandles[i], SNDP_EVT_VOL, volume);
                     }
                     pan = gSfxPan;
                     if (pan != gSfxVoiceSentPan[i]) {
@@ -1957,11 +1957,11 @@ void sfxUpdateSourceGroups(void) {
                             }
                         }
                         gSfxVoiceSentPan[i] = pan;
-                        n_alSndpPostEvent(sSoundSlotHandles[i], 4, pan);
+                        n_alSndpPostEvent(sSoundSlotHandles[i], SNDP_EVT_PAN, pan);
                     }
                     if (sFramePitch != gSfxVoiceSentPitch[i]) {
                         gSfxVoiceSentPitch[i] = sFramePitch;
-                        n_alSndpPostEvent(sSoundSlotHandles[i], 0x10, *(s32 *)&sFramePitch);  // ORIG: the target passes the static's raw bits by an integer reload (lw a2,0x148(a2) at 0x5f98) although the value is already in $f4 (lwc1 at 0x5f74, swc1 $f4 at 0x5f90); an s32 value argument would emit cvt.w.s, an f32 one mfc1 (Q0026)
+                        n_alSndpPostEvent(sSoundSlotHandles[i], SNDP_EVT_PITCH, *(s32 *)&sFramePitch);  // ORIG: the target passes the static's raw bits by an integer reload (lw a2,0x148(a2) at 0x5f98) although the value is already in $f4 (lwc1 at 0x5f74, swc1 $f4 at 0x5f90); an s32 value argument would emit cvt.w.s, an f32 one mfc1 (Q0026)
                     }
                 }
             }

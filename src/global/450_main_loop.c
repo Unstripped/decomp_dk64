@@ -757,7 +757,7 @@ void gfxBuildFrameDisplayLists(FrameMatrices *frameGfx, Gfx **outGlist, Gfx **ou
     }
     glist = gfxPassThrough(screenWipeDraw(renderCallbacksExecute(glist, 1)));
 
-    if ((gCurrentMap == 0x4C) || (gCurrentMap == MAP_MAIN_MENU) || ((menuIsTransitionTypeAOrE() != 0) && (gCurrentMap != 0xD0))) {
+    if ((gCurrentMap == MAP_DK_RAP) || (gCurrentMap == MAP_MAIN_MENU) || ((menuIsTransitionTypeAOrE() != 0) && (gCurrentMap != 0xD0))) {
         gScreenRenderFlags &= ~0x10;
         gLetterboxRetractTimer = 0;
     }

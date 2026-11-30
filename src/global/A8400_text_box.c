@@ -430,22 +430,22 @@ void textBoxUpdatePosition(Actor *actor, ResQueueActorState *state, f32 step) {
     default:
         if (state->key->animState != NULL) {
             switch (controllerLookupModelAssetId(state->key)) {
-            case 0x11:
-            case 0x12:
+            case MODEL_ASSET_CRANKY:
+            case MODEL_ASSET_FUNKY:
             case 0x1D:
             case 0x1F:
             case 0x2E:
             case 0x3D:
             case 0x45:
-            case 0x5E:
+            case MODEL_ASSET_SPOTLIGHT_FOLLOWER:
             case 0x62:
                 nodeIndex = 1;
                 break;
-            case 0x13:
+            case MODEL_ASSET_CANDY:
             case 0x17:
             case 0x3E:
             case 0x56:
-            case 0x65:
+            case MODEL_ASSET_BANANA_SIGN:
                 nodeIndex = 2;
                 break;
             case 0x35:

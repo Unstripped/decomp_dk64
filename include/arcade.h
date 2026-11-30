@@ -3,6 +3,23 @@
 
 #include "common.h"
 
+enum ArcadeStage {
+    ARCADE_STAGE_NONE = 0,
+    ARCADE_STAGE_BARRELS = 1,
+    ARCADE_STAGE_RIVETS = 2,
+    ARCADE_STAGE_LIFTS = 3,
+    ARCADE_STAGE_CONVEYORS = 4
+};
+
+enum ArcadeScreenMode {
+    ARCADE_SCREEN_TITLE = 0,
+    ARCADE_SCREEN_INTRO = 1,
+    ARCADE_SCREEN_HOW_HIGH = 2,
+    ARCADE_SCREEN_NAME_ENTRY = 3,
+    ARCADE_SCREEN_PAUSE = 4,
+    ARCADE_SCREEN_PLAY = 5
+};
+
 // Types shared by the arcade overlay (ovl08): 0.c (game code) and E220.c (sprite pixels and
 // entity templates).
 

@@ -42,7 +42,7 @@ void n_alSynSetLowpassCutoff(ALVoice *voice, f32 pan) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 0x13;
+        param->type = SYN_PARAM_SET_LOWPASS_CUTOFF;
         param->data.f = pan;
         param->next = NULL;
         n_alEnvmixerParam(voice->pvoice, 3, param);
@@ -58,7 +58,7 @@ void n_alSynSetLowpassGain(ALVoice *voice, u8 fxmix) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 0x12;
+        param->type = SYN_PARAM_SET_LOWPASS_GAIN;
         param->data.i = fxmix;
         param->next = NULL;
         n_alEnvmixerParam(voice->pvoice, 3, param);

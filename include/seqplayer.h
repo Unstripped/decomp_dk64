@@ -3,6 +3,20 @@
 
 #include "common.h"
 
+enum CspControlChange {
+    CSP_CTRL_SEND_EVENT = 30,
+    CSP_CTRL_BANK_SELECT = 32,
+    CSP_CTRL_LOWPASS_GAIN = 33,
+    CSP_CTRL_LOWPASS_KEY_OFFSET = 34,
+    CSP_CTRL_RSP_FX_LEVEL = 35,
+    CSP_CTRL_SURROUND = 65,
+    CSP_CTRL_FX_BUS = 92,
+    CSP_CTRL_FADE_SET = 252,
+    CSP_CTRL_FADE_RATE = 253,
+    CSP_CTRL_FADE_STEP = 254,
+    CSP_CTRL_FADE_TO = 255
+};
+
 // Rare's compressed-sequence player (n_alCSPlayerNew, 137C10.c and the __n_* voice helpers in 13ECE0.c).
 // libaudio.h's ALCSPlayer is the SDK layout; the game's player keeps that field order but its channel
 // and voice states are larger, its event carries game messages, and four fields follow stopOsc.

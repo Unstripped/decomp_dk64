@@ -659,7 +659,7 @@ void playerStateEnterHoldPickup(void) {
     case ACTOR_URN_TYPE_2:
     case ACTOR_URN_TYPE_3:
     case ACTOR_URN_TYPE_4:
-    case 0x55:
+    case ACTOR_FLOUR_BARREL:
     case ACTOR_WORMS_APPLE:
         actorScriptStart(gActivePlayerActor, 0x1C8);
         break;
@@ -1012,7 +1012,7 @@ void playerStateSetLaunchVelocity(void) {
             break;
         case ACTOR_CHUNKY_SIZE_BARREL:
         case ACTOR_TINY_SIZE_BARREL:
-        case 0x60:
+        case ACTOR_DRAGON_CHUNKY_SIZE_BARREL:
             if (gPlayerSlots[gCurrentPlayerIndex].queuedActor->actorType == ACTOR_TINY_SIZE_BARREL) {
                 sizeMode = PLAYER_SIZE_SMALL;
             } else {

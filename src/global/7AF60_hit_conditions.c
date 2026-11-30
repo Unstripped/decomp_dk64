@@ -127,11 +127,11 @@ s32 actorCheckPlayerProximityVertical(Actor *actor, Actor *player, ActorCallback
         dist = -(topY - player->y);
     }
     switch (actor->actorType) {
-        case 0x13:
+        case ACTOR_THROWABLE_BARREL:
         case ACTOR_TNT_BARREL:
-        case 0x55:
-        case 0x85:
-        case 0x95:
+        case ACTOR_FLOUR_BARREL:
+        case ACTOR_TRAINING_THROW_BARREL:
+        case ACTOR_SKIN_BARREL:
             threshold = 8.0f;
             break;
         case ACTOR_URN_TYPE_1:

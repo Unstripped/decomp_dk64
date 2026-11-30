@@ -91,19 +91,19 @@ void actorSpawnEffectChild(f32 posX, f32 posY, f32 posZ, f32 scaleXZ, f32 scaleY
     if (parent != NULL) {
         switch (parent->actorType) {
         case ACTOR_PLAYER_TINY:
-        case 0xF4:
+        case ACTOR_KONG_ITEM_ENEMY_TINY:
             actorType = 0xD1;
             break;
         case ACTOR_PLAYER_LANKY:
-        case 0xF3:
+        case ACTOR_KONG_ITEM_ENEMY_LANKY:
             actorType = 0xD0;
             break;
         case ACTOR_PLAYER_CHUNKY:
-        case 0xF5:
+        case ACTOR_KONG_ITEM_ENEMY_CHUNKY:
             actorType = 0xCF;
             break;
         case ACTOR_PLAYER_DIDDY:
-        case 0xF2:
+        case ACTOR_KONG_ITEM_ENEMY_DIDDY:
             actorType = 0xAE;
             break;
         }

@@ -160,7 +160,7 @@ void bossDogadonStep(void) {
             hudCountdownTimerSaveElapsed(gCurrentActor->parentActor);
             screenSetTransitionFadeType(SCREEN_FADE_SPIN_TEXTURE);
             transitionSetState(1);
-            mapRequestTransition(0xD6, 0);
+            mapRequestTransition(MAP_KROOL_FIGHT_TINY_SHRUNK, 0);
             gPrimaryPlayerActor->x = mathSinF(gCurrentActor->yaw + 0x320) * 30.0 + gCurrentActor->x;
             gPrimaryPlayerActor->z = mathCosF(gCurrentActor->yaw + 0x320) * 30.0 + gCurrentActor->z;
             offsetSin = mathSinF(gCurrentActor->yaw + 0x384);

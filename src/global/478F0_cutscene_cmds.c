@@ -3554,7 +3554,7 @@ void csCmdFindNearestActorToCamera(CsState *cs, s16 csId, s16 b, s16 c) {
         if (best != NULL) {
             actorAppendCallback(best, 0, ACTOR_CB_DAMAGE_REACTION, 0, 0, NULL);
         }
-        if (b == 0 && best != NULL && best->actorType == 0x55) {
+        if (b == 0 && best != NULL && best->actorType == ACTOR_FLOUR_BARREL) {
             ps->stateFlags &= 0xFFDFFFFF;
         }
     }

@@ -568,8 +568,8 @@ void bossRoundFrame(const u8 *script) {
             sound->targetVolume += 0x3E8;
         }
     }
-    n_alSndpPostEvent(sound->sndHandleA, 8, sound->targetVolume);
-    n_alSndpPostEvent(sound->sndHandleB, 8, sound->targetVolume);
+    n_alSndpPostEvent(sound->sndHandleA, SNDP_EVT_VOL, sound->targetVolume);
+    n_alSndpPostEvent(sound->sndHandleB, SNDP_EVT_VOL, sound->targetVolume);
     if (sound->flags & 0x17) {
         s16 snd = 0x1E8;
         if ((gScheduler.tickCount - sound->lastTick) >= 6U) {

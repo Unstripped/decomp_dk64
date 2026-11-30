@@ -521,7 +521,7 @@ void mapRequestTransition(s32 map, s32 exitIndex) {
             gMapLoadCountdown = 3;
             screenApplyTransitionFadeType();
             gScreenFadeRate = 1.0f;
-            if ((gTransitionPhase != TRANSITION_PHASE_OUT) && (gTransitionFadeType == SCREEN_FADE_SPIN_TEXTURE) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != 0x4C)) {
+            if ((gTransitionPhase != TRANSITION_PHASE_OUT) && (gTransitionFadeType == SCREEN_FADE_SPIN_TEXTURE) && !(gGlobalCutsceneFlags & 2) && (gCurrentMap != MAP_DK_RAP)) {
                 sfxAllocateChannel(0x2C, 1.0f);
             }
             flagTempsPruneUnloadedMaps();

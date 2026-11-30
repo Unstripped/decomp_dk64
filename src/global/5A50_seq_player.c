@@ -223,15 +223,15 @@ void seqPlayerSetChannelFX2MixMask(u8 playerIndex, s32 chanMask, s32 fxMix) {
 }
 
 void seqPlayerSetChannelLowpassGain(u8 playerIndex, u8 channel, u8 val) {
-    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), 0x21, val);
+    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), CSP_CTRL_LOWPASS_GAIN, val);
 }
 
 void seqPlayerSetChannelLowpassKeyOffset(u8 playerIndex, u8 channel, u8 val) {
-    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), 0x22, val);
+    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), CSP_CTRL_LOWPASS_KEY_OFFSET, val);
 }
 
 void seqPlayerSetChannelRspFxLevel(u8 playerIndex, u8 channel, u8 val) {
-    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), 0x23, val);
+    alCSPSendMidi(&gSeqPlayers[playerIndex]->al, 0, (u8)(channel | AL_MIDI_ControlChange), CSP_CTRL_RSP_FX_LEVEL, val);
 }
 void seqPlayerSetTempo(u8 playerIndex, s32 tempo) {
     alCSPSetTempo(&gSeqPlayers[playerIndex]->al, tempo);

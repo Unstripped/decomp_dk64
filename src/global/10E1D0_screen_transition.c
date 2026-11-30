@@ -637,8 +637,8 @@ u8 transitionRender(Gfx **gdl, void *asset, u16 *framebuffer) {
                 volume = 32767.0f - ((120 - gTransitionProgress) - 110.0f) * 32767.0f / 10.0f;
             }
         }
-        n_alSndpPostEvent(sTransitionSound, 0x10, sTransitionSoundPitch.bits);
-        n_alSndpPostEvent(sTransitionSound, 8, volume);
+        n_alSndpPostEvent(sTransitionSound, SNDP_EVT_PITCH, sTransitionSoundPitch.bits);
+        n_alSndpPostEvent(sTransitionSound, SNDP_EVT_VOL, volume);
     }
     progress = gTransitionProgress / 120.0;
     transitionSetAudioVolume(1.0f - progress, gTransitionPhase == TRANSITION_PHASE_OUT, channels.ids);

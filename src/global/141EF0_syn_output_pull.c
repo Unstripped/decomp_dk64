@@ -126,28 +126,28 @@ s32 n_alFxParamHdl(void *filter, s32 paramID, s32 *paramVal) {
         return 0;
     }
     switch (cmdType) {
-    case 0:
+    case FX_PARAM_INPUT:
         state->delay[sectionIdx].input = ((s32)(val * (u32)n_syn->outputRate) / 1000) & ~7;
         break;
-    case 1:
+    case FX_PARAM_OUTPUT:
         state->delay[sectionIdx].output = ((s32)(val * (u32)n_syn->outputRate) / 1000) & ~7;
         break;
-    case 2:
+    case FX_PARAM_FBCOEF:
         state->delay[sectionIdx].fbcoef = val;
         break;
-    case 3:
+    case FX_PARAM_FFCOEF:
         state->delay[sectionIdx].ffcoef = val;
         break;
-    case 4:
+    case FX_PARAM_GAIN:
         state->delay[sectionIdx].gain = val;
         break;
-    case 5:
+    case FX_PARAM_CHORUS_RATE:
         state->delay[sectionIdx].rsinc = (((f32)val / 1000.0f) * 2.0f) / (f32)n_syn->outputRate;
         break;
-    case 6:
+    case FX_PARAM_CHORUS_DEPTH:
         sweepCoeff = (f32)val;
         break;
-    case 7:
+    case FX_PARAM_LOWPASS_CUTOFF:
         if (state->delay[sectionIdx].lp != NULL) {
             state->delay[sectionIdx].lp->lp.fc = val;
             _init_lpfilter(&state->delay[sectionIdx].lp->lp);
@@ -164,7 +164,7 @@ s32 n_alFxParamHdl(void *filter, s32 paramID, s32 *paramVal) {
         state->delay[sectionIdx].output = state->delay[sectionIdx].input + 8;
     }
     if (state->delay[sectionIdx].rs != NULL) {
-        if (cmdType != 6) {
+        if (cmdType != FX_PARAM_CHORUS_DEPTH) {
             if (state->delay[sectionIdx].output - state->delay[sectionIdx].input != 0) {
                 sweepCoeff = (state->delay[sectionIdx].rsgain / (f32)(state->delay[sectionIdx].output - state->delay[sectionIdx].input)) * 173123.4062f;
             } else {

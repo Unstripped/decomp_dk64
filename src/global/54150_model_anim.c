@@ -280,33 +280,33 @@ void modelAnimEntryBuildKeyMatrix(u8 key, f32 t, ModelBTrack *track, ModelBKey *
     sz = (next2 - prev2) * t + prev2;
     factor = ((scaleMode >> 4) & 0xF) * 0.125;
     switch (scaleMode & 0xF) {
-    case 0:
+    case ANIM_SCALED_NONE:
         break;
-    case 1:
+    case ANIM_SCALED_POS_X:
         tx *= factor;
         break;
-    case 2:
+    case ANIM_SCALED_POS_Y:
         ty *= factor;
         break;
-    case 3:
+    case ANIM_SCALED_POS_Z:
         tz *= factor;
         break;
-    case 4:
+    case ANIM_SCALED_ROT_X:
         rx *= factor;
         break;
-    case 5:
+    case ANIM_SCALED_ROT_Y:
         ry *= factor;
         break;
-    case 6:
+    case ANIM_SCALED_ROT_Z:
         rz *= factor;
         break;
-    case 7:
+    case ANIM_SCALED_SCALE_X:
         sx *= factor;
         break;
-    case 8:
+    case ANIM_SCALED_SCALE_Y:
         sy *= factor;
         break;
-    case 9:
+    case ANIM_SCALED_SCALE_Z:
         sz *= factor;
         break;
     }

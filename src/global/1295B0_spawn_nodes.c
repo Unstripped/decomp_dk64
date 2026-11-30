@@ -655,7 +655,7 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
             if (type != 6) {
                 break;
             }
-        case 0x4C:
+        case MAP_DK_RAP:
             act->cullMarginX = 0x3C;
             act->cullMarginY = 0x3C;
             act->state = 0;
@@ -665,13 +665,13 @@ void spawnNodeInitActorFromEntry(Actor *act, SpawnNode *node) {
         case MAP_JUNGLE_JAPES_MINECART:
         case MAP_ANGRY_AZTEC_RACE:
         case MAP_FRANTIC_FACTORY_RACE:
-        case 0x1C:
+        case MAP_LEVEL_INTROS:
         case MAP_GLOOMY_GALLEON_RACE:
         case MAP_FUNGI_FOREST_MINECART:
         case MAP_CRYSTAL_CAVES_RACE:
         case MAP_CREEPY_CASTLE_MINECART:
         case 0x98:
-        case 0x99:
+        case MAP_INTRO_STORY:
         case 0xAC:
         case MAP_CREEPY_CASTLE_RACE:
         case 0xD0:

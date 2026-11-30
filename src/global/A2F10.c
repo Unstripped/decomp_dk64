@@ -313,7 +313,7 @@ void actorLightPulseUpdate(void) {
     lightAdd(gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0.0f,
              0.0f, 0.0f, gCurrentActor->sub4->scaleX * lightRadius * light->radiusScale, LIGHT_POINT,
              light->red, light->green, light->blue);
-    if (gCurrentMap != 0x4C) {
+    if (gCurrentMap != MAP_DK_RAP) {
         if (!isAttached || gCurrentActor->hasOwnHitNode != 0) {
             callbackId = PLAYER_CALLBACK_DAMAGE;
             if (mpIsMatchType(0) != 0) {

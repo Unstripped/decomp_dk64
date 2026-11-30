@@ -30,7 +30,7 @@ void n_alSynAllocVoicePriorityB(ALVoice *voice, u8 priority) {
             return;
         }
         param->delta = n_syn->paramSamples + voice->pvoice->delta;
-        param->type = 17;
+        param->type = SYN_PARAM_SET_RSP_FX_LEVEL;
         param->data.i = priority;
         param->next = NULL;
         n_alEnvmixerParam(voice->pvoice, 3, param);

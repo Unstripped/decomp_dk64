@@ -1831,7 +1831,7 @@ s16 playerSelectCarryMoveState(Actor *actor, f32 targetSpeed, f32 speed, s32 unu
                     case ACTOR_URN_TYPE_2:
                     case ACTOR_URN_TYPE_3:
                     case ACTOR_URN_TYPE_4:
-                    case 0x55:
+                    case ACTOR_FLOUR_BARREL:
                     case ACTOR_WORMS_APPLE:
                         actorScriptStart(gActivePlayerActor, 0x1C9);
                         break;
@@ -1850,7 +1850,7 @@ s16 playerSelectCarryMoveState(Actor *actor, f32 targetSpeed, f32 speed, s32 unu
                     case ACTOR_URN_TYPE_3:
                     case ACTOR_URN_TYPE_4:
                     case ACTOR_CHUNKY_CANNONBALL:
-                    case 0x55:
+                    case ACTOR_FLOUR_BARREL:
                     case ACTOR_WORMS_APPLE:
                         actorScriptStart(gActivePlayerActor, 0x1CA);
                         break;
@@ -1918,7 +1918,7 @@ void playerStartPickupApproach(Actor *target) {
         case ACTOR_URN_TYPE_3:
         case ACTOR_URN_TYPE_4:
         case ACTOR_CHUNKY_CANNONBALL:
-        case 0x55:
+        case ACTOR_FLOUR_BARREL:
         case ACTOR_WORMS_APPLE:
             radius = 30.0f;
             break;

@@ -390,5 +390,5 @@ u8 gArcadeEntryInitials[3] = { 0x20, 0x20, 0x20 };
 u8 gArcadeHighScoreInitials[5][3] = {
     { 0x20, 0x20, 0x20 }, { 0x20, 0x20, 0x20 }, { 0x20, 0x20, 0x20 }, { 0x20, 0x20, 0x20 }, { 0x20, 0x20, 0x20 },
 };
-u8 gArcadeRoundStages[4] = { 1, 4, 3, 2 };
+u8 gArcadeRoundStages[4] = { ARCADE_STAGE_BARRELS, ARCADE_STAGE_CONVEYORS, ARCADE_STAGE_LIFTS, ARCADE_STAGE_RIVETS };
 s32 gArcadeInitPending[1] = { 1 }; // 0.c's gArcadeInitPending[1]++ is 0.c's own gArcadeDispatchFrames, the first word of its .data

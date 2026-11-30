@@ -52,9 +52,9 @@ void n_alSynSetFXParam(void *fxType, s16 paramId, void *paramVal) {
 }
 
 void n_alSynSetFXFilterParam(SynLPFilter *filter, s16 paramId, void *valuePtr) {
-    if (paramId == 8) {
+    if (paramId == FX_PARAM_FILTER_GAIN) {
         filter->lp.fgain = (s16)(s32)((f32)*(s32 *)valuePtr * 0.1f);
-    } else if (paramId == 9) {
+    } else if (paramId == FX_PARAM_FILTER_CUTOFF) {
         filter->lp.fc = (s16)*(s32 *)valuePtr;
     }
     rebuildLowPassCoefficients(&filter->lp, (f32)n_syn->outputRate);

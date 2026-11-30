@@ -236,8 +236,8 @@ s32 gMenuKongScriptIds[18] = {
 };
 s8 sMenuGameOptionCount = 4;
 MenuMapExit gMenuCheatWarps[14] = {
-    { 0x4C, 0 }, { 0x99, 0 }, { 0x1C, 0xF }, { 0x1C, 0x10 }, { 0x1C, 0x11 }, { 0x1C, 0x12 }, { 0x1C, 0x13 },
-    { 0x1C, 0x14 }, { 0x1C, 0x15 }, { 0x1C, 0x16 }, { 0x1C, 0x18 }, { 0x99, 9 }, { 0x1C, 0x17 }, { 0x99, 0xB },
+    { MAP_DK_RAP, 0 }, { MAP_INTRO_STORY, 0 }, { MAP_LEVEL_INTROS, 0xF }, { MAP_LEVEL_INTROS, 0x10 }, { MAP_LEVEL_INTROS, 0x11 }, { MAP_LEVEL_INTROS, 0x12 }, { MAP_LEVEL_INTROS, 0x13 },
+    { MAP_LEVEL_INTROS, 0x14 }, { MAP_LEVEL_INTROS, 0x15 }, { MAP_LEVEL_INTROS, 0x16 }, { MAP_LEVEL_INTROS, 0x18 }, { MAP_INTRO_STORY, 9 }, { MAP_LEVEL_INTROS, 0x17 }, { MAP_INTRO_STORY, 0xB },
 };
 MenuMapLoadout gMenuCheatLoadouts[8] = {
     { 8, 0, 1, 3, 1, 1 }, { 0xC5, 1, 1, 3, 1, 2 }, { 0x9A, 3, 2, 3, 1, 2 }, { 0x6F, 2, 1, 3, 1, 2 },

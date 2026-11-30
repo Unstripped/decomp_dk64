@@ -472,7 +472,7 @@ void menuDispatchAction(void) {
         menu->medalCount = flagCountRange(0x1FD, 0x28, 0);
         menu->pendingMedals = flagGridSumRows(0x1D5, 0, 7, gPlayerCharacterId[0]);
         menu->pendingMedals -= flagGridSumRows(0x1FD, 0, 7, gPlayerCharacterId[0]);
-        if (gPreviousMap != 0x1C) {
+        if (gPreviousMap != MAP_LEVEL_INTROS) {
             if (flagGet(0x174, 0) == 0) {
                 menu->mode = MENU_STATE_MODE_FIRST_VISIT;
                 menu->step = MENU_STATE_STEP_SHOW_TEXT;

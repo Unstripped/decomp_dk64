@@ -81,7 +81,7 @@ u16 gMenuBonusTimerThresholds[10] = { 1800, 1200, 900, 600, 300, 180, 120, 60, 3
 s8 gMenuNextExit = 0;
 TextIdPair gMenuPromptTextIds = { { 3, 2 } };
 u8 gGameOverText[12] = "GAME OVER";
-s32 gMpMatchMaps[3] = { 0x6D, 0xBE, 0xC0 };
+s32 gMpMatchMaps[3] = { MAP_MONKEY_SMASH_ARENA_1, MAP_MONKEY_SMASH_ARENA_2, MAP_MONKEY_SMASH_ARENA_3 };
 const DemoEntry gMenuDemoEntries[5] = {
     { 4, 0, 0x1E0 }, { 0, 0, 0x294 }, { 1, 0, 0x1E0 }, { 3, 0, 0x258 }, { 2, 0, 0x258 },
 };
@@ -180,7 +180,7 @@ s32 menuIsTransitionActive(void) {
 void menuResetAndTransitionToCredits(void) {
     mapSlotArrayResetAll();
     flagSet(0x314, 1, 0);
-    menuTransitionRequest(0x1C, 0x17, MENU_MODE_GAME_OVER_REQUEST);
+    menuTransitionRequest(MAP_LEVEL_INTROS, 0x17, MENU_MODE_GAME_OVER_REQUEST);
 }
 
 void menuTransitionToCreditsOrMap28(s32 toCredits) {
@@ -191,7 +191,7 @@ void menuTransitionToCreditsOrMap28(s32 toCredits) {
     } else {
         mode = 0xE;
     }
-    menuTransitionRequest(0x99, 0xB, mode);
+    menuTransitionRequest(MAP_INTRO_STORY, 0xB, mode);
     gBannerTextStepIndex = -2;
 }
 
@@ -300,7 +300,7 @@ void menuCheckMapTransitionOnLoad(void) {
     if (gEepromLoaded == 0) {
         eepromInit();
     }
-    if (mapGetHubWorldIndex(gCurrentWorldId, 1) == 8 && !(gGlobalCutsceneFlags & 2) && gCurrentMap != 0xD6
+    if (mapGetHubWorldIndex(gCurrentWorldId, 1) == 8 && !(gGlobalCutsceneFlags & 2) && gCurrentMap != MAP_KROOL_FIGHT_TINY_SHRUNK
         && menuGetTimerFlag() == 0 && blocked == 0) {
         menuTimerInit();
     }
@@ -454,7 +454,7 @@ void menuHandleBonusStageTransition(void) {
 void menuHandleDemoModeTransition(void) {
     if ((gMenuDemoActive != 0)
         || ((gMenuCurrentMode == 1) && (gMenuFramesSinceLoad >= 0x5A) && (gPadPressedButtons[0] & 0x1000))) {
-        menuTransitionRequest(0x4C, 0, MENU_MODE_PROMPT);
+        menuTransitionRequest(MAP_DK_RAP, 0, MENU_MODE_PROMPT);
     }
 }
 extern Gfx D_1000118;
@@ -530,7 +530,7 @@ Gfx *menuDrawBlinkingPromptText(Gfx *dl) {
         x = gScreenWidth;
         y = 0xBD - textGetFontHeight(6);
         if (gControllerConnectedMask != 0) {
-            if ((menuIsTransitionType3Or4() == 0) || (gCurrentMap == 0x4C)) {
+            if ((menuIsTransitionType3Or4() == 0) || (gCurrentMap == MAP_DK_RAP)) {
                 return dl;
             }
             textIndex = 1;
@@ -869,16 +869,16 @@ void menuStartGameFromSave(s8 saveSlot) {
     gPlayerCharacterId[0] = CHARACTER_DONKEY;
     if ((eepromGetField(EEPROM_FIELD_FILE_USED, 0, 0, gEepromCurrentSlot) != 0) || (gSkipCutscenes != 0)) {
         if (flagGet(0x186, 0) != 0) {
-            map = 0x22;
+            map = MAP_DK_ISLES;
             exit = 0;
         } else {
-            map = 0xB0;
+            map = MAP_TRAINING_GROUNDS;
             exit = 1;
         }
     } else {
         gMenuEntryCutscenePending = 1;
         gMenuEntryCutscene = 0;
-        map = 0x99;
+        map = MAP_INTRO_STORY;
         exit = 0;
     }
     mapRequestTransitionFast(map, exit);
@@ -894,7 +894,7 @@ void mpStartMatch(void) {
     gSplitScreenMode = SPLIT_SCREEN_PER_PLAYER_VIEW;
     if (gMpSettings.matchType == 0) {
         gSplitScreenMode = SPLIT_SCREEN_SHARED_VIEW;
-        map = 0x6B;
+        map = MAP_BATTLE_ARENA;
     } else {
         map = gMpMatchMaps[gMpSettings.mapIndex];
     }

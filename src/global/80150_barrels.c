@@ -358,7 +358,7 @@ void tagBarrelPeerUpdate(void) {
 
 
 void tagBarrelAnimSetSpeed(s32 spawnType) {
-    if (!(gCurrentActor->flags & 0x10) && (spawnType == 0x13)) {
+    if (!(gCurrentActor->flags & 0x10) && (spawnType == ACTOR_THROWABLE_BARREL)) {
         animSetSpeed(gCurrentActor, 0, 0.5f);
         animSetLoopMode(gCurrentActor, 0, 0);
         animSetDirection(gCurrentActor, 0, 0);
@@ -381,7 +381,7 @@ void tagBarrelAnimSetSpeed(s32 spawnType) {
             }
             break;
         case BARREL_GENERATOR_CHILD_GONE:
-            if (spawnType == 0x95) {
+            if (spawnType == ACTOR_SKIN_BARREL) {
                 gCurrentActor->yawSpeed = 0x1E;
                 gCurrentActor->state = BARREL_GENERATOR_RESPAWN_DELAY;
             }
@@ -394,33 +394,33 @@ void tagBarrelAnimSetSpeed(s32 spawnType) {
             }
             break;
     }
-    if (spawnType == 0x13) {
+    if (spawnType == ACTOR_THROWABLE_BARREL) {
         actorUpdateModelMatrix(gCurrentActor, 0);
     }
 }
 
 void tagBarrelSpawnType13A(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 void tagBarrelSpawnType13B(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 void tagBarrelSpawnType13C(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 void tagBarrelSpawnType13D(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 void tagBarrelSpawnType13E(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 void tagBarrelSpawnType13F(void) {
-    tagBarrelAnimSetSpeed(0x13);
+    tagBarrelAnimSetSpeed(ACTOR_THROWABLE_BARREL);
 }
 
 
@@ -433,12 +433,12 @@ void tagBarrelCheckPlayerState(void) {
         released = 1;
     }
     if (!(gCurrentActor->flags & 0x10) || released) {
-        actorListSpawnNodeEntryDefault(0x55, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0, 1.0f, gCurrentActor);
+        actorListSpawnNodeEntryDefault(ACTOR_FLOUR_BARREL, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z, 0, 1.0f, gCurrentActor);
     }
 }
 
 void tagBarrelSpawnType95(void) {
-    tagBarrelAnimSetSpeed(0x95);
+    tagBarrelAnimSetSpeed(ACTOR_SKIN_BARREL);
     actorUpdateFloorContactAndTilt(gCurrentActor, 0.0f);
     gCurrentActor->y = gCurrentActor->floorY;
 }
@@ -454,7 +454,7 @@ void tagBarrelCheckProximity(void) {
 
     triggered = 0;
     state = gCurrentActor->customState;
-    tagBarrelCheckProximityAndFall(0x13, &state->inRange, &state->falling, &triggered);
+    tagBarrelCheckProximityAndFall(ACTOR_THROWABLE_BARREL, &state->inRange, &state->falling, &triggered);
 }
 
 typedef struct TagBarrelProximityState {
@@ -470,24 +470,24 @@ void tagBarrelInitDrawDistanceAndState(void) {
 
     if (!(gCurrentActor->flags & 0x10)) {
         gCurrentActor->drawDistance = 0x7D0;
-        state->spawnType = 0x1A;
+        state->spawnType = ACTOR_TNT_BARREL;
     }
     for (i = 0; i < gActorGlobalState.volumeTriggerQueueCount; i++) {
         switch (gActorGlobalState.volumeTriggerQueueOp[i]) {
         case 1:
-            state->spawnType = 0x60;
+            state->spawnType = ACTOR_DRAGON_CHUNKY_SIZE_BARREL;
             break;
         case 2:
             state->spawnType = 0;
             break;
         case 3:
-            state->spawnType = 0x1A;
+            state->spawnType = ACTOR_TNT_BARREL;
             break;
         }
     }
     if (state->spawnType != 0) {
         if (tagBarrelCheckProximityAndFall(state->spawnType, &state->inRange, &state->falling, &state->triggered)) {
-            state->spawnType = 0x1A;
+            state->spawnType = ACTOR_TNT_BARREL;
         }
     } else {
         if (gActorGlobalState.childFreed != 0) {
@@ -500,7 +500,7 @@ void tagBarrelInitDrawDistanceAndState(void) {
 void tagBarrelCheckProximity1A(void) {
     TagBarrelProximityState *state = gCurrentActor->customState;
 
-    tagBarrelCheckProximityAndFall(0x1A, &state->inRange, &state->falling, &state->triggered);
+    tagBarrelCheckProximityAndFall(ACTOR_TNT_BARREL, &state->inRange, &state->falling, &state->triggered);
 }
 
 extern u8 gPlayerCount;
@@ -971,14 +971,14 @@ void throwableBarrelUpdate(void) {
                 actorClearNodeFlag(gCurrentActor, 1);
                 actorClearNodeFlag(gCurrentActor, 2);
                 break;
-            case 0x95:
+            case ACTOR_SKIN_BARREL:
                 actorSpawn(0xDE, 0xE5);
                 actorCopyPoseAndScale(gSpawnedActor, gCurrentActor, 0.15f);
                 gSpawnedActor->parentActor = gCurrentActor->parentActor;
                 gCurrentActor->parentActor = NULL;
                 gSpawnedActor->y = gCurrentActor->floorY;
                 goto block_despawn;
-            case 0x85:
+            case ACTOR_TRAINING_THROW_BARREL:
                 critterArenaTargetsLeft--;
             default:
             block_despawn:
@@ -1020,7 +1020,7 @@ void throwableBarrelUpdate(void) {
         if (gCurrentActor->state == THROWABLE_BARREL_THROWN && (gCurrentActor->contactFlags & 1) && !(gCurrentActor->prevContactFlags & 1)) {
             gCurrentActor->speedY = 140.0f;
             state->groundBounces++;
-            if ((gCurrentActor->actorType == ACTOR_TNT_BARREL && state->groundBounces == 4) || (gCurrentActor->actorType == 0x95 && state->groundBounces == 2)) {
+            if ((gCurrentActor->actorType == ACTOR_TNT_BARREL && state->groundBounces == 4) || (gCurrentActor->actorType == ACTOR_SKIN_BARREL && state->groundBounces == 2)) {
                 gCurrentActor->state = THROWABLE_BARREL_BREAK;
             }
             sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x32, 0xFF, 0x7F, 1);
@@ -1360,7 +1360,7 @@ void transformBarrelUpdate(void) {
         playerState = gPrimaryPlayerActor->customState;
 
         sfxStopChannel(0x6B, 1);
-        if (gCurrentActor->actorType != 0x60) {
+        if (gCurrentActor->actorType != ACTOR_DRAGON_CHUNKY_SIZE_BARREL) {
             sfxAllocateChannel(0xF, 1.0f);
         }
         if (state->setsFlag != 0) {
@@ -1380,7 +1380,7 @@ void transformBarrelUpdate(void) {
             state->timer = 0x1E;
         } else {
             switch (gCurrentActor->actorType) {
-            case 0x60:
+            case ACTOR_DRAGON_CHUNKY_SIZE_BARREL:
                 state->timer = 0x32;
                 break;
             case ACTOR_LANKY_SPEED_BARREL:
@@ -1431,7 +1431,7 @@ void transformBarrelUpdate(void) {
         if (player->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == ACTOR_CHUNKY_SIZE_BARREL && itemCount > 0) {
             allowed = 1;
         }
-        if (player->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == 0x60 && itemCount > 0) {
+        if (player->actorType == ACTOR_PLAYER_CHUNKY && gCurrentActor->actorType == ACTOR_DRAGON_CHUNKY_SIZE_BARREL && itemCount > 0) {
             allowed = 1;
         }
         if (player->actorType == ACTOR_PLAYER_LANKY && gCurrentActor->actorType == ACTOR_LANKY_SPEED_BARREL && itemCount >= 3) {
@@ -1481,7 +1481,7 @@ void transformBarrelUpdate(void) {
         if (state->timer < 0x1E) {
             switch (gCurrentActor->actorType) {
             case ACTOR_CHUNKY_SIZE_BARREL:
-            case 0x60:
+            case ACTOR_DRAGON_CHUNKY_SIZE_BARREL:
                 state->scale += (gCurrentActor->actorType == ACTOR_CHUNKY_SIZE_BARREL) ? 0.004 : 0.008;
                 gCurrentActor->y += 0.6;
                 if ((gCurrentActor->y - state->baseY) > 25.0f) {
@@ -1606,7 +1606,7 @@ void transformBarrelUpdate(void) {
         switch (gCurrentActor->actorType) {
         case ACTOR_CHUNKY_SIZE_BARREL:
         case ACTOR_TINY_SIZE_BARREL:
-        case 0x60:
+        case ACTOR_DRAGON_CHUNKY_SIZE_BARREL:
             if (gPlayerSlots[playerState->playerIndex].sizeMode != PLAYER_SIZE_NORMAL) {
                 hide = 1;
             }
@@ -1643,7 +1643,7 @@ void transformBarrelUpdate(void) {
             gCurrentActor->alpha = 0;
         } else {
             gGlobalPauseFlags &= ~0x400;
-            if (gCurrentActor->actorType != 0x60) {
+            if (gCurrentActor->actorType != ACTOR_DRAGON_CHUNKY_SIZE_BARREL) {
                 channel = 0;
                 switch (gCurrentActor->actorType) {
                 case ACTOR_LANKY_SPEED_BARREL:
@@ -1691,7 +1691,7 @@ void transformBarrelUpdate(void) {
             if (gCurrentActor->actorType != ACTOR_RAMBI_CRATE && gCurrentActor->actorType != ACTOR_ENGUARDE_CRATE) {
                 slotQueueCancel(SLOT_ABILITY_ENERGY, 0);
             }
-            if (gCurrentActor->actorType == 0x60) {
+            if (gCurrentActor->actorType == ACTOR_DRAGON_CHUNKY_SIZE_BARREL) {
                 actorDespawn(gCurrentActor);
             }
         }

@@ -513,7 +513,7 @@ void bonusMazeChallengeUpdate(void) {
             maze->pitch = steppedPitch;
         }
     }
-    n_alSndpPostEvent(maze->sndState, 8, maze->pitch);
+    n_alSndpPostEvent(maze->sndState, SNDP_EVT_VOL, maze->pitch);
     if (gActivePlayerState->stateFlags & 0xC0000) {
         if (maze->beepTimer < 0x129) {
             maze->beepTimer = 0x12C;

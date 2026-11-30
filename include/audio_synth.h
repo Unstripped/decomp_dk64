@@ -3,8 +3,27 @@
 
 #include "common.h"
 
+enum SynFxParam {
+    FX_PARAM_INPUT = 0,
+    FX_PARAM_OUTPUT = 1,
+    FX_PARAM_FBCOEF = 2,
+    FX_PARAM_FFCOEF = 3,
+    FX_PARAM_GAIN = 4,
+    FX_PARAM_CHORUS_RATE = 5,
+    FX_PARAM_CHORUS_DEPTH = 6,
+    FX_PARAM_LOWPASS_CUTOFF = 7,
+    FX_PARAM_FILTER_GAIN = 8,
+    FX_PARAM_FILTER_CUTOFF = 9
+};
+
 // Rare's libaudio synthesizer core (n_syn): parameter updates, physical voices, low-pass
 // filters, buses and the synth itself, as built by n_alSynNew (13E160.c).
+
+enum SynVoiceParam {
+    SYN_PARAM_SET_RSP_FX_LEVEL = 17,
+    SYN_PARAM_SET_LOWPASS_GAIN = 18,
+    SYN_PARAM_SET_LOWPASS_CUTOFF = 19
+};
 
 // One pending synthesizer parameter update (libultra's N_ALParam), queued on a physical voice
 // and applied by the envmixer when the sample clock reaches `delta`. n_alSynNew carves the

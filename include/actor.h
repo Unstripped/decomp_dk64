@@ -314,6 +314,12 @@ typedef struct AnimClip {
     /* 0x12 */ u8 frameCount;
 } AnimClip;
 
+enum AnimId {
+    ANIM_DIDDY_THROW = 234,
+    ANIM_DIDDY_DRAW_GUNS = 274,
+    ANIM_DIDDY_HOLSTER_GUNS = 276
+};
+
 // One playing animation: four of these follow the ActorSub4 head (controllerAnimInit).
 typedef struct AnimSlot {
     /* 0x00 */ AnimClip *clip;

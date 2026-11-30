@@ -59,15 +59,15 @@ s32 alResampleParam(N_PVoice *filter, s32 paramID, void *param) {
             filter->lowpass.fgain = 0;
             _decodeChunk(filter, 4, param);
             break;
-        case 0x12:
+        case SYN_PARAM_SET_LOWPASS_GAIN:
             filter->lowpass.fgain = (s32)param;
             filter->lowpass.first |= 2;
             break;
-        case 0x13:
+        case SYN_PARAM_SET_LOWPASS_CUTOFF:
             filter->lowpass.fc = (s16)*(f32 *)arg;
             filter->lowpass.first |= 2;
             break;
-        case 0x11:
+        case SYN_PARAM_SET_RSP_FX_LEVEL:
             filter->rspFxLevel = (s32)param;
             break;
         default:

@@ -3,6 +3,22 @@
 
 #include "ultra64.h"
 
+enum SndpEventType {
+    SNDP_EVT_PLAY = 1,
+    SNDP_EVT_STOP = 2,
+    SNDP_EVT_PAN = 4,
+    SNDP_EVT_VOL = 8,
+    SNDP_EVT_PITCH = 16,
+    SNDP_EVT_FRAME_TICK = 32,
+    SNDP_EVT_DECAY = 64,
+    SNDP_EVT_END = 128,
+    SNDP_EVT_FX_MIX = 256,
+    SNDP_EVT_PLAY_CHAINED = 512,
+    SNDP_EVT_STOP_REQUEST = 1024,
+    SNDP_EVT_GROUP_VOL = 2048,
+    SNDP_EVT_STOP_SUSTAINED = 4096
+};
+
 enum AssetCompressType {
     ASSET_COMPRESS_NONE = 0,
     ASSET_COMPRESS_GZIP = 1

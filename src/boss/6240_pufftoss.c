@@ -150,27 +150,27 @@ void bossPufftossNotifyLaser(u8 targetIndex) {
 
     switch (targetIndex) {
     case 0:
-        target = actorFindByType(0x61);
+        target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
         break;
     case 1:
-        target = actorFindByType(0x60);
+        target = actorFindByType(ACTOR_DRAGON_CHUNKY_SIZE_BARREL);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
-        target = actorFindByType(0x61);
+        target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 3, targetPos, 0);
         }
         break;
     case 2:
-        target = actorFindByType(0x60);
+        target = actorFindByType(ACTOR_DRAGON_CHUNKY_SIZE_BARREL);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 1, targetPos, 0);
         }
-        target = actorFindByType(0x61);
+        target = actorFindByType(ACTOR_DRAGON_BARREL_GENERATOR);
         if (target != NULL) {
             actorAppendCallbackMemcpy8(gCurrentActor, target, ACTOR_CB_VOLUME_TRIGGER, 2, targetPos, 0);
         }

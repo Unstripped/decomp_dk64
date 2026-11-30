@@ -773,7 +773,7 @@ void mpUpdate(void) {
             slotQueueInit(0);
             break;
         }
-        if (gMpSettings.matchType == 0 && gCurrentMap == 0x6B) {
+        if (gMpSettings.matchType == 0 && gCurrentMap == MAP_BATTLE_ARENA) {
             delayedSpawnQueueAddRandomEffectPickup(0x24E, 0xD4, 0x205);
             delayedSpawnQueueAddRandomEffectPickup(0x24E, 0xD4, 0x285);
             delayedSpawnQueueAddRandomEffectPickup(0x212, 0xD4, 0x24E);
@@ -859,7 +859,7 @@ void mpUpdate(void) {
     } else {
         state->volume = volumeRamp;
     }
-    n_alSndpPostEvent(state->ambientSound, 8, state->volume);
+    n_alSndpPostEvent(state->ambientSound, SNDP_EVT_VOL, state->volume);
     if (mpSfxFlags & 0x80) {
         state->volumeTarget = 0x7FFF;
         mpSfxFlags &= ~0x80;

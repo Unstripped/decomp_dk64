@@ -489,7 +489,7 @@ void playerSpawnMapHelpers(void) {
         actorSpawn(ACTOR_BONUS_REEL_GAME, 0x94);
         gActivePlayerState->actor = gSpawnedActor;
         return;
-    case 0x4C:
+    case MAP_DK_RAP:
         commandSetFlags(0, 0);
         commandSetColor(0x6B, 0x30, 0x50);
         commandSetParameters(0x320, 0x82, 0, 0xFF, 0xFF, 0xFF);
@@ -515,7 +515,7 @@ void playerSpawnMapHelpers(void) {
         actorScriptStartByIndex(gActivePlayerActor, 0x4B);
         return;
     case MAP_FUNGI_FOREST_BOSS:
-    case 0x99:
+    case MAP_INTRO_STORY:
     case MAP_ANGRY_AZTEC_BOSS:
     case 0xD0:
     case 0xD5:

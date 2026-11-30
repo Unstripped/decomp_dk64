@@ -944,7 +944,7 @@ void carryObjectUpdate(void) {
             state->throwFrame = gGameFrameCounter;
         }
     }
-    if (gCurrentActor->actorType == 0x55) {
+    if (gCurrentActor->actorType == ACTOR_FLOUR_BARREL) {
         if (actorHasActiveMovementFlags(gCurrentActor) != 0) {
             gCurrentActor->flags |= 0x400;
         } else {
@@ -993,7 +993,7 @@ void carryObjectUpdate(void) {
             state->settleTimer = 0x1E;
         }
         if ((gCurrentActor->contactFlags & 1) && gCurrentActor->subState == CARRY_DROP_THUD_PENDING) {
-            if (gCurrentActor->actorType == 0x55) {
+            if (gCurrentActor->actorType == ACTOR_FLOUR_BARREL) {
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x8B, 0x64, 0x7F, 0x14);
                 sfxPlayFromActorWithAltitudeCheck(gCurrentActor, 0x97, 0x64, 0x7F, 0x14);
             } else {

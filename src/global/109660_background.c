@@ -692,7 +692,7 @@ Gfx *gfxDrawMapBackground(Gfx *dl, f32 rotX, f32 rotY, Mtx *mtx, s16 player) {
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 6, 1, -1, 0.0f);
         break;
-    case 0x99:
+    case MAP_INTRO_STORY:
     case 0xAC:
         lensFlareAddFromAngle(0xBB8, 0x4E20, 0);
         dl = gfxDrawBackgroundQuad(dl, rotX, rotY, mtx, 5, 5, 1, -1, 0.0f);
@@ -743,7 +743,7 @@ Gfx *gfxDrawPlayerViewBackground(Gfx *glist, s16 player) {
             if (gPlayerCount >= 2) {
                 s32 forceClear;
                 switch (gCurrentMap) {
-                case 0xBE:
+                case MAP_MONKEY_SMASH_ARENA_2:
                     forceClear = 0;
                     break;
                 default:
