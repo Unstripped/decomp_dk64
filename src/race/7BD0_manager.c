@@ -276,7 +276,6 @@ Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
     u8 *lapStr;
     u8 *ofStr;
     s32 len;
-    s32 pad2;
     Gfx *g0;
 
     hudPos = tracker->viewport;
@@ -298,8 +297,7 @@ Gfx *raceDrawHudText(Gfx *dl, RaceParticipant *tracker) {
         heapFreeDeferred(textBuf);
         _sprintf(textBuf, "%s %d %s %d", lapStr, lap, ofStr, managerData->lapCount);
         dl = textDrawStringVtx(dl, TEXT_FONT_LABEL, (s16)(2.0f * (textX * 4)), (s16)(2.0f * (textY * 4)), textBuf, 4);
-        g0 = dl++;
-        g0->words.w0 = 0xDA380007; g0->words.w1 = (u32)&D_20000C0; // LAYOUT: same-line stores steer the ori/addiu schedule
+        gSPMatrix(dl++, &D_20000C0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
         g0 = dl++;
         g0->words.w0 = 0xDA380005;
         g0->words.w1 = (u32)tracker->hudScale[gGfxBufferIndex];

@@ -1287,7 +1287,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         effectNodeSetSubVal(cmd->a, cmd->b);
         break;
     case CS_CMD_ATTACHED_ACTORS_DAMAGE:
-        i = 0; // LAYOUT: the init on its own line schedules move t0,zero ahead of the gActiveActors address at 0x23f4 (on the for line, or one line with it: after it; Q0186)
+        i = 0;
         for (; i < gActiveActorCount; i++) {
             actor = gActiveActors[i].actor;
             if (!(actor->flags & 0x2000) && actor->attachMode == 1 && actor->cutsceneId == csId) {
@@ -1715,7 +1715,7 @@ void csCmdExec(CsCmd *cmd, CsState *cs, s16 csId) {
         }
         break;
     case CS_CMD_ATTACHED_ACTORS_ALPHA_SET:
-        i = 0; // LAYOUT: the init on its own line schedules move t0,zero ahead of the gActiveActors address at 0x3664 (on the for line, or one line with it: after it; Q0186)
+        i = 0;
         for (; i < gActiveActorCount; i++) {
             actor = gActiveActors[i].actor;
             if (!(actor->flags & 0x2000) && actor->attachMode == 1 && actor->cutsceneId == csId) {

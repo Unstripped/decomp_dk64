@@ -959,7 +959,8 @@ s32 projectileFindHomingTarget(u16 collisionMask, Actor **outTarget, Actor *proj
     }
     if (includeModels != 0) {
         if (gModelSlotCount > 0) {
-            j = 0; do { // LAYOUT: init and do on one line (one as1 line) steers the loop-limit candidate priority
+            j = 0;
+            do {
                 switch (gModelSlots[j].modelType) {
                     case 0x125:
                     case 0x126:

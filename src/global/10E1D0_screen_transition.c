@@ -315,7 +315,7 @@ void meshApplyAnimation(MeshBlob *model, AnimTable *table, s32 frame) {
     f32 z;
     u32 j;
 
-    idx = 0; // LAYOUT: the init on its own line keeps as1 zeroing idx (s5) before its entry offset (s3); for (idx = 0; ...) swaps the two moves (Q0591)
+    idx = 0;
     for (; table->entries[idx].kind != ANIM_ENTRY_END; idx++) {
         clampedFrame = frame;
         if (frame < table->entries[idx].start) {

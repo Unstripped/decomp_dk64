@@ -3592,7 +3592,7 @@ void camLoadPathData(void *src, CamPathData *paths, u8 allocate) {
     for (i = 0; i < cnt; i++) {
         paths->pathLists[i].stepCount = m = *hdr;
         k = m;
-        hdr++; // LAYOUT: increment after the field stores puts addiu s2 after move s3 (as1 order)
+        hdr++;
         paths->pathLists[i].nodes = heapAlloc(m * 2);
         paths->pathLists[i].frames = heapAlloc(m * 2);
         for (j = 0; j < k; j++) {

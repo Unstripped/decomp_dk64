@@ -81,7 +81,7 @@ void actorNodeRingSpawnRings(void) {
     activeRingIdx = -1;
     i = 0;
     activeRingCount = 0;
-    for (; i < 8; i++) { // LAYOUT: i = 0 on its own line before the counter (a for-init i = 0 shares the for line .loc with the preheader hoists, so as1 puts move s1,zero after move s5,zero; target 0x5c, 0x60)
+    for (; i < 8; i++) {
         if (flagGet(i + 0x1BC, 0) == 0) {
             actorSpawn(0x14E, 0xCD);
             gSpawnedActor->drawDistance = 0x7D0;

@@ -568,7 +568,6 @@ Gfx *menuDrawPromptOverlay(Gfx *dl) {
 Gfx *menuDrawDemoOverlay(Gfx *dl) {
     Vp *rect;
     f32 fade;
-    Gfx *g;
 
     rect = heapAlloc(sizeof(Vp));
     heapFreeDeferred(rect);
@@ -580,8 +579,7 @@ Gfx *menuDrawDemoOverlay(Gfx *dl) {
         fade = (fade < 0.0f) ? 0.0f : ((fade > 1.0f) ? 1.0f : fade);
         dl = menuDrawDemoSprite(menuDrawDemoCaption(dl, 255.0f * fade), 255.0f * fade, 0);
     }
-    g = dl++; g->words.w0 = 0xDC080008; // LAYOUT: same-line pointer-copy and first store steers as1 move/ori order
-    g->words.w1 = (u32)rect;
+    gSPViewport(dl++, rect);
     return playerViewDrawCornerMasks(dl);
 }
 
