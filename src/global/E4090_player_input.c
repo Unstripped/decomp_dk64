@@ -2196,7 +2196,7 @@ void playerInputUpdateCannonAim(void) {
             case ACTOR_URN_TYPE_2:
             case ACTOR_URN_TYPE_3:
             case ACTOR_URN_TYPE_4:
-            case 0x55:
+            case ACTOR_FLOUR_BARREL:
             case ACTOR_WORMS_APPLE:
                 actorScriptStart(gCurrentActor, 0x1CB);
                 break;

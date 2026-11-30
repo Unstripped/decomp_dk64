@@ -59,6 +59,13 @@ typedef struct {
     s32 unk8;
 } SchedConfig;
 
+enum RumblePakState {
+    RUMBLE_PAK_NONE = 0,
+    RUMBLE_PAK_READY = 1,
+    RUMBLE_PAK_WRONG_DEVICE = 2,
+    RUMBLE_PAK_FAILED = 3
+};
+
 // Rumble-pak state struct (0x14 bytes each), array at gRumbleInfo
 typedef struct {
     /* 0x00 */ s32 pakState;

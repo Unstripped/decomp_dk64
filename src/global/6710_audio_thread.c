@@ -117,6 +117,11 @@ u8 D_80770540[0x18];
 #include "common.h"
 #include "actor.h"
 
+enum AudioThreadMsg {
+    AUDIO_MSG_FRAME = 5,
+    AUDIO_MSG_QUIT = 10
+};
+
 
 void audioThreadInit(AudioInitArgs *initArgs, s32 threadPriority, AudioTaskConfig *taskConfig) {
     u32 i;
@@ -182,12 +187,12 @@ void audioThreadMain(void *arg) {
     prevAiTask = NULL;
     first = 1;
     schedAddClient(&gScheduler, &sAudioSchedClient, &sAudioFrameMsgQ, 2, 2);
-    osSendMesg(&sAudioFrameMsgQ, (OSMesg)5, OS_MESG_NOBLOCK);
+    osSendMesg(&sAudioFrameMsgQ, (OSMesg)AUDIO_MSG_FRAME, OS_MESG_NOBLOCK);
     numBuffers = 3;
     do {
         osRecvMesg(&sAudioFrameMsgQ, &receivedMsg, OS_MESG_BLOCK);
         switch ((s32)receivedMsg) {
-        case 5:
+        case AUDIO_MSG_FRAME:
             if (gScheduler.audioListHead != NULL) {
                 osSendMesg(&gScheduler.interruptQ, (OSMesg)SCHED_MSG_START_AUDIO_OR_YIELD, OS_MESG_BLOCK);
             }
@@ -200,7 +205,7 @@ void audioThreadMain(void *arg) {
             first = 0;
             seqUpdateVolumeFades();
             break;
-        case 10:
+        case AUDIO_MSG_QUIT:
             done = 1;
             break;
         }

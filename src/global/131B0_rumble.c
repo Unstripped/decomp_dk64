@@ -30,7 +30,7 @@ void rumbleMotorStart(u8 port) {
     if (__osMotorAccess(&gRumblePfs[port], 1) == PFS_ERR_CONTRFAIL) {
         info = &gRumbleInfo[port];
         rumbleInfoClear(info);
-        info->pakState = 3;
+        info->pakState = RUMBLE_PAK_FAILED;
     } else {
         gRumbleInfo[port].motorOn = 1;
     }
@@ -41,16 +41,16 @@ void rumbleMotorInit(u8 port) {
 
     switch (ret) {
     case 0:
-        gRumbleInfo[port].pakState = 1;
+        gRumbleInfo[port].pakState = RUMBLE_PAK_READY;
         break;
     case PFS_ERR_NOPACK:
-        gRumbleInfo[port].pakState = 0;
+        gRumbleInfo[port].pakState = RUMBLE_PAK_NONE;
         break;
     case PFS_ERR_DEVICE:
-        gRumbleInfo[port].pakState = 2;
+        gRumbleInfo[port].pakState = RUMBLE_PAK_WRONG_DEVICE;
         break;
     case PFS_ERR_CONTRFAIL:
-        gRumbleInfo[port].pakState = 3;
+        gRumbleInfo[port].pakState = RUMBLE_PAK_FAILED;
         break;
     }
 }
@@ -69,7 +69,7 @@ void rumbleResetAll(s32 unused) {
 
     for (i = 0; i < 4; i++) {
         rumbleInfoClear(&gRumbleInfo[i]);
-        gRumbleInfo[i].pakState = 0;
+        gRumbleInfo[i].pakState = RUMBLE_PAK_NONE;
         if (gControllerConnectedMask & (1 << i)) {
             for (j = 0; j < 2; j++) {
                 rumbleMotorStop(i);
@@ -89,7 +89,7 @@ void rumbleRequest(u8 playerIndex, u8 intensity, s32 duration) {
     RumbleInfo *info;
 
     info = &gRumbleInfo[controllerGetPort(playerIndex)];
-    if (gRumblePaused != 1 && info->pakState == 1 && gPlayerSlots[playerIndex].rumbleDisabled == 0) {
+    if (gRumblePaused != 1 && info->pakState == RUMBLE_PAK_READY && gPlayerSlots[playerIndex].rumbleDisabled == 0) {
         if (menuIsTransitionType6() != 0 || menuIsTransitionTypeC() != 0) {
             if (info->overheated != 0) {
                 if (info->heat >= 0x1F) {
@@ -105,7 +105,7 @@ void rumbleRequest(u8 playerIndex, u8 intensity, s32 duration) {
 }
 
 void rumbleInfoCancel(RumbleInfo *info) {
-    if (info->pakState == 1) {
+    if (info->pakState == RUMBLE_PAK_READY) {
         info->intensity = 0;
         info->duration = 0;
     }
@@ -158,7 +158,7 @@ void rumbleUpdate(void) {
     if (gRumblePaused != 1) {
         activeMask = controllerGetActiveMask();
         for (i = 0; i < 4; i++, info++) {
-            if (info->pakState != 1) {
+            if (info->pakState != RUMBLE_PAK_READY) {
                 if ((gControllerConnectedMask & (1 << i)) && (activeMask & (1 << i)) && (gFrameCounter % 15 == 0)) {
                     rumbleMotorStop(i);
                 }

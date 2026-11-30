@@ -2072,7 +2072,7 @@ void playerGetHoldNodeIndices(s32 *nodeA, s32 *nodeB) {
             case ACTOR_URN_TYPE_3:
             case ACTOR_URN_TYPE_4:
             case ACTOR_CHUNKY_CANNONBALL:
-            case 0x55:
+            case ACTOR_FLOUR_BARREL:
                 *nodeA = 0x12;
                 *nodeB = 0x11;
                 found = 1;

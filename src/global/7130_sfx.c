@@ -33,6 +33,12 @@
 #include "proto/global/7130_sfx.h"
 #include "proto/global/FE40_asset_dma.h"
 
+enum SeqVolumeSource {
+    SEQ_VOLUME_MUSIC = 0,
+    SEQ_VOLUME_SFX = 1024,
+    SEQ_VOLUME_QUIETER = 2048
+};
+
 typedef struct {
     s16 map;
     s16 chunk;
@@ -2369,10 +2375,10 @@ void seqUpdateVolume(s32 seqIndex) {
     f32 volume = gMusicVolume;
     s32 mode = sSfxFlagTable[gSeqCurrentId[seqIndex]] & 0xC00;
     switch (mode) {
-    case 0x400:
+    case SEQ_VOLUME_SFX:
         volume = gSfxVolume;
         break;
-    case 0x800:
+    case SEQ_VOLUME_QUIETER:
         if (!((f32)gSfxVolume < volume)) {
             volume = gSfxVolume;
         }

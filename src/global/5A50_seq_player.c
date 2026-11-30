@@ -102,8 +102,8 @@ void audioInit(void) {
     sndp.maxStates = 8;
     sndp.heap = &gAudioHeap;
     n_alSndpNew(&sndp);
-    configureCSPOutputMode(4);
-    updateCSPOutputChannelMode(0, 4);
+    configureCSPOutputMode(CSP_OUTPUT_SURROUND);
+    updateCSPOutputChannelMode(0, AUX_BUS_STEREO);
     audioThreadStart();
 }
 

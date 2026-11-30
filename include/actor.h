@@ -4,6 +4,12 @@ struct CollisionStaticTri;
 
 #include "common.h"
 
+enum AudioOutputMode {
+    AUDIO_OUTPUT_STEREO = 0,
+    AUDIO_OUTPUT_MONO = 1,
+    AUDIO_OUTPUT_SURROUND = 2
+};
+
 enum SpriteRingType {
     SPRITE_RING_EXPANDING = 0,
     SPRITE_RING_ADVANCING = 1

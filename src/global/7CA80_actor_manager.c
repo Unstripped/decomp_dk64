@@ -1406,13 +1406,13 @@ void actorDispatchCallbacks(Actor *actor) {
                 }
                 gActorGlobalState.holderActor = node->source;
                 break;
-            case 0x80:
+            case ACTOR_CB_LAUNCH_WAIT:
                 actor->flags |= 8;
                 if (actor == gActivePlayerActor) {
                     playerStateQueueCallback(PLAYER_CALLBACK_LAUNCH_WAIT, node->source, gCurrentPlayerIndex);
                 }
                 break;
-            case 0x40:
+            case ACTOR_CB_SET_VISIBLE:
                 if (node->subtype != 0) {
                     actor->flags |= 4;
                 } else {
@@ -1689,10 +1689,10 @@ void actorDispatchCollisionResults(Actor *actor) {
         case 6:
         case 7:
             if (gActorGlobalState.collisionEvents[i] == 6) {
-                actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 0x40, 0, 0, 0);
+                actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_SET_VISIBLE, 0, 0, 0);
             }
             actorAppendMoveTarget3D(actor, gActorGlobalState.collisionEventActors[i], actor->x, actor->y, actor->z, 2, 1);
-            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, 0x80, 0, 0, 0);
+            actorAppendCallback(gActorGlobalState.collisionEventActors[i], actor, ACTOR_CB_LAUNCH_WAIT, 0, 0, 0);
             playerDropHeldActor(actor);
             break;
         case COLLISION_EVT_DAMAGE_REACTION:

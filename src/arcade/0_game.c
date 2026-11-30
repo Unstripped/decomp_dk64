@@ -507,6 +507,12 @@ void arcadeGameplayLoop(Gfx **glistp) {
 }
 extern ArcadeEntity gArcadePanelTileTemplate;
 extern OSContPad *gInputContPads;
+enum ArcadePauseOption {
+    ARCADE_PAUSE_RETURN = 0,
+    ARCADE_PAUSE_DELETE_HISCORE = 1,
+    ARCADE_PAUSE_EXIT = 2
+};
+
 extern s8 gArcadePauseSelection;
 extern s32 gArcadePrevStickY;
 extern u8 gArcadeHighScoresDeleted;
@@ -525,7 +531,7 @@ void arcadeOpenPauseMenu(void) {
             gArcadeEntities[index].y = row;
         }
     }
-    gArcadePauseSelection = 0;
+    gArcadePauseSelection = ARCADE_PAUSE_RETURN;
     gArcadePrevStickY = gInputContPads->stick_y;
     gArcadeHighScoresDeleted = 0;
 }
@@ -553,10 +559,10 @@ void arcadePauseMenuLoop(Gfx **glistp) {
         gArcadePauseSelection++;
     }
     if (gArcadePauseSelection >= 3) {
-        gArcadePauseSelection = 0;
+        gArcadePauseSelection = ARCADE_PAUSE_RETURN;
     }
     if (gArcadePauseSelection < 0) {
-        gArcadePauseSelection = 2;
+        gArcadePauseSelection = ARCADE_PAUSE_EXIT;
     }
     gArcadePrevStickY = gInputContPads->stick_y;
     if (gPadPressedButtons[0] & 0x1000) {
@@ -565,11 +571,11 @@ void arcadePauseMenuLoop(Gfx **glistp) {
     }
     if (gPadPressedButtons[0] & 0xC000) {
         switch (gArcadePauseSelection) {
-        case 0:
+        case ARCADE_PAUSE_RETURN:
             arcadeClearPanelTiles();
             gArcadeScreenMode = ARCADE_SCREEN_PLAY;
             break;
-        case 1:
+        case ARCADE_PAUSE_DELETE_HISCORE:
             if (gArcadeHighScoresDeleted == 0) {
                 eepromInitConfigs(2);
                 arcadeLoadHighScores();
@@ -580,7 +586,7 @@ void arcadePauseMenuLoop(Gfx **glistp) {
                 gArcadeHighScoresDeleted = 1;
             }
             break;
-        case 2:
+        case ARCADE_PAUSE_EXIT:
             arcadeExit();
             break;
         }
@@ -703,7 +709,7 @@ void arcadeDrawLadder(Gfx **glistp, s32 x, s32 y, s32 height) {
     }
     gArcadeTexHeight = height % 4;
     if (gArcadeTexHeight != 0) {
-        switch (gArcadeTexHeight) {
+        switch (gArcadeTexHeight) { // NUMERIC: ladder rows left over (height % 4): the case loads the 1/2/3-row texture
         case 1:
             dlAppendTextureLoad(&glist, &gArcadeLadder1RowTextures[gGfxBufferIndex]);
             break;
@@ -2854,7 +2860,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
         }
         switch (gArcadeEntities[entIndex].state) {
         case ARCADE_OIL_FIRE_BURN:
-            switch (gArcadeEntities[entIndex].param2) {
+            switch (gArcadeEntities[entIndex].param2) { // NUMERIC: oil fire flicker toggle (param2 = !param2 at random intervals): base or flicker sprite
             case 0:
                 gArcadeEntities[entIndex].sprite = gArcadeOilFireSprite;
                 break;
@@ -2893,7 +2899,7 @@ void arcadeUpdateOilDrumEntity(s32 entIndex) {
                     gArcadeEntities[n].y = 135.0f;
                 }
             }
-            switch (gArcadeEntities[entIndex].param2) {
+            switch (gArcadeEntities[entIndex].param2) { // NUMERIC: oil fire flicker toggle (param2 = !param2 at random intervals): flare or flare-flicker sprite
             case 0:
                 gArcadeEntities[entIndex].sprite = gArcadeOilFireFlareSprite;
                 break;
@@ -3017,7 +3023,7 @@ void arcadeUpdateConveyorPulleys(s32 entIndex) {
             entity->param2 = phase + 0x2EE00;
             phase = entity->param2;
         }
-        switch ((phase / 8) % 3) {
+        switch ((phase / 8) % 3) { // NUMERIC: conveyor pulley animation phase: tilt right, flat, tilt left
         case 0:
             entity->sprite = gArcadeConveyorPulleyTiltRightSprite;
             break;
@@ -3612,7 +3618,7 @@ extern u8 *gInitialsCharset;
 void arcadeUpdateNameEntryCursor(u8 entIndex) {
     if (gArcadeEntities[entIndex].state != 4) {
         if ((gInputContPads->button & 0x200) || gInputContPads->stick_x < -0x14) {
-            switch (--gArcadeCursorRepeatTimer) {
+            switch (--gArcadeCursorRepeatTimer) { // NUMERIC: key-repeat countdown: moves on the first press (12 - 1) and every 8 frames
             case 0:
                 gArcadeCursorRepeatTimer = 8;
             case 0xB:
@@ -3623,7 +3629,7 @@ void arcadeUpdateNameEntryCursor(u8 entIndex) {
                 break;
             }
         } else if ((gInputContPads->button & 0x100) || gInputContPads->stick_x >= 0x15) {
-            switch (--gArcadeCursorRepeatTimer) {
+            switch (--gArcadeCursorRepeatTimer) { // NUMERIC: key-repeat countdown: moves on the first press (12 - 1) and every 8 frames
             case 0:
                 gArcadeCursorRepeatTimer = 8;
             case 0xB:
@@ -3952,7 +3958,7 @@ void arcadeDrawHud(Gfx **glistp) {
             arcadeDrawString(&g, buf);
         }
         if (gArcadeScreenMode == ARCADE_SCREEN_PAUSE) {
-            if (gArcadePauseSelection == 0 || gArcadeStage == ARCADE_STAGE_CONVEYORS) {
+            if (gArcadePauseSelection == ARCADE_PAUSE_RETURN || gArcadeStage == ARCADE_STAGE_CONVEYORS) {
                 arcadeSetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
             } else if (gArcadeStage == ARCADE_STAGE_RIVETS) {
                 arcadeSetTextColor(0xFF, 0xA0, 0x10, 0xFF);

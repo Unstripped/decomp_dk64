@@ -581,7 +581,7 @@ void actorScriptedCommandUpdate(void) {
             break;
     }
     behaviourUpdateShadowAlpha();
-    if ((gBehaviourAnimState->flags & 0x1000) && currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame) != 0 && (state->animAssetId == MODEL_ASSET_DIDDY || state->animAssetId == MODEL_ASSET_TINY || state->animAssetId == 0x68)) {
+    if ((gBehaviourAnimState->flags & 0x1000) && currentActorAnimTryIdleVariant(0, &gBehaviourWorkState->idleAnimFrame) != 0 && (state->animAssetId == MODEL_ASSET_DIDDY || state->animAssetId == MODEL_ASSET_TINY || state->animAssetId == MODEL_ASSET_KROOL)) {
         currentActorAnimTryIdleVariant(0x81, &gBehaviourWorkState->idleAnimFrame);
     }
 }
@@ -1241,7 +1241,7 @@ void actorScriptedUpdate(void) {
                 /* fallthrough */
             case MODEL_ASSET_ARMYDILLO:
             case MODEL_ASSET_PROJECTILE_ENEMY:
-            case 0x3C:
+            case MODEL_ASSET_PUFFTOSS:
             case 0x58:
                 gBehaviourAnimState->flags |= 0x100;
                 /* fallthrough */
@@ -1280,11 +1280,11 @@ void actorScriptedUpdate(void) {
             case 0x45:
                 scale *= 10.0f;
                 /* fallthrough */
-            case 0x3D:
+            case MODEL_ASSET_BANANA_FAIRY:
                 gCurrentActor->floorNodeId = 2;
                 gCurrentActor->flags |= 0x400;
                 break;
-            case 0x3B:
+            case MODEL_ASSET_MAD_JACK:
                 gCurrentActor->terminalSpeedY = -10.0f;
                 gCurrentActor->flags |= 0x400;
                 break;
@@ -1316,7 +1316,7 @@ void actorScriptedUpdate(void) {
                 actorStepMotionAndBounds();
                 actorSpawnParticlesAlongNodeRanges();
                 break;
-            case 0x68:
+            case MODEL_ASSET_KROOL:
                 if (gCurrentMap == MAP_KROOL_FIGHT_LANKY) {
                     gCurrentActor->segmentFlags = 1;
                 } else {
@@ -1360,7 +1360,7 @@ void actorScriptedUpdate(void) {
             if (gBehaviourAnimState->flags & 0x1000) {
                 gBehaviourAnimState->flags &= ~0x1000;
                 currentActorAnimFinish(0);
-                if (state->animAssetId == 0x68) {
+                if (state->animAssetId == MODEL_ASSET_KROOL) {
                     currentActorAnimFinish(1);
                 }
             }

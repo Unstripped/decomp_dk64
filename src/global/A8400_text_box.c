@@ -435,7 +435,7 @@ void textBoxUpdatePosition(Actor *actor, ResQueueActorState *state, f32 step) {
             case 0x1D:
             case 0x1F:
             case 0x2E:
-            case 0x3D:
+            case MODEL_ASSET_BANANA_FAIRY:
             case 0x45:
             case MODEL_ASSET_SPOTLIGHT_FOLLOWER:
             case 0x62:

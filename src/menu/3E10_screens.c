@@ -269,13 +269,13 @@ u8 sMenuLockedItemStr[4] = "???";
 extern s8 gAudioOutputMode;
 
 void menuSetAudioMode(void) {
-    u8 val = 1;
+    u8 val = CSP_OUTPUT_MONO;
     switch (gAudioOutputMode) {
-    case 0:
-        val = 2;
+    case AUDIO_OUTPUT_STEREO:
+        val = CSP_OUTPUT_STEREO;
         break;
-    case 2:
-        val = 4;
+    case AUDIO_OUTPUT_SURROUND:
+        val = CSP_OUTPUT_SURROUND;
         break;
     }
     configureCSPOutputMode(val);
@@ -1592,7 +1592,7 @@ void menuInitCharacterSelect(Actor *actor, s32 unused) {
     menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWER);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x16D, 0.75f, 2, MENU_FX_GROW_FADE);
     menuSpawnUiElementEffect(state, &gCDownButtonSprite, 0xA0, 0xDC, 0.5f, 2, MENU_FX_INPUT_PROMPT_LOWER);
-    menuSpawnUiElementEffect(state, &gCUpButtonSprite, 0xA0, 0x10, 0.5f, 2, 0x13);
+    menuSpawnUiElementEffect(state, &gCUpButtonSprite, 0xA0, 0x10, 0.5f, 2, MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST);
     menuSpawnUiElementEffect(state, &gAButtonSprite, 0x122, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWEST);
     menuSpawnUiElementEffect(state, &gBButtonSprite, 0x23, 0xD2, 0.75f, 2, MENU_FX_INPUT_PROMPT_LOWEST);
     menuSpawnUiElementEffect(state, &gControlStickSprite, 0xA0, 0x23F, 0.75f, 2, MENU_FX_GROW_FADE);
@@ -1783,13 +1783,13 @@ void menuHandleSoundOptionsInput(Actor *actor, s32 buttons) {
                 if (!(sMenuLastButtons & 0x10) && (buttons & 0x10)) {
                     gAudioOutputMode++;
                     if (gAudioOutputMode >= 3) {
-                        gAudioOutputMode = 0;
+                        gAudioOutputMode = AUDIO_OUTPUT_STEREO;
                     }
                     changed = 1;
                 } else if (!(sMenuLastButtons & 0x20) && (buttons & 0x20)) {
                     gAudioOutputMode--;
                     if (gAudioOutputMode < 0) {
-                        gAudioOutputMode = 2;
+                        gAudioOutputMode = AUDIO_OUTPUT_SURROUND;
                     }
                     changed = 1;
                 }
@@ -1833,7 +1833,7 @@ void menuHandleSoundOptionsInput(Actor *actor, s32 buttons) {
                 break;
             case MENU_SOUND_RESET_DEFAULTS:
                 if (buttons & 0x100) {
-                    gAudioOutputMode = 0;
+                    gAudioOutputMode = AUDIO_OUTPUT_STEREO;
                     gSfxVolume = 0x28;
                     gMusicVolume = 0x28;
                     n_alSndpSetGroupVol(0, gSfxVolume * 25000 / 40);
@@ -3049,7 +3049,7 @@ void menuSpawnUiElementEffect(MenuScreenState *state, void *assetPtr, s32 posX, 
     case MENU_FX_INPUT_PROMPT_LOWEST:
     case MENU_FX_ROW_LAUNCH_PROMPT:
     case MENU_FX_ROW_TOGGLE_PROMPT:
-    case 19:
+    case MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST:
         dx = 640.0f - target->spawnX;
         dy = 480.0f - target->spawnY;
         dist = sqrtf((dx * dx) + (dy * dy));
@@ -3218,8 +3218,8 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
         case MENU_FX_BOB_MIRRORED:
         case MENU_FX_ROW_LAUNCH_PROMPT:
         case MENU_FX_ROW_TOGGLE_PROMPT:
-        case 19:
-            if (type != MENU_FX_INPUT_PROMPT && type != MENU_FX_INPUT_PROMPT_LOWER && type != 19 && type != MENU_FX_INPUT_PROMPT_LOWEST && type != MENU_FX_BOB_MIRRORED) {
+        case MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST:
+            if (type != MENU_FX_INPUT_PROMPT && type != MENU_FX_INPUT_PROMPT_LOWER && type != MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST && type != MENU_FX_INPUT_PROMPT_LOWEST && type != MENU_FX_BOB_MIRRORED) {
                 progress *= 0.5f;
                 progress += state->scroll;
                 progress = 2.0f * progress - 1.0f;
@@ -3246,7 +3246,7 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
                     elemActor->scaleY = elemActor->scaleX;
                 }
             }
-            if (type == MENU_FX_INPUT_PROMPT_LOWER || type == 19) {
+            if (type == MENU_FX_INPUT_PROMPT_LOWER || type == MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST) {
                 elemActor->y += 960;
                 if (offsetY >= -3 || offsetY < -0x77C) {
                     elemActor->scaleY = 0.0f;
@@ -3266,7 +3266,7 @@ void menuUpdateElementTargetAndColor(EffectNode *elemActor, u8 *outFlag) {
                 t = (gFrameCounter * 0x78) & 0xFFF;
                 elemActor->y += mathSinF(t) * 10.0f;
             }
-            if (type == 19 && (sMenuJoinedPlayerCount == 4 || sMenuJoinedPlayerCount == 1 || gMenuMpMatchTypeSel == 1)) {
+            if (type == MENU_FX_INPUT_PROMPT_LOWER_IF_LOWEST && (sMenuJoinedPlayerCount == 4 || sMenuJoinedPlayerCount == 1 || gMenuMpMatchTypeSel == 1)) {
                 elemActor->x = -400.0f;
             }
             if (type == MENU_FX_ROW_LAUNCH_PROMPT && state->selection >= 3) {

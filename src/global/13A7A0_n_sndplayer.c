@@ -23,6 +23,12 @@ extern s32 osGetIntMask(s32 unused);
 //   keyMax       bits 0-3: fx mix boost (<< 3); bits 4-7: initial state flags
 //   keyBase/detune: pitch, as in libaudio
 
+enum SndpSoundState {
+    SNDP_STATE_STOLEN = 3,
+    SNDP_STATE_WAIT_VOICE = 4,
+    SNDP_STATE_ALLOCATED = 5
+};
+
 typedef struct GfSndState {
     struct GfSndState *next;
     struct GfSndState *prev;
@@ -179,7 +185,7 @@ void __n_handleEvent(GeSndEvt *event) {
         nextState = state->next;
         switch (event->type) {
             case SNDP_EVT_PLAY:
-                if (state->state != 5 && state->state != 4) {
+                if (state->state != SNDP_STATE_ALLOCATED && state->state != SNDP_STATE_WAIT_VOICE) {
                     return;
                 }
                 config.fxBus = 0;
@@ -191,7 +197,7 @@ void __n_handleEvent(GeSndEvt *event) {
                 }
                 if (voice == 0) {
                     if ((state->flags & 0x12) || state->retries > 0) {
-                        state->state = 4;
+                        state->state = SNDP_STATE_WAIT_VOICE;
                         state->retries--;
                         alEvtqPostEvent(&gSndp->evtq, (ALEvent *)event, 0x8235);
                     } else if (full) {
@@ -200,11 +206,11 @@ void __n_handleEvent(GeSndEvt *event) {
 
                         iter = gSndpUsedTail;
                         do {
-                            if (!(iter->flags & 0x12) && (iter->flags & 4) && iter->state != 3) {
+                            if (!(iter->flags & 0x12) && (iter->flags & 4) && iter->state != SNDP_STATE_STOLEN) {
                                 full = 0;
                                 evt3.type = SNDP_EVT_END;
                                 evt3.state = iter;
-                                iter->state = 3;
+                                iter->state = SNDP_STATE_STOLEN;
                                 alEvtqPostEvent(&gSndp->evtq, (ALEvent *)&evt3, 0x3E8);
                                 n_alSynSetVol(&iter->voice, 0, 0x3E8);
                             }
@@ -273,8 +279,8 @@ void __n_handleEvent(GeSndEvt *event) {
                                 __n_sndpDestroyState(state);
                             }
                             break;
-                        case 4:
-                        case 5:
+                        case SNDP_STATE_WAIT_VOICE:
+                        case SNDP_STATE_ALLOCATED:
                             __n_sndpDestroyState(state);
                             break;
                         default:
@@ -452,7 +458,7 @@ GfSndState *__n_allocState(void *sndp, ALSound *sound) {
         sustained = sound->envelope->decayTime == -1;
         state->sound = sound;
         state->priority = sustained + 0x40;
-        state->state = 5;
+        state->state = SNDP_STATE_ALLOCATED;
         state->pitch = 1.0f;
         state->retries = 2;
         state->flags = km->keyMax & 0xF0;

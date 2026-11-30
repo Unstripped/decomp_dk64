@@ -302,7 +302,7 @@ void launchBarrelUpdate(void) {
             }
             break;
         case LAUNCH_BARREL_FIRE:
-            actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, 0);
+            actorAppendCallback(sub->rider, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, 0);
             riderState = sub->rider->customState;
             riderState->launchTargetX = sub->targetX;
             riderState->launchTargetY = sub->targetY;
@@ -1577,7 +1577,7 @@ void transformBarrelUpdate(void) {
             animSetFrameAndSubframe(gCurrentActor, 0, 0xA, 0.0f);
         }
         actorGetNodePos(gCurrentActor, 1, &nodeX, &nodeY, &nodeZ);
-        actorAppendCallback(state->player, gCurrentActor, 0x40, 1, 0, NULL);
+        actorAppendCallback(state->player, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, NULL);
         {
             s16 angle;
             if (gCurrentActor->actorType == ACTOR_RAMBI_CRATE) {
@@ -1867,7 +1867,7 @@ void movingLaunchBarrelUpdate(void) {
             }
             gActivePlayerActor->yaw = gCurrentActor->yaw;
             gActivePlayerActor->moveYaw = gCurrentActor->yaw;
-            actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, 0);
+            actorAppendCallback(sub->rider, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, 0);
             actorAppendPlayerLaunch(gCurrentActor, sub->rider, gCurrentActor->yaw, 0.0f, (gGlobalCutsceneFlags & 2) ? 0x1F4 : 0x2BC);
             actorQueueDelayedCallback(gCurrentActor, gCurrentActor, ACTOR_CB_COLLISION_MODE, 2, 0, 0, 0xA);
             effectSetFrameDelay(2);
@@ -2217,7 +2217,7 @@ void tagBarrelActorUpdate(void) {
     case BONUS_BARREL_EJECT:
         sub->timer = 0x32;
         sub->spinSpeed = 0;
-        actorAppendCallback(gPrimaryPlayerActor, gCurrentActor, 0x40, 1, 0, NULL);
+        actorAppendCallback(gPrimaryPlayerActor, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, NULL);
         if (((TagBarrelSpawnParams *)gCurrentActor->spawnData)->mountMode == 1.0) {
             speedY = gBarrelMountLaunchSpeedY;
         } else {
@@ -2461,7 +2461,7 @@ void rocketbarrelUpdate(void) {
         tagBarrelDespawnEffects();
         gCurrentActor->flags &= ~0x8000;
         gCurrentActor->alpha = 0;
-        actorAppendCallback(state->rider, gCurrentActor, 0x40, 1, 0, 0);
+        actorAppendCallback(state->rider, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, 0);
         actorAppendPlayerLaunch(gCurrentActor, state->rider, state->rider->yaw, gBarrelMountLaunchSpeedY, 0);
         playerMountBarrel(state->rider, gCurrentActor);
         gActivePlayerState->isHoldingObject = 1;
@@ -2655,7 +2655,7 @@ void cannonUpdate(void) {
         break;
     case CANNON_EXIT:
         if (actorCountOwnedByClass(gCurrentActor, 4, 0) == 0) {
-            actorAppendCallback(sub->rider, gCurrentActor, 0x40, 1, 0, NULL);
+            actorAppendCallback(sub->rider, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, NULL);
             actorAppendMoveTarget3D(gCurrentActor, sub->rider, gCurrentActor->x, gCurrentActor->y, gCurrentActor->z - 42.0f, 2, 1);
             sub->rider->flags &= ~8;
             playerResumeLocomotion(sub->rider);
@@ -3246,7 +3246,7 @@ void tagBarrelUpdate(void) {
             sub->timer--;
         } else {
             actorAppendPlayerLaunch(gCurrentActor, sub->player, sub->playerYaw, 180.0f, 0x46);
-            actorAppendCallback(sub->player, gCurrentActor, 0x40, 1, 0, 0);
+            actorAppendCallback(sub->player, gCurrentActor, ACTOR_CB_SET_VISIBLE, 1, 0, 0);
             slotQueuePopActiveMask();
             gCurrentActor->state = KONG_SWAP_BARREL_IDLE;
             gCurrentActor->subState = KONG_SWAP_STEP_WAIT;
